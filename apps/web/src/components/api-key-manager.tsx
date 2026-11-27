@@ -2,7 +2,6 @@
 
 import {
   ApiAccessCard,
-  ApiKeyChoices,
   ApiKeyField,
   type ApiKeyItem,
   ApiKeyScope,
@@ -208,19 +207,23 @@ export function ApiKeyManager() {
           />
         </ApiKeyField>
         {connected.length > 0 && (
-          <ApiKeyChoices
+          <ApiKeyField
             label="Bucket"
-            value={bucket}
-            onChange={setBucket}
-            options={[
-              {
-                value: DEFAULT_BUCKET,
-                label: bucketLabel(DEFAULT_BUCKET),
-                description: "Follows the default if you change it.",
-              },
-              ...connected.map((b) => ({ value: b.id, label: b.name })),
-            ]}
-          />
+            hint="A key works with one bucket: its uploads go there, whichever bucket is the default. Create one key per bucket."
+          >
+            <select
+              value={bucket}
+              onChange={(e) => setBucket(e.target.value)}
+              className="h-8 w-full cursor-pointer rounded-[8px] border border-ds-border-strong bg-ds-field px-2 text-[13px] text-ds-text outline-none focus-visible:border-ds-ring focus-visible:ring-[3px] focus-visible:ring-ds-ring/20"
+            >
+              <option value={DEFAULT_BUCKET}>{bucketLabel(DEFAULT_BUCKET)}</option>
+              {connected.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </ApiKeyField>
         )}
         <ApiKeyField label="Expires in (days)" htmlFor="api-key-expires" hint="Up to 3650.">
           <Input

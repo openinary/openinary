@@ -314,50 +314,6 @@ export function ApiKeysCard({
 }
 
 /**
- * One choice among a few, as cards that each say what they mean (a key's
- * bucket, how long it lasts). A radio group.
- */
-export function ApiKeyChoices<T extends string>({
-  label,
-  value,
-  onChange,
-  options,
-}: {
-  label: string;
-  value: T;
-  onChange: (value: T) => void;
-  options: { value: T; label: React.ReactNode; description?: React.ReactNode }[];
-}) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className={labelClass}>{label}</span>
-      <div className="flex flex-col gap-1.5" role="radiogroup" aria-label={label}>
-        {options.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={option.value === value}
-            onClick={() => onChange(option.value)}
-            className={cn(
-              "flex cursor-pointer flex-col items-start gap-0.5 rounded-[10px] border px-3 py-2.5 text-left transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ds-ring/20",
-              option.value === value
-                ? "border-ds-ring bg-ds-active"
-                : "border-ds-border hover:border-ds-border-hover",
-            )}
-          >
-            <span className="font-medium text-[13px]/5">{option.label}</span>
-            {option.description && (
-              <span className="text-[12px]/4 text-ds-muted">{option.description}</span>
-            )}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/**
  * "New API key", then, once it exists, the key itself: the only time it can
  * be read. The host app brings the fields (name, bucket, expiry).
  */

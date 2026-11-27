@@ -2,11 +2,15 @@
 
 import {
   ApiAccessCard,
-  ApiKeyChoices,
   ApiKeyField,
   ApiKeyScope,
   ApiKeysCard,
   CreateApiKeyDialog,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@openinary/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -147,17 +151,28 @@ export function ApiKeysTab() {
             maxLength={32}
           />
         </ApiKeyField>
-        {buckets.data && buckets.data.length > 1 && (
-          <ApiKeyChoices
-            label="Bucket"
-            value={selectedScope}
-            onChange={setScope}
-            options={buckets.data.map((bucket) => ({
+        <ApiKeyField label="Bucket" hint="Can't be changed later.">
+          <Select
+            disabled={!buckets.data?.length}
+            items={buckets.data?.map((bucket) => ({
               value: bucket.id,
               label: bucket.name,
             }))}
-          />
-        )}
+            onValueChange={(value) => value !== null && setScope(value)}
+            value={selectedScope || null}
+          >
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {buckets.data?.map((bucket) => (
+                <SelectItem key={bucket.id} value={bucket.id}>
+                  {bucket.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </ApiKeyField>
         <ApiKeyField label="Expires in (days)" htmlFor="api-key-expires" hint="Up to 365.">
           <Input
             id="api-key-expires"
