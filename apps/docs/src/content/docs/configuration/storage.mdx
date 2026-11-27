@@ -82,7 +82,11 @@ Each bucket has its own files, transformations, video queue and URLs:
 
 The default bucket is the one in your `STORAGE_*` variables when they are set. Otherwise it is local disk, until you **Make default** a connected bucket. A connected bucket keeps answering at its `/b/<bucket-id>/` URLs whichever bucket is the default, so making another one default never breaks them.
 
-**Disconnect** only makes Openinary forget the bucket and its keys: nothing in the bucket is deleted, and connecting it again brings everything back.
+### API keys and buckets
+
+When you create an API key in the dashboard you pick the bucket it is limited to (the one you are browsing by default). Its uploads and requests then go to that bucket whichever bucket is the default, and it cannot reach the others. Presigned uploads follow the key that signed them: a signature minted for a bucket uploads to that bucket, even when the browser posts it to the root `/upload`. Keys created before buckets could be connected keep reaching every bucket, as before.
+
+**Disconnect** only makes Openinary forget the bucket, its keys and the API keys limited to it: nothing in the bucket is deleted, and connecting it again brings its files back (with new API keys).
 
 ### How keys are stored
 

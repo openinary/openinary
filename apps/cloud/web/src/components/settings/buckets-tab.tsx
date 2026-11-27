@@ -343,7 +343,7 @@ export function BucketsTab() {
         onClose={() => setToDelete(null)}
         confirmLabel="Disconnect"
         title={`Disconnect “${toDelete?.name ?? ""}”?`}
-        description="Openinary forgets this bucket, its keys and its cached transformations, and its URLs stop working. Nothing in your own bucket is deleted: connect it again to get everything back."
+        description="Openinary forgets this bucket, its credentials, the API keys limited to it and its cached transformations, and its URLs stop working. Nothing in your own bucket is deleted: connect it again to get its files back."
         onConfirm={handleDelete}
       />
 

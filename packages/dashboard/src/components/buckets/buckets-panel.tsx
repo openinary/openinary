@@ -204,7 +204,7 @@ export function BucketsPanel({
         onClose={() => setConfirm(null)}
         confirmLabel="Disconnect"
         title={`Disconnect ${confirm?.bucket.name ?? "this bucket"}?`}
-        description="Openinary forgets this bucket and its keys, and its URLs stop working. Nothing in the bucket is deleted: connect it again to get everything back."
+        description="Openinary forgets this bucket, its credentials and the API keys limited to it, and its URLs stop working. Nothing in the bucket is deleted: connect it again to get its files back."
         onConfirm={async () => {
           if (!confirm) return;
           await mutations.disconnect.mutateAsync(confirm.bucket.id);

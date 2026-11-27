@@ -12,6 +12,7 @@ import { test } from "node:test";
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "openinary-buckets-"));
 process.env.DB_PATH = path.join(dir, "auth.db");
 process.env.BETTER_AUTH_SECRET = "x".repeat(32);
+process.env.API_SECRET = "s".repeat(32);
 for (const name of ["STORAGE_BUCKET_NAME", "STORAGE_ACCESS_KEY_ID", "STORAGE_SECRET_ACCESS_KEY"]) {
   delete process.env[name];
 }
@@ -130,6 +131,69 @@ test("a dashboard bucket is checked, stored encrypted and served under /b/{id}",
   // Instance routes answer under a bucket's prefix too.
   assert.equal((await app.request(`/b/${bucket.id}/buckets`, { headers })).status, 200);
 
+  // A key limited to the bucket: the root routes are that bucket's, whatever
+  // the default; another bucket's routes refuse it.
+  const createKey = async (bucketId: string | null) => {
+    const res = await app.request("/api-keys/create", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ name: "scoped", bucketId }),
+    });
+    assert.equal(res.status, 200, await res.clone().text());
+    return (await res.json()).apiKey.key as string;
+  };
+  const pinned = { Authorization: `Bearer ${await createKey(bucket.id)}` };
+  const toDefault = { Authorization: `Bearer ${await createKey("default")}` };
+  const unknown = await app.request("/api-keys/create", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ name: "x", bucketId: "nope" }),
+  });
+  assert.equal(unknown.status, 400);
+  const keys = (await (await app.request("/api-keys/list", { headers })).json()).keys;
+  assert.ok(keys.some((k: { bucketId: string | null }) => k.bucketId === bucket.id));
+
+  s3.requests.length = 0;
+  const rootForm = new FormData();
+  rootForm.set("folder", "via-root");
+  const viaRoot = await app.request("/upload/createfolder", { method: "POST", headers: pinned, body: rootForm });
+  assert.equal(viaRoot.status, 201, await viaRoot.clone().text());
+  assert.ok(s3.requests.some((r) => r.startsWith("PUT /media/site/via-root/")), "landed in the key's bucket");
+  assert.equal((await app.request(`/b/${bucket.id}/storage`, { headers: toDefault })).status, 403);
+
+  // A presigned upload minted for the bucket and posted to the root /upload,
+  // where uploaders send it, reaches that bucket; it can't be replayed on another.
+  const sign = await (
+    await app.request("/upload/sign", { method: "POST", headers: pinned, body: JSON.stringify({}) })
+  ).json();
+  assert.match(sign.signature, new RegExp(`^b\\.${bucket.id}\\.`));
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  const presignedForm = () => {
+    const f = new FormData();
+    f.set("signature", sign.signature);
+    f.set("expires", String(sign.expires));
+    f.set("folder", "");
+    f.set("files", new Blob([png], { type: "image/png" }), "dot.png");
+    return f;
+  };
+  s3.requests.length = 0;
+  const presigned = await app.request("/upload", { method: "POST", body: presignedForm() });
+  assert.equal(presigned.status, 200, await presigned.clone().text());
+  assert.ok(s3.requests.some((r) => r.startsWith("PUT /media/site/dot")), "presigned upload reached the bucket");
+  const plain = await (
+    await app.request("/upload/sign", { method: "POST", headers: toDefault, body: JSON.stringify({}) })
+  ).json();
+  assert.doesNotMatch(plain.signature, /^b\./);
+  const replay = new FormData();
+  replay.set("signature", plain.signature);
+  replay.set("expires", String(plain.expires));
+  replay.set("folder", "");
+  replay.set("files", new Blob([png], { type: "image/png" }), "dot.png");
+  assert.equal((await app.request(`/b/${bucket.id}/upload`, { method: "POST", body: replay })).status, 401);
+
   // A rename keeps the connection; disconnecting leaves the bucket's files alone.
   const renamed = await app.request(`/buckets/${bucket.id}`, {
     method: "PATCH",
@@ -140,8 +204,13 @@ test("a dashboard bucket is checked, stored encrypted and served under /b/{id}",
 
   s3.requests.length = 0;
   assert.equal((await app.request(`/buckets/${bucket.id}`, { method: "DELETE", headers })).status, 200);
-  assert.equal(s3.requests.length, 0);
+  // Nothing deleted (a stats read from the upload above may still land here).
+  assert.deepEqual(s3.requests.filter((r) => !r.startsWith("HEAD ") && !r.startsWith("GET ")), []);
   assert.equal((await app.request(`/b/${bucket.id}/storage`, { headers })).status, 404);
+  // Its keys went with it; the others stay.
+  const left = (await (await app.request("/api-keys/list", { headers })).json()).keys;
+  assert.ok(!left.some((k: { bucketId: string | null }) => k.bucketId === bucket.id));
+  assert.ok(left.some((k: { bucketId: string | null }) => k.bucketId === "default"));
 
   s3.close();
 });

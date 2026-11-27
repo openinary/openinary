@@ -15,6 +15,7 @@ import {
   type RouteDeps,
 } from "@openinary/core";
 import { createUploadRoute } from "./routes/upload";
+import type { ForwardPresigned } from "./middleware/presigned-upload-auth";
 import { logDelivery, noteApiUpload } from "./middleware/activity";
 import { measureDelivery } from "./middleware/metrics";
 import { apiKeyAuth, requirePermission } from "./middleware/auth";
@@ -26,10 +27,14 @@ import { publicRateLimit } from "./middleware/rate-limit";
  * every bucket's also answers under /b/{id} (see index.ts). `urlPrefix` is
  * prepended to the URLs upload responses hand back ("" or "/b/{id}").
  */
-export function createMediaApp(deps: RouteDeps, urlPrefix = "") {
+export function createMediaApp(
+  deps: RouteDeps,
+  urlPrefix = "",
+  forwardPresigned?: ForwardPresigned,
+) {
   const transform = createTransformRoute(deps);
   const authenticated = createAuthenticatedRoute(deps);
-  const upload = createUploadRoute(deps, urlPrefix);
+  const upload = createUploadRoute(deps, urlPrefix, forwardPresigned);
   const storageRoute = createStorageRoute(deps);
   const download = createDownloadRoute(deps);
   const downloadFolder = createDownloadFolderRoute(deps);

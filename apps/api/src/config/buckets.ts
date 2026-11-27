@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Hono } from "hono";
+import type { Context as HonoContext, Hono } from "hono";
 import { getDb } from "shared";
 import {
   CloudStorage,
@@ -87,6 +87,9 @@ export type BucketInput = {
 
 type Context = { storage: CloudStorage | null; queue: VideoJobQueue; app: Hono };
 
+/** What an API key limited to the default bucket stores as its bucket. */
+export const DEFAULT_BUCKET = "default";
+
 /** The env/local default's key: its video jobs predate buckets and keep "". */
 const ROOT_KEY = "";
 
@@ -130,12 +133,27 @@ function buildContext(
       allowRemoteSource: process.env.ALLOW_REMOTE_SOURCE === "true",
     },
     urlPrefix,
+    // The default bucket (the root /upload, where uploaders post) passes a
+    // presigned upload on to the connected bucket its signature names.
+    urlPrefix ? undefined : forwardPresigned,
   );
   for (const listener of completedListeners) queue.on("job:completed", listener);
   const context = { storage, queue, app };
   contexts.set(key, context);
   if (queuesRunning) queue.start();
   return context;
+}
+
+async function forwardPresigned(bucketId: string, form: FormData, c: HonoContext) {
+  const target = bucketContext(bucketId);
+  if (!target) return null;
+  const url = new URL(c.req.url);
+  url.pathname = "/upload";
+  const headers = new Headers(c.req.raw.headers);
+  // Re-encoded from the parsed form: its own boundary and length.
+  headers.delete("content-type");
+  headers.delete("content-length");
+  return target.app.fetch(new Request(url, { method: "POST", headers, body: form }), c.env);
 }
 
 /** Local scratch space of a dashboard bucket: derivatives and staged originals. */
@@ -355,13 +373,19 @@ export function setDefaultBucket(id: string): boolean {
 }
 
 /**
- * Disconnects a bucket: its row, credentials, jobs and local scratch space
- * go. Nothing in the bucket itself is touched.
+ * Disconnects a bucket: its row, credentials, jobs, the API keys limited to
+ * it and its local scratch space go. Nothing in the bucket itself is touched.
  */
 export function deleteBucket(id: string): boolean {
   const { changes } = getDb().prepare("DELETE FROM storage_bucket WHERE id = ?").run(id);
   if (changes === 0) return false;
   getDb().prepare("DELETE FROM video_jobs WHERE bucket_id = ?").run(id);
+  // Keys limited to it could reach nothing any more; reconnecting the bucket
+  // gives it a new id, so they would never work again either.
+  getDb()
+    .prepare("DELETE FROM apiKey WHERE metadata LIKE ?")
+    // The id alone (a UUID) whatever the JSON encoding of the metadata column.
+    .run(`%${id}%`);
   forget(id);
   fs.rmSync(bucketDir(id), { recursive: true, force: true });
   return true;

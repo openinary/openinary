@@ -18,7 +18,12 @@ import {
 } from "@openinary/core";
 import fs from "fs";
 import path from "path";
-import { presignedOrApiKeyAuth } from "../middleware/presigned-upload-auth";
+import {
+  type ForwardPresigned,
+  presignedOrApiKeyAuth,
+  presignedSignature,
+  signedScope,
+} from "../middleware/presigned-upload-auth";
 import { requirePermission } from "../middleware/auth";
 import heicConvert from "heic-convert";
 
@@ -137,7 +142,11 @@ function parsePrewarmTransformations(formData: FormData): string[] {
   return unique;
 }
 
-export function createUploadRoute(deps: RouteDeps, urlPrefix = "") {
+export function createUploadRoute(
+  deps: RouteDeps,
+  urlPrefix = "",
+  forwardPresigned?: ForwardPresigned,
+) {
   const { storage, apiSecret, paths } = deps;
   const videoJobQueue = deps.queue;
   const transformService = new TransformService(storage, videoJobQueue, paths);
@@ -324,7 +333,11 @@ export function createUploadRoute(deps: RouteDeps, urlPrefix = "") {
     );
     const expires = Math.floor(Date.now() / 1000) + expiresIn;
 
-    const signature = generateUploadSignature(folder, expires, apiSecret);
+    // Bound to this bucket too: a signature minted here can't upload to another.
+    const signature = presignedSignature(
+      urlPrefix,
+      generateUploadSignature(signedScope(urlPrefix, folder), expires, apiSecret),
+    );
 
     return c.json({
       success: true,
@@ -337,7 +350,7 @@ export function createUploadRoute(deps: RouteDeps, urlPrefix = "") {
   /**
    * POST /upload - Upload single or multiple files
    */
-  upload.post("/", presignedOrApiKeyAuth(apiSecret), requirePermission("media:write"), async (c) => {
+  upload.post("/", presignedOrApiKeyAuth(apiSecret, urlPrefix, forwardPresigned), requirePermission("media:write"), async (c) => {
     try {
       const formData = await c.req.formData();
       const uploadFolder = formData.get("folder") as string | null;
