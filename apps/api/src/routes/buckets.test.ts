@@ -127,6 +127,8 @@ test("a dashboard bucket is checked, stored encrypted and served under /b/{id}",
   assert.ok(s3.requests.some((r) => r.startsWith("PUT /media/site/albums/")));
 
   assert.equal((await app.request("/b/nope/storage", { headers })).status, 404);
+  // Instance routes answer under a bucket's prefix too.
+  assert.equal((await app.request(`/b/${bucket.id}/buckets`, { headers })).status, 200);
 
   // A rename keeps the connection; disconnecting leaves the bucket's files alone.
   const renamed = await app.request(`/buckets/${bucket.id}`, {

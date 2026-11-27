@@ -72,15 +72,21 @@ app.route("/onboarding", onboarding);
 app.route("/api-keys", apiKeys);
 app.route("/buckets", buckets);
 
+// Routes about the instance rather than one bucket's media.
+const INSTANCE_ROUTE = /^\/(health|activity|onboarding|api-keys|buckets)(\/|$)/;
+
 // Media of one bucket: /b/{id}/t/..., /b/{id}/storage, ... answered by that
-// bucket's own app with the /b/{id} prefix taken off.
+// bucket's own app with the /b/{id} prefix taken off. Instance routes answer
+// there too, so a dashboard browsing a bucket can put /b/{id} on its whole
+// API base.
 app.all("/b/:bucketId/*", (c) => {
   const bucketId = c.req.param("bucketId");
   const context = bucketContext(bucketId);
   if (!context) return c.json({ error: "Bucket not found" }, 404);
   const url = new URL(c.req.url);
   url.pathname = url.pathname.slice(`/b/${bucketId}`.length);
-  return context.app.fetch(new Request(url, c.req.raw), c.env);
+  const target = INSTANCE_ROUTE.test(url.pathname) ? app : context.app;
+  return target.fetch(new Request(url, c.req.raw), c.env);
 });
 
 // Everything else is the default bucket's media.
