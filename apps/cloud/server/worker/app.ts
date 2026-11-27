@@ -3,6 +3,7 @@
 // routes, backed by the R2 binding and Postgres. Only /b/* ever reaches the
 // container (see index.ts).
 
+import { onError, ORPCError, ValidationError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { Hono, type Next } from "hono";
 import { cors } from "hono/cors";
@@ -171,7 +172,29 @@ app.all("/mcp", async (c) => {
   return handleMcp(c, app);
 });
 
-const orpcHandler = new RPCHandler(appRouter);
+// oRPC answers a rejected input with "Input validation failed"; send the
+// schema's own message instead ("Invalid region", "Invalid folder"...), so
+// the dashboard can say which field is wrong.
+const orpcHandler = new RPCHandler(appRouter, {
+  clientInterceptors: [
+    onError((error) => {
+      if (
+        error instanceof ORPCError &&
+        error.code === "BAD_REQUEST" &&
+        error.cause instanceof ValidationError
+      ) {
+        const issue = error.cause.issues[0];
+        const field = issue?.path
+          ?.map((p) => String(typeof p === "object" ? p.key : p))
+          .join(".");
+        throw new ORPCError("BAD_REQUEST", {
+          message: issue ? (field ? `${field}: ${issue.message}` : issue.message) : error.message,
+          cause: error.cause,
+        });
+      }
+    }),
+  ],
+});
 app.use("/api/rpc/*", async (c, next) => {
   const headers = c.req.raw.headers;
   // Typed against Bindings without a cast: a binding that drifts from what
