@@ -17,6 +17,11 @@ export {
 } from "./components/settings/settings-page";
 export { BucketsPanel } from "./components/buckets/buckets-panel";
 export {
+  BucketDialog,
+  type BucketChange,
+} from "./components/buckets/bucket-dialog";
+export { providerById } from "./components/buckets/providers";
+export {
   type BucketView,
   useBuckets,
 } from "./components/buckets/use-buckets";

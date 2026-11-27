@@ -64,6 +64,8 @@ export class MediaContainer extends Container<Env> {
       R2_SECRET_ACCESS_KEY: env.R2_SECRET_ACCESS_KEY,
       R2_BUCKET_NAME: env.R2_BUCKET_NAME,
       R2_ENDPOINT: env.R2_ENDPOINT,
+      // Opens external buckets' secret keys to read their originals.
+      BUCKET_SECRETS_KEY: env.BUCKET_SECRETS_KEY,
     };
   }
 

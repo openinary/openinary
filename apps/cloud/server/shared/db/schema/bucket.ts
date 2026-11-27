@@ -40,4 +40,16 @@ export const bucket = pgTable("bucket", {
   cacheBytes: bigint("cache_bytes", { mode: "number" }).notNull().default(0),
   cacheFileCount: integer("cache_file_count").notNull().default(0),
   statsUpdatedAt: timestamp("stats_updated_at"),
+  // "managed": originals under our R2 prefix. "external": originals in the
+  // customer's own S3-compatible bucket, reached with the columns below;
+  // derivatives stay in our R2 cache/ either way (worker/lib/external-bucket.ts).
+  storage: text("storage").notNull().default("managed"),
+  provider: text("provider"),
+  endpoint: text("endpoint"),
+  region: text("region"),
+  bucketName: text("bucket_name"),
+  prefix: text("prefix"),
+  accessKeyId: text("access_key_id"),
+  /** AES-GCM sealed (shared/bucket-secrets.ts), never the key itself. */
+  secretEnc: text("secret_enc"),
 });

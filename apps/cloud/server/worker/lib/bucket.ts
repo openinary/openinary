@@ -3,6 +3,7 @@ import { ORPCError } from "@orpc/server";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "../../shared/db/index.js";
 import { bucket } from "../../shared/db/schema/bucket.js";
+import { connectionColumns, type ExternalInput, forgetConnection } from "./external-bucket.js";
 
 export type Bucket = {
   id: string;
@@ -12,6 +13,17 @@ export type Bucket = {
   /** Cached footprint, refreshed only by POST /storage/stats/recalculate - see shared/db/schema/bucket.ts. */
   storageBytes: number;
   storageFileCount: number;
+  /** Where originals live. Connection details for "external", never the secret key. */
+  storage: "managed" | "external";
+  connection: {
+    provider: string | null;
+    endpoint: string | null;
+    region: string | null;
+    bucketName: string | null;
+    prefix: string | null;
+    /** The access key's last four characters. */
+    accessKeyHint: string;
+  } | null;
 };
 
 /** The columns listBuckets exposes; kept in one place so insert and select can't drift. */
@@ -22,17 +34,55 @@ const bucketColumns = {
   createdAt: bucket.createdAt,
   storageBytes: bucket.storageBytes,
   storageFileCount: bucket.storageFileCount,
+  storage: bucket.storage,
+  provider: bucket.provider,
+  endpoint: bucket.endpoint,
+  region: bucket.region,
+  bucketName: bucket.bucketName,
+  prefix: bucket.prefix,
+  accessKeyId: bucket.accessKeyId,
 };
 
-function shape(row: {
+function shape({
+  provider,
+  endpoint,
+  region,
+  bucketName,
+  prefix,
+  accessKeyId,
+  storage,
+  ...row
+}: {
   id: string;
   name: string;
   active: boolean;
   createdAt: Date;
   storageBytes: number;
   storageFileCount: number;
+  storage: string;
+  provider: string | null;
+  endpoint: string | null;
+  region: string | null;
+  bucketName: string | null;
+  prefix: string | null;
+  accessKeyId: string | null;
 }): Bucket {
-  return { ...row, createdAt: row.createdAt.toISOString() };
+  const external = storage === "external";
+  return {
+    ...row,
+    createdAt: row.createdAt.toISOString(),
+    storage: external ? "external" : "managed",
+    connection: external
+      ? {
+          provider,
+          endpoint,
+          region,
+          bucketName,
+          prefix,
+          accessKeyHint: `…${(accessKeyId ?? "").slice(-4)}`,
+        }
+      : null,
+  };
 }
 
 export async function ownsBucket(
@@ -70,13 +120,48 @@ async function insertBucket(
   userId: string,
   name: string,
   active: boolean,
+  external?: ExternalInput,
 ): Promise<Bucket> {
   const id = randomUUID();
   const [row] = await db
     .insert(bucket)
-    .values({ id, userId, name, active })
+    .values({
+      id,
+      userId,
+      name,
+      active,
+      ...(external && (await connectionColumns(id, external))),
+    })
     .returning(bucketColumns);
   return shape(row);
+}
+
+/** A bucket whose originals live in the customer's storage. Probe first. */
+export async function createExternalBucket(
+  userId: string,
+  input: ExternalInput,
+): Promise<Bucket> {
+  return insertBucket(userId, input.name, false, input);
+}
+
+/** Replaces an external bucket's connection (probed first). */
+export async function updateExternalBucket(
+  userId: string,
+  bucketId: string,
+  input: ExternalInput,
+): Promise<void> {
+  const [row] = await db
+    .select({ storage: bucket.storage })
+    .from(bucket)
+    .where(and(eq(bucket.id, bucketId), eq(bucket.userId, userId)));
+  if (row?.storage !== "external") {
+    throw new ORPCError("NOT_FOUND", { message: "External bucket not found" });
+  }
+  await db
+    .update(bucket)
+    .set({ name: input.name, ...(await connectionColumns(bucketId, input)) })
+    .where(and(eq(bucket.id, bucketId), eq(bucket.userId, userId)));
+  forgetConnection(bucketId);
 }
 
 /** Every bucket for a user, oldest first. Lazily creates a default "Main" bucket the first time a user is seen. */

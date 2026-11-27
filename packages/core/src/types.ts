@@ -122,6 +122,11 @@ export interface StorageConfig {
 
 /** HTTP client tuning for the storage backend. All fields optional; timeouts of 0/undefined mean "disabled". */
 export interface StorageClientOptions {
+  /**
+   * DNS lookup for the provider's host, as https.Agent takes it. Lets a host
+   * serving customer-supplied endpoints refuse ones resolving inward.
+   */
+  lookup?: import("net").LookupFunction;
   maxSockets?: number;
   connectionTimeout?: number;
   requestTimeout?: number;

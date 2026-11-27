@@ -14,7 +14,8 @@ import { useState } from "react";
 
 import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
-import { PROVIDERS, providerById, type ProviderId } from "./providers";
+import { SolarBuckets } from "../../ui/solar-icons";
+import { CloudIcon, PROVIDERS, providerById, type ProviderId } from "./providers";
 import type { BucketConnection, BucketView } from "./use-buckets";
 
 /** What the form holds; the region field holds R2's account id for R2. */
@@ -79,22 +80,40 @@ function draftOf(bucket: BucketView | null): Draft {
  * Editing: a rename alone needs no keys. Anything about the connection needs
  * both keys again, since the secret never leaves the server.
  */
+/** What saving sends: a connection, a rename, or (Cloud) a managed bucket. */
+export type BucketChange = BucketConnection | { name: string } | { managed: true; name: string };
+
+/**
+ * Cloud only: buckets can also be managed by Openinary (the default), and the
+ * customer's own bucket depends on the plan.
+ */
+export type ManagedOption = { externalAllowed: boolean; onUpgrade: () => void };
+
 export function BucketDialog({
   open,
   onOpenChange,
   bucket,
   onSave,
+  managed,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   bucket: BucketView | null;
-  onSave: (change: BucketConnection | { name: string }) => Promise<unknown>;
+  onSave: (change: BucketChange) => Promise<unknown>;
+  managed?: ManagedOption;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-[560px] gap-0 overflow-y-auto p-0">
         {/* Remounted per open, so each one starts from the bucket as saved. */}
-        {open && <BucketForm bucket={bucket} onSave={onSave} onDone={() => onOpenChange(false)} />}
+        {open && (
+          <BucketForm
+            bucket={bucket}
+            onSave={onSave}
+            managed={bucket ? undefined : managed}
+            onDone={() => onOpenChange(false)}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -103,13 +122,18 @@ export function BucketDialog({
 function BucketForm({
   bucket,
   onSave,
+  managed,
   onDone,
 }: {
   bucket: BucketView | null;
-  onSave: (change: BucketConnection | { name: string }) => Promise<unknown>;
+  onSave: (change: BucketChange) => Promise<unknown>;
+  managed?: ManagedOption;
   onDone: () => void;
 }) {
   const initial = draftOf(bucket);
+  const [kind, setKind] = useState<"managed" | "external">(managed ? "managed" : "external");
+  const isManaged = kind === "managed";
+  const locked = kind === "external" && managed !== undefined && !managed.externalAllowed;
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -132,8 +156,10 @@ function BucketForm({
     draft.accessKeyId !== "" ||
     draft.secretAccessKey !== "";
   const keysGiven = draft.accessKeyId.trim() !== "" && draft.secretAccessKey !== "";
-  const name = draft.name.trim() || provider.label;
-  const ready =
+  const name = draft.name.trim() || (isManaged ? "" : provider.label);
+  const ready = isManaged
+    ? !saving && name !== ""
+    : !locked &&
     !saving &&
     draft.bucketName.trim() !== "" &&
     (provider.id === "aws" || provider.id === "other" || region !== "" || !!draft.customEndpoint) &&
@@ -145,7 +171,9 @@ function BucketForm({
     setSaving(true);
     try {
       await onSave(
-        connectionChanged
+        isManaged
+          ? { managed: true, name }
+          : connectionChanged
           ? {
               name,
               provider: provider.id,
@@ -177,12 +205,48 @@ function BucketForm({
       <DialogHeader className="px-6 pt-6 pb-5">
         <DialogTitle className="text-[18px]/7">{bucket ? "Edit bucket" : "Add a bucket"}</DialogTitle>
         <DialogDescription className="text-[14px]/6">
-          Any S3-compatible bucket. Openinary keeps your originals and their transformations
-          there.
+          {managed
+            ? "A separate space for your media: its own files, transformations and URLs."
+            : "Any S3-compatible bucket. Openinary keeps your originals and their transformations there."}
         </DialogDescription>
       </DialogHeader>
 
       <div className="space-y-5 px-6 pb-6">
+        {managed && (
+          // biome-ignore lint/a11y/useSemanticElements: a pair of toggles
+          <div role="group" aria-label="Where files live" className="ds-segments w-full! *:flex-1 *:justify-center">
+            <button type="button" aria-pressed={isManaged} onClick={() => setKind("managed")}>
+              <SolarBuckets className="size-4" />
+              Managed by Openinary
+            </button>
+            <button type="button" aria-pressed={!isManaged} onClick={() => setKind("external")}>
+              <CloudIcon className="size-4" />
+              Your own bucket
+            </button>
+          </div>
+        )}
+
+        {isManaged && (
+          <p className="text-[13px]/5 text-ds-muted">
+            Openinary stores the files for you. They count towards your plan's storage.
+          </p>
+        )}
+
+        {locked && (
+          <div className="space-y-3 rounded-[12px] bg-ds-active px-4 py-3.5">
+            <p className="text-[13px]/5 text-ds-muted">
+              Keep your originals in your own S3 bucket (AWS, Cloudflare R2, Backblaze, Hetzner
+              and others) while Openinary transforms and delivers them. Their storage stays on
+              your provider's bill, not ours. This comes with pay as you go.
+            </p>
+            <Button type="button" size="sm" onClick={managed?.onUpgrade}>
+              Enable pay as you go
+            </Button>
+          </div>
+        )}
+
+        {!isManaged && !locked && (
+        <>
         <fieldset className="space-y-2">
           <legend className={cn("mb-2", settingsFieldLabelClass)}>Provider</legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -293,14 +357,19 @@ function BucketForm({
             : "Use keys that can only reach this bucket. Saving uploads a small test file to check they work. The secret key is stored encrypted and never shown again."}
         </p>
 
+        </>
+        )}
+
+        {!locked && (
         <Field label="Name">
           <Input
             maxLength={60}
-            placeholder={provider.label}
+            placeholder={isManaged ? "Staging" : provider.label}
             value={draft.name}
             onChange={(e) => set({ name: e.target.value })}
           />
         </Field>
+        )}
 
         {error && (
           <p role="alert" className="rounded-[10px] bg-ds-red/10 px-3 py-2 text-[13px]/5 text-ds-red">

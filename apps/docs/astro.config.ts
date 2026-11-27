@@ -76,7 +76,7 @@ const nimbusConfig = defineNimbusConfig({
             "guides/integrate/nextjs",
             "guides/integrate/react",
           ]),
-          group("Cloud", "cloud", ["cloud/overview", "cloud/agent-setup", "cloud/teams", "cloud/api"]),
+          group("Cloud", "cloud", ["cloud/overview", "cloud/agent-setup", "cloud/buckets", "cloud/teams", "cloud/api"]),
           group("Self-hosting", "server", [
             "configuration/server",
             "configuration/authentication",

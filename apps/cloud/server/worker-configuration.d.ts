@@ -22,6 +22,7 @@ interface __BaseEnv_Env {
   R2_SECRET_ACCESS_KEY: string;
   R2_BUCKET_NAME: string;
   R2_ENDPOINT: string;
+  BUCKET_SECRETS_KEY: string;
   TURNSTILE_SECRET_KEY: string;
   ADMIN_ORIGIN: string;
   ADMIN_USER_ID: string;
@@ -64,6 +65,7 @@ declare namespace NodeJS {
         | "R2_SECRET_ACCESS_KEY"
         | "R2_BUCKET_NAME"
         | "R2_ENDPOINT"
+        | "BUCKET_SECRETS_KEY"
         | "TURNSTILE_SECRET_KEY"
         | "ADMIN_ORIGIN"
         | "ADMIN_USER_ID"

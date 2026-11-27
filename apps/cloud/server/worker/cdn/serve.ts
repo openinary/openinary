@@ -31,6 +31,7 @@ import {
   isDashboardTraffic,
 } from "../lib/delivery-log.js";
 import { getBucketOwner } from "../lib/bucket.js";
+import { mediaForRoot } from "../lib/external-media.js";
 import { meterFor } from "../lib/meter.js";
 import { durationOf } from "../media-duration.js";
 import { resolveBucketOwner } from "../owner-cache.js";
@@ -181,7 +182,7 @@ async function serveOriginalFallback(
   // Only a ranged request pays for the extra HEAD, and it needs one: the total
   // size belongs in Content-Range, and a ranged get alone doesn't report it.
   const meta = rangeHeader
-    ? await getOriginalMetadata(env.MEDIA_BUCKET, tenantRoot, req.relativePath)
+    ? await getOriginalMetadata(await mediaForRoot(env, tenantRoot), tenantRoot, req.relativePath)
     : null;
   if (rangeHeader && !meta) return null;
   // Null covers malformed and multi-range headers as well as unsatisfiable
@@ -191,7 +192,7 @@ async function serveOriginalFallback(
   // from.
   const range = meta ? parseRangeHeader(rangeHeader, meta.size) : null;
   const object = await downloadOriginal(
-    env.MEDIA_BUCKET,
+    await mediaForRoot(env, tenantRoot),
     tenantRoot,
     req.relativePath,
     range ? { range } : undefined,
@@ -567,13 +568,13 @@ async function serveCdnRequest(
   // it is what lets both 202s below go out immediately: picking "processing"
   // for a path that does not exist is a promise that never resolves. no-store
   // because the object can show up a moment later (an upload in flight).
-  if (!(await existsOriginal(env.MEDIA_BUCKET, tenantRoot, req.relativePath))) {
+  if (!(await existsOriginal(await mediaForRoot(env, tenantRoot), tenantRoot, req.relativePath))) {
     return textResponse(404, "Not found");
   }
   // The overlay must exist too, for the same reason.
   if (overlayScope.overlayRelativePath !== null) {
     const missing = await overlayMissingResponse(
-      env.MEDIA_BUCKET,
+      await mediaForRoot(env, tenantRoot),
       tenantRoot,
       overlayScope.overlayRelativePath,
     );

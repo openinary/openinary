@@ -2,6 +2,7 @@
 // oRPC routers can't name (see bindings.ts). Everything else the admin
 // panel does is in rpc/admin.ts. Gated by requireAdmin in app.ts.
 
+import { mediaForRoot } from "../lib/external-media.js";
 import { eq, inArray } from "drizzle-orm";
 import {
   extOf,
@@ -97,7 +98,7 @@ export function adminRoutes(app: App): void {
             now - row.statsUpdatedAt.getTime() < FOOTPRINT_MAX_AGE_MS;
           if (!fresh) {
             const originals = await r2.listOriginals(
-              c.env.MEDIA_BUCKET,
+              await mediaForRoot(c.env, tenantRootFor(row.userId, row.id)),
               tenantRootFor(row.userId, row.id),
             );
             storageBytes = originals.reduce((sum, o) => sum + o.size, 0);
@@ -134,7 +135,7 @@ export function adminRoutes(app: App): void {
       return c.json({ error: "Bad request", message: "Invalid path" }, 400);
     try {
       return c.json(
-        await r2.listLevel(c.env.MEDIA_BUCKET, tenantRoot, levelPath),
+        await r2.listLevel(await mediaForRoot(c.env, tenantRoot), tenantRoot, levelPath),
       );
     } catch (error) {
       console.error("Failed to list bucket for admin", error);
@@ -169,7 +170,7 @@ export function adminRoutes(app: App): void {
     const isImage = isTransformableImageExt(ext);
     const wantsThumb =
       c.req.query("thumb") === "1" && (isImage || isVideoExt(ext));
-    const media = c.env.MEDIA_BUCKET;
+    const media = await mediaForRoot(c.env, tenantRoot);
     const wantsRange = c.req.raw.headers.has("Range");
     try {
       const object =
@@ -222,8 +223,10 @@ export function adminRoutes(app: App): void {
     if (!userId)
       return c.json({ error: "Not found", message: "Unknown bucket" }, 404);
 
+    // Wherever the file lives, a customer's own bucket included: it is being
+    // served through our CDN, and the original fallback would keep serving it.
     const deleted = await deleteFile(
-      c.env.MEDIA_BUCKET,
+      await mediaForRoot(c.env, tenantRootFor(userId, parsed.bucketId)),
       tenantRootFor(userId, parsed.bucketId),
       parsed.filePath,
     );
