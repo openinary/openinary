@@ -7,7 +7,14 @@ import { Skeleton } from "skullet/react";
 import { DeleteConfirmDialog } from "../components/delete-confirm-dialog";
 import { cn } from "../lib/utils";
 import { Button } from "../ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../ui/dialog";
+import { CopyInput } from "../ui/copy-input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "../ui/dialog";
 
 // The API settings page, in tiles: how to reach the API, then the keys that
 // may. Shared by self-hosted and Cloud, which bring their own data and the
@@ -325,6 +332,7 @@ export function CreateApiKeyDialog({
   pending,
   canSubmit = true,
   onSubmit,
+  onEscapeKeyDown,
   children,
 }: {
   open: boolean;
@@ -334,62 +342,55 @@ export function CreateApiKeyDialog({
   pending?: boolean;
   canSubmit?: boolean;
   onSubmit: () => void;
+  /** To keep Escape for a select open inside: `event.preventDefault()`. */
+  onEscapeKeyDown?: (event: KeyboardEvent) => void;
   children: React.ReactNode;
 }) {
-  const { copied, copy } = useCopy();
-  const footer = "flex items-center justify-end gap-2 border-ds-border border-t px-4 py-3";
+  // The shell of the bucket dialog: header, padded body, ruled footer.
+  const header = "px-6 pt-6 pb-5";
+  const footer = "flex items-center gap-2 border-ds-divider border-t px-6 py-4";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md gap-0 overflow-hidden p-0">
+      <DialogContent
+        className="max-h-[calc(100dvh-2rem)] max-w-[480px] gap-0 overflow-y-auto p-0"
+        onEscapeKeyDown={onEscapeKeyDown}
+      >
         {createdKey ? (
-          <div className="flex min-w-0 flex-col">
-            <div className="flex flex-col gap-1 px-5 pt-5">
-              <DialogTitle className="font-semibold text-base/6">Copy your key now</DialogTitle>
-              <DialogDescription className="text-[13px]/5 text-ds-muted">
-                You won't see it again. It's also filled into the example, ready to try.
+          <>
+            <DialogHeader className={header}>
+              <DialogTitle className="text-[18px]/7">Save your key</DialogTitle>
+              <DialogDescription className="text-[14px]/6">
+                Copy it now and keep it somewhere safe. It won't be shown again.
               </DialogDescription>
-            </div>
-            <div className="flex gap-2 p-5">
-              <input
-                className={fieldClass}
-                value={createdKey}
-                readOnly
-                aria-label="New API key"
-                onFocus={(e) => e.target.select()}
-              />
-              <Button variant="outline" onClick={() => copy(createdKey, "key")}>
-                {copied === "key" ? <Check /> : <Copy />}
-                {copied === "key" ? "Copied" : "Copy"}
-              </Button>
+            </DialogHeader>
+            <div className="px-6 pb-6">
+              <CopyInput value={createdKey} />
             </div>
             <div className={footer}>
-              <Button size="sm" onClick={() => onOpenChange(false)}>
+              <Button onClick={() => onOpenChange(false)} className="min-w-[96px]">
                 Done
               </Button>
             </div>
-          </div>
+          </>
         ) : (
           <form
-            className="flex min-w-0 flex-col"
             onSubmit={(event) => {
               event.preventDefault();
               if (canSubmit && !pending) onSubmit();
             }}
           >
-            <div className="flex flex-col gap-1 px-5 pt-5">
-              <DialogTitle className="font-semibold text-base/6">New API key</DialogTitle>
-              <DialogDescription className="text-[13px]/5 text-ds-muted">
-                {description}
-              </DialogDescription>
-            </div>
-            <div className="flex flex-col gap-4 p-5">{children}</div>
+            <DialogHeader className={header}>
+              <DialogTitle className="text-[18px]/7">Create a key</DialogTitle>
+              <DialogDescription className="text-[14px]/6">{description}</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-5 px-6 pb-6">{children}</div>
             <div className={footer}>
-              <Button type="button" size="sm" variant="ghost" onClick={() => onOpenChange(false)}>
+              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="submit" size="sm" disabled={pending || !canSubmit}>
-                {pending ? "Making..." : "Make key"}
+              <Button type="submit" disabled={pending || !canSubmit} className="min-w-[96px]">
+                {pending ? "Creating..." : "Create key"}
               </Button>
             </div>
           </form>
@@ -412,12 +413,12 @@ export function ApiKeyField({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={htmlFor} className={labelClass}>
+    <div className="space-y-1.5">
+      <label htmlFor={htmlFor} className={cn("block", labelClass)}>
         {label}
       </label>
       {children}
-      {hint && <span className="text-[12px]/4 text-ds-muted">{hint}</span>}
+      {hint && <p className="text-[13px]/5 text-ds-muted">{hint}</p>}
     </div>
   );
 }

@@ -13,7 +13,7 @@ import {
   SelectValue,
 } from "@openinary/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Input } from "@openinary/dashboard/ui/input";
@@ -34,6 +34,8 @@ export function ApiKeysTab() {
   const [createdKey, setCreatedKey] = useState<string | null>(null);
   // The last key made on this page, filled into the example until reload.
   const [lastKey, setLastKey] = useState<string | null>(null);
+  const selectHost = useRef<HTMLDivElement>(null);
+  const [selectOpen, setSelectOpen] = useState(false);
 
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: orpc.apiKey.list.key() });
@@ -134,6 +136,7 @@ export function ApiKeysTab() {
         pending={create.isPending}
         canSubmit={!!name.trim() && !!selectedScope}
         onSubmit={handleCreate}
+        onEscapeKeyDown={(event) => selectOpen && event.preventDefault()}
         description={
           <>
             Send it as the <code className="font-mono">x-api-key</code> header,
@@ -151,8 +154,12 @@ export function ApiKeysTab() {
             maxLength={32}
           />
         </ApiKeyField>
+        {/* The popup is portalled in here: outside the dialog, its focus
+            trap closes the popup as it opens (the flash). */}
+        <div ref={selectHost}>
         <ApiKeyField label="Bucket" hint="Can't be changed later.">
           <Select
+            onOpenChange={setSelectOpen}
             disabled={!buckets.data?.length}
             items={buckets.data?.map((bucket) => ({
               value: bucket.id,
@@ -164,7 +171,7 @@ export function ApiKeysTab() {
             <SelectTrigger className="w-full">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent container={selectHost} alignItemWithTrigger={false}>
               {buckets.data?.map((bucket) => (
                 <SelectItem key={bucket.id} value={bucket.id}>
                   {bucket.name}
@@ -173,6 +180,7 @@ export function ApiKeysTab() {
             </SelectContent>
           </Select>
         </ApiKeyField>
+        </div>
         <ApiKeyField label="Expires in (days)" htmlFor="api-key-expires" hint="Up to 365.">
           <Input
             id="api-key-expires"
