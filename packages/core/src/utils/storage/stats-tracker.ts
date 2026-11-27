@@ -23,10 +23,23 @@ export type StatsBackend = {
 
 const PERSIST_THROTTLE_MS = 5_000;
 
-// Module-level singleton: storage.ts and upload.ts each create their own
-// CloudStorage instance, so the shared aggregate cannot live on the class
-let statsPromise: Promise<BucketStats> | null = null;
-let persistTimer: NodeJS.Timeout | null = null;
+// Module-level: storage.ts and upload.ts each create their own CloudStorage
+// instance, so the aggregate cannot live on the class. One per backend (one
+// storage client per bucket), since one process serves several buckets.
+type Tracked = {
+  statsPromise: Promise<BucketStats> | null;
+  persistTimer: NodeJS.Timeout | null;
+};
+const tracked = new Map<StatsBackend, Tracked>();
+
+function stateOf(backend: StatsBackend): Tracked {
+  let state = tracked.get(backend);
+  if (!state) {
+    state = { statsPromise: null, persistTimer: null };
+    tracked.set(backend, state);
+  }
+  return state;
+}
 
 async function recompute(backend: StatsBackend): Promise<BucketStats> {
   const { storage, cache } = await backend.computeBucketStats();
@@ -45,19 +58,20 @@ async function recompute(backend: StatsBackend): Promise<BucketStats> {
  * (recursive listing) when no persisted stats exist yet.
  */
 export function getBucketStats(backend: StatsBackend): Promise<BucketStats> {
-  if (!statsPromise) {
+  const state = stateOf(backend);
+  if (!state.statsPromise) {
     const promise = (async () => {
       const persisted = await backend.loadPersistedStats();
       return persisted ?? (await recompute(backend));
     })();
     promise.catch(() => {
-      if (statsPromise === promise) {
-        statsPromise = null;
+      if (state.statsPromise === promise) {
+        state.statsPromise = null;
       }
     });
-    statsPromise = promise;
+    state.statsPromise = promise;
   }
-  return statsPromise;
+  return state.statsPromise;
 }
 
 /**
@@ -70,7 +84,7 @@ export async function recalculateBucketStats(
   backend: StatsBackend,
 ): Promise<BucketStats> {
   const stats = await recompute(backend);
-  statsPromise = Promise.resolve(stats);
+  stateOf(backend).statsPromise = Promise.resolve(stats);
   return stats;
 }
 
@@ -105,12 +119,13 @@ export function adjustBucketStats(
  * at most one stats write per window instead of one per object
  */
 function schedulePersist(backend: StatsBackend): void {
-  if (persistTimer) {
+  const state = stateOf(backend);
+  if (state.persistTimer) {
     return;
   }
-  persistTimer = setTimeout(() => {
-    persistTimer = null;
-    const current = statsPromise;
+  const persistTimer = setTimeout(() => {
+    state.persistTimer = null;
+    const current = state.statsPromise;
     if (!current) {
       return;
     }
@@ -126,12 +141,13 @@ function schedulePersist(backend: StatsBackend): void {
   // Don't keep the process alive just to flush stats; reconciliation
   // covers any write lost to a shutdown
   persistTimer.unref?.();
+  state.persistTimer = persistTimer;
 }
 
+/** Forgets every backend's aggregate (tests, and a disconnected bucket). */
 export function resetBucketStatsTracker(): void {
-  statsPromise = null;
-  if (persistTimer) {
-    clearTimeout(persistTimer);
-    persistTimer = null;
+  for (const state of tracked.values()) {
+    if (state.persistTimer) clearTimeout(state.persistTimer);
   }
+  tracked.clear();
 }
