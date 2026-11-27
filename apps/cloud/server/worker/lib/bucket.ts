@@ -173,9 +173,30 @@ export async function listBuckets(userId: string): Promise<Bucket[]> {
     .orderBy(asc(bucket.createdAt));
 
   if (rows.length === 0) {
-    return [await insertBucket(userId, "Main", true)];
+    // The first requests of a new account arrive together (the dashboard
+    // loads several queries at once), and each used to insert its own "Main".
+    // One id per account makes them all target the same row: the primary key
+    // keeps the first, the others do nothing, and everyone reads that one.
+    await db
+      .insert(bucket)
+      .values({ id: await defaultBucketId(userId), userId, name: "Main", active: true })
+      .onConflictDoNothing();
+    return listBuckets(userId);
   }
   return rows.map(shape);
+}
+
+/**
+ * The id of an account's first bucket: derived from its id, so concurrent
+ * first visits agree on it, and hashed, since bucket ids appear in public
+ * URLs (/b/{bucketId}) and must not reveal the account.
+ */
+export async function defaultBucketId(userId: string): Promise<string> {
+  const digest = new Uint8Array(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`default-bucket:${userId}`)),
+  );
+  const hex = [...digest.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
 }
 
 export async function createBucket(
