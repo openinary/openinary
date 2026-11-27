@@ -115,25 +115,9 @@ test("a dashboard bucket is checked, stored encrypted and served under /b/{id}",
   assert.ok(!JSON.stringify(row).includes(SECRET));
   assert.match(row.secret_enc, /^v1\./);
 
-  // Its media answer under /b/{id}, request bodies included.
-  s3.requests.length = 0;
-  const form = new FormData();
-  form.set("folder", "albums");
-  const folder = await app.request(`/b/${bucket.id}/upload/createfolder`, {
-    method: "POST",
-    headers: { Authorization: headers.Authorization },
-    body: form,
-  });
-  assert.equal(folder.status, 201, await folder.clone().text());
-  assert.ok(s3.requests.some((r) => r.startsWith("PUT /media/site/albums/")));
-
-  assert.equal((await app.request("/b/nope/storage", { headers })).status, 404);
-  // Instance routes answer under a bucket's prefix too.
-  assert.equal((await app.request(`/b/${bucket.id}/buckets`, { headers })).status, 200);
-
-  // A key limited to the bucket: the root routes are that bucket's, whatever
-  // the default; another bucket's routes refuse it.
-  const createKey = async (bucketId: string | null) => {
+  // One key, one bucket. The admin's key predates buckets: it is the default
+  // bucket's, so this bucket's routes refuse it.
+  const createKey = async (bucketId?: string) => {
     const res = await app.request("/api-keys/create", {
       method: "POST",
       headers,
@@ -143,7 +127,35 @@ test("a dashboard bucket is checked, stored encrypted and served under /b/{id}",
     return (await res.json()).apiKey.key as string;
   };
   const pinned = { Authorization: `Bearer ${await createKey(bucket.id)}` };
-  const toDefault = { Authorization: `Bearer ${await createKey("default")}` };
+  const toDefault = { Authorization: `Bearer ${await createKey()}` };
+  const albums = () => {
+    const f = new FormData();
+    f.set("folder", "albums");
+    return f;
+  };
+  const refused = await app.request(`/b/${bucket.id}/upload/createfolder`, {
+    method: "POST",
+    headers: { Authorization: headers.Authorization },
+    body: albums(),
+  });
+  assert.equal(refused.status, 403);
+
+  // Its media answer under /b/{id} for its own keys, request bodies included.
+  s3.requests.length = 0;
+  const folder = await app.request(`/b/${bucket.id}/upload/createfolder`, {
+    method: "POST",
+    headers: pinned,
+    body: albums(),
+  });
+  assert.equal(folder.status, 201, await folder.clone().text());
+  assert.ok(s3.requests.some((r) => r.startsWith("PUT /media/site/albums/")));
+
+  assert.equal((await app.request("/b/nope/storage", { headers })).status, 404);
+  // Instance routes answer under a bucket's prefix too.
+  assert.equal((await app.request(`/b/${bucket.id}/buckets`, { headers })).status, 200);
+
+  // A key's root routes are its bucket's, whatever the default; a key made
+  // without a bucket is the default bucket's.
   const unknown = await app.request("/api-keys/create", {
     method: "POST",
     headers,
@@ -151,7 +163,9 @@ test("a dashboard bucket is checked, stored encrypted and served under /b/{id}",
   });
   assert.equal(unknown.status, 400);
   const keys = (await (await app.request("/api-keys/list", { headers })).json()).keys;
-  assert.ok(keys.some((k: { bucketId: string | null }) => k.bucketId === bucket.id));
+  assert.ok(keys.some((k: { bucketId: string }) => k.bucketId === bucket.id));
+  // Every key has one bucket: the old ones and those made without one are the default's.
+  assert.ok(keys.every((k: { bucketId: string }) => k.bucketId === bucket.id || k.bucketId === "default"));
 
   s3.requests.length = 0;
   const rootForm = new FormData();

@@ -84,7 +84,7 @@ The default bucket is the one in your `STORAGE_*` variables when they are set. O
 
 ### API keys and buckets
 
-When you create an API key in the dashboard you pick the bucket it is limited to (the one you are browsing by default). Its uploads and requests then go to that bucket whichever bucket is the default, and it cannot reach the others. Presigned uploads follow the key that signed them: a signature minted for a bucket uploads to that bucket, even when the browser posts it to the root `/upload`. Keys created before buckets could be connected keep reaching every bucket, as before.
+An API key works with exactly one bucket, picked when you create it (the one you are browsing by default). Its uploads and requests go to that bucket whichever bucket is the default, and it cannot reach the others: create one key per bucket. Presigned uploads follow the key that signed them: a signature minted for a bucket uploads to that bucket, even when the browser posts it to the root `/upload`. Keys created before buckets could be connected belong to the default bucket, the only one there was.
 
 **Disconnect** only makes Openinary forget the bucket, its keys and the API keys limited to it: nothing in the bucket is deleted, and connecting it again brings its files back (with new API keys).
 

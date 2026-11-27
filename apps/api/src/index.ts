@@ -15,7 +15,12 @@ import {
   requirePermission,
 } from "./middleware/auth";
 import { publicRateLimit } from "./middleware/rate-limit";
-import { bucketContext, DEFAULT_BUCKET, defaultContext } from "./config/buckets";
+import {
+  bucketContext,
+  DEFAULT_BUCKET,
+  defaultBucketId,
+  defaultContext,
+} from "./config/buckets";
 
 // Logged, not fatal: only /authenticated and presigned uploads need the
 // secret, and they answer 500 without it.
@@ -94,7 +99,13 @@ app.all("/b/:bucketId/*", async (c) => {
   const scope = await keyScope(c);
   if (scope instanceof Response) return scope;
   const instance = INSTANCE_ROUTE.test(url.pathname);
-  if (!instance && scope.pin && scope.pin !== bucketId) {
+  // The default bucket's keys may use its /b/{id} URLs too, when it is a
+  // connected bucket (its upload responses carry that prefix).
+  const allowed =
+    !scope.pin ||
+    scope.pin === bucketId ||
+    (scope.pin === DEFAULT_BUCKET && defaultBucketId() === bucketId);
+  if (!instance && !allowed) {
     return c.json(
       { error: "Forbidden", message: "This API key is limited to another bucket" },
       403,
@@ -103,8 +114,8 @@ app.all("/b/:bucketId/*", async (c) => {
   return (instance ? app : context.app).fetch(new Request(url, c.req.raw), scope.env);
 });
 
-// Everything else is the default bucket's media, or the bucket the request's
-// API key is limited to.
+// Everything else is the default bucket's media, or the bucket of the
+// request's API key: one key, one bucket.
 app.all("*", async (c) => {
   const scope = await keyScope(c);
   if (scope instanceof Response) return scope;
@@ -123,17 +134,19 @@ app.all("*", async (c) => {
 });
 
 /**
- * Verifies the request's API key, when it has one, to learn which bucket it
- * is limited to (`pin`), and hands the result on in the env so the bucket's
- * app does not verify it again (middleware/auth.ts). Sessions are left to the
- * bucket's app: they reach every bucket, and most cookie-carrying requests
- * here are public deliveries that need no auth at all.
+ * Verifies the request's API key, when it has one, to learn its bucket
+ * (`pin`): every key has exactly one, and keys made before buckets could be
+ * chosen belong to the default bucket, the only one there was. Hands the
+ * result on in the env so the bucket's app does not verify it again
+ * (middleware/auth.ts). Sessions are left to the bucket's app: they reach
+ * every bucket, and most cookie-carrying requests here are public deliveries
+ * that need no auth at all.
  */
 async function keyScope(
   c: Context,
 ): Promise<Response | { pin: string | null; env: unknown }> {
   const env = c.env as { preAuth?: PreAuth } | undefined;
-  if (env?.preAuth) return { pin: env.preAuth.apiKey?.bucketId ?? null, env };
+  if (env?.preAuth) return { pin: pinOf(env.preAuth), env };
   if (!c.req.header("Authorization")) return { pin: null, env };
   const authed = c as unknown as Context<AuthVariables>;
   const result = await authenticateRequest(authed);
@@ -141,7 +154,11 @@ async function keyScope(
   // An invalid key: the bucket's app answers it (401 where auth is needed).
   if (!result) return { pin: null, env };
   const preAuth: PreAuth = { user: authed.get("user"), apiKey: authed.get("apiKey") };
-  return { pin: preAuth.apiKey?.bucketId ?? null, env: { ...env, preAuth } };
+  return { pin: pinOf(preAuth), env: { ...env, preAuth } };
 }
+
+/** An API key's bucket ("default" when it names none); null for a session. */
+const pinOf = (auth: PreAuth) =>
+  auth.apiKey ? (auth.apiKey.bucketId ?? DEFAULT_BUCKET) : null;
 
 export default app;

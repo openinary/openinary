@@ -49,16 +49,15 @@ apiKeys.post("/create", async (c) => {
     const { name, expiresIn, bucketId } = await c.req.json();
     const userId = c.get("user")!.id;
 
-    // The bucket the key is limited to: "default", a connected bucket's id,
-    // or nothing for a key that reaches every bucket.
-    if (bucketId !== undefined && bucketId !== null) {
-      const known =
-        bucketId === DEFAULT_BUCKET ||
-        (typeof bucketId === "string" &&
-          getDb().prepare("SELECT 1 FROM storage_bucket WHERE id = ?").get(bucketId));
-      if (!known) {
-        return c.json({ error: "Bad request", message: "Unknown bucket" }, 400);
-      }
+    // One key, one bucket: a connected bucket's id, or the default bucket
+    // when none is given.
+    const keyBucket = bucketId ?? DEFAULT_BUCKET;
+    const known =
+      keyBucket === DEFAULT_BUCKET ||
+      (typeof keyBucket === "string" &&
+        getDb().prepare("SELECT 1 FROM storage_bucket WHERE id = ?").get(keyBucket));
+    if (!known) {
+      return c.json({ error: "Bad request", message: "Unknown bucket" }, 400);
     }
 
     const result = await getAuth().api.createApiKey({
@@ -66,7 +65,7 @@ apiKeys.post("/create", async (c) => {
         name: name || "API Key",
         userId,
         expiresIn: expiresIn || 365 * 24 * 60 * 60,
-        ...(bucketId ? { metadata: { bucketId } } : {}),
+        metadata: { bucketId: keyBucket },
       },
     });
 
@@ -80,7 +79,7 @@ apiKeys.post("/create", async (c) => {
           start: result.start,
           createdAt: result.createdAt,
           expiresAt: result.expiresAt,
-          bucketId: bucketId ?? null,
+          bucketId: keyBucket,
         },
         message: "API key created successfully. Save this key - it will not be shown again!",
       });
@@ -111,8 +110,11 @@ apiKeys.get("/list", (c) => {
 
     return c.json({
       success: true,
-      // The bucket each key is limited to, null for every bucket.
-      keys: keys.map(({ metadata, ...key }) => ({ ...key, bucketId: bucketIdOfKey(metadata) })),
+      // Each key's bucket; keys made before buckets could be chosen are the default's.
+      keys: keys.map(({ metadata, ...key }) => ({
+        ...key,
+        bucketId: bucketIdOfKey(metadata) ?? DEFAULT_BUCKET,
+      })),
     });
   } catch (error) {
     return serverError(c, error, "Error listing API keys");

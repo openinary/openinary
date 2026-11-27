@@ -211,16 +211,23 @@ export function bucketContext(id: string): Context | null {
 // Resolved once, then on every change made through this module.
 let defaultId: string | null | undefined;
 
+/** The connected bucket that is the default; null when it is STORAGE_* or local disk. */
+export function defaultBucketId(): string | null {
+  if (envBucketConfigured()) return null;
+  defaultId ??=
+    (
+      getDb().prepare("SELECT id FROM storage_bucket WHERE is_default = 1").get() as
+        | { id: string }
+        | undefined
+    )?.id ?? null;
+  return defaultId;
+}
+
 /** The context the root routes serve. */
 export function defaultContext(): Context {
   if (!envBucketConfigured()) {
-    defaultId ??=
-      (
-        getDb().prepare("SELECT id FROM storage_bucket WHERE is_default = 1").get() as
-          | { id: string }
-          | undefined
-      )?.id ?? null;
-    const row = defaultId ? rowById(defaultId) : undefined;
+    const id = defaultBucketId();
+    const row = id ? rowById(id) : undefined;
     const context = row && contextFor(row);
     if (context) return context;
   }

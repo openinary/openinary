@@ -22,9 +22,9 @@ export type AuthVariables = {
       name: string | null;
       userId: string;
       /**
-       * The bucket the key is limited to: a connected bucket's id, "default"
-       * for the default bucket, null for a key that reaches every bucket
-       * (every key made before keys could be limited).
+       * The key's bucket: a connected bucket's id, or "default". Null for a
+       * key made before buckets could be chosen, which belongs to the default
+       * bucket (index.ts).
        */
       bucketId: string | null;
     } | null;

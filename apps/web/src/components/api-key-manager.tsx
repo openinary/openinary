@@ -32,23 +32,23 @@ interface ApiKey {
   metadata?: unknown;
 }
 
-/** "default", a connected bucket's id, or "" for a key that reaches every bucket. */
+/** "default" or a connected bucket's id: one key, one bucket. */
 type KeyBucket = string;
 
 const DEFAULT_BUCKET = "default";
 
-/** The bucket a key's metadata limits it to, "" when it reaches every bucket. */
+/** A key's bucket; keys made before buckets could be chosen are the default's. */
 function bucketOfKey(metadata: unknown): KeyBucket {
   let value = metadata;
   for (let i = 0; i < 2 && typeof value === "string"; i++) {
     try {
       value = JSON.parse(value);
     } catch {
-      return "";
+      return DEFAULT_BUCKET;
     }
   }
   const bucketId = (value as { bucketId?: unknown } | null)?.bucketId;
-  return typeof bucketId === "string" ? bucketId : "";
+  return typeof bucketId === "string" && bucketId ? bucketId : DEFAULT_BUCKET;
 }
 
 export function ApiKeyManager() {
@@ -67,11 +67,9 @@ export function ApiKeyManager() {
   const connected = buckets?.filter((b) => b.source === "dashboard") ?? [];
   const defaultName = buckets?.find((b) => b.isDefault)?.name ?? "This server's disk";
   const bucketLabel = (id: KeyBucket) =>
-    id === ""
-      ? "All buckets"
-      : id === DEFAULT_BUCKET
-        ? `Default bucket (${defaultName})`
-        : (connected.find((b) => b.id === id)?.name ?? "Disconnected bucket");
+    id === DEFAULT_BUCKET
+      ? `Default bucket (${defaultName})`
+      : (connected.find((b) => b.id === id)?.name ?? "Disconnected bucket");
 
   const loadKeys = async () => {
     try {
@@ -113,7 +111,7 @@ export function ApiKeyManager() {
         body: JSON.stringify({
           name: name.trim(),
           expiresIn: days * DAY_SECONDS,
-          bucketId: bucket || null,
+          bucketId: bucket,
         }),
       });
       const body = await res.json().catch(() => null);
@@ -203,7 +201,7 @@ export function ApiKeyManager() {
         {connected.length > 0 && (
           <SettingsField
             label="Bucket"
-            hint="The key can only reach this bucket: its uploads go there whichever bucket is the default."
+            hint="A key works with one bucket: its uploads go there, whichever bucket is the default. Create one key per bucket."
           >
             <select
               value={bucket}
@@ -216,7 +214,6 @@ export function ApiKeyManager() {
                   {b.name}
                 </option>
               ))}
-              <option value="">All buckets</option>
             </select>
           </SettingsField>
         )}
