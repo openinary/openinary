@@ -223,23 +223,31 @@ export function adminRoutes(app: App): void {
     if (!userId)
       return c.json({ error: "Not found", message: "Unknown bucket" }, 404);
 
-    // Wherever the file lives, a customer's own bucket included: it is being
-    // served through our CDN, and the original fallback would keep serving it.
-    const media = await mediaForRoot(c.env, tenantRootFor(userId, parsed.bucketId));
-    // An external bucket's storage was never billed, so its removal credits nothing.
-    const external = media !== c.env.MEDIA_BUCKET;
+    // A bucket in the customer's own storage: the file is theirs, not ours to
+    // delete. The answer is suspending the account, which stops every
+    // delivery at once (the admin page links there from this error).
+    if ((await mediaForRoot(c.env, tenantRootFor(userId, parsed.bucketId))) !== c.env.MEDIA_BUCKET) {
+      return c.json(
+        {
+          error: "Conflict",
+          code: "EXTERNAL_BUCKET",
+          userId,
+          message:
+            "This file is in the customer's own bucket, not in Openinary storage, so it can't be removed from here. Suspend the account to stop serving it.",
+        },
+        409,
+      );
+    }
     const deleted = await deleteFile(
-      media,
+      c.env.MEDIA_BUCKET,
       tenantRootFor(userId, parsed.bucketId),
       parsed.filePath,
     );
     if (!deleted)
       return c.json({ error: "Not found", message: "File not found" }, 404);
-    if (!external) {
-      c.executionCtx.waitUntil(
-        meterFor(c.env.USAGE_METER, userId).trackStorage(-deleted.bytes),
-      );
-    }
+    c.executionCtx.waitUntil(
+      meterFor(c.env.USAGE_METER, userId).trackStorage(-deleted.bytes),
+    );
     return c.json({
       success: true,
       userId,
