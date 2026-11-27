@@ -1,11 +1,13 @@
 "use client";
 
 import {
+  ApiAccessCard,
+  ApiKeyChoices,
+  ApiKeyField,
   type ApiKeyItem,
   ApiKeyScope,
   ApiKeysCard,
   CreateApiKeyDialog,
-  SettingsField,
   useOpeninary,
 } from "@openinary/ui";
 import { useBuckets } from "@openinary/dashboard";
@@ -59,6 +61,10 @@ export function ApiKeyManager() {
   const [expires, setExpires] = useState(DEFAULT_EXPIRES);
   const [creating, setCreating] = useState(false);
   const [createdKey, setCreatedKey] = useState<string | null>(null);
+  // The last key made on this page, filled into the example until reload.
+  const [lastKey, setLastKey] = useState<string | null>(null);
+  // Absolute, from the page's origin: known only in the browser.
+  const [baseUrl, setBaseUrl] = useState<string | null>(null);
   const { apiBaseUrl, fetch } = useOpeninary();
   const buckets = useBuckets().data;
   // A new key is limited to the bucket being browsed unless picked otherwise.
@@ -84,6 +90,9 @@ export function ApiKeyManager() {
 
   useEffect(() => {
     loadKeys();
+    // The root API: a key reaches its own bucket from there, whichever is browsed.
+    const base = process.env.NEXT_PUBLIC_API_BASE_URL || "/api";
+    setBaseUrl(new URL(base, window.location.origin).href.replace(/\/+$/, ""));
   }, []);
 
   const handleOpenChange = (open: boolean) => {
@@ -119,6 +128,7 @@ export function ApiKeyManager() {
         throw new Error(body?.message || "Failed to create API key");
       }
       setCreatedKey(body.apiKey.key);
+      setLastKey(body.apiKey.key);
       await loadKeys();
     } catch (err) {
       logger.error("Error creating API key", { error: err });
@@ -128,18 +138,6 @@ export function ApiKeyManager() {
     } finally {
       setCreating(false);
     }
-  };
-
-  const toggleKey = async (key: ApiKeyItem) => {
-    const result = await authClient.apiKey.update({
-      keyId: key.id,
-      enabled: !key.enabled,
-    });
-    if (!result.data) {
-      toast.error(result.error?.message || "Failed to update API key");
-      return;
-    }
-    await loadKeys();
   };
 
   const revokeKey = async (key: ApiKeyItem) => {
@@ -153,7 +151,17 @@ export function ApiKeyManager() {
   };
 
   return (
-    <>
+    <div className="flex flex-col gap-4">
+      <ApiAccessCard
+        baseUrl={baseUrl}
+        description="Upload, list and manage your files from your own scripts and CI."
+        example={`curl ${baseUrl ?? "https://media.example.com/api"}/storage \\\n  -H "Authorization: Bearer ${lastKey ?? "YOUR_API_KEY"}"`}
+        note="Each key may make 100 requests a minute."
+        links={[
+          { label: "Guide", href: "https://openinary.dev/docs/configuration/authentication" },
+          { label: "Reference", href: "https://openinary.dev/docs/api-reference" },
+        ]}
+      />
       <ApiKeysCard
         keys={keys?.map((key) => ({
           ...key,
@@ -170,8 +178,8 @@ export function ApiKeyManager() {
         }))}
         isLoading={!keys && !error}
         error={error}
+        description="Each key works with one bucket. Keep them secret, like a password."
         onCreate={() => setDialogOpen(true)}
-        onToggle={toggleKey}
         onRevoke={revokeKey}
       />
 
@@ -181,52 +189,50 @@ export function ApiKeyManager() {
         createdKey={createdKey}
         pending={creating}
         onSubmit={handleCreate}
+        canSubmit={!!name.trim()}
         description={
           <>
             Send it as the <code className="font-mono">x-api-key</code> header,
             or as <code className="font-mono">Authorization: Bearer</code>.
-            Name it after the app that will use it.
           </>
         }
       >
-        <SettingsField label="Key name">
+        <ApiKeyField label="Name" htmlFor="api-key-name" hint="After the app that will use it.">
           <Input
+            id="api-key-name"
             autoFocus
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Production server"
             maxLength={32}
           />
-        </SettingsField>
+        </ApiKeyField>
         {connected.length > 0 && (
-          <SettingsField
+          <ApiKeyChoices
             label="Bucket"
-            hint="A key works with one bucket: its uploads go there, whichever bucket is the default. Create one key per bucket."
-          >
-            <select
-              value={bucket}
-              onChange={(e) => setBucket(e.target.value)}
-              className="h-8 w-full cursor-pointer rounded-[8px] border border-ds-border-strong bg-ds-field px-2 text-[13px] text-ds-text outline-none focus-visible:border-ds-ring focus-visible:ring-[3px] focus-visible:ring-ds-ring/20"
-            >
-              <option value={DEFAULT_BUCKET}>{bucketLabel(DEFAULT_BUCKET)}</option>
-              {connected.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          </SettingsField>
+            value={bucket}
+            onChange={setBucket}
+            options={[
+              {
+                value: DEFAULT_BUCKET,
+                label: bucketLabel(DEFAULT_BUCKET),
+                description: "Follows the default if you change it.",
+              },
+              ...connected.map((b) => ({ value: b.id, label: b.name })),
+            ]}
+          />
         )}
-        <SettingsField label="Expires in (days)" hint="Up to 3650.">
+        <ApiKeyField label="Expires in (days)" htmlFor="api-key-expires" hint="Up to 3650.">
           <Input
+            id="api-key-expires"
             type="number"
             min={1}
             max={3650}
             value={expires}
             onChange={(e) => setExpires(e.target.value)}
           />
-        </SettingsField>
+        </ApiKeyField>
       </CreateApiKeyDialog>
-    </>
+    </div>
   );
 }
