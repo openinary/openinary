@@ -225,16 +225,21 @@ export function adminRoutes(app: App): void {
 
     // Wherever the file lives, a customer's own bucket included: it is being
     // served through our CDN, and the original fallback would keep serving it.
+    const media = await mediaForRoot(c.env, tenantRootFor(userId, parsed.bucketId));
+    // An external bucket's storage was never billed, so its removal credits nothing.
+    const external = media !== c.env.MEDIA_BUCKET;
     const deleted = await deleteFile(
-      await mediaForRoot(c.env, tenantRootFor(userId, parsed.bucketId)),
+      media,
       tenantRootFor(userId, parsed.bucketId),
       parsed.filePath,
     );
     if (!deleted)
       return c.json({ error: "Not found", message: "File not found" }, 404);
-    c.executionCtx.waitUntil(
-      meterFor(c.env.USAGE_METER, userId).trackStorage(-deleted.bytes),
-    );
+    if (!external) {
+      c.executionCtx.waitUntil(
+        meterFor(c.env.USAGE_METER, userId).trackStorage(-deleted.bytes),
+      );
+    }
     return c.json({
       success: true,
       userId,

@@ -31,7 +31,8 @@ import {
   isDashboardTraffic,
 } from "../lib/delivery-log.js";
 import { getBucketOwner } from "../lib/bucket.js";
-import { mediaForRoot } from "../lib/external-media.js";
+import { mediaForRoot, sealedForRoot } from "../lib/external-media.js";
+import { CONNECTION_HEADER } from "../../shared/external-connection.js";
 import { meterFor } from "../lib/meter.js";
 import { durationOf } from "../media-duration.js";
 import { resolveBucketOwner } from "../owner-cache.js";
@@ -607,6 +608,12 @@ async function serveCdnRequest(
   // Always overwritten, never forwarded from the client: it decides which R2
   // key the container writes under (see container/cache-params.ts).
   upstream.headers.set(CACHE_PARAMS_HEADER, JSON.stringify(params));
+  // Same rule: an external bucket's sealed connection (from the KV, never
+  // Postgres) so the container reads the original without a lookup of its
+  // own, and never anything a client sent under that name.
+  const sealed = await sealedForRoot(env, tenantRoot);
+  if (sealed) upstream.headers.set(CONNECTION_HEADER, JSON.stringify(sealed));
+  else upstream.headers.delete(CONNECTION_HEADER);
   // Through the cached CdnAssets entrypoint (see wrangler.jsonc's "exports"),
   // which gets this path tiered caching and request collapsing.
   const pending = ctx.exports.CdnAssets.fetch(upstream);

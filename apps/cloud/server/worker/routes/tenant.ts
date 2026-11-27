@@ -8,7 +8,7 @@ import { auth } from "../lib/auth.js";
 import { getActiveBucketId } from "../lib/bucket.js";
 import { meterFor } from "../lib/meter.js";
 import { looksLikeJwt } from "../mcp/token.js";
-import { externalConnection } from "../lib/external-bucket.js";
+import { sealedConnection } from "../lib/external-bucket.js";
 import { mediaBucketFor } from "../lib/external-media.js";
 
 type TenantVars = {
@@ -66,7 +66,7 @@ export function mediaOf(c: Ctx): Promise<R2Bucket> {
 
 /** Whether the request's bucket keeps its originals in the customer's own storage. */
 export const isExternal = async (c: Ctx) =>
-  (await externalConnection(c.get("bucketId"))) !== null;
+  (await sealedConnection(c.env.BUCKET_OWNERS, c.get("bucketId"))) !== null;
 
 /**
  * Meters a change in stored originals against the request's account. Not for

@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import type { Hono } from "hono";
@@ -138,7 +139,10 @@ function buildContext(
 }
 
 /** Local scratch space of a dashboard bucket: derivatives and staged originals. */
-const bucketDir = (id: string) => path.join(process.cwd(), "buckets", id);
+// In the OS temp dir, not the working directory: the Docker images run as
+// `node` and only cache/, temp/, public/ and /app/data are writable there.
+// Nothing in it needs to survive a restart, the bucket being the cache.
+const bucketDir = (id: string) => path.join(os.tmpdir(), "openinary-buckets", id);
 
 // Shared client options: no timeout by default, as for STORAGE_*.
 const clientOptions = () => getStorageConfigFromEnv().clientOptions;

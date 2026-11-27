@@ -5,8 +5,8 @@ import assert from "node:assert/strict";
 import { openSecret, sealSecret } from "./bucket-secrets.js";
 import { checkEndpoint, isPublicAddress } from "./external-endpoint.js";
 
-const KEY = btoa(String.fromCharCode(...new Uint8Array(32).fill(7)));
-const OTHER_KEY = btoa(String.fromCharCode(...new Uint8Array(32).fill(9)));
+const KEY = "x".repeat(32);
+const OTHER_KEY = "y".repeat(32);
 
 const sealed = await sealSecret("s3cr3t/key+value", "bucket-a", KEY);
 assert.match(sealed, /^v1\./);

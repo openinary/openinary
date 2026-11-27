@@ -9,7 +9,7 @@ import {
   renameBucket,
   updateExternalBucket,
 } from "../lib/bucket.js";
-import { type ExternalInput, probeConnection } from "../lib/external-bucket.js";
+import { type ExternalInput, probeConnection, publishConnection } from "../lib/external-bucket.js";
 import { checkEndpoint } from "../../shared/external-endpoint.js";
 import { accountProcedure, protectedProcedure } from "./orpc.js";
 import { customerDataOf } from "./customer.js";
@@ -102,7 +102,10 @@ export const bucketRouter = {
       }
       const external = externalInput(input);
       await probe(external);
-      return createExternalBucket(userId, external);
+      const { bucket, sealed } = await createExternalBucket(userId, external);
+      // What the CDN and routes serve from: never Postgres (external-bucket.ts).
+      await publishConnection(context.env.BUCKET_OWNERS, sealed);
+      return bucket;
     }),
 
   /** New keys or location for an external bucket; both keys are required again. */
@@ -111,7 +114,8 @@ export const bucketRouter = {
     .handler(async ({ context, input: { bucketId, ...input } }) => {
       const external = externalInput(input);
       await probe(external);
-      await updateExternalBucket(context.account.accountId, bucketId, external);
+      const sealed = await updateExternalBucket(context.account.accountId, bucketId, external);
+      await publishConnection(context.env.BUCKET_OWNERS, sealed);
       return { success: true };
     }),
 

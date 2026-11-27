@@ -4,17 +4,10 @@
 // (type-checked by the dashboards) reach it through lib/external-bucket.ts.
 
 import { AwsClient } from "aws4fetch";
+import type { ExternalConnection } from "../shared/external-connection.js";
 
-export type ExternalConnection = {
-  /** Origin only, e.g. "https://s3.eu-central-1.wasabisys.com". */
-  endpoint: string;
-  region: string;
-  bucketName: string;
-  /** "" for the bucket root, else "folder/" with a trailing slash. */
-  prefix: string;
-  accessKeyId: string;
-  secretAccessKey: string;
-};
+export type { ExternalConnection };
+
 
 type Listed = { key: string; size: number; uploaded: Date; etag: string };
 

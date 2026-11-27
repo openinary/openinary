@@ -1,53 +1,64 @@
-import { eq } from "drizzle-orm";
-import { db } from "../../shared/db/index.js";
-import { bucket } from "../../shared/db/schema/bucket.js";
-import { openSecret, sealSecret } from "../../shared/bucket-secrets.js";
-import { type ExternalConnection, S3Bucket } from "../s3-bucket.js";
+import { sealSecret } from "../../shared/bucket-secrets.js";
+import {
+  endpointOf,
+  type ExternalConnection,
+  normalizePrefix,
+  openConnection,
+  parseSealedConnection,
+  type SealedConnection,
+} from "../../shared/external-connection.js";
+import type { OwnerKv } from "../owner-cache.js";
+import { S3Bucket } from "../s3-bucket.js";
 
-// External buckets: their connection, resolved per isolate for a minute (the
-// CDN asks on every cache miss, and a credential change or a disconnect must
-// not wait longer than that), and connecting one. Free of Worker globals, as
-// the routers import it; lib/external-media.ts hands routes their storage.
+// External buckets: where their connection is kept for serving, and
+// connecting one. Free of Worker globals, as the routers import it;
+// lib/external-media.ts hands routes their storage.
+//
+// Postgres holds every bucket (the dashboard lists them from there), but the
+// paths that serve media never ask it: an external bucket's sealed
+// connection is also written to the BUCKET_OWNERS KV under "storage:{id}" when
+// it is connected, and removed when it is disconnected. No key means a
+// managed bucket. On top, each isolate remembers answers: "managed" for good
+// (a bucket never changes kind: connecting creates a new one), an external
+// connection for a minute (keys can be replaced).
 
 const TTL_MS = 60_000;
-const resolved = new Map<string, { at: number; conn: Promise<ExternalConnection | null> }>();
+const storageKey = (bucketId: string) => `storage:${bucketId}`;
+const resolved = new Map<string, { at: number | null; sealed: Promise<SealedConnection | null> }>();
 
-/** "folder" -> "folder/", "" -> "" (the bucket root). */
-export const normalizePrefix = (prefix: string | null | undefined) =>
-  prefix ? `${prefix.replace(/^\/+|\/+$/g, "")}/` : "";
-
-/** AWS has no endpoint stored (the SDK default): its regional one. */
-export const endpointOf = (row: { endpoint: string | null; region: string | null }) =>
-  row.endpoint ?? `https://s3.${row.region ?? "us-east-1"}.amazonaws.com`;
-
-async function loadConnection(bucketId: string): Promise<ExternalConnection | null> {
-  const [row] = await db.select().from(bucket).where(eq(bucket.id, bucketId));
-  if (!row || row.storage !== "external" || !row.secretEnc || !row.bucketName || !row.accessKeyId) {
-    return null;
-  }
-  return {
-    endpoint: endpointOf(row),
-    region: row.region ?? "auto",
-    bucketName: row.bucketName,
-    prefix: normalizePrefix(row.prefix),
-    accessKeyId: row.accessKeyId,
-    secretAccessKey: await openSecret(row.secretEnc, row.id, process.env.BUCKET_SECRETS_KEY),
-  };
-}
-
-/** Null for a managed bucket. Rejects when the bucket's secret can't be opened. */
-export function externalConnection(bucketId: string): Promise<ExternalConnection | null> {
+/** The bucket's sealed connection, or null for a managed bucket. */
+export function sealedConnection(kv: OwnerKv, bucketId: string): Promise<SealedConnection | null> {
   const hit = resolved.get(bucketId);
-  if (hit && Date.now() - hit.at < TTL_MS) return hit.conn;
-  const conn = loadConnection(bucketId);
-  resolved.set(bucketId, { at: Date.now(), conn });
-  // A failure is not remembered: the next request tries again.
-  conn.catch(() => resolved.delete(bucketId));
-  return conn;
+  if (hit && (hit.at === null || Date.now() - hit.at < TTL_MS)) return hit.sealed;
+  const sealed = kv.get(storageKey(bucketId)).then(parseSealedConnection);
+  const entry: { at: number | null; sealed: Promise<SealedConnection | null> } = { at: Date.now(), sealed };
+  resolved.set(bucketId, entry);
+  sealed.then(
+    (value) => {
+      if (value === null) entry.at = null;
+    },
+    () => resolved.delete(bucketId),
+  );
+  return sealed;
 }
 
-/** Forget a bucket's connection in this isolate, after it changed here. */
-export const forgetConnection = (bucketId: string) => resolved.delete(bucketId);
+/** Opened, ready to build a client from; null for a managed bucket. */
+export async function externalConnection(kv: OwnerKv, bucketId: string): Promise<ExternalConnection | null> {
+  const sealed = await sealedConnection(kv, bucketId);
+  return sealed ? openConnection(sealed, process.env.BETTER_AUTH_SECRET) : null;
+}
+
+/** Makes a bucket's connection the one served (connect, reconnect). */
+export async function publishConnection(kv: OwnerKv, sealed: SealedConnection): Promise<void> {
+  await kv.put(storageKey(sealed.bucketId), JSON.stringify(sealed));
+  resolved.delete(sealed.bucketId);
+}
+
+/** Stops serving a bucket from its connection (disconnect). */
+export async function unpublishConnection(kv: OwnerKv, bucketId: string): Promise<void> {
+  await kv.delete(storageKey(bucketId));
+  resolved.delete(bucketId);
+}
 
 /** What connecting (or reconnecting) an external bucket takes, already validated. */
 export type ExternalInput = {
@@ -81,9 +92,13 @@ export async function probeConnection(input: ExternalInput): Promise<void> {
   await s3.delete(key);
 }
 
-/** The bucket columns for a connection, its secret sealed to this bucket id. */
-export async function connectionColumns(bucketId: string, input: ExternalInput) {
-  return {
+/**
+ * The bucket columns for a connection, and the sealed connection to publish,
+ * the secret sealed once to this bucket id for both.
+ */
+export async function sealConnection(bucketId: string, input: ExternalInput) {
+  const secretEnc = await sealSecret(input.secretAccessKey, bucketId, process.env.BETTER_AUTH_SECRET);
+  const columns = {
     storage: "external",
     provider: input.provider,
     endpoint: input.endpoint,
@@ -91,6 +106,16 @@ export async function connectionColumns(bucketId: string, input: ExternalInput) 
     bucketName: input.bucketName,
     prefix: input.prefix,
     accessKeyId: input.accessKeyId,
-    secretEnc: await sealSecret(input.secretAccessKey, bucketId, process.env.BUCKET_SECRETS_KEY),
+    secretEnc,
   };
+  const sealed: SealedConnection = {
+    bucketId,
+    endpoint: endpointOf(input),
+    region: input.region,
+    bucketName: input.bucketName,
+    prefix: normalizePrefix(input.prefix),
+    accessKeyId: input.accessKeyId,
+    secretEnc,
+  };
+  return { columns, sealed };
 }

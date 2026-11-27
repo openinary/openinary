@@ -8,7 +8,7 @@ import { can, resolveAccount } from "../lib/account.js";
 import { deleteBucketKeys } from "../lib/api-keys.js";
 import { auth } from "../lib/auth.js";
 import { deleteBucket, listBuckets } from "../lib/bucket.js";
-import { forgetConnection } from "../lib/external-bucket.js";
+import { unpublishConnection } from "../lib/external-bucket.js";
 import { meterFor } from "../lib/meter.js";
 import { forgetBuckets } from "../owner-cache.js";
 import type { App } from "./tenant.js";
@@ -47,7 +47,7 @@ export function bucketRoutes(app: App): void {
       c.env.MEDIA_BUCKET,
       tenantRootFor(userId, bucketId),
     );
-    forgetConnection(bucketId);
+    await unpublishConnection(c.env.BUCKET_OWNERS, bucketId);
 
     // Keys pinned to this bucket would otherwise keep authenticating while
     // writing into a prefix nothing can read back. Every key on the account,

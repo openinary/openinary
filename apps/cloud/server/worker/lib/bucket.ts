@@ -3,7 +3,8 @@ import { ORPCError } from "@orpc/server";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "../../shared/db/index.js";
 import { bucket } from "../../shared/db/schema/bucket.js";
-import { connectionColumns, type ExternalInput, forgetConnection } from "./external-bucket.js";
+import { type ExternalInput, sealConnection } from "./external-bucket.js";
+import type { SealedConnection } from "../../shared/external-connection.js";
 
 export type Bucket = {
   id: string;
@@ -121,27 +122,27 @@ async function insertBucket(
   name: string,
   active: boolean,
   external?: ExternalInput,
-): Promise<Bucket> {
+): Promise<Bucket & { sealed?: SealedConnection }> {
   const id = randomUUID();
+  const sealed = external && (await sealConnection(id, external));
   const [row] = await db
     .insert(bucket)
-    .values({
-      id,
-      userId,
-      name,
-      active,
-      ...(external && (await connectionColumns(id, external))),
-    })
+    .values({ id, userId, name, active, ...sealed?.columns })
     .returning(bucketColumns);
-  return shape(row);
+  return { ...shape(row), sealed: sealed?.sealed };
 }
 
-/** A bucket whose originals live in the customer's storage. Probe first. */
+/**
+ * A bucket whose originals live in the customer's storage (probe first).
+ * Returns the sealed connection for the caller to publish.
+ */
 export async function createExternalBucket(
   userId: string,
   input: ExternalInput,
-): Promise<Bucket> {
-  return insertBucket(userId, input.name, false, input);
+): Promise<{ bucket: Bucket; sealed: SealedConnection }> {
+  const { sealed, ...bucket } = await insertBucket(userId, input.name, false, input);
+  if (!sealed) throw new Error("External bucket created without a connection");
+  return { bucket, sealed };
 }
 
 /** Replaces an external bucket's connection (probed first). */
@@ -149,7 +150,7 @@ export async function updateExternalBucket(
   userId: string,
   bucketId: string,
   input: ExternalInput,
-): Promise<void> {
+): Promise<SealedConnection> {
   const [row] = await db
     .select({ storage: bucket.storage })
     .from(bucket)
@@ -157,11 +158,12 @@ export async function updateExternalBucket(
   if (row?.storage !== "external") {
     throw new ORPCError("NOT_FOUND", { message: "External bucket not found" });
   }
+  const { columns, sealed } = await sealConnection(bucketId, input);
   await db
     .update(bucket)
-    .set({ name: input.name, ...(await connectionColumns(bucketId, input)) })
+    .set({ name: input.name, ...columns })
     .where(and(eq(bucket.id, bucketId), eq(bucket.userId, userId)));
-  forgetConnection(bucketId);
+  return sealed;
 }
 
 /** Every bucket for a user, oldest first. Lazily creates a default "Main" bucket the first time a user is seen. */
