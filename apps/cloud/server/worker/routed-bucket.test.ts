@@ -126,5 +126,27 @@ assert.ok(!objects.has("cache/abc.webp"));
 await r2.deleteFolder(bucket, tenantRoot, "");
 assert.equal(objects.size, 0);
 
+// A bucket used at its root, already a self-hosted instance's: its cache/ and
+// .openinary/ are neither listed, read, written nor deleted from here.
+for (const key of ["photo.jpg", "cache/abc.webp", ".openinary/stats.json"]) {
+  objects.set(key, { body: Buffer.from("x") });
+}
+const atRoot = routedBucket(ourR2, tenantRoot, {
+  endpoint: `http://127.0.0.1:${port}`,
+  region: "auto",
+  bucketName: "media",
+  prefix: "",
+  accessKeyId: "AKIATEST",
+  secretAccessKey: "secret",
+});
+const rootLevel = await r2.listLevel(atRoot, tenantRoot, "");
+assert.deepEqual(rootLevel.folders, []);
+assert.deepEqual(rootLevel.files.map((f) => f.name), ["photo.jpg"]);
+assert.deepEqual((await r2.listOriginals(atRoot, tenantRoot)).length, 1);
+assert.equal(await r2.existsOriginal(atRoot, tenantRoot, "cache/abc.webp"), false);
+await assert.rejects(r2.uploadOriginal(atRoot, tenantRoot, "cache/new.jpg", new Blob(["y"]), "image/jpeg"));
+await r2.deleteFolder(atRoot, tenantRoot, "");
+assert.deepEqual([...objects.keys()].sort(), [".openinary/stats.json", "cache/abc.webp"]);
+
 server.close();
 console.log("routed-bucket ok");

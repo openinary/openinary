@@ -7,6 +7,7 @@
 // is "{prefix}a.jpg" in the customer's bucket, so their layout holds only
 // their files, under the folder they picked.
 
+import { isReservedMediaPath } from "@openinary/core/url";
 import { type ExternalConnection, S3Bucket } from "./s3-bucket.js";
 
 /**
@@ -23,22 +24,38 @@ export function routedBucket(r2: R2Bucket, tenantRoot: string, conn: ExternalCon
   const fromRemote = (key: string) => ours + key.slice(conn.prefix.length);
   const mapObject = <T extends { key: string } | null>(o: T): T =>
     o ? ({ ...o, key: fromRemote(o.key) } as T) : o;
+  // A bucket used at its root may also be a self-hosted instance's, which
+  // keeps derivatives in cache/ and its own files in .openinary/ there. Same
+  // rule as core (isReservedMediaPath): those are never media, so they are
+  // left out of listings and can be neither read nor written through here.
+  const reserved = (key: string) => isReservedMediaPath(conn.prefix, key.slice(ours.length));
+  const reservedRemote = (remoteKey: string) =>
+    isReservedMediaPath(conn.prefix, remoteKey.slice(conn.prefix.length));
 
   const routed = {
-    head: async (key: string) =>
-      theirs(key) ? mapObject(await s3.head(toRemote(key))) : r2.head(key),
+    head: async (key: string) => {
+      if (!theirs(key)) return r2.head(key);
+      return reserved(key) ? null : mapObject(await s3.head(toRemote(key)));
+    },
     get: async (key: string, options?: R2GetOptions) => {
       if (!theirs(key)) return r2.get(key, options);
+      if (reserved(key)) return null;
       const object = await s3.get(toRemote(key), options);
       // Keep the instance: the copy detection keys on its body.
       if (object) object.key = key;
       return object;
     },
-    put: (key: string, value: never, options?: R2PutOptions) =>
-      theirs(key) ? s3.put(toRemote(key), value, options as never) : r2.put(key, value, options),
+    put: async (key: string, value: never, options?: R2PutOptions) => {
+      if (!theirs(key)) return r2.put(key, value, options);
+      if (reserved(key)) {
+        throw new Error("cache/ and .openinary/ are reserved at the root of a connected bucket");
+      }
+      return s3.put(toRemote(key), value, options as never);
+    },
     delete: async (keys: string | string[]) => {
       const list = Array.isArray(keys) ? keys : [keys];
-      const remote = list.filter(theirs);
+      // Never anything reserved, even when a caller asks.
+      const remote = list.filter((k) => theirs(k) && !reserved(k));
       const local = list.filter((k) => !theirs(k));
       if (remote.length) await s3.delete(remote.map(toRemote));
       if (local.length) await r2.delete(local);
@@ -55,8 +72,8 @@ export function routedBucket(r2: R2Bucket, tenantRoot: string, conn: ExternalCon
       const page = await s3.list({ ...options, prefix: toRemote(prefix) });
       return {
         ...page,
-        objects: page.objects.map(mapObject),
-        delimitedPrefixes: page.delimitedPrefixes.map(fromRemote),
+        objects: page.objects.filter((o) => !reservedRemote(o.key)).map(mapObject),
+        delimitedPrefixes: page.delimitedPrefixes.filter((p) => !reservedRemote(p)).map(fromRemote),
       };
     },
   };
