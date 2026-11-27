@@ -46,6 +46,18 @@ export class CloudStorage implements StatsBackend {
     this.keyFor = config.keyFor ?? sortedKey;
   }
 
+  /**
+   * Proves the credentials can do what Openinary needs: write, list and
+   * delete under the media prefix. Throws the provider's error otherwise.
+   * The probe object is removed again.
+   */
+  async checkAccess(): Promise<void> {
+    const key = `${this.mediaPrefix}.openinary-check`;
+    await this.s3Client.uploadObject(key, Buffer.from("ok"), "text/plain");
+    await this.s3Client.listObjects(this.mediaPrefix, 1);
+    await this.s3Client.deleteObject(key);
+  }
+
   /** In-memory existence entry of a derivative, grouped by its original. */
   private derivativeEntry(originalPath: string, key: string): string {
     return `exists:${originalPath}\0${key}`;

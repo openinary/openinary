@@ -148,6 +148,24 @@ export function migrate(db: Db): void {
       CREATE INDEX IF NOT EXISTS idx_video_jobs_status_priority ON video_jobs(status, priority, created_at);
       CREATE INDEX IF NOT EXISTS idx_video_jobs_file_params ON video_jobs(file_path, params_json);
 
+      -- Buckets connected from the dashboard. The one in STORAGE_* never
+      -- lands here. secret_enc is AES-256-GCM (apps/api config/bucket-secrets),
+      -- never the secret itself.
+      CREATE TABLE IF NOT EXISTS storage_bucket (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        provider TEXT NOT NULL,
+        endpoint TEXT,
+        region TEXT NOT NULL,
+        bucket_name TEXT NOT NULL,
+        prefix TEXT,
+        public_url TEXT,
+        access_key_id TEXT NOT NULL,
+        secret_enc TEXT NOT NULL,
+        is_default INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL
+      );
+
       CREATE TABLE IF NOT EXISTS app_state (
         key TEXT PRIMARY KEY,
         value TEXT NOT NULL
@@ -196,6 +214,10 @@ export function migrate(db: Db): void {
       !!db
         .prepare("SELECT 1 FROM pragma_table_info(?) WHERE name = ?")
         .get(table, column);
+    // Each bucket runs its own video queue; the default bucket's jobs keep "".
+    if (!hasColumn("video_jobs", "bucket_id")) {
+      db.exec("ALTER TABLE video_jobs ADD COLUMN bucket_id TEXT NOT NULL DEFAULT ''");
+    }
     if (!hasColumn("user", "role")) {
       db.exec(`
         ALTER TABLE user ADD COLUMN role TEXT;

@@ -1,34 +1,15 @@
 import { Hono } from "hono";
-import { compress } from "hono/compress";
 import { cors } from "hono/cors";
-import { allowedOrigins, mediaActionFor } from "shared";
-import {
-  createTransformRoute,
-  createAuthenticatedRoute,
-  createStorageRoute,
-  createDownloadRoute,
-  createDownloadFolderRoute,
-  createDownloadZipRoute,
-  createVideoStatusRoute,
-  createQueueEventsRoute,
-  createQueueRoute,
-  createInvalidateRoute,
-  validateApiSecret,
-  logger,
-  serializeError,
-  type RouteDeps,
-} from "@openinary/core";
-import { createUploadRoute } from "./routes/upload";
+import { allowedOrigins } from "shared";
+import { validateApiSecret, logger, serializeError } from "@openinary/core";
 import apiKeys from "./routes/api-keys";
 import activity from "./routes/activity";
 import onboarding from "./routes/onboarding";
 import health from "./routes/health";
-import { logDelivery, noteApiUpload } from "./middleware/activity";
-import { measureDelivery } from "./middleware/metrics";
+import buckets from "./routes/buckets";
 import { apiKeyAuth, requirePermission } from "./middleware/auth";
 import { publicRateLimit } from "./middleware/rate-limit";
-import { getSharedStorage } from "./config/storage";
-import { enginePaths, videoJobQueue } from "./config/queue";
+import { bucketContext, defaultContext } from "./config/buckets";
 
 // Logged, not fatal: only /authenticated and presigned uploads need the
 // secret, and they answer 500 without it.
@@ -40,26 +21,6 @@ try {
     "API_SECRET validation failed at startup",
   );
 }
-
-const deps: RouteDeps = {
-  storage: getSharedStorage(),
-  queue: videoJobQueue,
-  paths: enginePaths,
-  apiSecret: process.env.API_SECRET,
-  allowRemoteSource: process.env.ALLOW_REMOTE_SOURCE === "true",
-};
-
-const transform = createTransformRoute(deps);
-const authenticated = createAuthenticatedRoute(deps);
-const upload = createUploadRoute(deps);
-const storageRoute = createStorageRoute(deps);
-const download = createDownloadRoute(deps);
-const downloadFolder = createDownloadFolderRoute(deps);
-const downloadZip = createDownloadZipRoute(deps);
-const videoStatus = createVideoStatusRoute(deps);
-const queueEvents = createQueueEventsRoute(deps);
-const queue = createQueueRoute(deps);
-const invalidateRoute = createInvalidateRoute(deps);
 
 const app = new Hono();
 
@@ -84,8 +45,8 @@ app.use(
   }),
 );
 
-// Public routes are rate limited here; protected ones by Better Auth's API
-// key plugin.
+// Public routes are rate limited here or in the media app; protected ones by
+// Better Auth's API key plugin.
 app.get("/", publicRateLimit, (c) =>
   c.text("Openinary API Server is running."),
 );
@@ -94,72 +55,7 @@ app.use("/health", publicRateLimit);
 app.use("/health/*", publicRateLimit);
 app.route("/health", health);
 
-app.use("/video-status", publicRateLimit);
-app.use("/video-status/*", publicRateLimit);
-app.route("/video-status", videoStatus);
-
-app.use("/t", publicRateLimit);
-app.use("/t/*", measureDelivery("t"));
-app.use("/t/*", publicRateLimit);
-app.use("/t/*", logDelivery("/t"));
-app.route("/t", transform);
-
-app.use("/download", publicRateLimit);
-app.use("/download/*", publicRateLimit);
-app.route("/download", download);
-
-app.use("/download-folder", publicRateLimit);
-app.use("/download-folder/*", publicRateLimit);
-app.route("/download-folder", downloadFolder);
-
-// Public too: the URL's signature is the authorization.
-app.use("/authenticated", publicRateLimit);
-app.use("/authenticated/*", measureDelivery("authenticated"));
-app.use("/authenticated/*", publicRateLimit);
-app.use("/authenticated/*", logDelivery("/authenticated"));
-app.route("/authenticated", authenticated);
-
-// Registered before the protected /queue/* so it stays public.
-app.use("/queue/events", publicRateLimit);
-app.use("/queue/events/*", publicRateLimit);
-app.route("/queue/events", queueEvents);
-
-// POST /upload accepts either a real API key/session, or a short-lived
-// presigned signature minted by POST /upload/sign, so it gets its own
-// auth handling (see presignedOrApiKeyAuth) plus public rate limiting,
-// while the other /upload/* subroutes stay strictly API-key protected.
-// Each route checks its role after authenticating; POST /upload does so in
-// the upload route, after its own auth.
-const mediaWrite = requirePermission("media:write");
 const mediaRead = requirePermission("media:read");
-app.use("/upload", publicRateLimit);
-app.use("/upload", noteApiUpload);
-app.use("/upload/sign", apiKeyAuth, mediaWrite);
-app.use("/upload/createfolder", apiKeyAuth, mediaWrite);
-app.route("/upload", upload);
-
-// Compression scoped to /storage (large JSON listings); not global because
-// /queue/events streams SSE and /t/* serves already-compressed media
-app.use("/storage/*", compress());
-app.use("/storage/*", apiKeyAuth);
-app.use("/storage/*", requirePermission((c) => mediaActionFor(c.req.method)));
-app.route("/storage", storageRoute);
-
-// A POST, but it only reads.
-app.use("/download-zip", apiKeyAuth, mediaRead);
-app.use("/download-zip/*", apiKeyAuth, mediaRead);
-app.route("/download-zip", downloadZip);
-
-app.use("/invalidate/*", apiKeyAuth, mediaWrite);
-app.route("/invalidate", invalidateRoute);
-
-app.use("/queue/*", apiKeyAuth);
-app.use(
-  "/queue/*",
-  requirePermission((c) => (mediaActionFor(c.req.method) === "media:read" ? "media:read" : "queue:manage")),
-);
-app.route("/queue", queue);
-
 app.use("/activity", apiKeyAuth, mediaRead);
 app.use("/activity/*", apiKeyAuth, mediaRead);
 app.route("/activity", activity);
@@ -174,5 +70,20 @@ app.route("/onboarding", onboarding);
 
 // Applies apiKeyAuth and its permission itself.
 app.route("/api-keys", apiKeys);
+app.route("/buckets", buckets);
+
+// Media of one bucket: /b/{id}/t/..., /b/{id}/storage, ... answered by that
+// bucket's own app with the /b/{id} prefix taken off.
+app.all("/b/:bucketId/*", (c) => {
+  const bucketId = c.req.param("bucketId");
+  const context = bucketContext(bucketId);
+  if (!context) return c.json({ error: "Bucket not found" }, 404);
+  const url = new URL(c.req.url);
+  url.pathname = url.pathname.slice(`/b/${bucketId}`.length);
+  return context.app.fetch(new Request(url, c.req.raw), c.env);
+});
+
+// Everything else is the default bucket's media.
+app.all("*", (c) => defaultContext().app.fetch(c.req.raw, c.env));
 
 export default app;

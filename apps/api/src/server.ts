@@ -1,12 +1,17 @@
 import "dotenv/config";
 import { serve } from "@hono/node-server";
 import app from "./index";
-import { getSharedStorage } from "./config/storage";
 import { claimSetup, getDb, hasAdmin } from "shared";
 import { getAuth } from "shared/auth";
 import { randomUUID } from "crypto";
 import { clearAllCache, logger } from "@openinary/core";
-import { enginePaths, videoJobQueue } from "./config/queue";
+import { getSharedStorage } from "./config/storage";
+import {
+  enginePaths,
+  onEveryJobCompleted,
+  startBucketQueues,
+  stopBucketQueues,
+} from "./config/buckets";
 import { initTelemetry } from "./utils/telemetry";
 import { initOtel, recordVideoTranscode, shutdownOtel } from "./utils/otel";
 import { deploymentMode } from "./config/mode";
@@ -14,11 +19,12 @@ import { deploymentMode } from "./config/mode";
 // In cloud mode the bucket is the cache: local files from a previous run go.
 if (getSharedStorage()) await clearAllCache(enginePaths.cache);
 
-videoJobQueue.start();
+// The default bucket's queue and every dashboard bucket's, so pending jobs resume.
+startBucketQueues();
 
 // Opt-in OpenTelemetry export (OTEL_EXPORTER_OTLP_ENDPOINT); a no-op otherwise.
 await initOtel();
-videoJobQueue.on("job:completed", recordVideoTranscode);
+onEveryJobCompleted(recordVideoTranscode);
 
 /**
  * First boot only: creates the admin from OPENINARY_ADMIN_* and, in API mode
@@ -134,12 +140,12 @@ initializeAuth();
 // Flushes buffered metrics and delivery logs first, within a few seconds.
 process.on("SIGTERM", () => {
   logger.info("SIGTERM received, shutting down gracefully...");
-  videoJobQueue.stop();
+  stopBucketQueues();
   void shutdownOtel().finally(() => process.exit(0));
 });
 
 process.on("SIGINT", () => {
   logger.info("SIGINT received, shutting down gracefully...");
-  videoJobQueue.stop();
+  stopBucketQueues();
   void shutdownOtel().finally(() => process.exit(0));
 });

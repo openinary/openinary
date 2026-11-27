@@ -137,7 +137,7 @@ function parsePrewarmTransformations(formData: FormData): string[] {
   return unique;
 }
 
-export function createUploadRoute(deps: RouteDeps) {
+export function createUploadRoute(deps: RouteDeps, urlPrefix = "") {
   const { storage, apiSecret, paths } = deps;
   const videoJobQueue = deps.queue;
   const transformService = new TransformService(storage, videoJobQueue, paths);
@@ -464,7 +464,7 @@ export function createUploadRoute(deps: RouteDeps) {
               filename: normalizedFileName,
               path: finalPath,
               size: normalizedBuffer.length,
-              url: `/t/${finalPath}`,
+              url: `${urlPrefix}/t/${finalPath}`,
             };
 
             if (
@@ -525,7 +525,7 @@ export function createUploadRoute(deps: RouteDeps) {
               filename: normalizedFileName,
               path: finalPath,
               size: normalizedBuffer.length,
-              url: `/t/${finalPath}`,
+              url: `${urlPrefix}/t/${finalPath}`,
             };
 
             if (
