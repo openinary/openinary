@@ -15,6 +15,16 @@ export {
   SettingsPage,
   type SettingsPageEntry,
 } from "./components/settings/settings-page";
+export { BucketsPanel } from "./components/buckets/buckets-panel";
+export {
+  BucketDialog,
+  type BucketChange,
+} from "./components/buckets/bucket-dialog";
+export { providerById } from "./components/buckets/providers";
+export {
+  type BucketView,
+  useBuckets,
+} from "./components/buckets/use-buckets";
 export { ShellInset } from "./components/shell";
 export { AppSidebar } from "./components/sidebar/app-sidebar";
 export type { NavItem } from "./components/sidebar/nav-main";

@@ -5,6 +5,8 @@ import { CACHE_PARAMS_HEADER } from "@openinary/core/url";
 import { Hono } from "hono";
 import { parseCacheParamsHeader, requestCacheParams } from "./cache-params.js";
 import { paths, queue, storage } from "./media.js";
+import { requestConnection } from "./tenant-storage.js";
+import { CONNECTION_HEADER, parseSealedConnection } from "../shared/external-connection.js";
 
 // The container only serves media transformation (sharp/ffmpeg); every other
 // endpoint lives in the Cloudflare Worker in front of it (worker/app.ts).
@@ -18,7 +20,9 @@ const app = new Hono();
 app.use("/t/*", (c, next) =>
   requestCacheParams.run(
     parseCacheParamsHeader(c.req.header(CACHE_PARAMS_HEADER)),
-    next,
+    () =>
+      // And in the external bucket's connection, when the Worker sent one.
+      requestConnection.run(parseSealedConnection(c.req.header(CONNECTION_HEADER)), next),
   ),
 );
 app.route("/t", createTransformRoute({ storage, queue, paths }));

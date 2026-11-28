@@ -8,6 +8,7 @@ import { can, resolveAccount } from "../lib/account.js";
 import { deleteBucketKeys } from "../lib/api-keys.js";
 import { auth } from "../lib/auth.js";
 import { deleteBucket, listBuckets } from "../lib/bucket.js";
+import { unpublishConnection } from "../lib/external-bucket.js";
 import { meterFor } from "../lib/meter.js";
 import { forgetBuckets } from "../owner-cache.js";
 import type { App } from "./tenant.js";
@@ -38,10 +39,15 @@ export function bucketRoutes(app: App): void {
         400,
       );
 
+    // The R2 binding itself, never the bucket's routed storage: an external
+    // bucket's originals are the customer's and stay where they are. Only our
+    // copies go (derivatives, durations, jobs), which is what disconnecting
+    // one means.
     const bytes = await deleteTenant(
       c.env.MEDIA_BUCKET,
       tenantRootFor(userId, bucketId),
     );
+    await unpublishConnection(c.env.BUCKET_OWNERS, bucketId);
 
     // Keys pinned to this bucket would otherwise keep authenticating while
     // writing into a prefix nothing can read back. Every key on the account,

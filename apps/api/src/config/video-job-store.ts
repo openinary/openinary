@@ -30,11 +30,17 @@ function normalizeParamsJson(params: unknown): string {
   return JSON.stringify(normalized);
 }
 
-/** VideoJobStore over the self-hosted SQLite database (video_jobs, see shared/db.ts). */
+/**
+ * VideoJobStore over the self-hosted SQLite database (video_jobs, see
+ * shared/db.ts), scoped to one bucket: every bucket runs its own queue, and a
+ * worker must never pick up (or reset) a job whose files live elsewhere. The
+ * default bucket's jobs keep bucket_id "".
+ */
 export class SqliteVideoJobStore implements VideoJobStore {
   constructor(
     private db: Db,
     private maxRetries = 3,
+    private bucketId = "",
   ) {}
 
   createJob(
@@ -51,9 +57,9 @@ export class SqliteVideoJobStore implements VideoJobStore {
       // Check if a job with the same file_path and params already exists
       const existingJob = this.db
         .prepare(
-          "SELECT id, status FROM video_jobs WHERE file_path = ? AND params_json = ? AND status IN ('pending', 'processing')",
+          "SELECT id, status FROM video_jobs WHERE bucket_id = ? AND file_path = ? AND params_json = ? AND status IN ('pending', 'processing')",
         )
-        .get(filePath, paramsJson) as
+        .get(this.bucketId, filePath, paramsJson) as
         | { id: string; status: string }
         | undefined;
 
@@ -74,8 +80,8 @@ export class SqliteVideoJobStore implements VideoJobStore {
         .prepare(
           `INSERT INTO video_jobs (
             id, file_path, params_json, cache_path, status, priority,
-            progress, retry_count, max_retries, created_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            progress, retry_count, max_retries, created_at, bucket_id
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           jobId,
@@ -88,6 +94,7 @@ export class SqliteVideoJobStore implements VideoJobStore {
           0,
           this.maxRetries,
           now,
+          this.bucketId,
         );
 
       logger.info({ jobId, filePath, priority }, "Created new video job");
@@ -107,11 +114,11 @@ export class SqliteVideoJobStore implements VideoJobStore {
         const job = this.db
           .prepare(
             `SELECT * FROM video_jobs
-             WHERE status = 'pending'
+             WHERE bucket_id = ? AND status = 'pending'
              ORDER BY priority ASC, created_at ASC
              LIMIT 1`,
           )
-          .get() as VideoJob | undefined;
+          .get(this.bucketId) as VideoJob | undefined;
 
         if (!job) {
           return null;
@@ -198,9 +205,9 @@ export class SqliteVideoJobStore implements VideoJobStore {
       const paramsJson = normalizeParamsJson(params);
       const job = this.db
         .prepare(
-          "SELECT * FROM video_jobs WHERE file_path = ? AND params_json = ? ORDER BY created_at DESC LIMIT 1",
+          "SELECT * FROM video_jobs WHERE bucket_id = ? AND file_path = ? AND params_json = ? ORDER BY created_at DESC LIMIT 1",
         )
-        .get(filePath, paramsJson) as VideoJob | undefined;
+        .get(this.bucketId, filePath, paramsJson) as VideoJob | undefined;
 
       return job || null;
     } catch (error) {
@@ -215,8 +222,8 @@ export class SqliteVideoJobStore implements VideoJobStore {
   getJobById(jobId: string): VideoJob | null {
     try {
       const job = this.db
-        .prepare("SELECT * FROM video_jobs WHERE id = ?")
-        .get(jobId) as VideoJob | undefined;
+        .prepare("SELECT * FROM video_jobs WHERE id = ? AND bucket_id = ?")
+        .get(jobId, this.bucketId) as VideoJob | undefined;
 
       return job || null;
     } catch (error) {
@@ -238,9 +245,9 @@ export class SqliteVideoJobStore implements VideoJobStore {
             SUM(CASE WHEN status = 'processing' THEN 1 ELSE 0 END) as processing,
             SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed,
             SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END) as error
-           FROM video_jobs`,
+           FROM video_jobs WHERE bucket_id = ?`,
         )
-        .get() as JobStats;
+        .get(this.bucketId) as JobStats;
 
       return stats;
     } catch (error) {
@@ -253,9 +260,9 @@ export class SqliteVideoJobStore implements VideoJobStore {
     try {
       return this.db
         .prepare(
-          "SELECT * FROM video_jobs ORDER BY created_at DESC LIMIT ? OFFSET ?",
+          "SELECT * FROM video_jobs WHERE bucket_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?",
         )
-        .all(limit, offset) as VideoJob[];
+        .all(this.bucketId, limit, offset) as VideoJob[];
     } catch (error) {
       logger.error(
         { error: serializeError(error), limit, offset },
@@ -269,9 +276,9 @@ export class SqliteVideoJobStore implements VideoJobStore {
     try {
       return this.db
         .prepare(
-          "SELECT * FROM video_jobs WHERE status = ? ORDER BY created_at DESC LIMIT ?",
+          "SELECT * FROM video_jobs WHERE bucket_id = ? AND status = ? ORDER BY created_at DESC LIMIT ?",
         )
-        .all(status, limit) as VideoJob[];
+        .all(this.bucketId, status, limit) as VideoJob[];
     } catch (error) {
       logger.error(
         { error: serializeError(error), status, limit },
@@ -285,9 +292,9 @@ export class SqliteVideoJobStore implements VideoJobStore {
     try {
       const result = this.db
         .prepare(
-          "SELECT COUNT(*) as count FROM video_jobs WHERE status = 'processing'",
+          "SELECT COUNT(*) as count FROM video_jobs WHERE bucket_id = ? AND status = 'processing'",
         )
-        .get() as { count: number };
+        .get(this.bucketId) as { count: number };
 
       return result.count;
     } catch (error) {
@@ -306,10 +313,10 @@ export class SqliteVideoJobStore implements VideoJobStore {
       const result = this.db
         .prepare(
           `DELETE FROM video_jobs
-           WHERE status IN ('completed', 'error', 'cancelled')
+           WHERE bucket_id = ? AND status IN ('completed', 'error', 'cancelled')
            AND completed_at < ?`,
         )
-        .run(cutoffTime);
+        .run(this.bucketId, cutoffTime);
 
       if (result.changes > 0) {
         logger.info(
@@ -416,8 +423,8 @@ export class SqliteVideoJobStore implements VideoJobStore {
   deleteJob(jobId: string): boolean {
     try {
       const result = this.db
-        .prepare("DELETE FROM video_jobs WHERE id = ?")
-        .run(jobId);
+        .prepare("DELETE FROM video_jobs WHERE id = ? AND bucket_id = ?")
+        .run(jobId, this.bucketId);
 
       if (result.changes > 0) {
         logger.info({ jobId }, "Job deleted");
@@ -441,9 +448,9 @@ export class SqliteVideoJobStore implements VideoJobStore {
         .prepare(
           `UPDATE video_jobs
            SET status = 'pending', started_at = NULL
-           WHERE status = 'processing'`,
+           WHERE bucket_id = ? AND status = 'processing'`,
         )
-        .run();
+        .run(this.bucketId);
 
       if (result.changes > 0) {
         logger.warn(
@@ -465,8 +472,8 @@ export class SqliteVideoJobStore implements VideoJobStore {
   deleteJobsByFilePath(filePath: string): number {
     try {
       const result = this.db
-        .prepare("DELETE FROM video_jobs WHERE file_path = ?")
-        .run(filePath);
+        .prepare("DELETE FROM video_jobs WHERE bucket_id = ? AND file_path = ?")
+        .run(this.bucketId, filePath);
 
       if (result.changes > 0) {
         logger.info(

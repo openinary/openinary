@@ -21,9 +21,44 @@ export type AuthVariables = {
       id: string;
       name: string | null;
       userId: string;
+      /**
+       * The key's bucket: a connected bucket's id, or "default". Null for a
+       * key made before buckets could be chosen, which belongs to the default
+       * bucket (index.ts).
+       */
+      bucketId: string | null;
     } | null;
   };
 };
+
+/** What index.ts already verified, handed to the bucket's app (see preAuthOf). */
+export type PreAuth = {
+  user: AuthVariables["Variables"]["user"];
+  apiKey: AuthVariables["Variables"]["apiKey"];
+};
+
+/**
+ * A key is verified once per request: index.ts does it to know which bucket
+ * the key is limited to, then passes the result to the bucket's app in its
+ * env. Verifying again would also count the request twice against the key's
+ * rate limit.
+ */
+const preAuthOf = (c: Context) => (c.env as { preAuth?: PreAuth } | undefined)?.preAuth;
+
+/** The bucket a key's metadata limits it to; null when it is not limited. */
+export function bucketIdOfKey(metadata: unknown): string | null {
+  let value = metadata;
+  // Better Auth hands metadata back parsed, but older rows may hold a string.
+  for (let i = 0; i < 2 && typeof value === "string"; i++) {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return null;
+    }
+  }
+  const bucketId = (value as { bucketId?: unknown } | null)?.bucketId;
+  return typeof bucketId === "string" && bucketId ? bucketId : null;
+}
 
 function auditLog(c: Context, event: string, data: Record<string, unknown> = {}) {
   logger.info(
@@ -100,6 +135,12 @@ function admitUser(
 export async function authenticateRequest(
   c: Context<AuthVariables>,
 ): Promise<boolean | Response> {
+  const pre = preAuthOf(c);
+  if (pre) {
+    c.set("user", pre.user);
+    c.set("apiKey", pre.apiKey);
+    return true;
+  }
   const authHeader = c.req.header("Authorization");
   const cookieHeader = c.req.header("Cookie");
   const token = authHeader?.startsWith("Bearer ")
@@ -114,7 +155,12 @@ export async function authenticateRequest(
         const userId = result.key.referenceId;
         const denied = admitUser(c, userId, "api_key");
         if (denied) return denied;
-        c.set("apiKey", { id: result.key.id, name: result.key.name, userId });
+        c.set("apiKey", {
+          id: result.key.id,
+          name: result.key.name,
+          userId,
+          bucketId: bucketIdOfKey(result.key.metadata),
+        });
         auditLog(c, "auth.api_key.success", {
           userId,
           apiKeyId: result.key.id,

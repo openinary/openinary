@@ -1,7 +1,8 @@
 import { Hono, type Context } from "hono";
 import { getDb } from "shared";
 import { getAuth } from "shared/auth";
-import { apiKeyAuth, AuthVariables, requirePermission } from "../middleware/auth";
+import { apiKeyAuth, AuthVariables, bucketIdOfKey, requirePermission } from "../middleware/auth";
+import { DEFAULT_BUCKET } from "../config/buckets";
 import { logger, serializeError } from "@openinary/core";
 
 /**
@@ -45,14 +46,26 @@ function ownershipError(c: Context, keyId: string, userId: string, action: strin
 
 apiKeys.post("/create", async (c) => {
   try {
-    const { name, expiresIn } = await c.req.json();
+    const { name, expiresIn, bucketId } = await c.req.json();
     const userId = c.get("user")!.id;
+
+    // One key, one bucket: a connected bucket's id, or the default bucket
+    // when none is given.
+    const keyBucket = bucketId ?? DEFAULT_BUCKET;
+    const known =
+      keyBucket === DEFAULT_BUCKET ||
+      (typeof keyBucket === "string" &&
+        getDb().prepare("SELECT 1 FROM storage_bucket WHERE id = ?").get(keyBucket));
+    if (!known) {
+      return c.json({ error: "Bad request", message: "Unknown bucket" }, 400);
+    }
 
     const result = await getAuth().api.createApiKey({
       body: {
         name: name || "API Key",
         userId,
         expiresIn: expiresIn || 365 * 24 * 60 * 60,
+        metadata: { bucketId: keyBucket },
       },
     });
 
@@ -66,6 +79,7 @@ apiKeys.post("/create", async (c) => {
           start: result.start,
           createdAt: result.createdAt,
           expiresAt: result.expiresAt,
+          bucketId: keyBucket,
         },
         message: "API key created successfully. Save this key - it will not be shown again!",
       });
@@ -87,14 +101,21 @@ apiKeys.get("/list", (c) => {
   try {
     const keys = getDb()
       .prepare(
-        `SELECT id, name, start, prefix, enabled, expiresAt, createdAt, updatedAt, remaining, rateLimitEnabled
+        `SELECT id, name, start, prefix, enabled, expiresAt, createdAt, updatedAt, remaining, rateLimitEnabled, metadata
          FROM apiKey
          WHERE referenceId = ?
          ORDER BY createdAt DESC`,
       )
-      .all(c.get("user")!.id);
+      .all(c.get("user")!.id) as ({ metadata: string | null } & Record<string, unknown>)[];
 
-    return c.json({ success: true, keys });
+    return c.json({
+      success: true,
+      // Each key's bucket; keys made before buckets could be chosen are the default's.
+      keys: keys.map(({ metadata, ...key }) => ({
+        ...key,
+        bucketId: bucketIdOfKey(metadata) ?? DEFAULT_BUCKET,
+      })),
+    });
   } catch (error) {
     return serverError(c, error, "Error listing API keys");
   }

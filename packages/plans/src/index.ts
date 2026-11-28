@@ -24,6 +24,11 @@ export type Plan = {
    */
   buckets: number;
   /**
+   * Whether buckets can keep their originals in the customer's own S3
+   * bucket. Counted in `buckets` like the rest; their storage is not billed.
+   */
+  externalBuckets: boolean;
+  /**
    * People on the account, owner included. Same hard cap as buckets, counted
    * from the team's members plus pending invitations (worker/lib/auth.ts).
    */
@@ -41,6 +46,7 @@ export const PLANS: Record<PlanId, Plan> = {
     metered: false,
     creditUsd: 0,
     buckets: 1,
+    externalBuckets: false,
     seats: 1,
   },
   early_access: {
@@ -49,6 +55,7 @@ export const PLANS: Record<PlanId, Plan> = {
     metered: true,
     creditUsd: 5,
     buckets: 5,
+    externalBuckets: true,
     seats: 5,
   },
 };

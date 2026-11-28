@@ -91,8 +91,13 @@ export async function adminFetch<T = void>(
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as {
       message?: string;
+      code?: string;
     } | null;
-    throw new Error(body?.message ?? `Request failed (${response.status})`);
+    // The body rides along, for callers that act on a specific `code`.
+    throw Object.assign(
+      new Error(body?.message ?? `Request failed (${response.status})`),
+      { body },
+    );
   }
   return (response.status === 204 ? undefined : await response.json()) as T;
 }

@@ -59,7 +59,7 @@ export function DeleteConfirmDialog({
             variant={variant}
             onClick={handleConfirm}
             disabled={isDeleting}
-            className="w-[70px]"
+            className="min-w-[70px]"
           >
             {isDeleting ? <Spinner size={16} /> : confirmLabel}
           </Button>

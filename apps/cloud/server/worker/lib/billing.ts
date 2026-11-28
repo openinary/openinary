@@ -295,6 +295,12 @@ export async function quotaError(
   return quotaErrorBody(featureId, planId, planName);
 }
 
+/** The account's plan, for the caps enforced from Postgres (buckets, seats). */
+export async function getPlan(userId: string, data?: CustomerData) {
+  const { planId } = await getUsage(userId, data);
+  return planOf(planId);
+}
+
 /** Enforced here rather than as an Autumn balance: see PLANS in @openinary/plans. */
 export async function getBucketLimit(
   userId: string,
