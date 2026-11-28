@@ -21,11 +21,24 @@ const xmlDecode = (s: string) =>
     .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
     .replace(/&amp;/g, "&");
 
-const tag = (xml: string, name: string) =>
-  xml.match(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`))?.[1];
+// Every <name>…</name> body, first to last, without building a RegExp from
+// the tag name.
+export function allBlocks(xml: string, name: string): string[] {
+  const open = `<${name}>`;
+  const close = `</${name}>`;
+  const out: string[] = [];
+  let from = 0;
+  for (;;) {
+    const start = xml.indexOf(open, from);
+    if (start < 0) return out;
+    const end = xml.indexOf(close, start + open.length);
+    if (end < 0) return out;
+    out.push(xml.slice(start + open.length, end));
+    from = end + close.length;
+  }
+}
 
-const allBlocks = (xml: string, name: string) =>
-  [...xml.matchAll(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`, "g"))].map((m) => m[1]);
+export const tag = (xml: string, name: string): string | undefined => allBlocks(xml, name)[0];
 
 /** Path-style URL of a key, each segment encoded the way S3 signs it. */
 const keyPath = (key: string) => key.split("/").map(encodeURIComponent).join("/");
