@@ -8,10 +8,10 @@ import { checkEndpoint, isPublicAddress } from "./external-endpoint.js";
 const KEY = "x".repeat(32);
 const OTHER_KEY = "y".repeat(32);
 
-const sealed = await sealSecret("s3cr3t/key+value", "bucket-a", KEY);
+const sealed = await sealSecret("fake-secret", "bucket-a", KEY);
 assert.match(sealed, /^v1\./);
-assert.ok(!sealed.includes("s3cr3t"));
-assert.equal(await openSecret(sealed, "bucket-a", KEY), "s3cr3t/key+value");
+assert.ok(!sealed.includes("fake-secret"));
+assert.equal(await openSecret(sealed, "bucket-a", KEY), "fake-secret");
 await assert.rejects(openSecret(sealed, "bucket-b", KEY));
 await assert.rejects(openSecret(sealed, "bucket-a", OTHER_KEY));
 await assert.rejects(sealSecret("x", "bucket-a", undefined));
