@@ -96,6 +96,6 @@ test("plans", () => {
   const paid = PLANS.early_access;
   assert.deepEqual(
     [paid.monthlyUsd, paid.creditUsd, paid.seats, paid.buckets],
-    [5, 5, 5, 5],
+    [5, 5, 5, 100],
   );
 });

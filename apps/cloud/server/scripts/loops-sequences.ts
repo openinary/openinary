@@ -520,7 +520,7 @@ const upgrade: Sequence = {
   <ListItem>$5 minimum usage per month</ListItem>
   <ListItem>Includes $5 of usage every month</ListItem>
   <ListItem>After that, you only pay for extra usage, never cut off</ListItem>
-  <ListItem>5 buckets and 5 team members instead of 1</ListItem>
+  <ListItem>100 buckets and 5 team members instead of 1</ListItem>
   <ListItem>Direct email support, from me</ListItem>
 </UnorderedList>
 <Paragraph>Each resource has its own price: $0.40 per 1,000 image transformations, $0.50 per 100,000 CDN requests, $0.01 per minute of video, $0.05 per GB stored per month.</Paragraph>
@@ -598,7 +598,7 @@ const nearLimit: Sequence = {
 <UnorderedList>
   <ListItem>$5 minimum usage per month, which includes $5 of usage</ListItem>
   <ListItem>After that, you only pay for extra usage instead of being blocked</ListItem>
-  <ListItem>5 buckets and 5 team members</ListItem>
+  <ListItem>100 buckets and 5 team members</ListItem>
   <ListItem>Direct email support</ListItem>
 </UnorderedList>
 <Button href="${APP}/?settings=plan" bgColor="#000000" textColor="#ffffff" borderRadius="10">Enable pay as you go</Button>

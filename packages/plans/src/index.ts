@@ -54,7 +54,7 @@ export const PLANS: Record<PlanId, Plan> = {
     monthlyUsd: 5,
     metered: true,
     creditUsd: 5,
-    buckets: 5,
+    buckets: 100,
     externalBuckets: true,
     seats: 5,
   },
