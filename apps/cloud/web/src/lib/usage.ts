@@ -27,6 +27,9 @@ export const FEATURES = CATALOG.map((feature) => ({
   short: feature.short,
   /** Free's allowance, "100 / mo". */
   free: formatGrant(feature),
+  /** The same allowance in metered units, to compare with a balance. */
+  grant: feature.free as number,
+  resets: feature.resets as boolean,
   /** The unit price on Pay as you go, "$0.40 / 1,000". */
   price: formatPrice(feature),
   rate: rateOf(feature),

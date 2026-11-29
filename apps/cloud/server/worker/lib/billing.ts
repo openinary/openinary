@@ -88,6 +88,8 @@ export type UsageSummary = {
    * without a subscription (free) or if Autumn omits it.
    */
   renewsAt: number | null;
+  /** The last invoice failed to charge and Stripe is retrying it. */
+  pastDue: boolean;
   /**
    * The base price this account actually pays, read off its subscription
    * rather than the catalog: an account still on an older plan version (the
@@ -178,6 +180,7 @@ export async function getUsage(
       ? (subscription.expiresAt ?? subscription.currentPeriodEnd)
       : null,
     renewsAt: subscription?.currentPeriodEnd ?? null,
+    pastDue: subscription?.pastDue ?? false,
     // null = the base price was removed for this customer (a comp, grantPlan).
     monthlyUsd:
       planPrice === null

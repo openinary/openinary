@@ -1,17 +1,19 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Check, ExternalLink, Info } from "lucide-react";
-
 import { Button } from "@openinary/dashboard/ui/button";
-import { Skeleton } from "skullet/react";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@openinary/dashboard/ui/tooltip";
+import { PLANS, UPGRADE_PLAN } from "@openinary/plans";
+import { Tabs, TabsList, TabsTab } from "@openinary/ui";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AlertTriangle, ExternalLink, Info } from "lucide-react";
+import { useState } from "react";
+import { Skeleton } from "skullet/react";
+import { useAccount } from "@/hooks/use-account";
 import {
-  type Balance,
   FEATURES,
   formatUsd,
   isMeteredPlan,
@@ -20,39 +22,24 @@ import {
   planMonthly,
   usageUsd,
 } from "@/lib/usage";
-import { useAccount } from "@/hooks/use-account";
 import { cn } from "@/lib/utils";
-import { PLANS, UPGRADE_PLAN } from "@openinary/plans";
 import { orpc } from "@/utils/orpc";
 
-// Buckets are a hard cap, not a metered allowance: there's no Autumn balance
-// behind them and no overage, so this only belongs in the comparison table.
-const BUCKET_ROW = {
-  label: "Buckets",
-  free: String(PLANS.free.buckets),
-  price: String(PLANS.early_access.buckets),
-};
-
-const SEATS_ROW = {
-  label: "Team members",
-  free: String(PLANS.free.seats),
-  price: String(PLANS.early_access.seats),
-};
+type Feature = (typeof FEATURES)[number];
+type FeatureId = Feature["id"];
 
 const PAID = PLANS[UPGRADE_PLAN.id];
-// How Pay as you go is sold everywhere (Railway's framing): what the minimum
-// is, that it is spent as usage, and that only usage past it is billed.
-const PAID_PITCH = [
-  `$${PAID.monthlyUsd} minimum usage`,
-  `Includes $${PAID.creditUsd} of usage every month`,
-  "After that, you only pay for extra usage",
-];
+const FREE = PLANS.free;
+
+// Accounts created before the Pay as you go release keep their larger Free
+// allowances until this date, then move to the catalog's (2026-11-28, #252).
+const EARLY_ALLOWANCES_END = Date.UTC(2027, 0, 5);
 
 // CDN hits still reach the billing ledger on a one-minute timer so serving an
 // asset never waits on a usage write, but the figure shown here folds in the
 // meter's unflushed count (see apps/cloud/server/worker/rpc/usage.ts), so it is
 // current even though the ledger behind it is not yet.
-const HINTS: Partial<Record<(typeof FEATURES)[number]["id"], string>> = {
+const HINTS: Partial<Record<FeatureId, string>> = {
   cdn_requests:
     "Counted as assets are served, including traffic from the last few seconds. Logs has the individual deliveries behind this number.",
   video_processing_seconds:
@@ -89,59 +76,101 @@ function monthBefore(ms: number) {
 const shortDate = (ms: number) =>
   new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
-const longDate = (ms: number) =>
-  new Date(ms).toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
+// "Image transformations" -> "image transformations", "CDN requests" stays.
+const inSentence = (label: string) =>
+  label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase());
 
-function Card({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      className={cn("ds-tile min-w-0 p-5", className)}
-      {...props}
-    />
-  );
-}
+const capitalize = (value: string) =>
+  value.charAt(0).toUpperCase() + value.slice(1).replaceAll("_", " ");
 
+/** "512 MB of storage", "100 image transformations", "5 min of video processing". */
+const amountOf = (feature: Feature, n: number) =>
+  feature.id === "image_transformations" || feature.id === "cdn_requests"
+    ? `${feature.format(n)} ${inSentence(feature.label)}`
+    : `${feature.format(n)} of ${inSentence(feature.label)}`;
+
+const perUnit = (feature: Feature) => feature.price.replace(" / ", " per ");
+
+/** What a feature costs at its unit price: storage per month held. */
+const costOf = (feature: Feature, used: number) => used * feature.rate;
+
+// Only a capped plan warns. Past the included usage on Pay as you go is the
+// plan working as sold, so it stays neutral everywhere on this page.
 type Tone = "neutral" | "warning" | "danger";
 const TONE_TEXT: Record<Tone, string> = {
   neutral: "",
-  warning: "text-ds-amber dark:text-ds-amber",
-  danger: "text-destructive",
+  warning: "text-ds-amber",
+  danger: "text-ds-red",
 };
-const TONE_FILL: Record<Tone, string> = {
-  neutral: "bg-foreground/70",
-  warning: "bg-ds-amber",
-  danger: "bg-destructive",
+const TONE_STROKE: Record<Tone, string> = {
+  neutral: "stroke-ds-faint",
+  warning: "stroke-ds-amber",
+  danger: "stroke-ds-red",
 };
+const TONE_DOT: Record<Tone, string> = {
+  neutral: "border-ds-faint",
+  warning: "border-ds-amber",
+  danger: "border-ds-red",
+};
+const TONE_ROW: Record<Tone, string> = {
+  neutral: "bg-ds-subtle",
+  warning: "bg-ds-amber/12",
+  danger: "bg-ds-red/12",
+};
+const TONE_BANNER: Record<Tone | "info", string> = {
+  neutral: "bg-ds-subtle shadow-[0_0_0_1px_var(--ds-border)]",
+  info: "bg-ds-blue/6 shadow-[0_0_0_1px_color-mix(in_srgb,var(--ds-blue)_20%,transparent)]",
+  warning:
+    "bg-ds-amber/6 shadow-[0_0_0_1px_color-mix(in_srgb,var(--ds-amber)_22%,transparent)]",
+  danger:
+    "bg-ds-red/6 shadow-[0_0_0_1px_color-mix(in_srgb,var(--ds-red)_25%,transparent)]",
+};
+const TONE_TITLE: Record<Tone | "info", string> = {
+  neutral: "text-foreground",
+  info: "text-ds-accent",
+  warning: "text-ds-amber",
+  danger: "text-ds-red",
+};
+
+type Point = { t: number; v: number };
+type ChartLine = { v: number; label: string; tone: Tone; future?: boolean };
 
 /**
  * The period on one axis: the line so far, a dashed run to where the current
- * pace lands at the end, and, on a capped plan, where the allowance stops.
- * Drawn in a 0-100 viewBox stretched to fit; dots and labels are HTML so they
- * keep their shape at any width.
+ * pace lands, reference lines (an allowance, the included usage) and one
+ * marker for the moment that matters. Drawn in a 0-100 viewBox stretched to
+ * fit; dots and labels are HTML so they keep their shape at any width.
  */
 function PeriodChart({
   points,
   start,
   end,
-  projected,
-  limit,
+  projection,
+  hold,
+  lines,
+  marker,
   format,
 }: {
-  points: { t: number; v: number }[];
+  points: Point[];
   start: number;
   end: number;
-  projected: number | null;
-  limit: number | null;
+  /** Where the dashed run ends: the end of the period, or a pause. */
+  projection: Point | null;
+  /** A capped allowance: flat from where it paused to the end. */
+  hold: (Point & { tone: Tone }) | null;
+  lines: ChartLine[];
+  marker: (Point & { label: string; tone: Tone }) | null;
   format: (value: number) => string;
 }) {
   const last = points[points.length - 1];
   const top =
-    Math.max(...points.map((p) => p.v), projected ?? 0, limit ?? 0) * 1.15 || 1;
-  const x = (t: number) => ((t - start) / (end - start)) * 100;
+    Math.max(
+      ...points.map((p) => p.v),
+      projection?.v ?? 0,
+      ...lines.map((l) => l.v),
+    ) * 1.15 || 1;
+  const x = (t: number) =>
+    Math.min(100, Math.max(0, ((t - start) / (end - start)) * 100));
   const y = (v: number) => 100 - (v / top) * 100;
   const line = points
     .map((p, i) => `${i ? "L" : "M"}${x(p.t)},${y(p.v)}`)
@@ -149,16 +178,38 @@ function PeriodChart({
   const ticks: number[] = [];
   for (let t = start; t < end - 5 * DAY; t += 7 * DAY) ticks.push(t);
   ticks.push(end);
+  const projectionAtEnd = projection && projection.t >= end;
+
+  // Hover reads one day at a time: the point closest to the pointer, its
+  // own day's usage and the running total. The first point is the period's
+  // start, which has nothing to say.
+  const [hover, setHover] = useState<number | null>(null);
+  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const t = start + ((event.clientX - box.left) / box.width) * (end - start);
+    if (points.length < 2 || t > last.t + DAY / 2) return setHover(null);
+    let best = 1;
+    for (let i = 2; i < points.length; i++) {
+      if (Math.abs(points[i].t - t) <= Math.abs(points[best].t - t)) best = i;
+    }
+    setHover(best);
+  };
+  const hovered = hover !== null ? points[hover] : null;
+  const hoverLeft = hovered ? x(hovered.t) : 0;
 
   return (
-    <div className="mt-6">
+    <div>
       <div className="flex gap-3">
-        <div className="relative h-36 flex-1">
+        <div
+          className="relative h-52 flex-1"
+          onPointerMove={onPointerMove}
+          onPointerLeave={() => setHover(null)}
+        >
           <svg
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
             className="absolute inset-0 size-full overflow-visible"
-            aria-hidden
+            aria-hidden="true"
           >
             <path
               d={`${line} L${x(last.t)},100 L${x(points[0].t)},100 Z`}
@@ -172,23 +223,36 @@ function PeriodChart({
               className="stroke-border"
               vectorEffect="non-scaling-stroke"
             />
-            {limit !== null && (
+            {lines.map((l) => (
               <line
+                key={l.label}
                 x1="0"
                 x2="100"
-                y1={y(limit)}
-                y2={y(limit)}
-                className="stroke-ds-amber"
-                strokeDasharray="2 3"
+                y1={y(l.v)}
+                y2={y(l.v)}
+                className={l.future ? "stroke-ds-blue" : TONE_STROKE[l.tone]}
+                strokeDasharray="2 4"
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
+            {hold && (
+              <line
+                x1={x(hold.t)}
+                x2="100"
+                y1={y(hold.v)}
+                y2={y(hold.v)}
+                className={TONE_STROKE[hold.tone]}
+                strokeWidth={2}
+                strokeOpacity={0.45}
                 vectorEffect="non-scaling-stroke"
               />
             )}
-            {projected !== null && (
+            {projection && (
               <line
                 x1={x(last.t)}
                 y1={y(last.v)}
-                x2="100"
-                y2={y(projected)}
+                x2={x(projection.t)}
+                y2={y(projection.v)}
                 className="stroke-muted-foreground"
                 strokeWidth={1.5}
                 strokeDasharray="4 4"
@@ -198,43 +262,110 @@ function PeriodChart({
             <path
               d={line}
               fill="none"
-              className="stroke-foreground/70"
-              strokeWidth={1.5}
+              className="stroke-foreground/80"
+              strokeWidth={1.75}
               strokeLinejoin="round"
               vectorEffect="non-scaling-stroke"
             />
           </svg>
           <span
-            className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground"
+            className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground ring-2 ring-background"
             style={{ left: `${x(last.t)}%`, top: `${y(last.v)}%` }}
           />
-          {projected !== null && (
+          {projectionAtEnd && (
             <span
               className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-muted-foreground"
-              style={{ left: "100%", top: `${y(projected)}%` }}
+              style={{ left: "100%", top: `${y(projection.v)}%` }}
             />
           )}
-        </div>
-        <div className="relative w-16 shrink-0 text-[11px] text-muted-foreground tabular-nums">
-          {limit !== null && (
-            <span
-              className="absolute -translate-y-1/2 truncate text-ds-amber dark:text-ds-amber"
-              style={{ top: `${y(limit)}%` }}
-            >
-              {format(limit)}
-            </span>
+          {marker && (
+            <>
+              <span
+                className={cn(
+                  "absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 bg-background",
+                  TONE_DOT[marker.tone],
+                )}
+                style={{ left: `${x(marker.t)}%`, top: `${y(marker.v)}%` }}
+              />
+              <span
+                className={cn(
+                  "absolute -translate-y-[calc(100%+8px)] whitespace-nowrap rounded-[6px] bg-card px-1.5 py-0.5 text-xs",
+                  marker.tone === "neutral"
+                    ? "text-muted-foreground"
+                    : TONE_TEXT[marker.tone],
+                  x(marker.t) > 70 && "-translate-x-full",
+                )}
+                style={{ left: `${x(marker.t)}%`, top: `${y(marker.v)}%` }}
+              >
+                {marker.label}
+              </span>
+            </>
           )}
-          {projected !== null && (
+          {hovered && hover !== null && (
+            <>
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 w-px bg-ds-border-strong"
+                style={{ left: `${hoverLeft}%` }}
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground ring-2 ring-background"
+                style={{ left: `${hoverLeft}%`, top: `${y(hovered.v)}%` }}
+              />
+              <div
+                role="tooltip"
+                className={cn(
+                  "pointer-events-none absolute top-2 z-10 flex w-44 flex-col gap-1.5 rounded-[10px] bg-popover px-3 py-2.5 text-[12.5px] shadow-(--ds-pop-shadow)",
+                  hoverLeft > 70
+                    ? "-translate-x-[calc(100%+12px)]"
+                    : "translate-x-3",
+                )}
+                style={{ left: `${hoverLeft}%` }}
+              >
+                <span className="text-muted-foreground">
+                  {hover === points.length - 1
+                    ? `Today, ${shortDate(hovered.t)}`
+                    : shortDate(hovered.t - 1)}
+                </span>
+                <span className="flex justify-between gap-3 tabular-nums">
+                  <span className="text-muted-foreground">That day</span>
+                  <span className="font-medium">
+                    {format(Math.max(0, hovered.v - points[hover - 1].v))}
+                  </span>
+                </span>
+                <span className="flex justify-between gap-3 tabular-nums">
+                  <span className="text-muted-foreground">Total</span>
+                  <span className="font-medium">{format(hovered.v)}</span>
+                </span>
+              </div>
+            </>
+          )}
+        </div>
+        <div className="relative w-24 shrink-0 text-[11px] text-muted-foreground tabular-nums">
+          {lines.map((l) => (
+            <span
+              key={l.label}
+              className={cn(
+                "absolute -translate-y-1/2 truncate",
+                !l.future && TONE_TEXT[l.tone],
+              )}
+              style={{ top: `${y(l.v)}%` }}
+            >
+              {l.label}
+            </span>
+          ))}
+          {projectionAtEnd && (
             <span
               className="absolute -translate-y-1/2 truncate"
-              style={{ top: `${y(projected)}%` }}
+              style={{ top: `${y(projection.v)}%` }}
             >
-              {format(projected)}
+              {format(projection.v)}
             </span>
           )}
         </div>
       </div>
-      <div className="relative mt-2 mr-19 h-4 text-[11px] text-muted-foreground">
+      <div className="relative mt-2 mr-27 h-4 text-[11px] text-muted-foreground">
         {ticks.map((t, i) => (
           <span
             key={t}
@@ -256,23 +387,77 @@ function PeriodChart({
   );
 }
 
-const STORAGE = FEATURES.find((feature) => feature.id === "storage_mb");
+function Stat({
+  label,
+  value,
+  tone = "neutral",
+}: {
+  label: string;
+  value: string;
+  tone?: Tone;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1 px-5 py-4">
+      <dt className="text-[13px] text-muted-foreground">{label}</dt>
+      <dd
+        className={cn(
+          "truncate font-semibold text-[22px]/7 tabular-nums tracking-[-0.01em]",
+          TONE_TEXT[tone],
+        )}
+      >
+        {value}
+      </dd>
+    </div>
+  );
+}
 
-// The allowances read "1,000 / mo" in the catalog; inside a list already
-// headed "each month" the suffix is noise.
-const perMonth = (value: string) => value.replace(" / mo", "");
-// "Image transformations" -> "image transformations", "CDN requests" stays.
-const inSentence = (label: string) =>
-  label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase());
+function Banner({
+  tone,
+  title,
+  children,
+  action,
+}: {
+  tone: Tone | "info";
+  title: string;
+  children: React.ReactNode;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div
+      role={tone === "danger" ? "alert" : "status"}
+      className={cn(
+        "flex items-center justify-between gap-6 rounded-[14px] px-4 py-3.5",
+        TONE_BANNER[tone],
+      )}
+    >
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        {tone === "neutral" || tone === "info" ? (
+          <Info className={cn("mt-0.5 size-4 shrink-0", TONE_TITLE[tone])} />
+        ) : (
+          <AlertTriangle
+            className={cn("mt-0.5 size-4 shrink-0", TONE_TITLE[tone])}
+          />
+        )}
+        <div className="min-w-0 text-[13px]/5">
+          <p className={cn("font-medium text-[14px]/5", TONE_TITLE[tone])}>
+            {title}
+          </p>
+          <p className="text-ds-secondary">{children}</p>
+        </div>
+      </div>
+      {action && <div className="shrink-0">{action}</div>}
+    </div>
+  );
+}
 
-const capitalize = (value: string) =>
-  value.charAt(0).toUpperCase() + value.slice(1).replaceAll("_", " ");
+type Tab = "spend" | FeatureId;
 
 export function BillingTab() {
   const queryClient = useQueryClient();
   const { data, isLoading, isError } = useQuery(orpc.usage.get.queryOptions());
   const checkout = useMutation(orpc.billing.checkout.mutationOptions());
   const portal = useMutation(orpc.billing.portal.mutationOptions());
+  const [tab, setTab] = useState<Tab | null>(null);
   // Billing belongs to the account owner; teammates see usage only.
   const canBill = useAccount().can("billing");
   const planId = data?.planId ?? null;
@@ -281,16 +466,10 @@ export function BillingTab() {
   // catalog for an account still on an older plan version.
   const monthly = data?.monthlyUsd ?? planMonthly(planId);
   const credits = data?.credits ?? null;
-  const planName = data?.planName ?? "Free";
-  // The one paid plan: its column in the comparison, and what the upgrade
-  // button offers.
-  const paidPlan = {
-    name: PAID.name,
-    price: `$${PAID.monthlyUsd} minimum`,
-    cta: UPGRADE_PLAN.cta,
-  };
+  const planName = data?.planName ?? FREE.name;
   const cancelsAt = data?.cancelsAt ?? null;
   const renewsAt = cancelsAt ? null : (data?.renewsAt ?? null);
+  const pastDue = data?.pastDue ?? false;
 
   // Every monthly allowance refills on the same boundary, so the first one
   // that reports a date speaks for all of them. Read off the balances rather
@@ -310,77 +489,76 @@ export function BillingTab() {
   const elapsedDays =
     periodStart !== null ? Math.max(0, (now - periodStart) / DAY) : 0;
   const canProject = totalDays > 0 && elapsedDays >= MIN_DAYS_TO_PROJECT;
-
-  /** Where a balance lands at the end of the period at the current pace. */
-  const project = (usage: Balance & { resetsAt: number | null }) =>
-    canProject && usage.resetsAt !== null
-      ? (usage.used / elapsedDays) * totalDays
-      : usage.used;
+  /** Where an amount used so far lands at the end of the period at this pace. */
+  const pace = (used: number) =>
+    canProject ? (used / elapsedDays) * totalDays : used;
+  /** When an amount used so far reaches `target` at this pace. */
+  const reachesAt = (used: number, target: number) =>
+    (periodStart ?? now) + (target / (used || 1)) * elapsedDays * DAY;
 
   const spent = data ? monthly + overageUsd(data) : monthly;
   // On a credit plan the whole credit balance is projected at its own pace;
   // on an older per-feature plan, each feature past its grant.
+  const projectedUsage = credits ? pace(credits.usedUsd) : 0;
   const projectedSpend = credits
-    ? monthly +
-      Math.max(
-        0,
-        (canProject ? (credits.usedUsd / elapsedDays) * totalDays : credits.usedUsd) -
-          credits.grantedUsd,
-      )
+    ? monthly + Math.max(0, projectedUsage - credits.grantedUsd)
     : monthly +
       FEATURES.reduce((total, feature) => {
         const usage = data?.features[feature.id];
         if (!usage) return total;
-        return (
-          total + overUnits({ ...usage, used: project(usage) }) * feature.rate
-        );
+        const used = usage.resetsAt !== null ? pace(usage.used) : usage.used;
+        return total + overUnits({ ...usage, used }) * feature.rate;
       }, 0);
 
   const rows = FEATURES.map((feature) => {
     const usage = data?.features[feature.id];
-    const capped = !!usage && !usage.unlimited && usage.granted > 0;
-    const projected = usage ? project(usage) : 0;
-    const ratio = capped && usage ? usage.used / usage.granted : 0;
-    // Only a capped plan warns: past the allowance on a metered one is the
-    // plan working as sold, so it reads as billing, not as a problem.
+    const used = usage?.used ?? 0;
+    const granted = usage?.granted ?? 0;
+    const resets = usage?.resetsAt != null;
+    const capped = !!usage && !usage.unlimited && granted > 0;
+    const projected = resets ? pace(used) : used;
+    const ratio = capped ? used / granted : 0;
     const tone: Tone = isMetered
       ? "neutral"
       : ratio >= 1
         ? "danger"
-        : ratio >= 0.8 || (capped && projected > (usage?.granted ?? 0))
+        : ratio >= 0.8 || (capped && resets && projected > granted)
           ? "warning"
           : "neutral";
-    return { feature, usage, capped, projected, ratio, tone };
+    // On Free, when this allowance runs out at the current pace.
+    const pausesAt =
+      !isMetered && capped && resets && ratio < 1 && projected > granted
+        ? reachesAt(used, granted)
+        : null;
+    return {
+      feature,
+      usage,
+      used,
+      granted,
+      resets,
+      capped,
+      projected,
+      ratio,
+      tone,
+      pausesAt,
+      cost: costOf(feature, used),
+    };
   });
 
-  // What the spend card warns about: on a capped plan, the first allowance on
-  // course to run out, and when; on a metered one, where the bill is heading.
-  const exhausted = isMetered
-    ? undefined
-    : rows.find((row) => row.capped && row.ratio >= 1);
-  const runningOut = isMetered
-    ? undefined
-    : rows
-        .filter(
-          (row) =>
-            row.capped &&
-            row.ratio < 1 &&
-            row.usage?.resetsAt !== null &&
-            row.projected > (row.usage?.granted ?? 0),
-        )
-        .map((row) => ({
-          label: row.feature.label,
-          // Same pace as the projection, solved for the day it hits the cap.
-          at:
-            (periodStart ?? now) +
-            ((row.usage?.granted ?? 0) / (row.usage?.used || 1)) *
-              elapsedDays *
-              DAY,
-        }))
-        .sort((a, b) => a.at - b.at)[0];
-  const nearest = rows
-    .filter((row) => row.capped)
-    .sort((a, b) => b.ratio - a.ratio)[0];
+  // Free accounts from before Pay as you go hold larger allowances until
+  // EARLY_ALLOWANCES_END; once Autumn moves them, this turns false by itself.
+  const early =
+    !isMetered &&
+    rows.some((row) => row.capped && row.granted > row.feature.grant);
+  const exhausted = rows.filter((row) => row.capped && row.ratio >= 1);
+  const runningOut = rows
+    .filter((row) => row.pausesAt !== null)
+    .sort((a, b) => (a.pausesAt ?? 0) - (b.pausesAt ?? 0))[0];
+  // What a Free account would pay on Pay as you go at its current pace.
+  const paygEstimate = Math.max(
+    PAID.monthlyUsd,
+    rows.reduce((total, row) => total + costOf(row.feature, row.projected), 0),
+  );
 
   const history = useQuery(
     orpc.usage.history.queryOptions({
@@ -393,54 +571,255 @@ export function BillingTab() {
     enabled: isMetered && canBill,
   });
 
-  // The curve: on a metered plan, what the period has cost so far; on a
-  // capped one, how far into its tightest monthly allowance it has gone.
-  const chartRow = isMetered
-    ? undefined
-    : rows
-        .filter((row) => row.capped && row.usage?.resetsAt !== null)
-        .sort((a, b) => b.ratio - a.ratio)[0];
-  // On an older per-feature plan storage has no daily history, so its share
-  // of the bill is held at today's figure across the whole curve. On a credit
-  // plan it does: storage_mb_days is billed day by day.
-  const storageCost =
-    isMetered && !credits && STORAGE
-      ? overUnits(data?.features.storage_mb) * STORAGE.rate
-      : 0;
-  const valueAt = (used: Partial<Record<string, number>>) =>
-    credits
-      ? monthly + Math.max(0, usageUsd(used) - credits.grantedUsd)
-      : isMetered
-        ? monthly +
-          storageCost +
-          FEATURES.reduce((total, feature) => {
-            const usage = data?.features[feature.id];
-            if (!usage || feature.id === "storage_mb") return total;
-            return (
-              total +
-              overUnits({ ...usage, used: used[feature.id] ?? 0 }) *
-                feature.rate
-            );
-          }, 0)
-        : chartRow
-          ? (used[chartRow.feature.id] ?? 0)
-          : 0;
-  let chartPoints: { t: number; v: number }[] | null = null;
-  if (periodStart !== null && history.data) {
+  // The tab a visit opens on: what the period costs on a metered plan, and
+  // the allowance closest to running out on Free.
+  const tightest = rows
+    .filter((row) => row.capped && row.resets)
+    .sort((a, b) => b.ratio - a.ratio)[0];
+  const active: Tab =
+    tab ?? (isMetered ? "spend" : (tightest?.feature.id ?? FEATURES[1].id));
+  const tabs: Tab[] = isMetered
+    ? ["spend", ...FEATURES.map((feature) => feature.id)]
+    : FEATURES.map((feature) => feature.id);
+  const activeRow = rows.find((row) => row.feature.id === active);
+
+  /** A curve over the period from the daily bins, ending on the live figure. */
+  const curve = (
+    valueAt: (used: Partial<Record<string, number>>) => number,
+    live: number,
+  ): Point[] | null => {
+    if (periodStart === null || !history.data) return null;
     const used: Record<string, number> = {};
-    chartPoints = [{ t: periodStart, v: valueAt(used) }];
+    const points = [{ t: periodStart, v: valueAt(used) }];
     for (const bin of [...history.data].sort((a, b) => a.day - b.day)) {
       for (const [id, value] of Object.entries(bin.values)) {
         used[id] = (used[id] ?? 0) + (value ?? 0);
       }
-      chartPoints.push({ t: Math.min(now, bin.day + DAY), v: valueAt(used) });
+      // Today's bin is still filling: the live figure below stands for it.
+      if (bin.day + DAY <= now) {
+        points.push({ t: bin.day + DAY, v: valueAt(used) });
+      }
     }
     // End on the live figure: the balances already count traffic that
     // Autumn's event store has yet to aggregate.
-    chartPoints.push({
-      t: now,
-      v: isMetered ? spent : (chartRow?.usage?.used ?? 0),
-    });
+    points.push({ t: now, v: live });
+    return points;
+  };
+
+  // Everything the stats row and the chart show for the open tab.
+  let stats: { label: string; value: string; tone?: Tone }[] = [];
+  let chart: React.ComponentProps<typeof PeriodChart> | null = null;
+  const end = periodEnd ?? now;
+
+  if (active === "spend") {
+    if (credits) {
+      const over = credits.usedUsd > credits.grantedUsd;
+      stats = [
+        { label: "Usage so far", value: formatUsd(credits.usedUsd) },
+        over
+          ? {
+              label: `Past the $${credits.grantedUsd}`,
+              value: formatUsd(credits.usedUsd - credits.grantedUsd),
+            }
+          : { label: "Included", value: formatUsd(credits.grantedUsd) },
+        {
+          label: "Projected bill",
+          value: canProject ? formatUsd(projectedSpend) : "-",
+        },
+        { label: "Billed on", value: renewsAt ? shortDate(renewsAt) : "-" },
+      ];
+      const points = curve(usageUsd, credits.usedUsd);
+      if (points && periodStart !== null) {
+        const crossed = points.find((p) => p.v >= credits.grantedUsd);
+        const crossesAt =
+          !over && canProject && projectedUsage > credits.grantedUsd
+            ? reachesAt(credits.usedUsd, credits.grantedUsd)
+            : null;
+        chart = {
+          points,
+          start: periodStart,
+          end,
+          projection: canProject ? { t: end, v: projectedUsage } : null,
+          hold: null,
+          lines: [
+            {
+              v: credits.grantedUsd,
+              label: `${formatUsd(credits.grantedUsd)} included`,
+              tone: "neutral",
+            },
+          ],
+          marker: crossed
+            ? {
+                t: crossed.t,
+                v: credits.grantedUsd,
+                label: `Past $${credits.grantedUsd} on ${shortDate(crossed.t)}`,
+                tone: "neutral",
+              }
+            : crossesAt
+              ? {
+                  t: crossesAt,
+                  v: credits.grantedUsd,
+                  label: `Past $${credits.grantedUsd} around ${shortDate(crossesAt)}`,
+                  tone: "neutral",
+                }
+              : null,
+          format: formatUsd,
+        };
+      }
+    } else {
+      // An older plan version: a base price, then each feature past its grant.
+      stats = [
+        { label: "Spend so far", value: formatUsd(spent) },
+        { label: "Base price", value: formatUsd(monthly) },
+        {
+          label: "Projected bill",
+          value: canProject ? formatUsd(projectedSpend) : "-",
+        },
+        { label: "Billed on", value: renewsAt ? shortDate(renewsAt) : "-" },
+      ];
+      const points = curve(
+        (used) =>
+          monthly +
+          FEATURES.reduce((total, feature) => {
+            const usage = data?.features[feature.id];
+            if (!usage) return total;
+            // Storage has no daily history here: held at today's figure.
+            const amount =
+              feature.id === "storage_mb"
+                ? usage.used
+                : (used[feature.id] ?? 0);
+            return total + overUnits({ ...usage, used: amount }) * feature.rate;
+          }, 0),
+        spent,
+      );
+      if (points && periodStart !== null) {
+        chart = {
+          points,
+          start: periodStart,
+          end,
+          projection: canProject ? { t: end, v: projectedSpend } : null,
+          hold: null,
+          lines: [],
+          marker: null,
+          format: formatUsd,
+        };
+      }
+    }
+  } else if (activeRow) {
+    const { feature, used, granted, resets, capped, projected, tone } =
+      activeRow;
+    const fmt = feature.format;
+    if (isMetered) {
+      stats = [
+        { label: "Used", value: fmt(used) },
+        {
+          label: resets ? "Cost so far" : "Cost a month",
+          value: formatUsd(activeRow.cost),
+        },
+        {
+          label: "Projected",
+          value: resets && canProject ? fmt(projected) : "-",
+        },
+        { label: "Price", value: feature.price.replace(" / month", "") },
+      ];
+    } else {
+      const pausedAt =
+        activeRow.ratio >= 1
+          ? (curve((u) => u[feature.id] ?? 0, used)?.find((p) => p.v >= granted)
+              ?.t ?? now)
+          : null;
+      stats = [
+        { label: "Used", value: fmt(used) },
+        { label: "Allowance", value: capped ? fmt(granted) : "-" },
+        pausedAt !== null
+          ? { label: "Paused since", value: shortDate(pausedAt), tone }
+          : activeRow.pausesAt !== null
+            ? {
+                label: "At this pace",
+                value: `Pauses ${shortDate(activeRow.pausesAt)}`,
+                tone,
+              }
+            : resets
+              ? {
+                  label: "Projected",
+                  value: canProject ? fmt(projected) : "-",
+                }
+              : { label: "Left", value: fmt(Math.max(0, granted - used)) },
+        early
+          ? {
+              label: `From ${shortDate(EARLY_ALLOWANCES_END)}`,
+              value: fmt(feature.grant),
+            }
+          : {
+              label: "Resets",
+              value: resets && periodEnd ? shortDate(periodEnd) : "Never",
+            },
+      ];
+    }
+
+    // Storage is held, not used up over the month: no daily curve, no pace.
+    const points = resets
+      ? curve((u) => u[feature.id] ?? 0, used)
+      : periodStart !== null
+        ? [
+            { t: periodStart, v: used },
+            { t: now, v: used },
+          ]
+        : null;
+    if (points && periodStart !== null) {
+      const lines: ChartLine[] = [];
+      if (capped) {
+        lines.push({
+          v: granted,
+          label: `${fmt(granted)} allowance`,
+          tone: tone === "neutral" ? "neutral" : tone,
+        });
+      }
+      if (early && feature.grant !== granted) {
+        lines.push({
+          v: feature.grant,
+          label: `${fmt(feature.grant)} from ${shortDate(EARLY_ALLOWANCES_END)}`,
+          tone: "neutral",
+          future: true,
+        });
+      }
+      const paused = !isMetered && capped && activeRow.ratio >= 1;
+      const pausedPoint = paused
+        ? (points.find((p) => p.v >= granted) ?? points[points.length - 1])
+        : null;
+      chart = {
+        points,
+        start: periodStart,
+        end,
+        projection:
+          !resets || !canProject || paused
+            ? null
+            : activeRow.pausesAt !== null
+              ? { t: activeRow.pausesAt, v: granted }
+              : { t: end, v: projected },
+        hold: paused
+          ? { t: now, v: granted, tone: "danger" }
+          : activeRow.pausesAt !== null
+            ? { t: activeRow.pausesAt, v: granted, tone: "warning" }
+            : null,
+        lines,
+        marker: pausedPoint
+          ? {
+              ...pausedPoint,
+              label: `Paused since ${shortDate(pausedPoint.t)}`,
+              tone: "danger",
+            }
+          : activeRow.pausesAt !== null
+            ? {
+                t: activeRow.pausesAt,
+                v: granted,
+                label: `Pauses around ${shortDate(activeRow.pausesAt)}`,
+                tone: "warning",
+              }
+            : null,
+        format: fmt,
+      };
+    }
   }
 
   const card = paymentMethod.data;
@@ -448,9 +827,8 @@ export function BillingTab() {
     ? card.last4
       ? `${capitalize(card.brand ?? "card")} ending ${card.last4}`
       : `${capitalize(card.type)} on file`
-    : paymentMethod.isSuccess
-      ? "No card on file"
-      : null;
+    : null;
+  const noCard = isMetered && canBill && paymentMethod.isSuccess && !card;
 
   const handleUpgrade = async () => {
     const { paymentUrl } = await checkout.mutateAsync({});
@@ -469,463 +847,436 @@ export function BillingTab() {
     return <p className="text-destructive text-sm">Failed to load usage.</p>;
   }
 
-  // The whole tab is one skeleton: the period line, the chart, the plan's
-  // renewal and card all depend on what loads, so drawing it piecemeal let
-  // each of them pop in and push the rest down. Under this id skullet recalls
-  // the tab exactly as it last looked.
+  const upgradeButton = (label: string = UPGRADE_PLAN.cta) =>
+    canBill && (
+      <Button
+        size="sm"
+        disabled={isLoading || checkout.isPending}
+        onClick={handleUpgrade}
+      >
+        {checkout.isPending ? "Redirecting..." : label}
+      </Button>
+    );
+  const portalButton = (label: string, variant?: "outline") =>
+    canBill && (
+      <Button
+        size="sm"
+        variant={variant}
+        disabled={portal.isPending}
+        onClick={handlePortal}
+      >
+        {portal.isPending ? "Opening..." : label}
+      </Button>
+    );
+
+  // One banner at most, the most pressing first.
+  const resetDate = periodEnd ? shortDate(periodEnd) : "the reset";
+  const pausedLabels = exhausted.map((row) => row.feature.label);
+  const pausedTitle =
+    pausedLabels.length > 1
+      ? `${pausedLabels.slice(0, -1).join(", ")} and ${inSentence(pausedLabels[pausedLabels.length - 1])} are paused`
+      : `${pausedLabels[0]} is paused`;
+  const earlyMisfit = rows
+    .filter((row) => row.capped && row.projected > row.feature.grant)
+    .sort(
+      (a, b) => b.projected / b.feature.grant - a.projected / a.feature.grant,
+    )[0];
+  const banner = pastDue ? (
+    <Banner
+      tone="danger"
+      title="The last payment failed"
+      action={portalButton("Update card")}
+    >
+      The card was declined. Update it to keep {PAID.name.toLowerCase()}{" "}
+      running; Stripe tries the payment again in the meantime.
+    </Banner>
+  ) : exhausted.length > 0 ? (
+    <Banner tone="danger" title={pausedTitle} action={upgradeButton()}>
+      {exhausted.length > 1 ? "They resume" : "It resumes"} on {resetDate}, or
+      right away with {PAID.name.toLowerCase()}.
+    </Banner>
+  ) : runningOut?.pausesAt ? (
+    <Banner
+      tone="warning"
+      title={`${runningOut.feature.label} pause around ${shortDate(runningOut.pausesAt)}`}
+      action={upgradeButton()}
+    >
+      At this pace the {runningOut.feature.format(runningOut.granted)} allowance
+      runs out before {resetDate}. {PAID.name} keeps it running.
+    </Banner>
+  ) : noCard ? (
+    <Banner
+      tone="warning"
+      title={`Add a card before ${renewsAt ? shortDate(renewsAt) : "the renewal"}`}
+      action={portalButton("Add a card")}
+    >
+      Your next invoice, {formatUsd(canProject ? projectedSpend : monthly)} at
+      this pace, is due then.
+    </Banner>
+  ) : cancelsAt ? (
+    <Banner
+      tone="neutral"
+      title={`${planName} ends on ${shortDate(cancelsAt)}`}
+      action={portalButton(`Keep ${PAID.name.toLowerCase()}`, "outline")}
+    >
+      Then this account moves to Free and its allowances, with {FREE.buckets}{" "}
+      bucket and {FREE.seats} team member. Usage until then is billed on{" "}
+      {shortDate(cancelsAt)}.
+    </Banner>
+  ) : early ? (
+    <Banner
+      tone="info"
+      title={`You keep your early allowances until ${shortDate(EARLY_ALLOWANCES_END)}, ${new Date(EARLY_ALLOWANCES_END).getUTCFullYear()}`}
+      action={earlyMisfit ? upgradeButton() : undefined}
+    >
+      {earlyMisfit
+        ? `From then, Free includes ${amountOf(earlyMisfit.feature, earlyMisfit.feature.grant)} a month and you use about ${earlyMisfit.feature.format(earlyMisfit.projected)}. ${PAID.name} would cost ${formatUsd(paygEstimate)} a month at this usage.`
+        : `Then Free moves to ${FEATURES.map((feature) =>
+            amountOf(feature, feature.grant),
+          )
+            .join(", ")
+            .replace(/, ([^,]*)$/, " and $1")} a month. Your usage today fits.`}
+    </Banner>
+  ) : null;
+
+  // The whole tab is one skeleton: the chart, the plan's renewal and card all
+  // depend on what loads, so drawing it piecemeal let each of them pop in and
+  // push the rest down. Under this id skullet recalls the tab as it last looked.
   const loading =
     isLoading ||
     (periodStart !== null && history.isPending) ||
     (isMetered && canBill && paymentMethod.isPending);
 
+  const maxCost = Math.max(...rows.map((row) => row.cost), 0.0001);
+  const listRows = isMetered ? [...rows].sort((a, b) => b.cost - a.cost) : rows;
+  const tabLabel = (id: Tab) =>
+    id === "spend"
+      ? "Spend"
+      : (FEATURES.find((feature) => feature.id === id)?.label ?? id).replace(
+          "Image transformations",
+          "Transformations",
+        );
+
+  const planBadge = cancelsAt
+    ? "Ending"
+    : credits
+      ? `$${monthly} minimum`
+      : isMetered
+        ? `$${monthly} + usage`
+        : early
+          ? "Early allowances"
+          : "$0";
+  const planLine = isMetered
+    ? [
+        cancelsAt
+          ? `Ends ${shortDate(cancelsAt)}`
+          : renewsAt
+            ? `Renews ${shortDate(renewsAt)}`
+            : null,
+        cardText,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : early
+      ? `Never billed. Yours until ${shortDate(EARLY_ALLOWANCES_END)}, ${new Date(EARLY_ALLOWANCES_END).getUTCFullYear()}, then the new Free allowances apply.`
+      : `Never billed. Each allowance pauses when it runs out, until ${resetDate}.`;
+
   const content = (
-    <div className="space-y-4">
-      {periodStart && periodEnd && (
-        <p className="text-muted-foreground text-sm">
-          {shortDate(periodStart)} to {shortDate(periodEnd)}
-          {" · "}day {Math.min(totalDays, Math.floor(elapsedDays) + 1)} of{" "}
-          {totalDays}
-        </p>
-      )}
+    <div className="flex flex-col gap-5">
+      {banner}
 
-      <div className="grid gap-4 @3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        {/* Spend */}
-        <Card className="flex flex-col">
-          <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
-            <div>
-              <p className="text-muted-foreground text-sm">Spend so far</p>
-              <p className="mt-1 font-semibold text-3xl tabular-nums tracking-tight">
-                {formatUsd(spent)}
-              </p>
-            </div>
-            <dl className="flex gap-8 text-sm">
-              {isMetered ? (
-                <>
-                  <div>
-                    <dt className="text-muted-foreground">Projected</dt>
-                    <dd className="mt-1 font-medium tabular-nums">
-                      {canProject ? formatUsd(projectedSpend) : "-"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">Billed</dt>
-                    <dd className="mt-1 font-medium">
-                      {renewsAt ? shortDate(renewsAt) : "-"}
-                    </dd>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div>
-                    <dt className="text-muted-foreground">Nearest limit</dt>
-                    <dd className="mt-1 font-medium tabular-nums">
-                      {nearest
-                        ? `${nearest.feature.short} ${Math.round(nearest.ratio * 100)}%`
-                        : "-"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">Resets</dt>
-                    <dd className="mt-1 font-medium">
-                      {periodEnd ? shortDate(periodEnd) : "-"}
-                    </dd>
-                  </div>
-                </>
-              )}
-            </dl>
-          </div>
-
-          {!isLoading && credits ? (
-            <div className="mt-4">
-              <p className="text-muted-foreground text-sm tabular-nums">
-                {formatUsd(Math.min(credits.usedUsd, credits.grantedUsd))} of{" "}
-                {formatUsd(credits.grantedUsd)} included usage
-                {spent > monthly && ` · ${formatUsd(spent - monthly)} extra`}
-              </p>
-              <div className="relative mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-                <div
-                  className="absolute inset-y-0 left-0 rounded-full bg-primary transition-all"
-                  style={{
-                    width: `${Math.min(100, (credits.usedUsd / Math.max(credits.grantedUsd, 0.01)) * 100)}%`,
-                  }}
-                />
-              </div>
-            </div>
-          ) : (
-            !isLoading &&
-            monthly > 0 && (
-              <p className="mt-4 text-muted-foreground text-sm tabular-nums">
-                {formatUsd(monthly)} plan + {formatUsd(spent - monthly)} usage
-              </p>
-            )
-          )}
-
-          {chartPoints && periodStart !== null && periodEnd !== null && (
-            <>
-              {chartRow && (
-                <p className="mt-6 -mb-3 text-muted-foreground text-xs">
-                  {chartRow.feature.label} against the monthly allowance
-                </p>
-              )}
-              <PeriodChart
-                points={chartPoints}
-                start={periodStart}
-                end={periodEnd}
-                projected={
-                  !canProject
-                    ? null
-                    : isMetered
-                      ? projectedSpend
-                      : (chartRow?.projected ?? null)
-                }
-                limit={chartRow?.usage?.granted ?? null}
-                format={
-                  isMetered ? formatUsd : (chartRow?.feature.format ?? String)
-                }
-              />
-            </>
-          )}
-
-          <p className="mt-auto flex items-start gap-2 pt-6 text-sm">
-            {exhausted ? (
-              <>
-                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
-                <span>
-                  {exhausted.feature.label} has run out, so it is paused until{" "}
-                  {periodEnd ? shortDate(periodEnd) : "the reset"}.{" "}
-                  {paidPlan.name} keeps it running past the allowance.
-                </span>
-              </>
-            ) : runningOut ? (
-              <>
-                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-ds-amber dark:text-ds-amber" />
-                <span>
-                  On pace to run out of {runningOut.label.toLowerCase()} around{" "}
-                  {shortDate(runningOut.at)}.
-                </span>
-              </>
-            ) : isMetered && canProject && projectedSpend > spent ? (
-              <span className="text-muted-foreground">
-                On pace for {formatUsd(projectedSpend)} by{" "}
-                {periodEnd ? shortDate(periodEnd) : "the end of the period"}.
-              </span>
-            ) : credits ? (
-              <span className="text-muted-foreground">
-                Nothing stops past the included usage: the extra is billed at the
-                end of the period.
-              </span>
-            ) : isMetered ? (
-              <span className="text-muted-foreground">
-                Nothing stops past an allowance: the extra is billed at the end
-                of the period.
-              </span>
-            ) : (
-              <span className="text-muted-foreground">
-                The Free plan is capped, so it is never billed. Uploads and
-                transformations pause when an allowance runs out.
-              </span>
-            )}
-          </p>
-        </Card>
-
-        {/* Plan */}
-        <Card>
-          <p className="text-muted-foreground text-sm">Plan</p>
-          <p className="mt-1 flex items-baseline gap-2">
-            <span className="font-semibold text-2xl tracking-tight">
-              {planName}
-            </span>
-            <span className="text-muted-foreground text-sm">
-              {credits
-                ? `$${monthly} minimum usage`
-                : isMetered
-                  ? monthly > 0
-                    ? `$${monthly} a month`
-                    : "$0 + usage"
-                  : "$0"}
-            </span>
-          </p>
-          <p className="mt-1 text-muted-foreground text-[13px]">
-            {cancelsAt
-              ? `Ends ${shortDate(cancelsAt)}`
-              : renewsAt
-                ? `Renews ${shortDate(renewsAt)}`
-                : periodEnd
-                  ? `Allowances reset ${shortDate(periodEnd)}`
-                  : null}
-            {cardText && (
-              <>
-                {" · "}
-                <span
-                  className={cn(!card && "text-ds-amber dark:text-ds-amber")}
-                >
-                  {cardText}
-                </span>
-              </>
-            )}
-          </p>
-
-          {cancelsAt && (
-            <p className="mt-3 flex items-start gap-1.5 rounded-md border border-ds-amber/30 bg-ds-amber px-2.5 py-1.5 text-ds-amber text-xs dark:text-ds-amber">
-              <AlertTriangle className="mt-px size-3.5 shrink-0" />
-              <span>
-                Subscription cancelled. {planName} stays active until{" "}
-                <span className="font-medium">{longDate(cancelsAt)}</span>, then
-                the account returns to Free. Resubscribe from the billing portal
-                to keep it.
-              </span>
-            </p>
-          )}
-
-          <div className="mt-4 border-t pt-4">
-            <p className="text-sm">
-              {credits
-                ? "How this plan bills:"
-                : isMetered
-                  ? "Past the included allowance, each unit is billed at:"
-                  : `${paidPlan.name} keeps things running past the Free limits:`}
-            </p>
-            <ul className="mt-3 space-y-2 text-sm">
-              {(isMetered && !credits
-                ? // An older plan version, still on per-feature allowances.
-                  FEATURES.map((feature) => `${feature.label}: ${feature.price}`)
-                : [
-                    ...PAID_PITCH,
-                    `${PAID.buckets} buckets and ${PAID.seats} team members`,
-                  ]
-              ).map((line) => (
-                <li key={line} className="flex items-start gap-2">
-                  <Check className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                  <span>{line}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-5">
-              {!canBill ? (
-                <p className="text-muted-foreground text-xs">
-                  The account owner manages the plan.
-                </p>
-              ) : isMetered ? (
-                // Card, invoices and cancellation all live in Stripe's portal.
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={portal.isPending}
-                  onClick={handlePortal}
-                >
-                  {portal.isPending ? "Opening..." : "Manage subscription"}
-                  <ExternalLink />
-                </Button>
-              ) : (
-                <Button
-                  size="sm"
-                  disabled={isLoading || checkout.isPending}
-                  onClick={handleUpgrade}
-                >
-                  {checkout.isPending ? "Redirecting..." : paidPlan.cta}
-                </Button>
-              )}
-            </div>
-            {portal.isError && (
-              <p className="mt-2 text-destructive text-xs">
-                Couldn't open the billing portal. Try again.
-              </p>
-            )}
-          </div>
-        </Card>
-
-        {/* Usage */}
-        <Card>
-          <div className="flex items-baseline justify-between gap-4">
-            <p className="font-medium text-sm">Usage</p>
-            {periodEnd && (
-              <p className="text-muted-foreground text-[13px]">
-                Resets {shortDate(periodEnd)}
-              </p>
-            )}
-          </div>
-          <div className="mt-4 space-y-5">
-            {rows.map(({ feature, usage, capped, projected, ratio, tone }) => {
-              // The bar's scale stretches to fit a projection past the
-              // allowance, and a tick marks where the allowance ends.
-              // Past the allowance, the bar splits at the tick: what was
-              // included, then the overage in the row's tone.
-              const scale = Math.max(
-                usage?.granted ?? 0,
-                usage?.used ?? 0,
-                projected,
-                1,
-              );
-              const usedPct = usage ? (usage.used / scale) * 100 : 0;
-              const projectedPct = (projected / scale) * 100;
-              const limitPct =
-                capped && usage ? (usage.granted / scale) * 100 : 100;
-              const over = capped && usage ? projected / usage.granted - 1 : 0;
-              const overUsed = overUnits(usage);
-              return (
-                <div key={feature.id}>
-                  <div className="flex items-baseline justify-between gap-3 text-sm">
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      {tone !== "neutral" && (
-                        <AlertTriangle
-                          className={cn(
-                            "size-4 shrink-0 self-center",
-                            TONE_TEXT[tone],
-                          )}
-                        />
-                      )}
-                      <span className="truncate">{feature.label}</span>
-                      {HINTS[feature.id] && (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <button
-                              type="button"
-                              aria-label={`About ${feature.label}`}
-                              className="self-center text-muted-foreground transition-colors hover:text-foreground"
-                            >
-                              <Info className="size-3.5" />
-                            </button>
-                          </TooltipTrigger>
-                          <TooltipContent className="max-w-56">
-                            {HINTS[feature.id]}
-                          </TooltipContent>
-                        </Tooltip>
-                      )}
-                    </span>
-                    <span className="shrink-0 tabular-nums">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="max-w-full overflow-x-auto [scrollbar-width:none]">
+          {/* The same sliding tabs as the asset preview. */}
+          <Tabs value={active} onValueChange={(value) => setTab(value as Tab)}>
+            <TabsList aria-label="Metric">
+              {tabs.map((id) => {
+                const row = rows.find((r) => r.feature.id === id);
+                return (
+                  <TabsTab key={id} value={id}>
+                    {tabLabel(id)}
+                    {row && row.tone !== "neutral" && (
                       <span
+                        aria-hidden="true"
                         className={cn(
-                          "font-medium",
-                          overUsed > 0 && TONE_TEXT[tone],
+                          "size-1.5 rounded-full",
+                          row.tone === "danger" ? "bg-ds-red" : "bg-ds-amber",
                         )}
-                      >
-                        {feature.format(usage?.used ?? 0)}
-                      </span>
-                      {capped && (
-                        <span className="text-muted-foreground">
-                          {" "}
-                          of {feature.format(usage?.granted ?? 0)}
-                        </span>
-                      )}
-                    </span>
-                  </div>
-
-                  {/* On a credit plan a feature has no allowance of its own to
-                      fill: the credit bar on the spend card is the gauge. */}
-                  {!credits && (
-                  <div className="relative mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-                    {projectedPct > usedPct && (
-                      <div
-                        className={cn(
-                          "absolute inset-y-0 left-0 opacity-30",
-                          TONE_FILL[tone],
-                        )}
-                        style={{ width: `${Math.min(100, projectedPct)}%` }}
                       />
                     )}
-                    <div
+                  </TabsTab>
+                );
+              })}
+            </TabsList>
+          </Tabs>
+        </div>
+        {periodStart && periodEnd && (
+          <p className="text-[13px] text-muted-foreground">
+            {shortDate(periodStart)} to {shortDate(periodEnd)}
+            {" · "}day {Math.min(totalDays, Math.floor(elapsedDays) + 1)} of{" "}
+            {totalDays}
+          </p>
+        )}
+      </div>
+
+      <section className="ds-tile">
+        <dl className="grid @3xl:grid-cols-4 grid-cols-2">
+          {stats.map((stat) => (
+            <Stat key={stat.label} {...stat} />
+          ))}
+        </dl>
+        <div className="ds-tile-divider" />
+        <div className="px-5 pt-6 pb-4">
+          {chart ? (
+            <PeriodChart {...chart} />
+          ) : (
+            <p className="py-10 text-center text-muted-foreground text-sm">
+              The chart appears once this period has a day of usage.
+            </p>
+          )}
+        </div>
+      </section>
+
+      <div className="grid @3xl:grid-cols-2 items-start gap-5">
+        <section className="ds-tile p-5">
+          <div className="flex items-baseline justify-between gap-4 text-sm">
+            <h2 className="font-medium">
+              {isMetered ? "By feature" : "Allowances"}
+            </h2>
+            <span className="text-muted-foreground">
+              {isMetered
+                ? "So far"
+                : early
+                  ? `Used · from ${shortDate(EARLY_ALLOWANCES_END)}`
+                  : "Used this month"}
+            </span>
+          </div>
+          <ul className="mt-3 flex flex-col gap-1">
+            {listRows.map((row) => {
+              const { feature, used, granted, ratio, tone, capped } = row;
+              const pct = isMetered
+                ? (row.cost / maxCost) * 100
+                : Math.min(100, ratio * 100);
+              return (
+                <li key={feature.id} className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setTab(feature.id)}
+                    className="relative flex h-9 min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 rounded-[8px] px-2.5 text-left text-[13.5px] outline-none transition-colors hover:bg-ds-row-hover focus-visible:outline-2 focus-visible:outline-ds-ring"
+                  >
+                    <span
+                      aria-hidden="true"
                       className={cn(
-                        "absolute inset-y-0 left-0 rounded-full transition-all",
-                        overUsed > 0 ? "bg-foreground/25" : TONE_FILL[tone],
+                        "absolute inset-y-0 left-0 rounded-[8px]",
+                        TONE_ROW[tone],
                       )}
-                      style={{ width: `${Math.min(usedPct, limitPct)}%` }}
+                      style={{ width: `${pct}%` }}
                     />
-                    {overUsed > 0 && (
-                      <div
-                        className={cn(
-                          "absolute inset-y-0 rounded-r-full",
-                          TONE_FILL[tone],
-                        )}
-                        style={{
-                          left: `${limitPct}%`,
-                          width: `${usedPct - limitPct}%`,
-                        }}
-                      />
-                    )}
-                    {limitPct < 100 && (
-                      <div
-                        className="absolute inset-y-0 w-0.5 bg-background"
-                        style={{ left: `${limitPct}%` }}
-                      />
-                    )}
-                  </div>
+                    <span className="relative min-w-0 truncate">
+                      {feature.label}{" "}
+                      <span className="text-muted-foreground tabular-nums">
+                        {capped && !isMetered
+                          ? `${feature.format(used)} of ${feature.format(granted)}`
+                          : feature.format(used)}
+                      </span>
+                    </span>
+                    <span
+                      className={cn(
+                        "relative shrink-0 font-medium tabular-nums",
+                        TONE_TEXT[tone],
+                        early && tone === "neutral" && "text-ds-secondary",
+                      )}
+                    >
+                      {isMetered
+                        ? formatUsd(row.cost)
+                        : ratio >= 1
+                          ? "Paused"
+                          : early
+                            ? feature.format(feature.grant)
+                            : `${Math.round(ratio * 100)}%`}
+                    </span>
+                  </button>
+                  {HINTS[feature.id] ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label={`About ${feature.label}`}
+                          className="flex size-7 shrink-0 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:text-foreground"
+                        >
+                          <Info className="size-3.5" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-56">
+                        {HINTS[feature.id]}
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : (
+                    <span className="size-7 shrink-0" />
                   )}
-
-                  <div className="mt-1.5 flex justify-between gap-3 text-muted-foreground text-xs">
-                    <span className={cn(overUsed > 0 && TONE_TEXT[tone])}>
-                      {!usage
-                        ? null
-                        : overUsed > 0
-                          ? `${feature.format(overUsed)} over the allowance`
-                          : usage.resetsAt === null
-                            ? "Cumulative, never resets"
-                            : !canProject
-                              ? "Projection after day 2"
-                              : over > 0
-                                ? `Projected ${feature.format(projected)}, ${Math.round(over * 100)}% over`
-                                : `Projected ${feature.format(projected)}`}
-                    </span>
-                    <span className="shrink-0 text-right">
-                      {credits && usage
-                        ? feature.id === "storage_mb"
-                          ? // Held, not consumed: what a month of it costs.
-                            `${formatUsd(usage.used * feature.rate)} / month at ${feature.price.replace(" / ", " per ")}`
-                          : `${formatUsd(usage.used * feature.rate)} at ${feature.price.replace(" / ", " per ")}`
-                        : isMetered && overUsed > 0
-                        ? `${formatUsd(overUsed * feature.rate)} at ${feature.price.replace(" / ", " per ")}`
-                        : isMetered
-                          ? feature.price.replace(" / ", " per ")
-                          : ratio >= 1
-                            ? "Paused until reset"
-                            : "Pauses at the limit"}
-                    </span>
-                  </div>
-                </div>
+                </li>
               );
             })}
-          </div>
-        </Card>
-
-        {/* Plans */}
-        <Card className="self-start">
-          <p className="font-medium text-sm">Plans</p>
-          <p className="mt-1 text-muted-foreground text-[13px]">
-            Free includes a small monthly allowance and pauses at it.{" "}
-            {paidPlan.name} bills each unit at its price, and the first $
-            {PAID.creditUsd} of usage each month is covered by the minimum.
-          </p>
-          <div className="mt-4 text-sm">
-            <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-4 border-b pb-2 text-muted-foreground">
-              <span />
-              <span className="w-16 text-right">Free</span>
-              <span className="w-28 text-right">{paidPlan.name}</span>
-            </div>
-            {[...FEATURES, BUCKET_ROW, SEATS_ROW].map((feature) => (
-              <div
-                key={feature.label}
-                className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-4 border-b py-2"
-              >
-                <span className="truncate">{feature.label}</span>
-                <span className="w-16 text-right text-muted-foreground tabular-nums">
-                  {perMonth(feature.free)}
-                </span>
-                <span className="w-28 text-right tabular-nums">
-                  {feature.price}
-                </span>
-              </div>
-            ))}
-            <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-4 pt-2 font-medium">
-              <span>Price</span>
-              <span className="w-16 text-right text-muted-foreground">$0</span>
-              <span className="w-28 text-right">{paidPlan.price}</span>
-            </div>
-          </div>
-          <ul className="mt-4 space-y-1.5 text-muted-foreground text-[13px]">
-            {PAID_PITCH.map((line) => (
-              <li key={line}>{line}.</li>
-            ))}
           </ul>
-        </Card>
+          {credits && (
+            <div className="ds-tile-row mt-3 flex justify-between gap-3 pt-3 text-[13.5px] tabular-nums">
+              {credits.usedUsd > credits.grantedUsd ? (
+                <>
+                  <span className="text-muted-foreground">
+                    {formatUsd(monthly)} minimum +{" "}
+                    {formatUsd(credits.usedUsd - credits.grantedUsd)} of extra
+                    usage
+                  </span>
+                  <span>{formatUsd(spent)} so far</span>
+                </>
+              ) : (
+                <>
+                  <span className="text-muted-foreground">
+                    Included in the {formatUsd(monthly)} minimum
+                  </span>
+                  <span>
+                    {formatUsd(credits.usedUsd)} of{" "}
+                    {formatUsd(credits.grantedUsd)}
+                  </span>
+                </>
+              )}
+            </div>
+          )}
+        </section>
+
+        <section className="ds-tile flex flex-col gap-4 p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-medium text-sm">{planName}</h2>
+                <span className="ds-pill">{planBadge}</span>
+              </div>
+              {planLine && (
+                <p className="text-[13.5px] text-muted-foreground">
+                  {planLine}
+                </p>
+              )}
+            </div>
+            {isMetered && (
+              <div className="shrink-0">
+                {canBill && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={portal.isPending}
+                    onClick={handlePortal}
+                  >
+                    {portal.isPending ? "Opening..." : "Manage subscription"}
+                    <ExternalLink />
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {pastDue && canBill ? (
+            <p className="flex items-center justify-between gap-3 rounded-[10px] bg-ds-red/10 px-3 py-2.5 text-[13.5px] text-ds-red">
+              <span>Payment failed{cardText ? ` · ${cardText}` : ""}</span>
+            </p>
+          ) : noCard ? (
+            <p className="flex items-center justify-between gap-3 rounded-[10px] bg-ds-amber/10 px-3 py-2.5 text-[13.5px] text-ds-amber">
+              No card on file
+            </p>
+          ) : !canBill ? (
+            <p className="rounded-[10px] bg-ds-subtle px-3 py-2.5 text-[13.5px] text-ds-secondary">
+              Billing is managed by the account owner.
+            </p>
+          ) : null}
+
+          {!isMetered && canBill && (
+            <div className="flex flex-col gap-2 rounded-[10px] bg-ds-subtle p-3.5">
+              <p className="font-medium text-sm">{PAID.name}</p>
+              <p className="text-[13.5px] text-ds-secondary">
+                ${PAID.monthlyUsd} minimum usage, which includes $
+                {PAID.creditUsd} of usage every month. Nothing pauses,{" "}
+                {PAID.buckets} buckets and {PAID.seats} team members.
+              </p>
+              <p className="text-[13px] text-muted-foreground tabular-nums">
+                At your current usage: {formatUsd(paygEstimate)} a month
+              </p>
+              <Button
+                className="mt-1 w-full"
+                disabled={isLoading || checkout.isPending}
+                onClick={handleUpgrade}
+              >
+                {checkout.isPending ? "Redirecting..." : UPGRADE_PLAN.cta}
+              </Button>
+            </div>
+          )}
+
+          {isMetered && (
+            <dl className="text-[13.5px]">
+              {FEATURES.map((feature) => (
+                <div
+                  key={feature.id}
+                  className="ds-tile-row flex justify-between gap-3 py-2"
+                >
+                  <dt className="text-muted-foreground">{feature.label}</dt>
+                  <dd className="tabular-nums">{perUnit(feature)}</dd>
+                </div>
+              ))}
+              <div className="ds-tile-row flex justify-between gap-3 py-2">
+                <dt className="text-muted-foreground">Buckets, team members</dt>
+                <dd className="tabular-nums">
+                  {PAID.buckets}, {PAID.seats}
+                </dd>
+              </div>
+            </dl>
+          )}
+
+          <details className="group text-[13px]">
+            <summary className="w-fit cursor-pointer list-none text-muted-foreground transition-colors hover:text-foreground">
+              {isMetered ? "Compare with Free" : "See unit prices"}
+            </summary>
+            <table className="mt-3 w-full text-[13px] tabular-nums">
+              <thead>
+                <tr className="text-muted-foreground">
+                  <th className="pb-2 text-left font-normal" />
+                  <th className="pb-2 text-right font-normal">Free</th>
+                  <th className="pb-2 text-right font-normal">{PAID.name}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {FEATURES.map((feature) => (
+                  <tr key={feature.id} className="ds-tile-row">
+                    <td className="py-2">{feature.label}</td>
+                    <td className="py-2 text-right text-muted-foreground">
+                      {feature.free.replace(" / mo", "")}
+                    </td>
+                    <td className="py-2 text-right">{feature.price}</td>
+                  </tr>
+                ))}
+                <tr className="ds-tile-row">
+                  <td className="py-2">Buckets, team members</td>
+                  <td className="py-2 text-right text-muted-foreground">
+                    {FREE.buckets}, {FREE.seats}
+                  </td>
+                  <td className="py-2 text-right">
+                    {PAID.buckets}, {PAID.seats}
+                  </td>
+                </tr>
+                <tr className="ds-tile-row font-medium">
+                  <td className="pt-2">Price</td>
+                  <td className="pt-2 text-right text-muted-foreground">$0</td>
+                  <td className="pt-2 text-right">
+                    ${PAID.monthlyUsd} minimum
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </details>
+
+          {portal.isError && (
+            <p className="text-destructive text-xs">
+              Couldn't open the billing portal. Try again.
+            </p>
+          )}
+        </section>
       </div>
     </div>
   );
