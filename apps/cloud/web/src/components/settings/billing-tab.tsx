@@ -7,6 +7,7 @@ import {
   TooltipTrigger,
 } from "@openinary/dashboard/ui/tooltip";
 import { PLANS, UPGRADE_PLAN } from "@openinary/plans";
+import { Tabs, TabsList, TabsTab } from "@openinary/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ExternalLink, Info } from "lucide-react";
 import { useState } from "react";
@@ -986,31 +987,28 @@ export function BillingTab() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="max-w-full overflow-x-auto [scrollbar-width:none]">
-          <div className="ds-segments" role="tablist" aria-label="Metric">
-            {tabs.map((id) => {
-              const row = rows.find((r) => r.feature.id === id);
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active === id}
-                  onClick={() => setTab(id)}
-                >
-                  {tabLabel(id)}
-                  {row && row.tone !== "neutral" && (
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "size-1.5 rounded-full",
-                        row.tone === "danger" ? "bg-ds-red" : "bg-ds-amber",
-                      )}
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
+          {/* The same sliding tabs as the asset preview. */}
+          <Tabs value={active} onValueChange={(value) => setTab(value as Tab)}>
+            <TabsList aria-label="Metric">
+              {tabs.map((id) => {
+                const row = rows.find((r) => r.feature.id === id);
+                return (
+                  <TabsTab key={id} value={id}>
+                    {tabLabel(id)}
+                    {row && row.tone !== "neutral" && (
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "size-1.5 rounded-full",
+                          row.tone === "danger" ? "bg-ds-red" : "bg-ds-amber",
+                        )}
+                      />
+                    )}
+                  </TabsTab>
+                );
+              })}
+            </TabsList>
+          </Tabs>
         </div>
         {periodStart && periodEnd && (
           <p className="text-[13px] text-muted-foreground">
