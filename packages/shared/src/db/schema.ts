@@ -128,6 +128,32 @@ export interface VideoJobsTable {
   started_at: number | null;
   /** Epoch ms. */
   completed_at: number | null;
+  /** The bucket whose queue owns the job: a storage_bucket id, "" for the STORAGE_* or local default. */
+  bucket_id: WithDefault<string>;
+}
+
+export type StorageProvider = "aws" | "r2" | "b2" | "hetzner" | "digitalocean" | "wasabi" | "other";
+
+/**
+ * Buckets connected from the dashboard (the STORAGE_* one never lands here).
+ * secret_enc is AES-256-GCM sealed with a key derived from BETTER_AUTH_SECRET
+ * (apps/api config/bucket-secrets.ts), never the secret itself.
+ */
+export interface StorageBucketTable {
+  id: string;
+  name: string;
+  provider: StorageProvider;
+  endpoint: string | null;
+  region: string;
+  bucket_name: string;
+  prefix: string | null;
+  public_url: string | null;
+  access_key_id: string;
+  secret_enc: string;
+  /** 0 or 1, an integer on both dialects. */
+  is_default: WithDefault<number>;
+  /** Epoch ms. */
+  created_at: number;
 }
 
 /** Key/value settings and markers (secret_hash, instance_id, schema_version...). */
@@ -162,6 +188,7 @@ export interface Schema {
   verification: VerificationTable;
   apiKey: ApiKeyTable;
   video_jobs: VideoJobsTable;
+  storage_bucket: StorageBucketTable;
   app_state: AppStateTable;
   delivery_log: DeliveryLogTable;
   delivery_counts: DeliveryCountsTable;

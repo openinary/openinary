@@ -170,10 +170,39 @@ const V1: string[] = [
 ];
 
 /**
+ * Version 2: buckets connected from the dashboard (storage_bucket, its secret
+ * key sealed with a BETTER_AUTH_SECRET-derived key, see apps/api
+ * config/bucket-secrets.ts), and one video queue per bucket (video_jobs.
+ * bucket_id, "" for the STORAGE_* or local default). is_default stays an
+ * integer, as on SQLite, since it is the app's column, not Better Auth's.
+ * Additive only, so a node still on version 1 keeps running beside it.
+ */
+const V2: string[] = [
+  `CREATE TABLE IF NOT EXISTS "storage_bucket" (
+    "id" text PRIMARY KEY,
+    "name" text NOT NULL,
+    "provider" text NOT NULL,
+    "endpoint" text,
+    "region" text NOT NULL,
+    "bucket_name" text NOT NULL,
+    "prefix" text,
+    "public_url" text,
+    "access_key_id" text NOT NULL,
+    "secret_enc" text NOT NULL,
+    "is_default" integer NOT NULL DEFAULT 0,
+    "created_at" bigint NOT NULL
+  )`,
+  `ALTER TABLE "video_jobs" ADD COLUMN IF NOT EXISTS "bucket_id" text NOT NULL DEFAULT ''`,
+];
+
+/**
  * Steps by the version they bring the schema to. Add one here (and the same
  * version in migrate-sqlite.ts) for every change; write it idempotently.
  */
-const STEPS: { version: number; statements: string[] }[] = [{ version: 1, statements: V1 }];
+const STEPS: { version: number; statements: string[] }[] = [
+  { version: 1, statements: V1 },
+  { version: 2, statements: V2 },
+];
 
 async function currentVersion(trx: Transaction<Schema>): Promise<number> {
   const { rows } = await sql<{ exists: boolean }>`

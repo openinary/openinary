@@ -1,4 +1,5 @@
 import type { DashboardAnalytics } from "@openinary/dashboard";
+import type { OnboardingStepId } from "@openinary/ui";
 import posthog from "posthog-js";
 
 /**
@@ -30,6 +31,15 @@ export const dashboardAnalytics: DashboardAnalytics = {
     posthog.capture("playground_url_copied", props);
   },
   integrationPromptCopied: (variant) => {
+    // Home's agent setup prompt counts with the site's and the docs' under
+    // one event (surface, prompt); the Integrate page's prompt keeps its own.
+    if (variant === "agent") {
+      posthog.capture("agent_prompt_copied", {
+        surface: "dashboard_home",
+        prompt: "cloud",
+      });
+      return;
+    }
     posthog.capture("integration_prompt_copied", { variant });
   },
   // The framework guides live in the docs, so their variant can no longer
@@ -48,16 +58,16 @@ export function trackOnboardingStarted() {
 /**
  * One per questionnaire step left forwards, so answers are kept even for
  * users who never reach onboarding_completed, and drop-off reads per step.
- * `step` is the number funnels filter on; `step_name` is for humans.
+ * Steps vary with the path (solo, team, invited), so funnels filter on
+ * `step_name`; `step` is the position on that person's path.
  */
 export function trackOnboardingStepCompleted(props: {
-  step: 0 | 1 | 2 | 3;
-  step_name: "profile" | "bucket" | "use_cases" | "source";
+  step: number;
+  step_name: OnboardingStepId;
   skipped: boolean;
+  team?: boolean;
   role?: string;
   has_avatar?: boolean;
-  bucket_renamed?: boolean;
-  has_description?: boolean;
   use_cases?: string[];
   source?: string | null;
 }) {

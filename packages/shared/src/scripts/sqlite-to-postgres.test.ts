@@ -8,7 +8,7 @@ import BetterSqlite3 from "better-sqlite3";
 
 import { createAuth } from "../auth";
 import { readAuthPolicy } from "../auth-config";
-import { type Database, kvGet, kvSet, sql } from "../db";
+import { type Database, kvGet, kvSet, SCHEMA_VERSION, sql } from "../db";
 import { createTestSchema, openPostgresTestDatabase, openSqliteTestDatabase, testDatabaseUrl } from "../testing";
 import { CopyError, type CopyReport, copySqliteToPostgres, main, toBool, toDate } from "./sqlite-to-postgres";
 
@@ -29,7 +29,7 @@ async function copyInto(from: string, extra: { schema?: string; dryRun?: boolean
   return { report, schema };
 }
 
-const count = async (db: Database, table: "user" | "session" | "account" | "apiKey" | "video_jobs" | "delivery_log" | "delivery_counts" | "verification" | "app_state") =>
+const count = async (db: Database, table: "user" | "session" | "account" | "apiKey" | "storage_bucket" | "video_jobs" | "delivery_log" | "delivery_counts" | "verification" | "app_state") =>
   Number((await db.selectFrom(table).select((eb) => eb.fn.countAll().as("n")).executeTakeFirstOrThrow()).n);
 
 const byTable = (report: CopyReport) => Object.fromEntries(report.tables.map((t) => [t.table, t]));
@@ -92,6 +92,30 @@ async function realisticSource() {
     .values({ id: randomUUID(), identifier: "reset:owner", value: "token", expiresAt: new Date(Date.now() + HOUR).toISOString(), createdAt: now, updatedAt: now })
     .execute();
 
+  // Two connected buckets, their secret keys sealed (opaque here: the copy
+  // never opens them, and a random value stands in for the ciphertext).
+  const sealed = () => ["v1", randomUUID(), randomUUID(), randomUUID()].map((p) => Buffer.from(p).toString("base64url")).join(".");
+  const bucketSecrets: Record<string, string> = { "bucket-a": sealed(), "bucket-b": sealed() };
+  for (const [i, id] of Object.keys(bucketSecrets).entries()) {
+    await db
+      .insertInto("storage_bucket")
+      .values({
+        id,
+        name: `Bucket ${i}`,
+        provider: i ? "r2" : "aws",
+        endpoint: i ? "https://example.r2.cloudflarestorage.com" : null,
+        region: i ? "auto" : "eu-west-1",
+        bucket_name: `media-${i}`,
+        prefix: i ? "site" : null,
+        public_url: null,
+        access_key_id: `test-access-key-${i}`,
+        secret_enc: bucketSecrets[id]!,
+        is_default: i === 0 ? 1 : 0,
+        created_at: Date.now() - (2 - i) * HOUR,
+      })
+      .execute();
+  }
+
   const t0 = Date.now() - 5 * HOUR;
   for (const [i, status] of (["pending", "processing", "completed", "error", "cancelled"] as const).entries()) {
     await db
@@ -107,6 +131,8 @@ async function realisticSource() {
         created_at: t0 + i,
         started_at: status === "pending" ? null : t0 + i + 10,
         completed_at: status === "completed" ? t0 + i + 20 : null,
+        // One job on a connected bucket's queue; the rest on the default's.
+        ...(i === 1 ? { bucket_id: "bucket-b" } : {}),
       })
       .execute();
   }
@@ -126,7 +152,7 @@ async function realisticSource() {
     await db.insertInto("delivery_counts").values({ hour: Math.floor(t0 / HOUR) * HOUR + h * HOUR, kind: "image", delivered: 10 + h, failed: h }).execute();
   }
 
-  return { db, path: db.location, owner, viewer, banned, banExpires, ssoId, key, keyId };
+  return { db, path: db.location, owner, viewer, banned, banExpires, ssoId, key, keyId, bucketSecrets };
 }
 
 /** A volume from an older release: pre-roles schema, apiKey.userId, epoch-ms timestamps, and orphans. */
@@ -226,7 +252,7 @@ describe("copy into Postgres", { skip: skipPostgres }, () => {
     const target = await openPostgresTestDatabase(schema);
 
     const tables = byTable(report);
-    for (const table of ["user", "session", "account", "verification", "apiKey", "video_jobs", "delivery_log", "delivery_counts"] as const) {
+    for (const table of ["user", "session", "account", "verification", "apiKey", "storage_bucket", "video_jobs", "delivery_log", "delivery_counts"] as const) {
       assert.equal(await count(target, table), await count(src.db, table), table);
       assert.equal(tables[table]!.copied, await count(src.db, table), table);
       assert.equal(tables[table]!.skipped, 0);
@@ -262,14 +288,28 @@ describe("copy into Postgres", { skip: skipPostgres }, () => {
     assert.deepEqual(jobs.map((j) => j.status), ["pending", "processing", "completed", "error", "cancelled"]);
     assert.equal(typeof jobs[0]!.created_at, "number");
     assert.equal(jobs[0]!.started_at, null);
+    assert.deepEqual(jobs.map((j) => j.bucket_id), ["", "bucket-b", "", "", ""]);
     assert.equal(jobs[2]!.completed_at, (await src.db.selectFrom("video_jobs").select("completed_at").where("id", "=", "job-2").executeTakeFirstOrThrow()).completed_at);
+
+    // Connected buckets, their secret keys still sealed exactly as they were:
+    // the key derives from BETTER_AUTH_SECRET and is bound to the bucket id,
+    // both of which the Postgres instance keeps.
+    const buckets = await target.selectFrom("storage_bucket").selectAll().orderBy("id").execute();
+    const sourceBuckets = await src.db.selectFrom("storage_bucket").selectAll().orderBy("id").execute();
+    assert.deepEqual(buckets, sourceBuckets);
+    assert.deepEqual(
+      Object.fromEntries(buckets.map((b) => [b.id, b.secret_enc])),
+      src.bucketSecrets,
+    );
+    assert.equal(typeof buckets[0]!.is_default, "number");
+    assert.equal(typeof buckets[0]!.created_at, "number");
 
     // Settings: secret_hash and the rest, never setup_claim.
     assert.equal(await kvGet(target, "secret_hash"), await kvGet(src.db, "secret_hash"));
     assert.equal(await kvGet(target, "workspace"), JSON.stringify({ name: "Acme" }));
     assert.equal(await kvGet(target, "onboarding:upload"), "done");
     assert.equal(await kvGet(target, "setup_claim"), undefined);
-    assert.equal(await kvGet(target, "schema_version"), "1");
+    assert.equal(await kvGet(target, "schema_version"), String(SCHEMA_VERSION));
 
     // The strongest proof: Better Auth on Postgres signs the copied user in
     // with the original password and accepts the original API key.
@@ -357,7 +397,7 @@ describe("copy into Postgres", { skip: skipPostgres }, () => {
     assert.equal(await count(target, "user"), 4);
     assert.equal(await count(target, "delivery_log"), 1200);
     assert.equal(await kvGet(target, "instance_id"), undefined);
-    assert.equal(await kvGet(target, "schema_version"), "1");
+    assert.equal(await kvGet(target, "schema_version"), String(SCHEMA_VERSION));
   });
 
   test("--dry-run verifies everything and keeps nothing", async () => {
@@ -367,7 +407,7 @@ describe("copy into Postgres", { skip: skipPostgres }, () => {
     assert.equal(byTable(report).user!.target, 4);
     assert.equal(byTable(report).delivery_log!.target, 1200);
     const target = await openPostgresTestDatabase(schema);
-    for (const table of ["user", "session", "account", "apiKey", "video_jobs", "delivery_log", "delivery_counts"] as const) {
+    for (const table of ["user", "session", "account", "apiKey", "storage_bucket", "video_jobs", "delivery_log", "delivery_counts"] as const) {
       assert.equal(await count(target, table), 0, table);
     }
     assert.equal(await kvGet(target, "secret_hash"), undefined);

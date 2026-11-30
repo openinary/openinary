@@ -452,6 +452,8 @@ export function createAuth(db: Database, secret: string, policy: AuthPolicy = re
         permissions: { defaultPermissions: { api: ["read", "write"] } },
         keyExpiration: { maxExpiresIn: 3650 },
         rateLimit: { enabled: true, timeWindow: 60000, maxRequests: 100 },
+        // Where a key's bucket limit lives ({ bucketId }), as on Cloud.
+        enableMetadata: true,
       }),
     ],
   });

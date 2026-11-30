@@ -21,6 +21,8 @@ import {
   type App,
   apiKeyFrom,
   applySessionTenant,
+  isExternal,
+  mediaOf,
   meterStorage,
   setTenant,
 } from "./tenant.js";
@@ -144,7 +146,11 @@ export function uploadRoutes(app: App): void {
     const totalBytes = files.reduce((sum, f) => sum + f.size, 0);
     const userId = c.get("userId");
     const customerData = c.get("customerData");
-    if (!(await checkFeature(userId, "storage_mb", megabytes(totalBytes), customerData))) {
+    // An external bucket's storage is the customer's, so no storage quota.
+    if (
+      !(await isExternal(c)) &&
+      !(await checkFeature(userId, "storage_mb", megabytes(totalBytes), customerData))
+    ) {
       return c.json(
         {
           success: false,
@@ -170,10 +176,11 @@ export function uploadRoutes(app: App): void {
         // stale duration row; slice()/arrayBuffer() don't touch file.stream().
         const seconds = isVideoExt(ext) ? await parseDuration(file, ext) : null;
         await r2.uploadOriginal(
-          c.env.MEDIA_BUCKET,
+          await mediaOf(c),
           tenantRoot,
           filePath,
-          file.stream(),
+          // The File, not its stream: an S3 PUT needs the length up front.
+          file,
           file.type || "application/octet-stream",
         );
         if (seconds != null) await recordDuration(`${tenantRoot}/${filePath}`, seconds);
@@ -224,7 +231,7 @@ export function uploadRoutes(app: App): void {
     if (!folderPath)
       return c.json({ success: false, error: "Folder name is required" }, 400);
     try {
-      await r2.createFolder(c.env.MEDIA_BUCKET, c.get("tenantRoot"), folderPath);
+      await r2.createFolder(await mediaOf(c), c.get("tenantRoot"), folderPath);
       return c.json({ success: true, folder: folderPath });
     } catch (error) {
       return c.json(

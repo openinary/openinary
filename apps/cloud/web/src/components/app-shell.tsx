@@ -14,6 +14,7 @@ import { BucketSwitchProvider } from "@/components/sidebar/bucket-switch-context
 import SignInForm from "@/components/sign-in-form";
 import { SupportWidget } from "@/components/support";
 import { authClient } from "@/lib/auth-client";
+import { capturePlanIntent } from "@/lib/plan-intent";
 
 const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL;
 
@@ -98,6 +99,9 @@ export function AppShell({
   // landing on the admin's own id instead.
   const user = session?.user;
   const impersonating = Boolean(session?.session.impersonatedBy);
+  // Before the session is even known: the site's Pay as you go button lands
+  // here signed out, and the sign-up must not lose it.
+  useEffect(capturePlanIntent, []);
   useEffect(() => {
     if (user && !impersonating) {
       posthog.identify(user.id, { email: user.email, name: user.name });
@@ -110,6 +114,11 @@ export function AppShell({
   useEffect(() => {
     if (isPending && !sessionKnown.current) return;
     document.cookie = `signed_in=${signedIn ? 1 : 0}; path=/; max-age=31536000; samesite=lax`;
+    // Same hint for the marketing site (openinary.dev), which swaps "Sign in"
+    // for "Dashboard". Prod only: preprod would overwrite it.
+    if (location.hostname === "app.openinary.dev") {
+      document.cookie = `openinary_signed_in=${signedIn ? 1 : 0}; domain=.openinary.dev; path=/; max-age=31536000; samesite=lax; secure`;
+    }
   }, [signedIn, isPending]);
 
   // No session (yet): the sign-in form, except on the very first check after

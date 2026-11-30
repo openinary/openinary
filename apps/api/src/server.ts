@@ -1,12 +1,17 @@
 import "dotenv/config";
 import { serve } from "@hono/node-server";
 import app from "./index";
-import { getSharedStorage } from "./config/storage";
 import { claimSetup, getDatabase, hasAdmin } from "shared";
 import { getAuth } from "shared/auth";
 import { randomUUID } from "crypto";
 import { clearAllCache, logger, serializeError } from "@openinary/core";
-import { enginePaths, videoJobQueue } from "./config/queue";
+import { getSharedStorage } from "./config/storage";
+import {
+  enginePaths,
+  onEveryJobCompleted,
+  startBucketQueues,
+  stopBucketQueues,
+} from "./config/buckets";
 import { initTelemetry } from "./utils/telemetry";
 import { initOtel, recordVideoTranscode, shutdownOtel } from "./utils/otel";
 import { deploymentMode } from "./config/mode";
@@ -28,22 +33,23 @@ process.on("unhandledRejection", (reason: unknown) => {
 // In cloud mode the bucket is the cache: local files from a previous run go.
 if (getSharedStorage()) await clearAllCache(enginePaths.cache);
 
-// Not awaited, so the server (and its healthcheck) comes up while Postgres is
-// still being reached. start() rejects when the database can't be opened
-// (a failed orphan-reset query alone is logged and the worker starts anyway).
-// Without a database there is nothing to run: exit, and let the supervisor
-// restart us, as a failed open at import did before.
-videoJobQueue.start().catch((error: unknown) => {
+// The default bucket's queue and every dashboard bucket's, so pending jobs
+// resume. Not awaited, so the server (and its healthcheck) comes up while
+// Postgres is still being reached. It rejects when the database can't be
+// opened (a failed orphan-reset query alone is logged and the worker starts
+// anyway). Without a database there is nothing to run: exit, and let the
+// supervisor restart us, as a failed open at import did before.
+startBucketQueues().catch((error: unknown) => {
   logger.error(
     { error: error instanceof Error ? error.message : String(error) },
-    "Could not start the video job queue",
+    "Could not start the video job queues",
   );
   process.exit(1);
 });
 
 // Opt-in OpenTelemetry export (OTEL_EXPORTER_OTLP_ENDPOINT); a no-op otherwise.
 await initOtel();
-videoJobQueue.on("job:completed", recordVideoTranscode);
+onEveryJobCompleted(recordVideoTranscode);
 
 /**
  * First boot only: creates the admin from OPENINARY_ADMIN_* and, in API mode
@@ -163,12 +169,12 @@ void initializeAuth();
 // Flushes buffered metrics and delivery logs first, within a few seconds.
 process.on("SIGTERM", () => {
   logger.info("SIGTERM received, shutting down gracefully...");
-  videoJobQueue.stop();
+  stopBucketQueues();
   void shutdownOtel().finally(() => process.exit(0));
 });
 
 process.on("SIGINT", () => {
   logger.info("SIGINT received, shutting down gracefully...");
-  videoJobQueue.stop();
+  stopBucketQueues();
   void shutdownOtel().finally(() => process.exit(0));
 });

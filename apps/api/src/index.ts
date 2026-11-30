@@ -1,34 +1,26 @@
-import { Hono } from "hono";
-import { compress } from "hono/compress";
+import { type Context, Hono } from "hono";
 import { cors } from "hono/cors";
-import { allowedOrigins, mediaActionFor } from "shared";
-import {
-  createTransformRoute,
-  createAuthenticatedRoute,
-  createStorageRoute,
-  createDownloadRoute,
-  createDownloadFolderRoute,
-  createDownloadZipRoute,
-  createVideoStatusRoute,
-  createQueueEventsRoute,
-  createQueueRoute,
-  createInvalidateRoute,
-  validateApiSecret,
-  logger,
-  serializeError,
-  type RouteDeps,
-} from "@openinary/core";
-import { createUploadRoute } from "./routes/upload";
+import { allowedOrigins } from "shared";
+import { validateApiSecret, logger, serializeError } from "@openinary/core";
 import apiKeys from "./routes/api-keys";
 import activity from "./routes/activity";
 import onboarding from "./routes/onboarding";
 import health from "./routes/health";
-import { logDelivery, noteApiUpload } from "./middleware/activity";
-import { measureDelivery } from "./middleware/metrics";
-import { apiKeyAuth, requirePermission } from "./middleware/auth";
+import buckets from "./routes/buckets";
+import {
+  apiKeyAuth,
+  type AuthVariables,
+  authenticateRequest,
+  type PreAuth,
+  requirePermission,
+} from "./middleware/auth";
 import { publicRateLimit } from "./middleware/rate-limit";
-import { getSharedStorage } from "./config/storage";
-import { enginePaths, videoJobQueue } from "./config/queue";
+import {
+  bucketContext,
+  DEFAULT_BUCKET,
+  defaultBucketId,
+  defaultContext,
+} from "./config/buckets";
 
 // Logged, not fatal: only /authenticated and presigned uploads need the
 // secret, and they answer 500 without it.
@@ -40,26 +32,6 @@ try {
     "API_SECRET validation failed at startup",
   );
 }
-
-const deps: RouteDeps = {
-  storage: getSharedStorage(),
-  queue: videoJobQueue,
-  paths: enginePaths,
-  apiSecret: process.env.API_SECRET,
-  allowRemoteSource: process.env.ALLOW_REMOTE_SOURCE === "true",
-};
-
-const transform = createTransformRoute(deps);
-const authenticated = createAuthenticatedRoute(deps);
-const upload = createUploadRoute(deps);
-const storageRoute = createStorageRoute(deps);
-const download = createDownloadRoute(deps);
-const downloadFolder = createDownloadFolderRoute(deps);
-const downloadZip = createDownloadZipRoute(deps);
-const videoStatus = createVideoStatusRoute(deps);
-const queueEvents = createQueueEventsRoute(deps);
-const queue = createQueueRoute(deps);
-const invalidateRoute = createInvalidateRoute(deps);
 
 const app = new Hono();
 
@@ -84,8 +56,8 @@ app.use(
   }),
 );
 
-// Public routes are rate limited here; protected ones by Better Auth's API
-// key plugin.
+// Public routes are rate limited here or in the media app; protected ones by
+// Better Auth's API key plugin.
 app.get("/", publicRateLimit, (c) =>
   c.text("Openinary API Server is running."),
 );
@@ -94,72 +66,7 @@ app.use("/health", publicRateLimit);
 app.use("/health/*", publicRateLimit);
 app.route("/health", health);
 
-app.use("/video-status", publicRateLimit);
-app.use("/video-status/*", publicRateLimit);
-app.route("/video-status", videoStatus);
-
-app.use("/t", publicRateLimit);
-app.use("/t/*", measureDelivery("t"));
-app.use("/t/*", publicRateLimit);
-app.use("/t/*", logDelivery("/t"));
-app.route("/t", transform);
-
-app.use("/download", publicRateLimit);
-app.use("/download/*", publicRateLimit);
-app.route("/download", download);
-
-app.use("/download-folder", publicRateLimit);
-app.use("/download-folder/*", publicRateLimit);
-app.route("/download-folder", downloadFolder);
-
-// Public too: the URL's signature is the authorization.
-app.use("/authenticated", publicRateLimit);
-app.use("/authenticated/*", measureDelivery("authenticated"));
-app.use("/authenticated/*", publicRateLimit);
-app.use("/authenticated/*", logDelivery("/authenticated"));
-app.route("/authenticated", authenticated);
-
-// Registered before the protected /queue/* so it stays public.
-app.use("/queue/events", publicRateLimit);
-app.use("/queue/events/*", publicRateLimit);
-app.route("/queue/events", queueEvents);
-
-// POST /upload accepts either a real API key/session, or a short-lived
-// presigned signature minted by POST /upload/sign, so it gets its own
-// auth handling (see presignedOrApiKeyAuth) plus public rate limiting,
-// while the other /upload/* subroutes stay strictly API-key protected.
-// Each route checks its role after authenticating; POST /upload does so in
-// the upload route, after its own auth.
-const mediaWrite = requirePermission("media:write");
 const mediaRead = requirePermission("media:read");
-app.use("/upload", publicRateLimit);
-app.use("/upload", noteApiUpload);
-app.use("/upload/sign", apiKeyAuth, mediaWrite);
-app.use("/upload/createfolder", apiKeyAuth, mediaWrite);
-app.route("/upload", upload);
-
-// Compression scoped to /storage (large JSON listings); not global because
-// /queue/events streams SSE and /t/* serves already-compressed media
-app.use("/storage/*", compress());
-app.use("/storage/*", apiKeyAuth);
-app.use("/storage/*", requirePermission((c) => mediaActionFor(c.req.method)));
-app.route("/storage", storageRoute);
-
-// A POST, but it only reads.
-app.use("/download-zip", apiKeyAuth, mediaRead);
-app.use("/download-zip/*", apiKeyAuth, mediaRead);
-app.route("/download-zip", downloadZip);
-
-app.use("/invalidate/*", apiKeyAuth, mediaWrite);
-app.route("/invalidate", invalidateRoute);
-
-app.use("/queue/*", apiKeyAuth);
-app.use(
-  "/queue/*",
-  requirePermission((c) => (mediaActionFor(c.req.method) === "media:read" ? "media:read" : "queue:manage")),
-);
-app.route("/queue", queue);
-
 app.use("/activity", apiKeyAuth, mediaRead);
 app.use("/activity/*", apiKeyAuth, mediaRead);
 app.route("/activity", activity);
@@ -174,5 +81,84 @@ app.route("/onboarding", onboarding);
 
 // Applies apiKeyAuth and its permission itself.
 app.route("/api-keys", apiKeys);
+app.route("/buckets", buckets);
+
+// Routes about the instance rather than one bucket's media.
+const INSTANCE_ROUTE = /^\/(health|activity|onboarding|api-keys|buckets)(\/|$)/;
+
+// Media of one bucket: /b/{id}/t/..., /b/{id}/storage, ... answered by that
+// bucket's own app with the /b/{id} prefix taken off. Instance routes answer
+// there too, so a dashboard browsing a bucket can put /b/{id} on its whole
+// API base.
+app.all("/b/:bucketId/*", async (c) => {
+  const bucketId = c.req.param("bucketId");
+  const context = await bucketContext(bucketId);
+  if (!context) return c.json({ error: "Bucket not found" }, 404);
+  const url = new URL(c.req.url);
+  url.pathname = url.pathname.slice(`/b/${bucketId}`.length);
+  const scope = await keyScope(c);
+  if (scope instanceof Response) return scope;
+  const instance = INSTANCE_ROUTE.test(url.pathname);
+  // The default bucket's keys may use its /b/{id} URLs too, when it is a
+  // connected bucket (its upload responses carry that prefix).
+  const allowed =
+    !scope.pin ||
+    scope.pin === bucketId ||
+    (scope.pin === DEFAULT_BUCKET && (await defaultBucketId()) === bucketId);
+  if (!instance && !allowed) {
+    return c.json(
+      { error: "Forbidden", message: "This API key is limited to another bucket" },
+      403,
+    );
+  }
+  return (instance ? app : context.app).fetch(new Request(url, c.req.raw), scope.env);
+});
+
+// Everything else is the default bucket's media, or the bucket of the
+// request's API key: one key, one bucket.
+app.all("*", async (c) => {
+  const scope = await keyScope(c);
+  if (scope instanceof Response) return scope;
+  let target = await defaultContext();
+  if (scope.pin && scope.pin !== DEFAULT_BUCKET) {
+    const pinned = await bucketContext(scope.pin);
+    if (!pinned) {
+      return c.json(
+        { error: "Not found", message: "This API key's bucket is no longer connected" },
+        404,
+      );
+    }
+    target = pinned;
+  }
+  return target.app.fetch(c.req.raw, scope.env);
+});
+
+/**
+ * Verifies the request's API key, when it has one, to learn its bucket
+ * (`pin`): every key has exactly one, and keys made before buckets could be
+ * chosen belong to the default bucket, the only one there was. Hands the
+ * result on in the env so the bucket's app does not verify it again
+ * (middleware/auth.ts). Sessions are left to the bucket's app: they reach
+ * every bucket, and most cookie-carrying requests here are public deliveries
+ * that need no auth at all.
+ */
+async function keyScope(
+  c: Context,
+): Promise<Response | { pin: string | null; env: unknown }> {
+  const env = c.env as { preAuth?: PreAuth } | undefined;
+  if (env?.preAuth) return { pin: pinOf(env.preAuth), env };
+  if (!c.req.header("Authorization")) return { pin: null, env };
+  const authed = c as unknown as Context<AuthVariables>;
+  const result = await authenticateRequest(authed);
+  if (result instanceof Response) return result;
+  // An invalid key: the bucket's app answers it (401 where auth is needed).
+  if (!result) return { pin: null, env };
+  const preAuth: PreAuth = { user: authed.get("user"), apiKey: authed.get("apiKey") };
+  return { pin: pinOf(preAuth), env: { ...env, preAuth } };
+}
+
+/** An API key's bucket ("default" when it names none); null for a session. */
+const pinOf = (auth: PreAuth) =>
+  auth.apiKey ? (auth.apiKey.bucketId ?? DEFAULT_BUCKET) : null;
 
 export default app;

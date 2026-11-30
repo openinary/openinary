@@ -1,9 +1,11 @@
-import { createStorageClient, enginePathsIn, VideoJobQueue } from "@openinary/core";
+import { enginePathsIn, VideoJobQueue } from "@openinary/core";
 import { db } from "../shared/db/index.js";
 import { cloudKeyFor } from "./cache-params.js";
+import { TenantStorage } from "./tenant-storage.js";
 import { PgVideoJobStore } from "./video-job-store.js";
 
-export const storage = createStorageClient({
+// R2, with external buckets' originals read from their own storage.
+export const storage = new TenantStorage({
   region: "auto",
   accessKeyId: process.env.R2_ACCESS_KEY_ID ?? "",
   secretAccessKey: process.env.R2_SECRET_ACCESS_KEY ?? "",

@@ -26,6 +26,9 @@ POST /api-keys/create
 | --- | --- | --- | --- |
 | `name` | string | | Human-readable label for this key |
 | `expiresIn` | number | `31536000` | Expiration in seconds from now, default 365 days |
+| `bucketId` | string | `"default"` | The key's bucket: `"default"` for the default bucket, or the id of a bucket connected in **Buckets** |
+
+A key works with exactly one bucket. Every route at the root (`POST /upload`, `GET /storage` and the rest) acts on that bucket, whichever bucket is the default, and the URLs it gets back carry that bucket's prefix. Requests to another bucket's `/b/<bucket-id>/...` routes answer `403`: create one key per bucket. Keys created before buckets could be chosen belong to the default bucket. Disconnecting a bucket deletes its keys.
 
 ## Response
 
@@ -38,7 +41,8 @@ POST /api-keys/create
     "name": "production",
     "start": "xxxxxx",
     "createdAt": "2024-03-15T10:30:00.000Z",
-    "expiresAt": "2025-03-15T10:30:00.000Z"
+    "expiresAt": "2025-03-15T10:30:00.000Z",
+    "bucketId": "default"
   },
   "message": "API key created successfully. Save this key - it will not be shown again!"
 }
@@ -60,8 +64,9 @@ POST /api-keys/create
 | `start` | string | Key prefix, safe to display |
 | `createdAt` | string | ISO 8601 creation timestamp |
 | `expiresAt` | string | ISO 8601 expiration timestamp |
+| `bucketId` | string | The key's bucket, `"default"` or a connected bucket's id |
 
-**Status codes:** `200` success · `401` unauthorized · `500` error
+**Status codes:** `200` success · `400` unknown bucket · `401` unauthorized · `500` error
 
 ## Related
 

@@ -157,9 +157,10 @@ With the `api` profile, use `--profile api` and the `api` service in these comma
 
 - The SQLite file is opened **read-only** and copied to a temporary file with `VACUUM INTO`. The usual startup migration runs on that copy, so a data volume from an older release is read at the current schema. The temporary file is deleted afterwards.
 - The target's tables are created if needed, as at a first start.
-- A target that already holds data (any account, session, key, video job, delivery line or setting) is **refused**, and nothing is written. Pass `--truncate` to empty the target's Openinary tables first instead. That happens in the same transaction as the copy, so a failed copy leaves the target as it was. Use it to re-run a copy, never on a database other instances are using.
+- A target that already holds data (any account, session, key, connected bucket, video job, delivery line or setting) is **refused**, and nothing is written. Pass `--truncate` to empty the target's Openinary tables first instead. That happens in the same transaction as the copy, so a failed copy leaves the target as it was. Use it to re-run a copy, never on a database other instances are using.
 - Roles are copied as they are. The rule that makes the first account admin is paused during the copy.
 - Settings come along, including the secret fingerprint. The setup lock and the schema version marker don't: the target has its own.
+- [Connected buckets](/configuration/storage#buckets-from-the-dashboard) come along with their secret keys still encrypted. The encryption key is derived from `BETTER_AUTH_SECRET`, one more reason Postgres must run with the same secret.
 - Passwords in the URL never appear in the output.
 
 | Flag | Description |

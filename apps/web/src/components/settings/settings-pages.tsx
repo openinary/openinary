@@ -4,6 +4,7 @@ import { SettingsPage, type SettingsPageEntry } from "@openinary/dashboard";
 import { AppearanceTab, StorageTab } from "@openinary/ui";
 import {
   Building2,
+  Database,
   HardDrive,
   KeyRound,
   Palette,
@@ -16,6 +17,7 @@ import { type Action, can } from "shared/permissions";
 import { ApiKeyManager } from "@/components/api-key-manager";
 import { AccountTab } from "@/components/settings/account-tab";
 import { ActivityTab } from "@/components/settings/activity-tab";
+import { BucketsTab } from "@/components/settings/buckets-tab";
 import { UsersTab } from "@/components/settings/users-tab";
 import { WorkspaceTab } from "@/components/settings/workspace-tab";
 import { useRole, useSession } from "@/lib/auth-client";
@@ -67,6 +69,13 @@ export const SETTINGS_PAGES: WebSettingsPage[] = [
     icon: KeyRound,
     content: ApiKeyManager,
     requires: "apiKeys:manage",
+  },
+  {
+    value: "buckets",
+    label: "Buckets",
+    description: "Where your files live, and which bucket you are browsing.",
+    icon: Database,
+    content: BucketsTab,
   },
   {
     value: "storage",

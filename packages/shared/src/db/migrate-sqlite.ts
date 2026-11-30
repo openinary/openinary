@@ -61,7 +61,12 @@ const kvSetSync = (db: RawDb, key: string, value: string) =>
  * Each runs once, inside the migration transaction, and should still be
  * written idempotently.
  */
-const STEPS: { version: number; up: (db: RawDb) => void }[] = [];
+const STEPS: { version: number; up: (db: RawDb) => void }[] = [
+  // Version 2 (storage_bucket, video_jobs.bucket_id) is in the idempotent
+  // base above, as released before schema versions: every volume gets it
+  // whatever its marker says, so there is nothing left to do here.
+  { version: 2, up: () => {} },
+];
 
 /**
  * Idempotent: safe on a fresh file and on every volume an older release left
@@ -141,6 +146,24 @@ export function migrateSqliteHandle(db: RawDb): void {
       CREATE INDEX IF NOT EXISTS idx_video_jobs_status_priority ON video_jobs(status, priority, created_at);
       CREATE INDEX IF NOT EXISTS idx_video_jobs_file_params ON video_jobs(file_path, params_json);
 
+      -- Buckets connected from the dashboard. The one in STORAGE_* never
+      -- lands here. secret_enc is AES-256-GCM (apps/api config/bucket-secrets),
+      -- never the secret itself.
+      CREATE TABLE IF NOT EXISTS storage_bucket (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        provider TEXT NOT NULL,
+        endpoint TEXT,
+        region TEXT NOT NULL,
+        bucket_name TEXT NOT NULL,
+        prefix TEXT,
+        public_url TEXT,
+        access_key_id TEXT NOT NULL,
+        secret_enc TEXT NOT NULL,
+        is_default INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL
+      );
+
       CREATE TABLE IF NOT EXISTS app_state (
         key TEXT PRIMARY KEY,
         value TEXT NOT NULL
@@ -189,6 +212,10 @@ export function migrateSqliteHandle(db: RawDb): void {
       !!db
         .prepare("SELECT 1 FROM pragma_table_info(?) WHERE name = ?")
         .get(table, column);
+    // Each bucket runs its own video queue; the default bucket's jobs keep "".
+    if (!hasColumn("video_jobs", "bucket_id")) {
+      db.exec("ALTER TABLE video_jobs ADD COLUMN bucket_id TEXT NOT NULL DEFAULT ''");
+    }
     if (!hasColumn("user", "role")) {
       db.exec(`
         ALTER TABLE user ADD COLUMN role TEXT;
@@ -250,9 +277,10 @@ export function migrateSqliteHandle(db: RawDb): void {
       `);
     }
 
-    // Everything above is the base schema, version 1. Later changes are
-    // numbered steps; a volume from before versions counts as 1 once the
-    // idempotent steps above have run.
+    // Everything above is the base schema: version 1, plus version 2's
+    // storage_bucket and bucket_id, which shipped in the base before schema
+    // versions existed. Later changes are numbered steps; a volume from
+    // before versions counts as 1 once the idempotent steps above have run.
     const current = Number(kvGetSync(db, SCHEMA_VERSION_KEY) ?? 1);
     for (const step of STEPS) if (step.version > current) step.up(db);
     if (current < SCHEMA_VERSION || kvGetSync(db, SCHEMA_VERSION_KEY) === undefined) {

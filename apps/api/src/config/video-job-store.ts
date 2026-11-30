@@ -51,6 +51,10 @@ function normalizeParamsJson(params: unknown): string {
  *   on Postgres in a transaction holding an advisory lock per file+params,
  *   so two requests for the same transform queue one job.
  * - {@link resetOrphanedProcessingJobs} differs per dialect, see there.
+ *
+ * Scoped to one bucket: every bucket runs its own queue, and a worker must
+ * never pick up (or reset) a job whose files live elsewhere. The default
+ * bucket's jobs keep bucket_id "".
  */
 export class DbVideoJobStore implements VideoJobStore {
   private readonly resolveDb: () => Promise<Database>;
@@ -63,6 +67,7 @@ export class DbVideoJobStore implements VideoJobStore {
   constructor(
     db: Database | (() => Promise<Database>),
     private maxRetries = 3,
+    private bucketId = "",
     private orphanAfterMs = POSTGRES_ORPHAN_AFTER_MS,
   ) {
     this.resolveDb = typeof db === "function" ? db : () => Promise.resolve(db);
@@ -88,15 +93,16 @@ export class DbVideoJobStore implements VideoJobStore {
         const inserted = await sql`
           INSERT INTO video_jobs (
             id, file_path, params_json, cache_path, status, priority,
-            progress, retry_count, max_retries, created_at
+            progress, retry_count, max_retries, created_at, bucket_id
           )
           SELECT
             CAST(${jobId} AS TEXT), CAST(${filePath} AS TEXT), CAST(${paramsJson} AS TEXT),
             CAST(${cachePath} AS TEXT), 'pending', CAST(${priority} AS INTEGER),
-            0, 0, CAST(${this.maxRetries} AS INTEGER), CAST(${now} AS BIGINT)
+            0, 0, CAST(${this.maxRetries} AS INTEGER), CAST(${now} AS BIGINT),
+            CAST(${this.bucketId} AS TEXT)
           WHERE NOT EXISTS (
             SELECT 1 FROM video_jobs
-            WHERE file_path = ${filePath} AND params_json = ${paramsJson}
+            WHERE bucket_id = ${this.bucketId} AND file_path = ${filePath} AND params_json = ${paramsJson}
               AND status IN ('pending', 'processing')
           )
         `.execute(executor);
@@ -105,6 +111,7 @@ export class DbVideoJobStore implements VideoJobStore {
         const existingJob = await executor
           .selectFrom("video_jobs")
           .select(["id", "status"])
+          .where("bucket_id", "=", this.bucketId)
           .where("file_path", "=", filePath)
           .where("params_json", "=", paramsJson)
           .where("status", "in", ["pending", "processing"])
@@ -123,7 +130,7 @@ export class DbVideoJobStore implements VideoJobStore {
                 // Under READ COMMITTED two such inserts could both find no job
                 // and both insert; this lock (released at commit) makes the
                 // second wait for the first and then see its job.
-                await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`video_job:${filePath}\n${paramsJson}`}, 0))`.execute(trx);
+                await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`video_job:${this.bucketId}\n${filePath}\n${paramsJson}`}, 0))`.execute(trx);
                 return insertIfAbsent(trx);
               })
             : await insertIfAbsent(db);
@@ -165,6 +172,7 @@ export class DbVideoJobStore implements VideoJobStore {
       const next = db
         .selectFrom("video_jobs")
         .select("id")
+        .where("bucket_id", "=", this.bucketId)
         .where("status", "=", "pending")
         .orderBy("priority", "asc")
         .orderBy("created_at", "asc")
@@ -238,6 +246,7 @@ export class DbVideoJobStore implements VideoJobStore {
       const job = await db
         .selectFrom("video_jobs")
         .selectAll()
+        .where("bucket_id", "=", this.bucketId)
         .where("file_path", "=", filePath)
         .where("params_json", "=", normalizeParamsJson(params))
         .orderBy("created_at", "desc")
@@ -260,6 +269,7 @@ export class DbVideoJobStore implements VideoJobStore {
         .selectFrom("video_jobs")
         .selectAll()
         .where("id", "=", jobId)
+        .where("bucket_id", "=", this.bucketId)
         .executeTakeFirst();
       return job ?? null;
     } catch (error) {
@@ -282,6 +292,7 @@ export class DbVideoJobStore implements VideoJobStore {
           COALESCE(SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END), 0) AS completed,
           COALESCE(SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END), 0) AS error
         FROM video_jobs
+        WHERE bucket_id = ${this.bucketId}
       `.execute(db);
       return rows[0];
     } catch (error) {
@@ -296,6 +307,7 @@ export class DbVideoJobStore implements VideoJobStore {
       return await db
         .selectFrom("video_jobs")
         .selectAll()
+        .where("bucket_id", "=", this.bucketId)
         .orderBy("created_at", "desc")
         .limit(limit)
         .offset(offset)
@@ -315,6 +327,7 @@ export class DbVideoJobStore implements VideoJobStore {
       return await db
         .selectFrom("video_jobs")
         .selectAll()
+        .where("bucket_id", "=", this.bucketId)
         .where("status", "=", status)
         .orderBy("created_at", "desc")
         .limit(limit)
@@ -334,6 +347,7 @@ export class DbVideoJobStore implements VideoJobStore {
       const result = await db
         .selectFrom("video_jobs")
         .select((eb) => eb.fn.countAll<number>().as("count"))
+        .where("bucket_id", "=", this.bucketId)
         .where("status", "=", "processing")
         .executeTakeFirstOrThrow();
       return Number(result.count);
@@ -352,6 +366,7 @@ export class DbVideoJobStore implements VideoJobStore {
       const cutoffTime = Date.now() - olderThanHours * 60 * 60 * 1000;
       const result = await db
         .deleteFrom("video_jobs")
+        .where("bucket_id", "=", this.bucketId)
         .where("status", "in", ["completed", "error", "cancelled"])
         .where("completed_at", "<", cutoffTime)
         .executeTakeFirst();
@@ -482,6 +497,7 @@ export class DbVideoJobStore implements VideoJobStore {
       const result = await db
         .deleteFrom("video_jobs")
         .where("id", "=", jobId)
+        .where("bucket_id", "=", this.bucketId)
         .executeTakeFirst();
 
       if (Number(result.numDeletedRows) > 0) {
@@ -530,6 +546,7 @@ export class DbVideoJobStore implements VideoJobStore {
       const result = await db
         .updateTable("video_jobs")
         .set({ status: "pending", started_at: null })
+        .where("bucket_id", "=", this.bucketId)
         .where("status", "=", "processing")
         .$if(staleBefore !== undefined, (qb) =>
           qb.where((eb) =>
@@ -567,6 +584,7 @@ export class DbVideoJobStore implements VideoJobStore {
       const db = await this.resolveDb();
       const result = await db
         .deleteFrom("video_jobs")
+        .where("bucket_id", "=", this.bucketId)
         .where("file_path", "=", filePath)
         .executeTakeFirst();
       const deleted = Number(result.numDeletedRows);

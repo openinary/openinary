@@ -40,7 +40,10 @@
  *
  * The copy carries `secret_hash`, so the Postgres instance must run with the
  * same BETTER_AUTH_SECRET as the SQLite one (it refuses to start otherwise,
- * as SQLite does). `setup_claim` and `schema_version` are not copied.
+ * as SQLite does). Connected buckets' secret keys (storage_bucket.secret_enc)
+ * are copied sealed, as they are: their key derives from that same secret
+ * and each is bound to its bucket's id, which the copy keeps.
+ * `setup_claim` and `schema_version` are not copied.
  */
 import BetterSqlite3 from "better-sqlite3";
 import fs from "node:fs";
@@ -64,6 +67,7 @@ export const TABLES: TableName[] = [
   "account",
   "verification",
   "apiKey",
+  "storage_bucket",
   "video_jobs",
   "app_state",
   "delivery_log",

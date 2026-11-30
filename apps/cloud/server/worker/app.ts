@@ -3,6 +3,7 @@
 // routes, backed by the R2 binding and Postgres. Only /b/* ever reaches the
 // container (see index.ts).
 
+import { onError, ORPCError, ValidationError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { Hono, type Next } from "hono";
 import { cors } from "hono/cors";
@@ -144,7 +145,56 @@ app.use("/admin/*", requireAdmin);
 
 app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
-const orpcHandler = new RPCHandler(appRouter);
+// MCP: agents are not browsers on the dashboard's origin, and nothing here
+// rides on cookies (the bearer token is the whole credential), so any origin
+// may call these. WWW-Authenticate is exposed because it is how an MCP client
+// finds the OAuth server on its first, unauthenticated request.
+const mcpCors = cors({
+  origin: "*",
+  allowMethods: ["GET", "POST", "DELETE", "OPTIONS"],
+  allowHeaders: [
+    "Content-Type",
+    "Authorization",
+    "Mcp-Protocol-Version",
+    "Mcp-Session-Id",
+    "Last-Event-ID",
+  ],
+  exposeHeaders: ["WWW-Authenticate", "Mcp-Session-Id"],
+});
+app.use("/mcp", mcpCors);
+app.use("/.well-known/*", mcpCors);
+// OAuth discovery (authorization server and protected resource metadata):
+// served by the mcp() plugin in the auth instance, at the root paths the
+// specs fix rather than under /api/auth.
+app.get("/.well-known/*", (c) => auth.handler(c.req.raw));
+app.all("/mcp", async (c) => {
+  const { handleMcp } = await import("./mcp/server.js");
+  return handleMcp(c, app);
+});
+
+// oRPC answers a rejected input with "Input validation failed"; send the
+// schema's own message instead ("Invalid region", "Invalid folder"...), so
+// the dashboard can say which field is wrong.
+const orpcHandler = new RPCHandler(appRouter, {
+  clientInterceptors: [
+    onError((error) => {
+      if (
+        error instanceof ORPCError &&
+        error.code === "BAD_REQUEST" &&
+        error.cause instanceof ValidationError
+      ) {
+        const issue = error.cause.issues[0];
+        const field = issue?.path
+          ?.map((p) => String(typeof p === "object" ? p.key : p))
+          .join(".");
+        throw new ORPCError("BAD_REQUEST", {
+          message: issue ? (field ? `${field}: ${issue.message}` : issue.message) : error.message,
+          cause: error.cause,
+        });
+      }
+    }),
+  ],
+});
 app.use("/api/rpc/*", async (c, next) => {
   const headers = c.req.raw.headers;
   // Typed against Bindings without a cast: a binding that drifts from what

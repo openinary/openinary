@@ -1,8 +1,10 @@
 "use client";
 
-import { ChevronDown, Plus, Trash2, TriangleAlert } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Check, Code, Copy, KeyRound } from "lucide-react";
+import { useState } from "react";
+import { Skeleton } from "skullet/react";
 
+import { DeleteConfirmDialog } from "../components/delete-confirm-dialog";
 import { cn } from "../lib/utils";
 import { Button } from "../ui/button";
 import { CopyInput } from "../ui/copy-input";
@@ -10,12 +12,13 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "../ui/dialog";
-import { Skeleton } from "skullet/react";
-import { SettingsFields } from "./settings-section";
+
+// The API settings page, in tiles: how to reach the API, then the keys that
+// may. Shared by self-hosted and Cloud, which bring their own data and the
+// fields of a new key.
 
 export type ApiKeyItem = {
   id: string;
@@ -25,43 +28,22 @@ export type ApiKeyItem = {
   createdAt: string | Date;
   expiresAt: string | Date | null;
   lastRequest: string | Date | null;
-  /** Chips in the middle column: what the key is allowed to reach. */
+  /** Chips in the Access column: what the key reaches (its bucket). */
   scopes?: React.ReactNode[];
-  /** Facts shown in the expanded row, after the ones every key has. */
-  details?: { label: string; value: React.ReactNode }[];
 };
 
-// What the list is measured from while the real keys load.
 const SAMPLE_KEYS: ApiKeyItem[] = [0, 1].map((i) => ({
   id: `sample-${i}`,
   name: "Production server",
-  start: "oin_live_ab",
+  start: "oin_ab",
   enabled: true,
   createdAt: new Date(0),
   expiresAt: null,
   lastRequest: new Date(0),
+  scopes: ["Main"],
 }));
-const noop = async () => {};
 
-const STALE_DAYS = 30;
 const DAY = 86_400_000;
-
-// The dashboard is in English, so the dates are too, whatever the browser.
-const shortDate = (date: Date) =>
-  date.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-const dateTime = (date: Date) =>
-  date.toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-
 const rtf = new Intl.RelativeTimeFormat("en-US", { numeric: "auto" });
 const UNITS = [
   ["year", 365 * DAY],
@@ -78,43 +60,142 @@ function ago(date: Date) {
   return "just now";
 }
 
-const toDate = (value: string | Date | null) =>
-  value === null ? null : new Date(value);
+const labelClass = "font-medium text-[13px]/5 text-ds-muted";
+const fieldClass =
+  "h-9 min-w-0 grow rounded-[8px] border border-ds-border bg-ds-field px-3 font-mono text-[12px]/5 outline-none focus-visible:border-ds-ring focus-visible:ring-[3px] focus-visible:ring-ds-ring/20";
 
-function StatusBadge({
-  status,
+/** Copies `text`; `copied` names what was copied for a moment after. */
+function useCopy() {
+  const [copied, setCopied] = useState<string | null>(null);
+  const copy = (text: string, which: string) => {
+    void navigator.clipboard.writeText(text);
+    setCopied(which);
+    setTimeout(() => setCopied((current) => (current === which ? null : current)), 1500);
+  };
+  return { copied, copy };
+}
+
+/**
+ * A tile of the API page: its head (icon, title, what it is, actions on the
+ * right), a rule, then the body, padded unless it holds a table.
+ */
+export function ApiTile({
+  icon,
+  title,
+  description,
+  actions,
+  padded = true,
+  children,
 }: {
-  status: "active" | "disabled" | "expired";
+  icon: React.ReactNode;
+  title: string;
+  description: React.ReactNode;
+  actions?: React.ReactNode;
+  padded?: boolean;
+  children: React.ReactNode;
 }) {
   return (
-    <span
-      className={cn(
-        "inline-flex h-5 shrink-0 items-center rounded-md border px-1.5 text-xs font-medium",
-        status === "active" &&
-          "border-emerald-600/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-        status === "disabled" && "bg-muted text-muted-foreground",
-        status === "expired" &&
-          "border-destructive/20 bg-destructive/10 text-destructive",
-      )}
-    >
-      {status === "active"
-        ? "Active"
-        : status === "disabled"
-          ? "Disabled"
-          : "Expired"}
-    </span>
+    <section className="ds-tile flex min-w-0 flex-col">
+      <div className="flex min-h-12 flex-wrap items-center gap-x-2.5 gap-y-2 px-4 py-2.5">
+        <span className="ds-icon-chip" aria-hidden>
+          {icon}
+        </span>
+        <div className="flex min-w-0 grow basis-48 flex-col">
+          <h2 className="font-medium text-[14px]/5">{title}</h2>
+          <p className="text-[13px]/5 text-ds-muted text-pretty">{description}</p>
+        </div>
+        {actions && <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>}
+      </div>
+      <div className="ds-tile-divider" />
+      <div className={cn("flex grow flex-col", padded && "p-4")}>{children}</div>
+    </section>
   );
 }
 
-/** A chip for the scopes column. */
-export function ApiKeyScope({
-  className,
-  ...props
-}: React.ComponentProps<"span">) {
+/**
+ * How to reach the API: its base URL, a first request to paste (with the
+ * key just made in it, when there is one), and where the rest is documented.
+ */
+export function ApiAccessCard({
+  baseUrl,
+  description,
+  example,
+  note,
+  links,
+}: {
+  /** Null while it is not known yet (it can depend on the page's origin). */
+  baseUrl: string | null;
+  description: React.ReactNode;
+  example: string;
+  /** A sentence before the links: the rate limit, say. */
+  note?: React.ReactNode;
+  links: { label: string; href: string }[];
+}) {
+  const { copied, copy } = useCopy();
+  const url = baseUrl ?? "https://media.example.com";
+  return (
+    <ApiTile icon={<Code />} title="REST API" description={description}>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1.5">
+          <span className={labelClass}>Base URL</span>
+          <Skeleton loading={baseUrl === null}>
+            <div className="flex gap-2">
+              <input
+                className={fieldClass}
+                value={url}
+                readOnly
+                aria-label="Base URL"
+                onFocus={(e) => e.target.select()}
+              />
+              <Button variant="outline" onClick={() => copy(url, "url")}>
+                {copied === "url" ? <Check /> : <Copy />}
+                {copied === "url" ? "Copied" : "Copy"}
+              </Button>
+            </div>
+          </Skeleton>
+        </div>
+
+        <div className="relative">
+          <pre className="overflow-x-auto rounded-[10px] border border-ds-border bg-ds-field px-3.5 py-3 pr-12 font-mono text-[12px]/5">
+            {example}
+          </pre>
+          <button
+            type="button"
+            aria-label="Copy"
+            onClick={() => copy(example, "example")}
+            className="absolute top-2 right-2 flex size-7 cursor-pointer items-center justify-center rounded-[8px] text-ds-muted hover:bg-ds-hover hover:text-ds-text"
+          >
+            {copied === "example" ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+          </button>
+        </div>
+
+        <p className="text-[13px]/5 text-ds-muted">
+          {note && <>{note} </>}
+          {links.map((link, i) => (
+            <span key={link.href}>
+              {i > 0 && " · "}
+              <a
+                href={link.href}
+                target="_blank"
+                rel="noreferrer"
+                className="text-ds-text underline underline-offset-2"
+              >
+                {link.label}
+              </a>
+            </span>
+          ))}
+        </p>
+      </div>
+    </ApiTile>
+  );
+}
+
+/** A chip for the Access column. */
+export function ApiKeyScope({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       className={cn(
-        "inline-flex h-6 max-w-full items-center truncate rounded-md border bg-background px-2 font-mono text-xs",
+        "inline-flex max-w-full truncate rounded-full bg-ds-hover px-1.5 py-px text-[11px]/4 text-ds-secondary",
         className,
       )}
       {...props}
@@ -122,264 +203,126 @@ export function ApiKeyScope({
   );
 }
 
-/**
- * A destructive action that has to be held down, not clicked: revoking a key
- * breaks whatever uses it, and holding is harder to do by accident than
- * confirming a dialog out of habit. Works with Space and Enter too.
- */
-function HoldToConfirm({
-  onConfirm,
-  duration = 1200,
-  children,
-}: {
-  onConfirm: () => void;
-  duration?: number;
-  children: React.ReactNode;
-}) {
-  const [holding, setHolding] = useState(false);
-  const timer = useRef<number | undefined>(undefined);
-
-  const start = () => {
-    if (timer.current !== undefined) return;
-    setHolding(true);
-    timer.current = window.setTimeout(() => {
-      timer.current = undefined;
-      setHolding(false);
-      onConfirm();
-    }, duration);
-  };
-  const cancel = () => {
-    window.clearTimeout(timer.current);
-    timer.current = undefined;
-    setHolding(false);
-  };
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-
-  return (
-    <button
-      type="button"
-      onPointerDown={start}
-      onPointerUp={cancel}
-      onPointerLeave={cancel}
-      onKeyDown={(event) => {
-        if ((event.key === " " || event.key === "Enter") && !event.repeat) {
-          event.preventDefault();
-          start();
-        }
-      }}
-      onKeyUp={cancel}
-      onBlur={cancel}
-      onContextMenu={(event) => event.preventDefault()}
-      className="relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 overflow-hidden rounded-lg border border-destructive/40 bg-background px-3 text-sm font-medium text-destructive outline-none select-none focus-visible:ring-[3px] focus-visible:ring-destructive/20 [&_svg]:size-4"
-    >
-      <span
-        aria-hidden
-        className="absolute inset-0 origin-left bg-destructive/15"
-        style={{
-          transform: `scaleX(${holding ? 1 : 0})`,
-          transition: `transform ${holding ? duration : 150}ms ${holding ? "linear" : "ease-out"}`,
-        }}
-      />
-      <span className="relative inline-flex items-center gap-1.5">
-        {children}
-      </span>
-    </button>
-  );
-}
-
-function ApiKeyRow({
-  apiKey,
-  onToggle,
-  onRevoke,
-}: {
-  apiKey: ApiKeyItem;
-  onToggle: (key: ApiKeyItem) => Promise<unknown>;
-  onRevoke: (key: ApiKeyItem) => Promise<unknown>;
-}) {
-  const [busy, setBusy] = useState(false);
-  const run = async (action: () => Promise<unknown>) => {
-    setBusy(true);
-    try {
-      await action();
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const created = new Date(apiKey.createdAt);
-  const expires = toDate(apiKey.expiresAt);
-  const lastRequest = toDate(apiKey.lastRequest);
-  const expired = !!expires && expires.getTime() < Date.now();
-  const stale =
-    !!lastRequest && Date.now() - lastRequest.getTime() > STALE_DAYS * DAY;
-  const facts = [
-    {
-      label: "Last request",
-      value: lastRequest ? dateTime(lastRequest) : "Never",
-    },
-    {
-      label: expired ? "Expired" : "Expires",
-      value: expires ? shortDate(expires) : "Never",
-    },
-    ...(apiKey.details ?? []),
-  ];
-
-  return (
-    <details className="group open:bg-ds-subtle">
-      {/* One row of four columns when there's room, stacked when not. */}
-      <summary className="grid cursor-pointer list-none items-center gap-x-6 gap-y-2 px-5 py-3.5 outline-none [grid-template-areas:'name_chevron'_'scopes_scopes'_'meta_meta'] grid-cols-[minmax(0,1fr)_auto] focus-visible:bg-muted/40 @xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,11rem)_auto] @xl:[grid-template-areas:'name_scopes_meta_chevron'] [&::-webkit-details-marker]:hidden">
-        <div className="min-w-0 [grid-area:name]">
-          <div className="flex items-center gap-2">
-            <span className="truncate text-sm font-medium">
-              {apiKey.name ?? "Unnamed key"}
-            </span>
-            <StatusBadge
-              status={
-                expired ? "expired" : apiKey.enabled ? "active" : "disabled"
-              }
-            />
-          </div>
-          <p className="mt-1 truncate font-mono text-xs text-muted-foreground">
-            {apiKey.start ? `${apiKey.start}••••••••` : "••••••••"}
-          </p>
-        </div>
-        <div className="flex min-w-0 flex-wrap gap-1 [grid-area:scopes] empty:hidden">
-          {apiKey.scopes}
-        </div>
-        <div className="min-w-0 text-[13px] text-muted-foreground [grid-area:meta]">
-          <p className="flex items-center gap-1.5 truncate">
-            {stale && (
-              <TriangleAlert
-                className="size-3.5 shrink-0 text-amber-600 dark:text-amber-500"
-                aria-label={`Unused for over ${STALE_DAYS} days`}
-              />
-            )}
-            {lastRequest ? `Used ${ago(lastRequest)}` : "Never used"}
-          </p>
-          <p className="mt-0.5 truncate">Created {shortDate(created)}</p>
-        </div>
-        <ChevronDown className="size-4 text-muted-foreground transition-transform [grid-area:chevron] group-open:rotate-180" />
-      </summary>
-
-      <div className="px-5 pb-4">
-        <dl className="grid gap-4 pt-1 pb-4 @md:grid-cols-3">
-          {facts.map((fact) => (
-            <div key={fact.label} className="min-w-0">
-              <dt className="text-xs text-muted-foreground">{fact.label}</dt>
-              <dd className="mt-1 truncate text-sm">{fact.value}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-          <p className="text-[13px] text-muted-foreground">
-            Requests signed with this key fail as soon as it is revoked.
-          </p>
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={busy}
-              onClick={() => run(() => onToggle(apiKey))}
-            >
-              {apiKey.enabled ? "Disable" : "Enable"}
-            </Button>
-            <HoldToConfirm onConfirm={() => run(() => onRevoke(apiKey))}>
-              <Trash2 />
-              Hold to revoke
-            </HoldToConfirm>
-          </div>
-        </div>
-      </div>
-    </details>
-  );
-}
+const th = "px-3 py-2 text-left font-normal text-[12.5px]";
 
 /**
- * Every key in one card: a count and the way to make another on top, then a
- * row per key that opens onto its details and the controls that end it.
+ * Every key, as a table: what it reaches, how to recognise it, when it was
+ * last used, and the way to revoke it (after a confirmation).
  */
 export function ApiKeysCard({
   keys,
   isLoading,
   error,
+  description,
   onCreate,
-  onToggle,
   onRevoke,
 }: {
   keys: ApiKeyItem[] | undefined;
   isLoading?: boolean;
   error?: string | null;
-  onCreate: () => void;
-  onToggle: (key: ApiKeyItem) => Promise<unknown>;
+  /** Who the keys act as, and what they reach, in a sentence. */
+  description: React.ReactNode;
+  /** Omitted for someone who may not make keys. */
+  onCreate?: () => void;
   onRevoke: (key: ApiKeyItem) => Promise<unknown>;
 }) {
-  const active =
-    keys?.filter(
-      (key) =>
-        key.enabled &&
-        (!key.expiresAt || new Date(key.expiresAt).getTime() > Date.now()),
-    ).length ?? 0;
+  const [revoking, setRevoking] = useState<ApiKeyItem | null>(null);
+  const shown = isLoading ? SAMPLE_KEYS : keys;
 
   return (
-    <div className="@container ds-tile">
-      <div className="flex items-center justify-between gap-4 px-5 py-3">
-        <Skeleton loading={!!isLoading}>
-          <p className="text-sm text-muted-foreground">
-            <span className="font-medium text-foreground tabular-nums">
-              {active}
-            </span>{" "}
-            active {active === 1 ? "key" : "keys"}
-          </p>
-        </Skeleton>
-        <Button size="sm" onClick={onCreate}>
-          <Plus />
-          Create key
-        </Button>
-      </div>
+    <ApiTile
+      icon={<KeyRound />}
+      title="API keys"
+      description={description}
+      padded={false}
+      actions={
+        onCreate && (
+          <Button size="sm" variant="outline" onClick={onCreate}>
+            <KeyRound />
+            New API key
+          </Button>
+        )
+      }
+    >
       {/* One skeleton across loading and loaded: under this id skullet
-          recalls the list as it last looked (how many keys, or none), so the
-          card is its final height from the start. */}
+          recalls the table as it last looked, so the tile keeps its height. */}
       <Skeleton id="api-keys" loading={!!isLoading} label="Loading API keys">
-        <div className="divide-y divide-(--ds-rule) border-(--ds-rule) border-t">
-          {isLoading ? (
-            SAMPLE_KEYS.map((key) => (
-              <ApiKeyRow
-                key={key.id}
-                apiKey={key}
-                onToggle={noop}
-                onRevoke={noop}
-              />
-            ))
-          ) : error ? (
-            <p className="px-5 py-8 text-center text-sm text-destructive">
-              {error}
-            </p>
-          ) : !keys?.length ? (
-            <div className="px-5 py-10 text-center">
-              <p className="text-sm font-medium">No keys yet</p>
-              <p className="mt-1 text-[13px] text-muted-foreground">
-                Create one to call the API from your servers.
-              </p>
-            </div>
-          ) : (
-            keys.map((key) => (
-              <ApiKeyRow
-                key={key.id}
-                apiKey={key}
-                onToggle={onToggle}
-                onRevoke={onRevoke}
-              />
-            ))
-          )}
-        </div>
+        {error ? (
+          <p className="px-5 py-6 text-center text-[13px]/5 text-ds-red">{error}</p>
+        ) : shown?.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[560px] text-[13px]/5">
+              <thead>
+                <tr className="text-ds-muted">
+                  <th className={cn(th, "pl-5")}>Name</th>
+                  <th className={th}>Access</th>
+                  <th className={th}>Key</th>
+                  <th className={th}>Last used</th>
+                  <th className={cn(th, "pr-5")}>
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((key) => {
+                  const expired =
+                    !!key.expiresAt && new Date(key.expiresAt).getTime() < Date.now();
+                  const lastRequest = key.lastRequest ? new Date(key.lastRequest) : null;
+                  return (
+                    <tr key={key.id} className="border-ds-divider border-t">
+                      <td className="px-3 py-2.5 pl-5 font-medium">
+                        <span className="flex items-center gap-1.5">
+                          <span className="truncate">{key.name ?? "Unnamed key"}</span>
+                          {(expired || !key.enabled) && (
+                            <ApiKeyScope className="bg-ds-red/10 text-ds-red">
+                              {expired ? "Expired" : "Disabled"}
+                            </ApiKeyScope>
+                          )}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <span className="flex flex-wrap gap-1">{key.scopes}</span>
+                      </td>
+                      <td className="px-3 py-2.5 font-mono text-[12px] text-ds-muted">
+                        {key.start ?? ""}…
+                      </td>
+                      <td className="px-3 py-2.5 text-ds-muted">
+                        {lastRequest ? ago(lastRequest) : "Never"}
+                      </td>
+                      <td className="px-3 py-2.5 pr-5 text-right">
+                        <Button size="sm" variant="outline" onClick={() => setRevoking(key)}>
+                          Revoke
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="px-5 py-6 text-center text-[13px]/5 text-ds-muted">No API keys yet.</p>
+        )}
       </Skeleton>
-    </div>
+
+      <DeleteConfirmDialog
+        isOpen={revoking !== null}
+        onClose={() => setRevoking(null)}
+        title={`Revoke ${revoking?.name ?? "this key"}?`}
+        description="It stops working at once. Anything using it needs a new key."
+        confirmLabel="Revoke"
+        onConfirm={async () => {
+          if (revoking) await onRevoke(revoking);
+          setRevoking(null);
+        }}
+      />
+    </ApiTile>
   );
 }
 
 /**
- * The form for a new key, then, once it exists, the key itself: the only
- * time it can be read. The host app brings the fields.
+ * "New API key", then, once it exists, the key itself: the only time it can
+ * be read. The host app brings the fields (name, bucket, expiry).
  */
 export function CreateApiKeyDialog({
   open,
@@ -387,69 +330,95 @@ export function CreateApiKeyDialog({
   description,
   createdKey,
   pending,
+  canSubmit = true,
   onSubmit,
+  onEscapeKeyDown,
   children,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  description?: React.ReactNode;
+  description: React.ReactNode;
   createdKey: string | null;
   pending?: boolean;
+  canSubmit?: boolean;
   onSubmit: () => void;
+  /** To keep Escape for a select open inside: `event.preventDefault()`. */
+  onEscapeKeyDown?: (event: KeyboardEvent) => void;
   children: React.ReactNode;
 }) {
-  const footer =
-    "-mx-4 -mb-4 flex-row justify-end gap-2 rounded-b-lg border-t bg-muted/50 p-4";
+  // The shell of the bucket dialog: header, padded body, ruled footer.
+  const header = "px-6 pt-6 pb-5";
+  const footer = "flex items-center gap-2 border-ds-divider border-t px-6 py-4";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent
+        className="max-h-[calc(100dvh-2rem)] max-w-[480px] gap-0 overflow-y-auto p-0"
+        onEscapeKeyDown={onEscapeKeyDown}
+      >
         {createdKey ? (
           <>
-            <DialogHeader>
-              <DialogTitle>Save your key</DialogTitle>
-              <DialogDescription>
+            <DialogHeader className={header}>
+              <DialogTitle className="text-[18px]/7">Save your key</DialogTitle>
+              <DialogDescription className="text-[14px]/6">
                 Copy it now and keep it somewhere safe. It won't be shown again.
               </DialogDescription>
             </DialogHeader>
-            <CopyInput value={createdKey} />
-            <DialogFooter className={footer}>
-              <Button size="sm" onClick={() => onOpenChange(false)}>
+            <div className="px-6 pb-6">
+              <CopyInput value={createdKey} />
+            </div>
+            <div className={footer}>
+              <Button onClick={() => onOpenChange(false)} className="min-w-[96px]">
                 Done
               </Button>
-            </DialogFooter>
+            </div>
           </>
         ) : (
           <form
-            className="@container grid gap-4"
             onSubmit={(event) => {
               event.preventDefault();
-              onSubmit();
+              if (canSubmit && !pending) onSubmit();
             }}
           >
-            <DialogHeader>
-              <DialogTitle>Create a key</DialogTitle>
-              {description && (
-                <DialogDescription>{description}</DialogDescription>
-              )}
+            <DialogHeader className={header}>
+              <DialogTitle className="text-[18px]/7">Create a key</DialogTitle>
+              <DialogDescription className="text-[14px]/6">{description}</DialogDescription>
             </DialogHeader>
-            <SettingsFields>{children}</SettingsFields>
-            <DialogFooter className={footer}>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-              >
+            <div className="space-y-5 px-6 pb-6">{children}</div>
+            <div className={footer}>
+              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="submit" size="sm" disabled={pending}>
+              <Button type="submit" disabled={pending || !canSubmit} className="min-w-[96px]">
                 {pending ? "Creating..." : "Create key"}
               </Button>
-            </DialogFooter>
+            </div>
           </form>
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** A labelled field of the new key form. */
+export function ApiKeyField({
+  label,
+  htmlFor,
+  hint,
+  children,
+}: {
+  label: string;
+  htmlFor?: string;
+  hint?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={htmlFor} className={cn("block", labelClass)}>
+        {label}
+      </label>
+      {children}
+      {hint && <p className="text-[13px]/5 text-ds-muted">{hint}</p>}
+    </div>
   );
 }

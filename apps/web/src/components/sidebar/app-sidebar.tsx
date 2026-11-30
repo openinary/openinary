@@ -6,23 +6,29 @@ import {
   SidebarAccount,
   SolarAccount,
   SolarAssets,
+  SolarBuckets,
   SolarKey,
   SolarLogs,
   SolarPalette,
   SolarStorage,
+  useBuckets,
   WorkspaceTile,
 } from "@openinary/dashboard";
 import {
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
 } from "@openinary/dashboard/ui/dropdown-menu";
 import { ArrowUpRight, Building2, LogOut, Settings, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 import { can } from "shared/permissions";
 
+import { useActiveBucket } from "@/components/active-bucket";
 import { useOnboardingState } from "@/components/onboarding-gate";
 import { useVersion } from "@/components/sidebar/version-display";
 import { useCanManageApiKeys } from "@/components/dashboard-providers";
@@ -32,6 +38,7 @@ const GITHUB_URL = "https://github.com/openinary/openinary";
 
 const mainItems = [
   { title: "Assets", icon: SolarAssets, url: "/" },
+  { title: "Buckets", icon: SolarBuckets, url: "/settings/buckets" },
   { title: "Logs", icon: SolarLogs, url: "/settings/logs" },
   { title: "Storage", icon: SolarStorage, url: "/settings/storage" },
   { title: "API keys", icon: SolarKey, url: "/settings/api-keys" },
@@ -59,12 +66,24 @@ function Account() {
   const managesWorkspace = can(useRole(), "settings:manage");
   const name = workspace?.name ?? "Openinary";
   const userName = user?.name || user?.email?.split("@")[0] || "You";
+  const buckets = useBuckets().data;
+  const { bucketId, setBucketId } = useActiveBucket();
+  // A bucket disconnected (here or elsewhere) since this browser picked it.
+  useEffect(() => {
+    if (buckets && bucketId && !buckets.some((b) => b.id === bucketId && !b.isDefault)) {
+      setBucketId(null);
+    }
+  }, [buckets, bucketId, setBucketId]);
+  const browsed = bucketId ? buckets?.find((b) => b.id === bucketId) : undefined;
+  // The default answers at the root: STORAGE_*, a default bucket, or the disk.
+  const defaultName = buckets?.find((b) => b.isDefault)?.name ?? "This server's disk";
+  const switchable = (buckets?.filter((b) => !b.isDefault).length ?? 0) > 0;
 
   return (
     <SidebarAccount
       tile={<WorkspaceTile name={name} logo={workspace?.logo} />}
       name={name}
-      detail={version ? `Self-hosted · ${version}` : "Self-hosted"}
+      detail={browsed ? browsed.name : version ? `Self-hosted · ${version}` : "Self-hosted"}
       workspaceMenu={
         <>
           <DropdownMenuLabel>{name}</DropdownMenuLabel>
@@ -75,6 +94,28 @@ function Account() {
             </Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
+          {switchable && (
+            <>
+              <DropdownMenuLabel>Browsing</DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                value={bucketId ?? ""}
+                onValueChange={(id) => {
+                  setBucketId(id || null);
+                  router.push("/");
+                }}
+              >
+                <DropdownMenuRadioItem value="">{defaultName}</DropdownMenuRadioItem>
+                {buckets
+                  ?.filter((b) => !b.isDefault)
+                  .map((b) => (
+                    <DropdownMenuRadioItem key={b.id} value={b.id}>
+                      {b.name}
+                    </DropdownMenuRadioItem>
+                  ))}
+              </DropdownMenuRadioGroup>
+              <DropdownMenuSeparator />
+            </>
+          )}
           <DropdownMenuItem asChild>
             <a href={`${GITHUB_URL}/releases`} target="_blank" rel="noreferrer">
               <ArrowUpRight />

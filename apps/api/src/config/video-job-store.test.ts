@@ -256,6 +256,38 @@ for (const dialect of testDialects()) {
     // server.ts exits when the worker can't start: a database that can't be
     // opened is fatal (as a failed open at import was), a failing reset
     // query alone is logged and the worker starts anyway.
+    test("each bucket's store sees, claims and resets only its own jobs", async () => {
+      const db = await dialect.open();
+      const root = new DbVideoJobStore(db);
+      const bucket = new DbVideoJobStore(db, 3, "bucket-a");
+      const params = { width: 640 } as never;
+      const rootJob = await root.createJob("a.mp4", params, "/c/a");
+      // Same file and params on another bucket: another file, so another job.
+      const bucketJob = await bucket.createJob("a.mp4", params, "/c/a");
+      assert.notEqual(bucketJob, rootJob);
+      assert.equal(await bucket.createJob("a.mp4", params, "/c/a"), bucketJob);
+
+      assert.equal(await bucket.getJobById(rootJob), null);
+      assert.equal((await bucket.getJobByFileAndParams("a.mp4", params))?.id, bucketJob);
+      assert.equal((await bucket.getJobStats()).total, 1);
+      assert.deepEqual((await bucket.getRecentJobs()).map((j) => j.id), [bucketJob]);
+
+      assert.equal((await bucket.getNextPendingJob())?.id, bucketJob);
+      assert.equal(await bucket.getNextPendingJob(), null);
+      assert.equal(await root.countProcessingJobs(), 0);
+      assert.equal(await bucket.countProcessingJobs(), 1);
+      assert.equal((await root.getNextPendingJob())?.id, rootJob);
+
+      // A worker's boot resets only its own bucket's processing jobs.
+      if (dialect.name === "sqlite") {
+        assert.equal(await bucket.resetOrphanedProcessingJobs(), 1);
+        assert.equal((await root.getJobById(rootJob))?.status, "processing");
+      }
+      assert.equal(await bucket.deleteJob(rootJob), false);
+      assert.equal(await bucket.deleteJobsByFilePath("a.mp4"), 1);
+      assert.equal((await root.getJobById(rootJob))?.id, rootJob);
+    });
+
     test("the orphan reset rejects when the database can't be opened, not when its query fails", async () => {
       const unopenable = new DbVideoJobStore(() => Promise.reject(new Error("connection refused")));
       await assert.rejects(unopenable.resetOrphanedProcessingJobs(), /connection refused/);

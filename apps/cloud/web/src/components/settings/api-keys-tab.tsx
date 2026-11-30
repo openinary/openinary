@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  ApiAccessCard,
+  ApiKeyField,
   ApiKeyScope,
   ApiKeysCard,
   CreateApiKeyDialog,
@@ -9,16 +11,16 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  SettingsField,
 } from "@openinary/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Input } from "@openinary/dashboard/ui/input";
 import { orpc } from "@/utils/orpc";
 
 const DEFAULT_EXPIRES = "365";
+const SERVER_URL = process.env.NEXT_PUBLIC_SERVER_URL ?? null;
 
 export function ApiKeysTab() {
   const queryClient = useQueryClient();
@@ -30,15 +32,16 @@ export function ApiKeysTab() {
   const [scope, setScope] = useState("");
   const [expires, setExpires] = useState(DEFAULT_EXPIRES);
   const [createdKey, setCreatedKey] = useState<string | null>(null);
+  // The last key made on this page, filled into the example until reload.
+  const [lastKey, setLastKey] = useState<string | null>(null);
+  const selectHost = useRef<HTMLDivElement>(null);
+  const [selectOpen, setSelectOpen] = useState(false);
 
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: orpc.apiKey.list.key() });
 
   const create = useMutation(
     orpc.apiKey.create.mutationOptions({ onSuccess: refresh }),
-  );
-  const setEnabled = useMutation(
-    orpc.apiKey.setEnabled.mutationOptions({ onSuccess: refresh }),
   );
   const remove = useMutation(
     orpc.apiKey.delete.mutationOptions({ onSuccess: refresh }),
@@ -78,6 +81,7 @@ export function ApiKeysTab() {
         expiresInDays: days,
       });
       setCreatedKey(key);
+      setLastKey(key);
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Failed to create API key",
@@ -86,7 +90,16 @@ export function ApiKeysTab() {
   };
 
   return (
-    <>
+    <div className="flex flex-col gap-4">
+      <ApiAccessCard
+        baseUrl={SERVER_URL}
+        description="Upload, list and manage your files from your own scripts and CI."
+        example={`curl ${SERVER_URL ?? "https://cdn.openinary.dev"}/storage \\\n  -H "Authorization: Bearer ${lastKey ?? "YOUR_API_KEY"}"`}
+        links={[
+          { label: "Guide", href: "https://openinary.dev/docs/cloud/api" },
+          { label: "Reference", href: "https://openinary.dev/docs/api-reference" },
+        ]}
+      />
       <ApiKeysCard
         keys={keys.data?.map((key) => ({
           ...key,
@@ -99,7 +112,7 @@ export function ApiKeysTab() {
               <ApiKeyScope
                 key="bucket"
                 title="Legacy key: writes to whichever bucket is active. Replace it with a bucket-scoped one."
-                className="border-ds-amber/30 text-ds-amber dark:text-ds-amber"
+                className="bg-ds-amber/10 text-ds-amber"
               >
                 any bucket
               </ApiKeyScope>
@@ -108,10 +121,8 @@ export function ApiKeysTab() {
         }))}
         isLoading={keys.isLoading}
         error={keys.isError ? "Failed to load API keys." : null}
+        description="Each key works with one bucket. Keep them secret, like a password."
         onCreate={() => setDialogOpen(true)}
-        onToggle={(key) =>
-          setEnabled.mutateAsync({ keyId: key.id, enabled: !key.enabled })
-        }
         onRevoke={async (key) => {
           await remove.mutateAsync({ keyId: key.id });
           toast.success(`Revoked "${key.name ?? "API key"}"`);
@@ -123,26 +134,32 @@ export function ApiKeysTab() {
         onOpenChange={handleOpenChange}
         createdKey={createdKey}
         pending={create.isPending}
+        canSubmit={!!name.trim() && !!selectedScope}
         onSubmit={handleCreate}
+        onEscapeKeyDown={(event) => selectOpen && event.preventDefault()}
         description={
           <>
             Send it as the <code className="font-mono">x-api-key</code> header,
             or as <code className="font-mono">Authorization: Bearer</code>.
-            Each key is locked to one bucket.
           </>
         }
       >
-        <SettingsField label="Key name" className="col-span-full">
+        <ApiKeyField label="Name" htmlFor="api-key-name" hint="After the app that will use it.">
           <Input
+            id="api-key-name"
             autoFocus
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Production server"
             maxLength={32}
           />
-        </SettingsField>
-        <SettingsField label="Bucket" hint="Can't be changed later.">
+        </ApiKeyField>
+        {/* The popup is portalled in here: outside the dialog, its focus
+            trap closes the popup as it opens (the flash). */}
+        <div ref={selectHost}>
+        <ApiKeyField label="Bucket" hint="Can't be changed later.">
           <Select
+            onOpenChange={setSelectOpen}
             disabled={!buckets.data?.length}
             items={buckets.data?.map((bucket) => ({
               value: bucket.id,
@@ -154,7 +171,7 @@ export function ApiKeysTab() {
             <SelectTrigger className="w-full">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent container={selectHost} alignItemWithTrigger={false}>
               {buckets.data?.map((bucket) => (
                 <SelectItem key={bucket.id} value={bucket.id}>
                   {bucket.name}
@@ -162,17 +179,19 @@ export function ApiKeysTab() {
               ))}
             </SelectContent>
           </Select>
-        </SettingsField>
-        <SettingsField label="Expires in (days)" hint="Up to 365.">
+        </ApiKeyField>
+        </div>
+        <ApiKeyField label="Expires in (days)" htmlFor="api-key-expires" hint="Up to 365.">
           <Input
+            id="api-key-expires"
             type="number"
             min={1}
             max={365}
             value={expires}
             onChange={(e) => setExpires(e.target.value)}
           />
-        </SettingsField>
+        </ApiKeyField>
       </CreateApiKeyDialog>
-    </>
+    </div>
   );
 }

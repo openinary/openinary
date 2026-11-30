@@ -1,0 +1,47 @@
+---
+title: "Buckets"
+description: "Separate spaces for your media, stored by Openinary or kept in an S3 bucket of your own."
+---
+
+A bucket is a separate space for your media: its own files, folders, transformations, API keys and URLs. Nothing crosses between buckets. Each one is delivered at:
+
+```text
+https://cdn.openinary.dev/b/<bucket-id>/t/<transformations>/<path>
+```
+
+Add one from **Settings › Buckets › Add bucket**, and switch between them from the sidebar.
+
+## Managed by Openinary, or your own bucket
+
+| | Managed by Openinary | Your own bucket |
+| --- | --- | --- |
+| Where the originals live | Openinary's storage | Your S3-compatible bucket (AWS, Cloudflare R2, Backblaze B2, Hetzner, DigitalOcean, Wasabi or any other) |
+| Storage on your Openinary bill | Yes | No, your provider bills it |
+| Transformations, video and CDN | Billed as usual | Billed as usual |
+| Transformed copies | Kept by Openinary | Kept by Openinary |
+| Plans | Free and pay as you go | Pay as you go |
+
+Free accounts get 1 bucket. Pay as you go raises that to 100, and lets buckets live in your own storage.
+
+## Connecting your own bucket
+
+Choose **Your own bucket**, pick the provider and fill in the region, the bucket name, an optional folder and a key pair. Openinary writes a small test file, lists the bucket and deletes the file before saving anything, so a wrong key, region or endpoint is reported right away, in your provider's own words.
+
+Files go under the folder you chose, with the same paths as in the dashboard: `photos/beach.jpg` uploaded to a bucket connected with the folder `media` is stored at `media/photos/beach.jpg` in your bucket. Files you put there yourself appear in the dashboard and can be delivered the same way.
+
+<Note>
+  Use a key that can only reach this one bucket, with read, write, list and
+  delete permissions. Openinary needs nothing else.
+</Note>
+
+### How your keys are protected
+
+- The secret key is encrypted (AES-256-GCM) before it is stored. The encryption key is kept apart from the database, so a copy of the database alone reveals nothing.
+- It is never sent back: the dashboard only shows the last four characters of the access key, and changing a connection asks for both keys again.
+- Openinary only connects to public HTTPS endpoints. Addresses on private networks are refused.
+
+## Disconnecting and deleting
+
+**Disconnect** removes a bucket in your own storage from Openinary: its credentials, the API keys limited to it, its cached transformations and its URLs. **Nothing in your bucket is deleted**, and connecting it again brings its files back.
+
+**Delete** removes a bucket managed by Openinary, and every file in it, for good.

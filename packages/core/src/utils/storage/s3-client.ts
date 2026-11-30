@@ -39,6 +39,7 @@ export class S3ClientWrapper {
         httpsAgent: new https.Agent({
           keepAlive: true,
           maxSockets,
+          ...(clientOptions.lookup && { lookup: clientOptions.lookup }),
         }),
         ...(connectionTimeout > 0 && { connectionTimeout }),
         ...(requestTimeout > 0 && { requestTimeout }),

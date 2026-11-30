@@ -672,6 +672,72 @@
   }
 }
 
+/* A state swapping in place: a short fade up, no blur. */
+.ds-enter {
+  animation: ds-enter 200ms ease-out both;
+}
+
+/* Home's copy prompt button: a gradient edge that slowly circles it, and
+   turns all green once copied. Registered so they animate. */
+@property --ds-glow-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@property --ds-glow {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: rgb(59 123 255);
+}
+@property --ds-glow-fade {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 18%;
+}
+.ds-glow-edge {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--ds-card), var(--ds-card)) padding-box,
+    conic-gradient(
+        from var(--ds-glow-angle),
+        var(--ds-glow),
+        color-mix(in srgb, var(--ds-glow) var(--ds-glow-fade), transparent) 30%,
+        color-mix(in srgb, var(--ds-glow) var(--ds-glow-fade), transparent) 50%,
+        var(--ds-glow) 80%,
+        var(--ds-glow)
+      )
+      border-box;
+  box-shadow: 0 6px 18px -8px
+    color-mix(in srgb, var(--ds-glow) 50%, transparent);
+  animation: ds-glow-spin 6s linear infinite;
+  transition:
+    --ds-glow 300ms ease-out,
+    --ds-glow-fade 300ms ease-out,
+    box-shadow 200ms ease-out,
+    scale 200ms ease-out;
+}
+.ds-glow-edge:hover {
+  box-shadow: 0 8px 22px -8px
+    color-mix(in srgb, var(--ds-glow) 65%, transparent);
+}
+.ds-glow-edge[data-done] {
+  --ds-glow: var(--ds-green);
+  --ds-glow-fade: 100%;
+}
+
+@keyframes ds-glow-spin {
+  to {
+    --ds-glow-angle: 360deg;
+  }
+}
+
+@keyframes ds-enter {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
 /* Wrong or missing answer: the field shakes, then takes focus. */
 .ds-shake {
   animation: ds-shake 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
@@ -767,6 +833,8 @@
   .mi-pop,
   .mi-spin,
   .ds-rise,
+  .ds-enter,
+  .ds-glow-edge,
   .ds-shake,
   .text-shimmer,
   .shimmer::after {

@@ -3,16 +3,21 @@
 import type { Context, Hono, Next } from "hono";
 import type { CustomerData } from "../../shared/autumn.js";
 import { tenantRootFor } from "../../shared/tenant.js";
-import { auth } from "../lib/auth.js";
 import { activeBucketFor, resolveAccount } from "../lib/account.js";
+import { auth } from "../lib/auth.js";
 import { getActiveBucketId } from "../lib/bucket.js";
 import { meterFor } from "../lib/meter.js";
+import { looksLikeJwt } from "../mcp/token.js";
+import { sealedConnection } from "../lib/external-bucket.js";
+import { mediaBucketFor } from "../lib/external-media.js";
 
 type TenantVars = {
   tenantRoot: string;
   userId: string;
   bucketId: string;
   customerData: CustomerData;
+  /** Set on first use by mediaOf. */
+  media?: Promise<R2Bucket>;
 };
 export type AppEnv = { Bindings: Env; Variables: TenantVars };
 export type App = Hono<AppEnv>;
@@ -45,13 +50,37 @@ export function setTenant(
   c.set("customerData", customerData);
 }
 
-/** Meters a change in stored originals against the request's account. */
+/**
+ * Where this request's bucket keeps its originals: the R2 binding, or the
+ * router to the customer's own bucket (lib/external-bucket.ts). Resolved once
+ * per request.
+ */
+export function mediaOf(c: Ctx): Promise<R2Bucket> {
+  let media = c.get("media");
+  if (!media) {
+    media = mediaBucketFor(c.env, c.get("userId"), c.get("bucketId"));
+    c.set("media", media);
+  }
+  return media;
+}
+
+/** Whether the request's bucket keeps its originals in the customer's own storage. */
+export const isExternal = async (c: Ctx) =>
+  (await sealedConnection(c.env.BUCKET_OWNERS, c.get("bucketId"))) !== null;
+
+/**
+ * Meters a change in stored originals against the request's account. Not for
+ * an external bucket: the customer pays their provider for that storage.
+ */
 export function meterStorage(c: Ctx, bytes: number): void {
   c.executionCtx.waitUntil(
-    meterFor(c.env.USAGE_METER, c.get("userId")).trackStorage(
-      bytes,
-      c.get("customerData"),
-    ),
+    (async () => {
+      if (await isExternal(c)) return;
+      await meterFor(c.env.USAGE_METER, c.get("userId")).trackStorage(
+        bytes,
+        c.get("customerData"),
+      );
+    })(),
   );
 }
 
@@ -74,6 +103,20 @@ export function meterStorage(c: Ctx, bytes: number): void {
  */
 export async function applySessionTenant(c: Ctx): Promise<boolean> {
   const key = apiKeyFrom(c);
+  // An MCP agent's OAuth access token (see worker/mcp/). It acts as the
+  // person who approved it, on the account they approved it for, with the
+  // same membership check a dashboard session gets on every request.
+  if (key && looksLikeJwt(key)) {
+    const { verifyMcpRequest } = await import("../mcp/token.js");
+    const verified = await verifyMcpRequest(c.req.raw);
+    if (!("claims" in verified)) return false;
+    const account = await resolveAccount({
+      user: { id: verified.claims.sub },
+      session: { activeOrganizationId: verified.claims.org },
+    });
+    setTenant(c, account.accountId, await activeBucketFor(account), {});
+    return true;
+  }
   if (key) {
     const { valid, key: verified } = await auth.api.verifyApiKey({
       body: { key },

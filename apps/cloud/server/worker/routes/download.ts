@@ -7,7 +7,7 @@ import {
   parseRangeHeader,
   RANGE_EXPOSE_HEADERS,
 } from "../responses.js";
-import type { App } from "./tenant.js";
+import { type App, mediaOf } from "./tenant.js";
 
 export function downloadRoutes(app: App): void {
   app.get("/download/*", async (c) => {
@@ -26,7 +26,7 @@ export function downloadRoutes(app: App): void {
     }
     if (!filePath) return c.text("Invalid file path", 400);
     const filename = filePath.split("/").pop() || filePath;
-    const bucket = c.env.MEDIA_BUCKET;
+    const bucket = (await mediaOf(c));
     const tenantRoot = c.get("tenantRoot");
     try {
       // Range support exists for mediabunny's client-side video-thumbnail

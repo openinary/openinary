@@ -349,10 +349,73 @@ for (const dialect of testDialects()) {
         assert.equal((await db.selectFrom(table).select("id").execute()).length, 0, table);
       }
     });
+
+    test("storage_bucket rows and video_jobs.bucket_id read back the same on both", async () => {
+      const db = await dialect.open();
+      await db
+        .insertInto("storage_bucket")
+        .values({
+          id: "b1", name: "Media", provider: "aws", endpoint: null, region: "eu-west-1", bucket_name: "media",
+          prefix: "site", public_url: null, access_key_id: "test-access-key", secret_enc: "sealed",
+          is_default: 1, created_at: 1_700_000_000_000,
+        })
+        .execute();
+      assert.deepEqual(await db.selectFrom("storage_bucket").selectAll().executeTakeFirstOrThrow(), {
+        id: "b1", name: "Media", provider: "aws", endpoint: null, region: "eu-west-1", bucket_name: "media",
+        prefix: "site", public_url: null, access_key_id: "test-access-key", secret_enc: "sealed",
+        is_default: 1, created_at: 1_700_000_000_000,
+      });
+      await db
+        .insertInto("video_jobs")
+        .values({ id: "j", file_path: "a.mp4", params_json: "{}", cache_path: "c", status: "pending", created_at: 1 })
+        .execute();
+      const job = await db.selectFrom("video_jobs").select("bucket_id").executeTakeFirstOrThrow();
+      assert.equal(job.bucket_id, "");
+    });
   });
 }
 
 describe("postgres only", { skip: testDatabaseUrl() ? undefined : "TEST_DATABASE_URL is not set" }, () => {
+  test("a version 1 database (before buckets) upgrades to version 2, its jobs on the default bucket", async () => {
+    const schema = await createTestSchema();
+    const db = await openPostgresTestDatabase(schema);
+    // Back to exactly what version 1 created: no storage_bucket, no bucket_id.
+    await sql`DROP TABLE "storage_bucket"`.execute(db);
+    await sql`ALTER TABLE "video_jobs" DROP COLUMN "bucket_id"`.execute(db);
+    await kvSet(db, "schema_version", "1");
+    await sql`
+      INSERT INTO video_jobs (id, file_path, params_json, cache_path, status, created_at)
+      VALUES ('old-job', 'a.mp4', '{}', 'c/a.mp4', 'pending', 1)
+    `.execute(db);
+
+    await migrate(db);
+    assert.equal(await kvGet(db, "schema_version"), String(SCHEMA_VERSION));
+    const job = await db.selectFrom("video_jobs").select(["id", "bucket_id"]).executeTakeFirstOrThrow();
+    assert.deepEqual(job, { id: "old-job", bucket_id: "" });
+    await db
+      .insertInto("storage_bucket")
+      .values({
+        id: "b1", name: "B", provider: "r2", endpoint: null, region: "auto", bucket_name: "media",
+        prefix: null, public_url: null, access_key_id: "test-access-key", secret_enc: "sealed", created_at: 2,
+      })
+      .execute();
+    const bucket = await db.selectFrom("storage_bucket").selectAll().executeTakeFirstOrThrow();
+    assert.equal(bucket.is_default, 0);
+    assert.equal(bucket.created_at, 2);
+
+    // A second node opening it afterwards finds nothing to do.
+    const again = await openPostgresTestDatabase(schema);
+    assert.equal(await kvGet(again, "schema_version"), String(SCHEMA_VERSION));
+  });
+
+  test("a database at a newer version than this code is left alone", async () => {
+    const schema = await createTestSchema();
+    const db = await openPostgresTestDatabase(schema);
+    await kvSet(db, "schema_version", String(SCHEMA_VERSION + 1));
+    await migrate(db);
+    assert.equal(await kvGet(db, "schema_version"), String(SCHEMA_VERSION + 1));
+  });
+
   test("nodes migrating the same schema at once: no error, one schema", async () => {
     const schema = await createTestSchema();
     const dbs = await Promise.all(Array.from({ length: 4 }, () => openPostgresTestDatabase(schema)));
@@ -360,7 +423,7 @@ describe("postgres only", { skip: testDatabaseUrl() ? undefined : "TEST_DATABASE
     const { rows } = await sql<{ n: number }>`
       SELECT COUNT(*) AS n FROM information_schema.tables WHERE table_schema = ${schema}
     `.execute(db!);
-    assert.equal(rows[0]!.n, 9);
+    assert.equal(rows[0]!.n, 10);
     const versions = await db!.selectFrom("app_state").selectAll().where("key", "=", "schema_version").execute();
     assert.deepEqual(versions, [{ key: "schema_version", value: String(SCHEMA_VERSION) }]);
     const triggers = await sql<{ n: number }>`
@@ -446,6 +509,8 @@ describe("sqlite only", () => {
       assert.equal(await kvGet(db, "instance_id"), "id-1");
       assert.equal(await kvGet(db, "workspace"), '{"name":"Acme"}');
       assert.equal(await kvGet(db, "schema_version"), String(SCHEMA_VERSION));
+      // Buckets arrive with the rest of the base schema.
+      assert.deepEqual(await db.selectFrom("storage_bucket").selectAll().execute(), []);
       assert.deepEqual(await db.selectFrom("apiKey").select(["id", "referenceId"]).execute(), [
         { id: "k1", referenceId: "u1" },
       ]);
@@ -528,6 +593,32 @@ describe("sqlite only", () => {
       assert.equal(await verified("sso"), 0);
     } finally {
       await db.close();
+    }
+  });
+
+  test("a volume from before buckets (schema version 1) gets storage_bucket and bucket_id", async () => {
+    const file = legacyFile("");
+    const db = await openDatabase({ dialect: "sqlite", path: file });
+    await db.close();
+    // What a release before buckets left: no storage_bucket, video_jobs without bucket_id.
+    withRaw(file, (raw) => {
+      raw.exec(`
+        DROP TABLE storage_bucket;
+        ALTER TABLE video_jobs DROP COLUMN bucket_id;
+        UPDATE app_state SET value = '1' WHERE key = 'schema_version';
+        INSERT INTO video_jobs (id, file_path, params_json, cache_path, status, created_at)
+        VALUES ('old-job', 'a.mp4', '{}', 'c/a.mp4', 'pending', 1);
+      `);
+    });
+    const upgraded = await openDatabase({ dialect: "sqlite", path: file });
+    try {
+      assert.equal(await kvGet(upgraded, "schema_version"), String(SCHEMA_VERSION));
+      assert.deepEqual(await upgraded.selectFrom("video_jobs").select(["id", "bucket_id"]).execute(), [
+        { id: "old-job", bucket_id: "" },
+      ]);
+      assert.deepEqual(await upgraded.selectFrom("storage_bucket").selectAll().execute(), []);
+    } finally {
+      await upgraded.close();
     }
   });
 

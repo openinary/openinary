@@ -31,6 +31,8 @@ import {
   isDashboardTraffic,
 } from "../lib/delivery-log.js";
 import { getBucketOwner } from "../lib/bucket.js";
+import { mediaForRoot, sealedForRoot } from "../lib/external-media.js";
+import { CONNECTION_HEADER } from "../../shared/external-connection.js";
 import { meterFor } from "../lib/meter.js";
 import { durationOf } from "../media-duration.js";
 import { resolveBucketOwner } from "../owner-cache.js";
@@ -181,7 +183,7 @@ async function serveOriginalFallback(
   // Only a ranged request pays for the extra HEAD, and it needs one: the total
   // size belongs in Content-Range, and a ranged get alone doesn't report it.
   const meta = rangeHeader
-    ? await getOriginalMetadata(env.MEDIA_BUCKET, tenantRoot, req.relativePath)
+    ? await getOriginalMetadata(await mediaForRoot(env, tenantRoot), tenantRoot, req.relativePath)
     : null;
   if (rangeHeader && !meta) return null;
   // Null covers malformed and multi-range headers as well as unsatisfiable
@@ -191,7 +193,7 @@ async function serveOriginalFallback(
   // from.
   const range = meta ? parseRangeHeader(rangeHeader, meta.size) : null;
   const object = await downloadOriginal(
-    env.MEDIA_BUCKET,
+    await mediaForRoot(env, tenantRoot),
     tenantRoot,
     req.relativePath,
     range ? { range } : undefined,
@@ -567,13 +569,13 @@ async function serveCdnRequest(
   // it is what lets both 202s below go out immediately: picking "processing"
   // for a path that does not exist is a promise that never resolves. no-store
   // because the object can show up a moment later (an upload in flight).
-  if (!(await existsOriginal(env.MEDIA_BUCKET, tenantRoot, req.relativePath))) {
+  if (!(await existsOriginal(await mediaForRoot(env, tenantRoot), tenantRoot, req.relativePath))) {
     return textResponse(404, "Not found");
   }
   // The overlay must exist too, for the same reason.
   if (overlayScope.overlayRelativePath !== null) {
     const missing = await overlayMissingResponse(
-      env.MEDIA_BUCKET,
+      await mediaForRoot(env, tenantRoot),
       tenantRoot,
       overlayScope.overlayRelativePath,
     );
@@ -606,6 +608,12 @@ async function serveCdnRequest(
   // Always overwritten, never forwarded from the client: it decides which R2
   // key the container writes under (see container/cache-params.ts).
   upstream.headers.set(CACHE_PARAMS_HEADER, JSON.stringify(params));
+  // Same rule: an external bucket's sealed connection (from the KV, never
+  // Postgres) so the container reads the original without a lookup of its
+  // own, and never anything a client sent under that name.
+  const sealed = await sealedForRoot(env, tenantRoot);
+  if (sealed) upstream.headers.set(CONNECTION_HEADER, JSON.stringify(sealed));
+  else upstream.headers.delete(CONNECTION_HEADER);
   // Through the cached CdnAssets entrypoint (see wrangler.jsonc's "exports"),
   // which gets this path tiered caching and request collapsing.
   const pending = ctx.exports.CdnAssets.fetch(upstream);
