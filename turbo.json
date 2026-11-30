@@ -50,11 +50,6 @@
       "dependsOn": ["^build"],
       "outputs": ["coverage/**"]
     },
-    // dist.test.ts asserts on the package's own dist/.
-    "@openinary/ui#test": {
-      "dependsOn": ["^build", "build"],
-      "outputs": ["coverage/**"]
-    },
     "start": {
       "cache": false,
       "persistent": true,
