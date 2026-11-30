@@ -59,12 +59,14 @@ function useCanManageApiKeys() {
 
 /** Nothing but a customer creating one makes an API key exist. */
 function useHasApiKey() {
-  // Members can't list keys (the server would answer 403); the step stays open.
+  // Members can't list keys (the server would answer 403); the step stays open
+  // for them (false, not undefined, or the checklist waits on it forever).
   const canListKeys = useAccount().can("apiKey.manage");
   const apiKeys = useQuery({
     ...orpc.apiKey.list.queryOptions(),
     enabled: canListKeys,
   });
+  if (!canListKeys) return false;
   return apiKeys.data && apiKeys.data.length > 0;
 }
 
@@ -130,7 +132,7 @@ function useAiPrompt() {
     : null;
 }
 
-const adapter: DashboardAdapter = {
+export const adapter: DashboardAdapter = {
   Link,
   useRouter,
   usePathname,
