@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
-import type {
-  JobStats,
-  JobStatus,
-  VideoJobRecord,
-  VideoJobStore,
+import {
+  type JobStats,
+  type JobStatus,
+  TRANSFORMATION_PRIORITY,
+  type VideoJobRecord,
+  type VideoJobStore,
 } from "@openinary/core";
 import { and, eq, gte, isNotNull, isNull, lt, or } from "drizzle-orm";
 import type { db as Db } from "../shared/db/index.js";
@@ -135,7 +136,7 @@ export class PgVideoJobStore implements VideoJobStore {
     filePath: string,
     params: Record<string, string>,
     cachePath: string,
-    priority = 2,
+    priority = TRANSFORMATION_PRIORITY,
   ): Promise<string> {
     // Verbatim JSON.stringify of core's params, in the parser's insertion
     // order: the Worker finds this row for /video-status and the 202 estimate

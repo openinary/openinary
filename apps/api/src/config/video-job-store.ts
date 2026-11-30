@@ -3,6 +3,7 @@ import { type Database, type Kysely, type Schema, type Updateable, type VideoJob
 import {
   logger,
   serializeError,
+  TRANSFORMATION_PRIORITY,
   type VideoJobRecord as VideoJob,
   type JobStats,
   type JobStatus,
@@ -83,7 +84,7 @@ export class DbVideoJobStore implements VideoJobStore {
     filePath: string,
     params: VideoTransformParams,
     cachePath: string,
-    priority: number = 2,
+    priority: number = TRANSFORMATION_PRIORITY,
   ): Promise<string> {
     const jobId = randomUUID();
     const paramsJson = normalizeParamsJson(params);
