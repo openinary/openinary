@@ -58,24 +58,28 @@ export async function runStart(options: StartOptions): Promise<void> {
     return;
   }
 
-  await withSpinner("Starting services", () =>
-    compose(project.dir, ["--profile", mode, "up", "-d"]),
-  );
+  await startDetached(project.dir, mode, port);
+}
+
+/**
+ * `up -d`, then wait for the health check: on failure the last logs are shown
+ * and the error rethrown. In API-only mode the first boot prints an API key.
+ */
+export async function startDetached(dir: string, mode: string, port: number): Promise<void> {
+  await withSpinner("Starting services", () => compose(dir, ["--profile", mode, "up", "-d"]));
 
   try {
-    await withSpinner("Waiting for services to become healthy", () =>
-      waitForHealthy(port),
-    );
+    await withSpinner("Waiting for services to become healthy", () => waitForHealthy(port));
   } catch (err) {
-    const logs = await composeLogs(project.dir, { tail: 50 });
+    const logs = await composeLogs(dir, { tail: 50 });
     if (logs) noteBlock(logs, "docker compose logs --tail 50");
     throw err;
   }
 
   if (mode === "api") {
-    const logs = await composeLogs(project.dir, { tail: 100 });
-    const apiKey = findApiKeyInLogs(logs);
-    if (apiKey) noteBlock(`API Key: ${pc.bold(apiKey)}`, "Initial API key");
+    const apiKey = findApiKeyInLogs(await composeLogs(dir, { tail: 100 }));
+    if (apiKey)
+      noteBlock(`API Key: ${pc.bold(apiKey)}\n\nSave this now, it will not be shown again.`, "Initial API key");
   }
 
   success(`Openinary is running at http://localhost:${port}`);
