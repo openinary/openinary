@@ -118,3 +118,23 @@ test("no delivery route reads outside the public folder", async () => {
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+// The self-hosted download kept its own ten-type map, so a stored .heic or
+// .svg went out as application/octet-stream while the Cloud labelled it.
+test("/download labels every type the shared media table knows", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "download-type-"));
+  try {
+    const paths = enginePathsIn(dir);
+    await mkdir(paths.public, { recursive: true });
+    await writeFile(join(paths.public, "shot.heic"), "x");
+    const app = new Hono().route(
+      "/download",
+      createDownloadRoute({ storage: null, queue: {}, paths } as any),
+    );
+    const response = await app.request("/download/shot.heic");
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Content-Type"), "image/heic");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

@@ -607,9 +607,8 @@ export function createStorageRoute(deps: RouteDeps) {
 
   /** The file path below the mount, without `suffix` (an action like /move). */
   function extractFilePath(c: Context, suffix?: RegExp): string {
-    let filePath = pathBelowMount(c);
-    if (suffix) filePath = filePath.replace(suffix, "");
-    return filePath.replace(/^\/+/, "").replace(/\/+$/, "");
+    const filePath = pathBelowMount(c);
+    return suffix ? filePath.replace(suffix, "") : filePath;
   }
 
   /**

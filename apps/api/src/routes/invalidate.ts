@@ -10,7 +10,7 @@ export function createInvalidateRoute(deps: RouteDeps) {
    * and in the bucket, so the next request renders it again.
    */
   invalidateRoute.delete("/*", async (c) => {
-    const filePath = pathBelowMount(c).replace(/^\/+/, "").replace(/\/+$/, "");
+    const filePath = pathBelowMount(c);
     if (!filePath) {
       return c.json({ error: "Bad request", message: "File path is required" }, 400);
     }
