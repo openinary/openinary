@@ -6,7 +6,7 @@ import {
   type VideoJobRecord,
   type VideoJobStore,
 } from "@openinary/core";
-import { and, eq, gte, isNotNull, isNull, lt, or } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
 import type { db as Db } from "../shared/db/index.js";
 import { videoJob } from "../shared/db/schema/video-job.js";
 import { meterJob } from "../shared/video-metering.js";
@@ -76,9 +76,14 @@ const PG_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
 // Core's default cleanupHours: what hydrate() loads back into the Map. The
 // first cleanupOldJobs afterwards trims to the configured value anyway.
 const HYDRATE_WINDOW_MS = 24 * 60 * 60 * 1000;
+// At most this often: a query on every 10-minute cleanup tick would keep
+// Neon's compute from ever suspending while the container is awake.
+const PG_RETENTION_EVERY_MS = 60 * 60 * 1000;
+const PG_RETENTION_BATCH = 1000;
 
 export class PgVideoJobStore implements VideoJobStore {
   private jobs = new Map<string, VideoJobRecord>();
+  private retentionRanAt = 0;
 
   constructor(private db: typeof Db) {}
 
@@ -96,6 +101,7 @@ export class PgVideoJobStore implements VideoJobStore {
     for (const row of rows) {
       this.jobs.set(row.id, fromRow(row));
     }
+    this.persistRetention();
   }
 
   private persistUpsert(job: VideoJobRecord): void {
@@ -117,16 +123,22 @@ export class PgVideoJobStore implements VideoJobStore {
       });
   }
 
-  /** Finished rows past PG_RETENTION_MS. */
-  private persistRetention(): void {
+  /**
+   * Finished rows past PG_RETENTION_MS, whether or not the Map still holds
+   * them: hydrate() loads only the last day. Throttled, and bounded to one
+   * batch per run.
+   */
+  private persistRetention(now = Date.now()): void {
+    if (now - this.retentionRanAt < PG_RETENTION_EVERY_MS) return;
+    this.retentionRanAt = now;
+    const expired = this.db
+      .select({ id: videoJob.id })
+      .from(videoJob)
+      .where(and(isNotNull(videoJob.completedAt), lt(videoJob.completedAt, now - PG_RETENTION_MS)))
+      .limit(PG_RETENTION_BATCH);
     this.db
       .delete(videoJob)
-      .where(
-        and(
-          isNotNull(videoJob.completedAt),
-          lt(videoJob.completedAt, Date.now() - PG_RETENTION_MS),
-        ),
-      )
+      .where(inArray(videoJob.id, expired))
       .catch((error: unknown) => {
         console.error("Failed to delete expired video jobs", error);
       });
@@ -312,9 +324,7 @@ export class PgVideoJobStore implements VideoJobStore {
         count++;
       }
     }
-    // Only after something finished: a query every cleanup tick would keep
-    // Neon's compute from ever suspending.
-    if (count > 0) this.persistRetention();
+    this.persistRetention();
     return count;
   }
 
@@ -373,9 +383,13 @@ export class PgVideoJobStore implements VideoJobStore {
         count++;
       }
     }
-    // Only after something finished: a query every cleanup tick would keep
-    // Neon's compute from ever suspending.
-    if (count > 0) this.persistRetention();
+    // Every row of the file, including those the Map no longer holds.
+    this.db
+      .delete(videoJob)
+      .where(eq(videoJob.filePath, filePath))
+      .catch((error: unknown) => {
+        console.error("%s", `Failed to delete persisted video jobs of ${filePath}`, error);
+      });
     return count;
   }
 }
