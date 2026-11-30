@@ -177,13 +177,13 @@ const authDatabases = new WeakMap<Kysely<Schema>, unknown>();
 export async function openDatabase(config: DatabaseConfig = resolveDatabaseConfig()): Promise<Database> {
   let handle: DialectHandle;
   if (config.dialect === "sqlite") {
-    const { openSqlite } = await import("./sqlite.js");
+    const { openSqlite } = await import("./sqlite");
     handle = openSqlite(config.path);
   } else {
     if (config.schema !== undefined && !SCHEMA_NAME.test(config.schema)) {
       throw new Error(`Invalid Postgres schema name "${config.schema}".`);
     }
-    const { openPostgres } = await import("./postgres.js");
+    const { openPostgres } = await import("./postgres");
     handle = openPostgres(config);
   }
   const { kysely } = handle;
@@ -205,10 +205,10 @@ export async function openDatabase(config: DatabaseConfig = resolveDatabaseConfi
 /** Brings the schema up to date. Idempotent; openDatabase already ran it. */
 export async function migrate(db: Database): Promise<void> {
   if (db.dialect === "sqlite") {
-    const { migrateSqlite } = await import("./sqlite.js");
+    const { migrateSqlite } = await import("./sqlite");
     migrateSqlite(db);
   } else {
-    const { migratePostgres } = await import("./migrate-postgres.js");
+    const { migratePostgres } = await import("./migrate-postgres");
     await migratePostgres(db);
   }
 }
