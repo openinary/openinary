@@ -1,19 +1,22 @@
 "use client";
 
-import { cn, DeleteConfirmDialog, SettingsList, SettingsSection } from "@openinary/ui";
-import { ArrowRight, HardDrive, MoreHorizontal, Plus } from "lucide-react";
-import { useState } from "react";
-import { Skeleton } from "skullet/react";
-import { toast } from "sonner";
-
-import { Button } from "../../ui/button";
 import {
+  cn,
+  DeleteConfirmDialog,
+  SettingsList,
+  SettingsSection,
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "../../ui/dropdown-menu";
+} from "@openinary/ui";
+import { ArrowRight, HardDrive, MoreHorizontal, Plus } from "lucide-react";
+import { useState } from "react";
+import { Skeleton } from "skullet/react";
+import { toast } from "sonner";
+
 import { BucketDialog } from "./bucket-dialog";
 import { CloudIcon, PROVIDERS, providerById } from "./providers";
 import { type BucketView, useBucketMutations, useBuckets } from "./use-buckets";

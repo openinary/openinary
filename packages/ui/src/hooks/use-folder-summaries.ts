@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useOpeninary } from "../provider/openinary-provider";
 import type { OpeninaryConfig } from "../provider/openinary-provider";
+import { assertOk } from "../lib/http-error";
+import { encodePathList } from "../lib/utils";
 import type { MediaType } from "../types";
 
 export type FolderSummary = {
@@ -18,9 +20,9 @@ async function fetchFolderSummaries(
   paths: string[],
 ): Promise<Record<string, FolderSummary>> {
   const res = await fetch(
-    `${apiBaseUrl}/storage/folder-summaries?paths=${paths.map(encodeURIComponent).join(",")}`,
+    `${apiBaseUrl}/storage/folder-summaries?paths=${encodePathList(paths)}`,
   );
-  if (!res.ok) throw new Error(`Request failed with status ${res.status}`);
+  assertOk(res);
   const json: { summaries: Record<string, FolderSummary> } = await res.json();
   return json.summaries;
 }

@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 
 import { useDashboard } from "../../adapter";
-import { Button } from "../../ui/button";
+import { Button } from "@openinary/ui";
 import { CopyPromptButton } from "./prompt-copy";
 
 /**

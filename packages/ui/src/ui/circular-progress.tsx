@@ -1,4 +1,4 @@
-import { cn } from "@openinary/ui/server";
+import { cn } from "../lib/utils";
 
 export function CircularProgress({
   value,

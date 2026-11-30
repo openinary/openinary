@@ -9,7 +9,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
-} from "../../ui/dropdown-menu";
+} from "@openinary/ui";
 
 // Dark tinted pairs, picked by a hash of the name so a workspace keeps its
 // colour everywhere it is drawn.
@@ -139,14 +139,4 @@ export function SidebarAccount({
       </DropdownMenu>
     </div>
   );
-}
-
-/** Up to two initials, for an avatar without a picture. */
-export function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
 }

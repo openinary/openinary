@@ -1,13 +1,15 @@
 "use client";
 
-import { Button } from "@openinary/dashboard/ui/button";
 import {
+  Button,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@openinary/dashboard/ui/tooltip";
+  Tabs,
+  TabsList,
+  TabsTab,
+} from "@openinary/ui";
 import { PLANS, UPGRADE_PLAN } from "@openinary/plans";
-import { Tabs, TabsList, TabsTab } from "@openinary/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ExternalLink, Info } from "lucide-react";
 import { useState } from "react";

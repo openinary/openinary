@@ -4,7 +4,7 @@ import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 
 import { useDashboard } from "../../adapter";
-import { Button } from "../../ui/button";
+import { Button } from "@openinary/ui";
 
 /** Fixed width so swapping in "Copied" doesn't shift what sits next to it. */
 export function CopyPromptButton() {

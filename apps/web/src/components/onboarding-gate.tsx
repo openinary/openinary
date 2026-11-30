@@ -5,6 +5,7 @@ import {
   OnboardingBackdrop,
   rememberOnboarded,
   useOpeninary,
+  assertOk,
 } from "@openinary/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -24,14 +25,17 @@ export interface OnboardingState {
   telemetry: boolean;
 }
 
+export const onboardingStateKey = (apiBaseUrl: string) =>
+  ["openinary", "onboarding-state", apiBaseUrl] as const;
+
 /** Also what the sidebar reads the workspace name and logo from. */
 export function useOnboardingState() {
   const { apiBaseUrl, fetch } = useOpeninary();
   return useQuery({
-    queryKey: ["openinary", "onboarding-state", apiBaseUrl],
+    queryKey: onboardingStateKey(apiBaseUrl),
     queryFn: async (): Promise<OnboardingState> => {
       const res = await fetch(`${apiBaseUrl}/onboarding`);
-      if (!res.ok) throw new Error(`Request failed with status ${res.status}`);
+      assertOk(res);
       return res.json();
     },
     staleTime: Number.POSITIVE_INFINITY,
@@ -126,7 +130,7 @@ export function OnboardingGate({ onboardedHint }: { onboardedHint: boolean }) {
 
         router.push(answers.thenAddPeople ? "/settings/users" : "/get-started");
         queryClient.setQueryData<OnboardingState>(
-          ["openinary", "onboarding-state", apiBaseUrl],
+          onboardingStateKey(apiBaseUrl),
           { ...data, completed: true, workspace },
         );
       }}

@@ -5,6 +5,12 @@ import {
   type QuickAction,
   QuickActions,
   useOpeninary,
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarRail,
+  SidebarTrigger,
 } from "@openinary/ui";
 import { BookOpen, Search, Upload } from "lucide-react";
 
@@ -17,14 +23,6 @@ import {
   SolarUploader,
   SolarVideos,
 } from "../../ui/solar-icons";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarHeader,
-  SidebarRail,
-  SidebarTrigger,
-} from "../../ui/sidebar";
 import { SetupGuide } from "../get-started/setup-guide";
 import { type NavItem, NavMain } from "./nav-main";
 

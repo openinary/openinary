@@ -19,6 +19,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { celebrate } from "../lib/celebrate";
+import { ONBOARDED_COOKIE } from "../lib/cookies";
 import { cn } from "../lib/utils";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -218,7 +219,7 @@ export function OnboardingBackdrop() {
  * layouts read the `onboarded` cookie on the server and skip the backdrop.
  */
 export function rememberOnboarded() {
-  document.cookie = "onboarded=1; path=/; max-age=31536000; samesite=lax";
+  document.cookie = `${ONBOARDED_COOKIE}=1; path=/; max-age=31536000; samesite=lax`;
 }
 
 /** The Openinary mark in currentColor, so cloud and self-hosted show the same one. */

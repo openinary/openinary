@@ -1,3 +1,4 @@
+import { encodePath } from "@openinary/ui";
 import { ALL_FORMATS, Input, UrlSource, VideoSampleSink } from "mediabunny";
 import { drawCover } from "./shapes";
 
@@ -16,10 +17,9 @@ export async function generateVideoThumbnail(
   apiBaseUrl: string,
   path: string,
 ): Promise<Blob | null> {
-  const encodedPath = path.split("/").map(encodeURIComponent).join("/");
   const input = new Input({
     formats: ALL_FORMATS,
-    source: new UrlSource(`${apiBaseUrl}/download/${encodedPath}`, {
+    source: new UrlSource(`${apiBaseUrl}/download/${encodePath(path)}`, {
       requestInit: { credentials: "include" },
     }),
   });

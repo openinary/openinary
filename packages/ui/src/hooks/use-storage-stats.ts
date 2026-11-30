@@ -2,7 +2,9 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useOpeninary } from "../provider/openinary-provider";
+import { storageKeys } from "./use-storage-tree";
 import type { OpeninaryConfig } from "../provider/openinary-provider";
+import { assertOk } from "../lib/http-error";
 
 type StorageStats = {
   storage: { size: number; fileCount: number };
@@ -13,9 +15,7 @@ type StorageStats = {
 async function fetchStorageStats({ apiBaseUrl, fetch }: OpeninaryConfig): Promise<StorageStats> {
   const res = await fetch(`${apiBaseUrl}/storage/stats`);
 
-  if (!res.ok) {
-    throw new Error(`Request failed with status ${res.status}`);
-  }
+  assertOk(res);
 
   return res.json();
 }
@@ -23,9 +23,7 @@ async function fetchStorageStats({ apiBaseUrl, fetch }: OpeninaryConfig): Promis
 async function recalculateStorageStats({ apiBaseUrl, fetch }: OpeninaryConfig): Promise<StorageStats> {
   const res = await fetch(`${apiBaseUrl}/storage/stats/recalculate`, { method: "POST" });
 
-  if (!res.ok) {
-    throw new Error(`Request failed with status ${res.status}`);
-  }
+  assertOk(res);
 
   return res.json();
 }
@@ -33,16 +31,14 @@ async function recalculateStorageStats({ apiBaseUrl, fetch }: OpeninaryConfig): 
 async function clearCache({ apiBaseUrl, fetch }: OpeninaryConfig): Promise<void> {
   const res = await fetch(`${apiBaseUrl}/storage/cache/clear`, { method: "POST" });
 
-  if (!res.ok) {
-    throw new Error(`Request failed with status ${res.status}`);
-  }
+  assertOk(res);
 }
 
 export function useStorageStats() {
   const openinary = useOpeninary();
 
   return useQuery({
-    queryKey: ["openinary", "storage-stats", openinary.apiBaseUrl],
+    queryKey: storageKeys.stats(openinary.apiBaseUrl),
     queryFn: () => fetchStorageStats(openinary),
   });
 }
@@ -54,7 +50,7 @@ export function useRecalculateStorageStats() {
   return useMutation({
     mutationFn: () => recalculateStorageStats(openinary),
     onSuccess: (stats) => {
-      queryClient.setQueryData(["openinary", "storage-stats", openinary.apiBaseUrl], stats);
+      queryClient.setQueryData(storageKeys.stats(openinary.apiBaseUrl), stats);
     },
   });
 }
@@ -66,7 +62,7 @@ export function useClearCache() {
   return useMutation({
     mutationFn: () => clearCache(openinary),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["openinary", "storage-stats", openinary.apiBaseUrl] });
+      queryClient.invalidateQueries({ queryKey: storageKeys.stats(openinary.apiBaseUrl) });
     },
   });
 }

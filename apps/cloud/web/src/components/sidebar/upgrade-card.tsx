@@ -9,7 +9,7 @@ import {
   UploaderNudge,
   useUploaderNudge,
 } from "@/components/sidebar/uploader-nudge";
-import { Button } from "@openinary/dashboard/ui/button";
+import { Button } from "@openinary/ui";
 import { isMeteredPlan, usageRatio } from "@/lib/usage";
 import { PLANS, UPGRADE_PLAN } from "@openinary/plans";
 import { orpc } from "@/utils/orpc";

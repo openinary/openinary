@@ -48,7 +48,7 @@ export function DeleteConfirmDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        <DialogFooter className="-mx-4 -mb-4 flex-row justify-end gap-2 space-x-0 sm:space-x-0 rounded-b-lg border-t bg-muted/50 px-4 py-4">
+        <DialogFooter variant="bar">
           <DialogClose asChild>
             <Button size="sm" variant="outline" disabled={isDeleting}>
               Cancel

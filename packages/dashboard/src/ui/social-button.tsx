@@ -2,7 +2,7 @@
 
 import { KeyRound, Loader2 } from "lucide-react";
 
-import { Button } from "./button";
+import { Button } from "@openinary/ui";
 
 /**
  * The signed-out pages' single sign-on pieces, shared by self-hosted and

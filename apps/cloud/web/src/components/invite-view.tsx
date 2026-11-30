@@ -1,8 +1,7 @@
 "use client";
 
 import { Page, useDocumentTitle } from "@openinary/dashboard";
-import { Button } from "@openinary/dashboard/ui/button";
-import { SettingsSection, Spinner } from "@openinary/ui";
+import { Button, SettingsSection, Spinner } from "@openinary/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";

@@ -1,8 +1,7 @@
 "use client";
 
 import { ShellInset } from "@openinary/dashboard";
-import { Button } from "@openinary/dashboard/ui/button";
-import { SidebarProvider } from "@openinary/dashboard/ui/sidebar";
+import { Button, SidebarProvider } from "@openinary/ui";
 import posthog from "posthog-js";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";

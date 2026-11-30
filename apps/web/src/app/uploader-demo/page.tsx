@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useTabTitle } from "@openinary/dashboard";
 import { FileUploader, type SignedUpload, type UploadedFile } from "@openinary/ui";
+import { API_BASE_URL } from "@/lib/api-base-url";
 
 /**
  * Local demo / dogfood page for the @openinary/file-uploader registry component.
@@ -13,8 +14,7 @@ export default function UploaderDemoPage() {
   const [uploaded, setUploaded] = React.useState<UploadedFile[]>([]);
   useTabTitle("Uploader demo · Openinary");
 
-  const baseUrl =
-    process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3000";
+  const baseUrl = API_BASE_URL;
 
   const sign = React.useCallback(async (): Promise<SignedUpload> => {
     const res = await fetch("/api/upload-token", { method: "POST" });

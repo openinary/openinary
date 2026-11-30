@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { formatFileSize } from "../src/details-sidebar/utils";
 
-// One formatter for the storage tab, the upload list and the asset details,
-// which used to disagree (the old details one topped out at MB).
+// One formatter for the storage tab, the upload list, the media list and the
+// asset details, which used to disagree (the old details one topped out at MB).
 test("formatFileSize scales through every unit", () => {
   assert.equal(formatFileSize(null), "Unknown");
   assert.equal(formatFileSize(0), "0 B");

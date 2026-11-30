@@ -8,15 +8,18 @@ import {
   ApiKeysCard,
   CreateApiKeyDialog,
   useOpeninary,
+  Input,
 } from "@openinary/ui";
 import { useBuckets } from "@openinary/dashboard";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { useActiveBucket } from "@/components/active-bucket";
+import { rememberHasApiKey } from "@/components/dashboard-providers";
 import { authClient } from "@/lib/auth-client";
 import logger from "@/lib/logger";
-import { Input } from "@openinary/dashboard/ui/input";
+import { API_BASE_URL } from "@/lib/api-base-url";
 
 const DEFAULT_EXPIRES = "365";
 const DAY_SECONDS = 24 * 60 * 60;
@@ -53,6 +56,7 @@ function bucketOfKey(metadata: unknown): KeyBucket {
 }
 
 export function ApiKeyManager() {
+  const queryClient = useQueryClient();
   const [keys, setKeys] = useState<ApiKey[]>();
   const [error, setError] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -81,6 +85,7 @@ export function ApiKeyManager() {
       const result = await authClient.apiKey.list();
       if (result.error) throw new Error(result.error.message);
       setKeys(result.data.apiKeys);
+      rememberHasApiKey(queryClient, result.data.apiKeys.length);
     } catch (err) {
       logger.error("Error loading API keys", { error: err });
       setError("Failed to load API keys.");
@@ -90,8 +95,7 @@ export function ApiKeyManager() {
   useEffect(() => {
     loadKeys();
     // The root API: a key reaches its own bucket from there, whichever is browsed.
-    const base = process.env.NEXT_PUBLIC_API_BASE_URL || "/api";
-    setBaseUrl(new URL(base, window.location.origin).href.replace(/\/+$/, ""));
+    setBaseUrl(new URL(API_BASE_URL, window.location.origin).href.replace(/\/+$/, ""));
   }, []);
 
   const handleOpenChange = (open: boolean) => {

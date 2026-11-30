@@ -9,6 +9,7 @@ import {
   UsageTable,
   UsageTime,
   useOpeninary,
+  assertOk,
 } from "@openinary/ui";
 import { formatSeconds, splitDelivery } from "@openinary/dashboard";
 import { useQuery } from "@tanstack/react-query";
@@ -101,7 +102,7 @@ export function ActivityTab() {
 
   const get = async <T,>(path: string): Promise<T> => {
     const res = await fetch(`${apiBaseUrl}${path}`);
-    if (!res.ok) throw new Error(`Request failed with status ${res.status}`);
+    assertOk(res);
     return res.json();
   };
 

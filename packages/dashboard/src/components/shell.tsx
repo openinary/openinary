@@ -1,7 +1,7 @@
 "use client";
 
 import { useHydrated } from "../hooks/use-hydrated";
-import { SidebarInset } from "../ui/sidebar";
+import { SidebarInset } from "@openinary/ui";
 import { Sheet } from "./page";
 
 /**
