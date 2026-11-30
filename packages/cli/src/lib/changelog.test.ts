@@ -1,48 +1,50 @@
 import { describe, expect, it } from "vitest";
-import { parseChangelogSections, renderChangelog, sectionsBetween } from "./changelog.js";
+import { renderChangelog, sectionsBetween } from "./changelog.js";
 
-// Mirrors the real CHANGELOG.md format (Keep a Changelog).
-const FIXTURE = `# Changelog
+// The shape of apps/docs/changelog.mdx, which `upgrade` fetches at the tag.
+const FIXTURE = `---
+title: "Changelog"
+---
 
-All notable changes to this project will be documented in this file.
+<Update label="Unreleased" description="Unreleased" tags={["Feature"]}>
+  ## New features
 
-## [0.1.3] - 2025-12-27
+**Not shipped yet**, still on main.
+</Update>
 
-### Added
-- Cache invalidation endpoint
+<Update label="November 25, 2026" description="v0.10.0" tags={["Feature", "Fix"]}>
+  ## New features
 
-## [0.1.2] - 2025-12-23
+**Single sign-on**, with any OIDC provider.
+</Update>
 
-### Changed
-- Asynchronous authentication initialization
+<Update label="November 16, 2026" description="v0.9.0" tags={["Improvement"]}>
+  ## Improvements
 
-## [0.1.1] - 2025-12-23
+**The docs moved to openinary.dev/docs**
+</Update>
 
-### Added
-- Security measures to restrict user sign-ups
+<Update label="November 1, 2026" description="v0.8.0" tags={["Fix"]}>
+  ## Bug fixes
+
+- **Thumbnails** work again.
+</Update>
 `;
 
-describe("parseChangelogSections", () => {
-  it("extracts each version section with its body", () => {
-    const sections = parseChangelogSections(FIXTURE);
-    expect(sections.map((s) => s.version)).toEqual(["0.1.3", "0.1.2", "0.1.1"]);
-    expect(sections[0].body).toContain("Cache invalidation endpoint");
-  });
-});
-
 describe("sectionsBetween", () => {
-  it("returns only versions strictly after `from` and up to `to`", () => {
-    const sections = sectionsBetween(FIXTURE, "0.1.1", "0.1.3");
-    expect(sections.map((s) => s.version)).toEqual(["0.1.3", "0.1.2"]);
+  it("returns only releases strictly after `from` and up to `to`, without the v", () => {
+    const sections = sectionsBetween(FIXTURE, "0.8.0", "0.10.0");
+    expect(sections.map((s) => s.version)).toEqual(["0.10.0", "0.9.0"]);
+    expect(sections[0].body).toContain("Single sign-on");
   });
 
   it("returns nothing when already at the target version", () => {
-    expect(sectionsBetween(FIXTURE, "0.1.3", "0.1.3")).toEqual([]);
+    expect(sectionsBetween(FIXTURE, "0.10.0", "0.10.0")).toEqual([]);
   });
 
-  it("returns everything when upgrading from an unpinned baseline", () => {
-    const sections = sectionsBetween(FIXTURE, "0.0.0", "0.1.3");
-    expect(sections.map((s) => s.version)).toEqual(["0.1.3", "0.1.2", "0.1.1"]);
+  it("skips Unreleased when upgrading from an unpinned baseline", () => {
+    const sections = sectionsBetween(FIXTURE, "0.0.0", "0.10.0");
+    expect(sections.map((s) => s.version)).toEqual(["0.10.0", "0.9.0", "0.8.0"]);
   });
 });
 
@@ -58,6 +60,6 @@ describe("renderChangelog", () => {
     }));
     const rendered = renderChangelog(sections, 10);
     expect(rendered.split("\n").length).toBeLessThanOrEqual(11);
-    expect(rendered).toContain("truncated");
+    expect(rendered).toContain("openinary.dev/changelog");
   });
 });

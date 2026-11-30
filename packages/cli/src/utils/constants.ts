@@ -1,5 +1,4 @@
-export const REPO = "openinary/openinary";
-export const REPO_URL = `https://github.com/${REPO}`;
+export { REPO } from "@openinary/site";
 
 export const DEFAULT_PORT = 3000;
 

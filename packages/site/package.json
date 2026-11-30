@@ -5,10 +5,12 @@
   "description": "Constants and link data shared by openinary.dev (marketing), its docs and the CLI.",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./changelog": "./src/changelog.ts"
   },
   "scripts": {
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "test": "node --import tsx --test src/*.test.ts"
   },
   "devDependencies": {
     "@types/node": "^22.13.11",

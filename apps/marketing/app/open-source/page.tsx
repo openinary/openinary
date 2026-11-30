@@ -1,3 +1,5 @@
+import { parseChangelog } from "@openinary/site/changelog";
+
 import { CHANGELOG_MDX, GITHUB_CONTRIBUTORS } from "@/lib/generated/sources";
 import type { Metadata } from "next";
 import { SolarFolder } from "@/components/site/solar";
@@ -29,7 +31,9 @@ const CORE_TEAM = new Set(["openinary", "florianheysen"]);
 
 /** People with commits on GitHub (fetched at build), plus anyone thanked in the changelog. */
 function contributors(): string[] {
-  const thanked = [...CHANGELOG_MDX.matchAll(/\]\(https:\/\/github\.com\/([A-Za-z0-9-]+)\)/g)].map((m) => m[1]);
+  const thanked = parseChangelog(CHANGELOG_MDX).flatMap((entry) =>
+    [...entry.body.matchAll(/\]\(https:\/\/github\.com\/([A-Za-z0-9-]+)\)/g)].map((m) => m[1]),
+  );
   const seen = new Set<string>();
   return [...GITHUB_CONTRIBUTORS, ...thanked].filter((u) => {
     const key = u.toLowerCase();

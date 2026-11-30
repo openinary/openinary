@@ -1,3 +1,5 @@
+import { parseChangelog } from "@openinary/site/changelog";
+
 import { CHANGELOG_MDX } from "@/lib/generated/sources";
 import type { Metadata } from "next";
 
@@ -12,23 +14,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/changelog" },
 };
 
-/**
- * The docs' changelog is the source: each <Update> block there becomes an
- * entry here, read at build time, so the two can never disagree.
- */
-function readEntries(): Entry[] {
-  const src = CHANGELOG_MDX;
-  const re = /<Update label="([^"]+)" description="([^"]+)" tags=\{\[([^\]]*)\]\}>([\s\S]*?)<\/Update>/g;
-  return [...src.matchAll(re)].map(([, date, version, tags, body]) => ({
-    date,
-    version,
-    tags: [...tags.matchAll(/"([^"]+)"/g)].map((m) => m[1]),
-    body: body.trim(),
-  }));
-}
-
 export default function ChangelogPage() {
-  const entries = readEntries();
+  const entries: Entry[] = parseChangelog(CHANGELOG_MDX);
   return (
     <SiteShell>
       <PageHero
