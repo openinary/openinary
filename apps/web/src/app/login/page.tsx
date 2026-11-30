@@ -99,16 +99,9 @@ export default function LoginPage() {
           return;
         }
         
-        // Next, check if user is already authenticated
-        // Add timeout to prevent infinite loading
-        const sessionPromise = authClient.getSession();
-        // Promise<never>: it only ever rejects, so the race keeps the session's
-        // own type instead of widening to unknown.
-        const timeoutPromise = new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("Session check timeout")), 3000)
-        );
-
-        const session = await Promise.race([sessionPromise, timeoutPromise]);
+        const session = await authClient.getSession({
+          fetchOptions: { signal: AbortSignal.timeout(3000) },
+        });
         
         if (!isMounted) return;
         
@@ -193,12 +186,8 @@ export default function LoginPage() {
         // An SSO click this tab abandoned earlier mustn't win once we land.
         forgetPendingLoginMethod();
         rememberLoginMethod("email");
-        // Wait a bit for cookie to be set, then redirect
-        // This ensures the cookie is available when middleware checks
-        await new Promise(resolve => setTimeout(resolve, 200));
-        
-        // Use window.location for a full page reload to ensure cookies are synced
-        // This prevents issues with cookie synchronization after login
+        // The session cookie is stored before signIn resolves; a full load
+        // makes the middleware see it on the first request.
         window.location.href = "/";
       } else {
         logger.error("[Login] Sign in failed - no data in result", { result });
