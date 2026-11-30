@@ -16,6 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Input,
+  invalidateStorage,
 } from "@openinary/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MoreHorizontal, Plus } from "lucide-react";
@@ -163,8 +164,7 @@ export function BucketsTab() {
       await Promise.all([
         refresh(),
         queryClient.invalidateQueries({ queryKey: orpc.apiKey.list.key() }),
-        queryClient.invalidateQueries({ queryKey: ["openinary", "storage-tree"] }),
-        queryClient.invalidateQueries({ queryKey: ["openinary", "storage-folders"] }),
+        invalidateStorage(queryClient),
       ]);
       toast.success(
         toDelete.connection ? `Disconnected “${toDelete.name}”` : `Deleted “${toDelete.name}”`,

@@ -19,6 +19,7 @@ import { Skeleton } from "skullet/react";
 import { toast } from "sonner";
 
 import {
+  onboardingStateKey,
   type OnboardingState,
   useOnboardingState,
 } from "@/components/onboarding-gate";
@@ -69,11 +70,11 @@ function WorkspaceForm({ saved }: { saved: Workspace }) {
     onSuccess: (workspace) => {
       // The sidebar reads the workspace from this query.
       queryClient.setQueryData<OnboardingState>(
-        ["openinary", "onboarding-state", apiBaseUrl],
+        onboardingStateKey(apiBaseUrl),
         (current) => current && { ...current, workspace },
       );
       void queryClient.invalidateQueries({
-        queryKey: ["openinary", "onboarding-state", apiBaseUrl],
+        queryKey: onboardingStateKey(apiBaseUrl),
       });
       setName(workspace.name);
       setLogo(workspace.logo);

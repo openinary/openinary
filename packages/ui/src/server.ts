@@ -4,6 +4,6 @@
 
 export type { MediaType, MediaFile, StorageFolder, StorageFile, StorageLevel } from "./types";
 export { getMediaType } from "./media-type";
-export { cn, isMac, toAbsoluteUrl } from "./lib/utils";
+export { cn, initials, isMac, toAbsoluteUrl } from "./lib/utils";
 export { ONBOARDED_COOKIE, SIDEBAR_COOKIE } from "./lib/cookies";
 export { Spinner } from "./ui/spinner";

@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  initials,
   SidebarAccount,
   SolarPalette,
 } from "@openinary/dashboard";
@@ -11,6 +10,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   Spinner,
+  initials,
 } from "@openinary/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Check, LogOut, Settings2, Users } from "lucide-react";

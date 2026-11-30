@@ -15,8 +15,8 @@ import {
   DialogFooter,
   Button,
   Input,
+  initials,
 } from "@openinary/ui";
-import { initials } from "@openinary/dashboard";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";

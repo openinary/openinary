@@ -2,7 +2,6 @@
 
 import {
   AppSidebar as DashboardSidebar,
-  initials,
   SidebarAccount,
   SolarAccount,
   SolarAssets,
@@ -20,6 +19,7 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  initials,
 } from "@openinary/ui";
 import { ArrowUpRight, Building2, LogOut, Settings, Users } from "lucide-react";
 import Link from "next/link";

@@ -16,8 +16,8 @@ import {
   DialogFooter,
   Button,
   Input,
+  initials,
 } from "@openinary/ui";
-import { initials } from "@openinary/dashboard";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, RotateCcw, Trash2, UserPlus } from "lucide-react";
 import { useRef, useState } from "react";

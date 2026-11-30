@@ -29,6 +29,11 @@ export function encodePath(path: string): string {
     .join("/");
 }
 
+/** The `?paths=` value of the batched storage endpoints: encoded paths joined by a literal ",". */
+export function encodePathList(paths: string[]): string {
+  return paths.map(encodeURIComponent).join(",");
+}
+
 /**
  * Resolve a possibly-relative media/transform URL to an absolute URL.
  *
@@ -44,4 +49,14 @@ export function toAbsoluteUrl(url: string): string {
   } catch {
     return url;
   }
+}
+
+/** Up to two initials, for an avatar without a picture. */
+export function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
 }

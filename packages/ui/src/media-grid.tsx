@@ -62,6 +62,7 @@ import { VideoThumbnail } from "./components/video-thumbnail";
 import { DefaultDialog } from "./components/default-dialog";
 import { RenameSection } from "./components/rename-section";
 import { DeleteConfirmDialog } from "./components/delete-confirm-dialog";
+import { formatFileSize } from "./details-sidebar/utils";
 import { invalidateStorage, useStorageLevel } from "./hooks/use-storage-tree";
 import { useHideThumbnails } from "./hooks/use-hide-thumbnails";
 import { useFolderSummaries } from "./hooks/use-folder-summaries";
@@ -114,9 +115,7 @@ function FileTypeIcon({
 
 function formatListSize(bytes?: number): string {
   if (!bytes) return "—";
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${parseFloat((bytes / 1024).toFixed(2))} KB`;
-  return `${parseFloat((bytes / (1024 * 1024)).toFixed(2))} MB`;
+  return formatFileSize(bytes);
 }
 
 function formatListDate(mtime?: string): string {

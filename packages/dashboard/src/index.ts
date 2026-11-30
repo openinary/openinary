@@ -28,11 +28,7 @@ export {
 export { ShellInset } from "./components/shell";
 export { AppSidebar } from "./components/sidebar/app-sidebar";
 export type { NavItem } from "./components/sidebar/nav-main";
-export {
-  initials,
-  SidebarAccount,
-  WorkspaceTile,
-} from "./components/sidebar/sidebar-account";
+export { SidebarAccount, WorkspaceTile } from "./components/sidebar/sidebar-account";
 export { PageHead, PageHeader, Page, Sheet } from "./components/page";
 export * from "./ui/solar-icons";
 export { useDeliveryBase } from "./hooks/use-delivery-base";

@@ -1,10 +1,11 @@
-import type { OpeninaryFetch } from "@openinary/ui";
+import {
+  assertOk,
+  encodePath,
+  encodePathList,
+  type OpeninaryFetch,
+} from "@openinary/ui";
 import { THUMB_FIELD } from "./shapes";
 
-// Mirrors @openinary/ui's own fetchFolderSummaries batching convention
-// exactly (encode each path, join with a literal ",") so the server's
-// raw.split(",") on GET /storage/thumbnails-missing lines up the same way
-// it already does for GET /storage/folder-summaries.
 export async function fetchMissingThumbnails(
   fetchImpl: OpeninaryFetch,
   apiBaseUrl: string,
@@ -12,9 +13,9 @@ export async function fetchMissingThumbnails(
 ): Promise<string[]> {
   if (paths.length === 0) return [];
   const res = await fetchImpl(
-    `${apiBaseUrl}/storage/thumbnails-missing?paths=${paths.map(encodeURIComponent).join(",")}`,
+    `${apiBaseUrl}/storage/thumbnails-missing?paths=${encodePathList(paths)}`,
   );
-  if (!res.ok) throw new Error(`Request failed with status ${res.status}`);
+  assertOk(res);
   const json = (await res.json()) as { missing: string[] };
   return json.missing;
 }
@@ -31,9 +32,8 @@ export async function uploadThumbnail(
 ): Promise<void> {
   const formData = new FormData();
   formData.append(THUMB_FIELD, blob, `${THUMB_FIELD}.webp`);
-  const encodedPath = path.split("/").map(encodeURIComponent).join("/");
   const res = await fetchImpl(
-    `${apiBaseUrl}/storage/${encodedPath}/thumbnail`,
+    `${apiBaseUrl}/storage/${encodePath(path)}/thumbnail`,
     { method: "POST", body: formData },
   );
   if (!res.ok)

@@ -3,7 +3,8 @@
 // banner, not written here — see the build tooling decision in the plan.
 export type { MediaType, MediaFile, StorageFolder, StorageFile, StorageLevel } from "./types";
 export { getMediaType } from "./media-type";
-export { cn, encodePath, isMac, toAbsoluteUrl } from "./lib/utils";
+export { cn, encodePath, encodePathList, initials, isMac, toAbsoluteUrl } from "./lib/utils";
+export { HttpError, assertOk } from "./lib/http-error";
 export { Spinner } from "./ui/spinner";
 export { Toaster } from "./ui/sonner";
 
@@ -96,7 +97,7 @@ export { UploadButtonWithDialog, UploadDialog } from "./components/upload-button
 export { CreateFolderButtonWithDialog } from "./components/create-folder-button-with-dialog";
 
 // Data hooks
-export { useStorageLevel, useStorageFolders, invalidateStorage } from "./hooks/use-storage-tree";
+export { useStorageLevel, invalidateStorage, storageKeys } from "./hooks/use-storage-tree";
 export { useStorageStats, useRecalculateStorageStats, useClearCache } from "./hooks/use-storage-stats";
 export { useFolderSummaries, type FolderSummary } from "./hooks/use-folder-summaries";
 export {
