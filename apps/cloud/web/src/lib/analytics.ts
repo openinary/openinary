@@ -73,3 +73,26 @@ export function trackOnboardingStepCompleted(props: {
 }) {
   posthog.capture("onboarding_step_completed", props);
 }
+
+/**
+ * The upgrade dialog, before Stripe. `source` is the button that opened it
+ * (a billing banner, the plan card, the sidebar card, buckets, team), `focus`
+ * the allowance it charts, `variant` the A/B hero ("b" until A ships).
+ */
+type PaywallProps = {
+  source: string;
+  focus: string | null;
+  variant: "a" | "b";
+};
+
+export function trackPaywallViewed(props: PaywallProps) {
+  posthog.capture("paywall_viewed", props);
+}
+
+export function trackPurchaseStarted(props: PaywallProps) {
+  posthog.capture("purchase_started", props);
+}
+
+export function trackPaywallClosed(props: PaywallProps) {
+  posthog.capture("paywall_closed", props);
+}

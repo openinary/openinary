@@ -17,5 +17,7 @@ export type SettingsTab = (typeof SETTINGS_PAGES)[number]["value"];
  */
 export function useSettingsPage() {
   const router = useRouter();
-  return (tab: SettingsTab) => router.push(`/settings/${tab}`);
+  // `upgrade` names the button, and the billing tab opens its upgrade dialog.
+  return (tab: SettingsTab, upgrade?: string) =>
+    router.push(`/settings/${tab}${upgrade ? `?upgrade=${upgrade}` : ""}`);
 }
