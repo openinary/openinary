@@ -12,7 +12,6 @@ import {
 import { type ExternalInput, probeConnection, publishConnection } from "../lib/external-bucket.js";
 import { checkEndpoint } from "../../shared/external-endpoint.js";
 import { accountProcedure, protectedProcedure } from "./orpc.js";
-import { customerDataOf } from "./customer.js";
 
 const bucketName = z.string().trim().min(1).max(60);
 
@@ -72,7 +71,7 @@ export const bucketRouter = {
     const { accountId } = context.account;
     const [used, plan] = await Promise.all([
       listBuckets(accountId).then((b) => b.length),
-      getPlan(accountId, customerDataOf(context)),
+      getPlan(accountId, context.account.customerData),
     ]);
     // `external`: whether the plan lets buckets live in the customer's storage.
     return { used, limit: plan.buckets, external: plan.externalBuckets };
@@ -88,7 +87,7 @@ export const bucketRouter = {
       const userId = context.account.accountId;
       const [buckets, plan] = await Promise.all([
         listBuckets(userId),
-        getPlan(userId, customerDataOf(context)),
+        getPlan(userId, context.account.customerData),
       ]);
       if (!plan.externalBuckets) {
         throw new ORPCError("FORBIDDEN", {
@@ -125,7 +124,7 @@ export const bucketRouter = {
       const userId = context.account.accountId;
       const [buckets, limit] = await Promise.all([
         listBuckets(userId),
-        getBucketLimit(userId, customerDataOf(context)),
+        getBucketLimit(userId, context.account.customerData),
       ]);
       // Enforced here rather than as an Autumn balance - see getBucketLimit.
       if (buckets.length >= limit) {

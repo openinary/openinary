@@ -14,10 +14,10 @@ import {
   user,
 } from "../../shared/db/schema/auth.js";
 import { teamsEnabledFor } from "../config.js";
-import { can, findMembership } from "../lib/account.js";
+import { can, findMembership, roleOnTeam } from "../lib/account.js";
 import { auth } from "../lib/auth.js";
 import { getSeatLimit } from "../lib/billing.js";
-import { accountProcedure, protectedProcedure } from "./orpc.js";
+import { protectedProcedure, teamProcedure } from "./orpc.js";
 
 /** Never "owner": there is exactly one, the account itself. */
 const inviteRole = z.enum(["admin", "member"]);
@@ -30,9 +30,7 @@ async function orgOf(accountId: string) {
   return row;
 }
 
-/** The team behind an account, or FORBIDDEN outside the rollout. */
 async function requireOrg(accountId: string) {
-  if (!teamsEnabledFor(accountId)) throw new ORPCError("FORBIDDEN");
   const org = await orgOf(accountId);
   if (!org) throw new ORPCError("NOT_FOUND", { message: "No team yet" });
   return org;
@@ -99,7 +97,7 @@ export const teamRouter = {
         .map((m) => ({
           accountId: m.accountId,
           name: m.name,
-          role: (m.role === "admin" ? "admin" : "member") as "admin" | "member",
+          role: roleOnTeam(m.role),
         })),
     ];
     return {
@@ -112,9 +110,8 @@ export const teamRouter = {
   }),
 
   /** People on the active account, its pending invitations, and seats. */
-  members: protectedProcedure.handler(async ({ context }) => {
+  members: teamProcedure().handler(async ({ context }) => {
     const { accountId, role } = context.account;
-    if (!teamsEnabledFor(accountId)) throw new ORPCError("FORBIDDEN");
     const org = await orgOf(accountId);
     const limit = await getSeatLimit(accountId);
 
@@ -173,11 +170,10 @@ export const teamRouter = {
     };
   }),
 
-  invite: accountProcedure("member.manage")
+  invite: teamProcedure("member.manage")
     .input(z.object({ email: z.string().trim().toLowerCase().email(), role: inviteRole }))
     .handler(async ({ context, input }) => {
       const { accountId } = context.account;
-      if (!teamsEnabledFor(accountId)) throw new ORPCError("FORBIDDEN");
       if (input.email === context.session.user.email.toLowerCase()) {
         throw new ORPCError("BAD_REQUEST", { message: "That's you." });
       }
@@ -197,11 +193,10 @@ export const teamRouter = {
     }),
 
   /** Names the team, creating it if the account has none yet (onboarding). */
-  rename: accountProcedure("member.manage")
+  rename: teamProcedure("member.manage")
     .input(z.object({ name: z.string().trim().min(1).max(60) }))
     .handler(async ({ context, input }) => {
       const { accountId } = context.account;
-      if (!teamsEnabledFor(accountId)) throw new ORPCError("FORBIDDEN");
       const org = await ensureOrg(accountId, input.name);
       if (org.name !== input.name) {
         await db.update(organization).set({ name: input.name }).where(eq(organization.id, org.id));
@@ -209,7 +204,7 @@ export const teamRouter = {
       return { success: true };
     }),
 
-  setRole: accountProcedure("member.manage")
+  setRole: teamProcedure("member.manage")
     .input(z.object({ memberId: z.string(), role: inviteRole }))
     .handler(async ({ context, input }) => {
       const org = await requireOrg(context.account.accountId);
@@ -222,7 +217,7 @@ export const teamRouter = {
       return { success: true };
     }),
 
-  remove: accountProcedure("member.manage")
+  remove: teamProcedure("member.manage")
     .input(z.object({ memberId: z.string() }))
     .handler(async ({ context, input }) => {
       const org = await requireOrg(context.account.accountId);
@@ -235,7 +230,7 @@ export const teamRouter = {
       return { success: true };
     }),
 
-  cancelInvitation: accountProcedure("member.manage")
+  cancelInvitation: teamProcedure("member.manage")
     .input(z.object({ invitationId: z.string() }))
     .handler(async ({ context, input }) => {
       await requireOrg(context.account.accountId);

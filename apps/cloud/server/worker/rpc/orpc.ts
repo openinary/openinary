@@ -1,13 +1,12 @@
 import { ORPCError, os } from "@orpc/server";
-import { isAdmin } from "../config.js";
-import { type Action, assertCan, resolveAccount } from "../lib/account.js";
+import { isAdmin, teamsEnabledFor } from "../config.js";
+import { type Action, can } from "../lib/account.js";
+import { identityOfSession } from "../lib/identity.js";
 import type { Context } from "./context.js";
 
-export const o = os.$context<Context>();
+const o = os.$context<Context>();
 
-export const publicProcedure = o;
-
-const requireAuth = o.middleware(async ({ context, next }) => {
+export const protectedProcedure = o.use(async ({ context, next }) => {
   if (!context.session?.user) {
     throw new ORPCError("UNAUTHORIZED");
   }
@@ -15,30 +14,39 @@ const requireAuth = o.middleware(async ({ context, next }) => {
     context: {
       session: context.session,
       // The account this session acts on: its own, or a team it joined.
-      account: await resolveAccount(context.session),
+      account: await identityOfSession(context.session),
     },
   });
 });
 
-export const protectedProcedure = publicProcedure.use(requireAuth);
-
 /** Signed in, and the caller's role on the active account allows `action`. */
 export const accountProcedure = (action: Action) =>
   protectedProcedure.use(async ({ context, next }) => {
-    assertCan(context.account, action);
+    if (!can(context.account.role, action)) {
+      throw new ORPCError("FORBIDDEN", {
+        message: "Your role on this account doesn't allow that.",
+      });
+    }
     return next();
   });
+
+/** accountProcedure (or protectedProcedure), and the account is in the teams rollout. */
+export const teamProcedure = (action?: Action) =>
+  (action ? accountProcedure(action) : protectedProcedure).use(
+    async ({ context, next }) => {
+      if (!teamsEnabledFor(context.account.accountId)) throw new ORPCError("FORBIDDEN");
+      return next();
+    },
+  );
 
 /**
  * The admin panel's gate (apps/cloud/admin). Same isAdmin as the /admin/* REST
  * routes and better-auth's admin plugin, so none of them can disagree about
  * who is allowed in.
  */
-const requireAdmin = o.middleware(async ({ context, next }) => {
-  if (!context.session || !isAdmin(context.session.user.id)) {
+export const adminProcedure = protectedProcedure.use(async ({ context, next }) => {
+  if (!isAdmin(context.session.user.id)) {
     throw new ORPCError("FORBIDDEN");
   }
-  return next({ context: { session: context.session } });
+  return next();
 });
-
-export const adminProcedure = protectedProcedure.use(requireAdmin);

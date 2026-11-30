@@ -21,9 +21,9 @@ import * as r2 from "../r2-storage.js";
 import { signUploadToken, verifyUploadToken } from "../upload-token.js";
 import { parseDuration } from "../video-duration.js";
 import { normalizeFolder } from "./params.js";
+import { apiKeyFrom } from "../lib/identity.js";
 import {
   type App,
-  apiKeyFrom,
   applySessionTenant,
   isExternal,
   mediaOf,
@@ -212,7 +212,7 @@ export function uploadRoutes(app: App): void {
         captureEvent("asset_uploaded", userId, {
           files: uploaded.length,
           total_mb: megabytes(totalBytes),
-          via: token ? "presigned" : apiKeyFrom(c) ? "api_key" : "dashboard",
+          via: token ? "presigned" : apiKeyFrom(c.req.raw.headers) ? "api_key" : "dashboard",
         }),
       );
       return c.json({ success: true, files: uploaded });

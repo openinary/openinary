@@ -18,7 +18,6 @@ import {
 } from "../lib/meter.js";
 import { MAX_EVENTS } from "../lib/delivery-log.js";
 import { recentVideoJobs } from "../video-jobs.js";
-import { customerDataOf } from "./customer.js";
 import { accountProcedure, protectedProcedure } from "./orpc.js";
 
 /** Option ids from the onboarding form, never free text. */
@@ -35,7 +34,7 @@ export const usageRouter = {
   get: protectedProcedure.handler(async ({ context }) => {
     const userId = context.account.accountId;
     const [summary, pendingCdn] = await Promise.all([
-      getUsage(userId, customerDataOf(context)),
+      getUsage(userId, context.account.customerData),
       pendingCdnRequests(context.env, userId),
     ]);
     return withPendingCdn(summary, pendingCdn);

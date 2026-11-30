@@ -3,7 +3,6 @@
 // prefix, Autumn customer, UsageMeter and BUCKET_OWNERS already use, so a team
 // is only a list of people allowed into someone's account (lib/auth.ts).
 
-import { ORPCError } from "@orpc/server";
 import { and, eq, or } from "drizzle-orm";
 import { db } from "../../shared/db/index.js";
 import { member, organization, user } from "../../shared/db/schema/auth.js";
@@ -17,8 +16,7 @@ import {
   selectBucket,
 } from "./bucket.js";
 
-export const ROLES = ["owner", "admin", "member"] as const;
-export type Role = (typeof ROLES)[number];
+export type Role = "owner" | "admin" | "member";
 
 export type Action =
   | "media"
@@ -45,6 +43,8 @@ export type Account = {
   memberId?: string;
   /** That member's own bucket choice (member.active_bucket_id). */
   memberBucketId?: string | null;
+  /** The bucket an API key is pinned to; null for a key minted before keys were scoped. */
+  keyBucketId?: string | null;
 };
 
 export type Membership = {
@@ -53,6 +53,15 @@ export type Membership = {
   ownerUserId: string;
   activeBucketId: string | null;
 };
+
+/**
+ * A plugin role on someone else's account. Only the account itself is ever
+ * "owner": a second plugin-level owner gets admin rights, never billing on
+ * someone else's card, and anything unknown is a member.
+ */
+export function roleOnTeam(pluginRole: string): Exclude<Role, "owner"> {
+  return pluginRole === "owner" || pluginRole === "admin" ? "admin" : "member";
+}
 
 /**
  * Pure: the account a session lands on. No team selected, a team the person
@@ -67,14 +76,9 @@ export function pickAccount(
   const personal: Account = { accountId: userId, role: "owner" };
   if (!membership || !teamsOn(membership.ownerUserId)) return personal;
   if (membership.ownerUserId === userId) return personal;
-  const role = (ROLES as readonly string[]).includes(membership.role)
-    ? (membership.role as Role)
-    : "member";
   return {
     accountId: membership.ownerUserId,
-    // Only the owner is ever "owner": a second plugin-level owner still gets
-    // admin rights here, never billing on someone else's card.
-    role: role === "owner" ? "admin" : role,
+    role: roleOnTeam(membership.role),
     memberId: membership.memberId,
     memberBucketId: membership.activeBucketId,
   };
@@ -112,14 +116,6 @@ export async function resolveAccount(session: SessionLike): Promise<Account> {
   return pickAccount(session.user.id, await findMembership(session.user.id, orgId));
 }
 
-export function assertCan(account: Account, action: Action): void {
-  if (!can(account.role, action)) {
-    throw new ORPCError("FORBIDDEN", {
-      message: "Your role on this account doesn't allow that.",
-    });
-  }
-}
-
 /** Pure: a member's own pick if it still exists, else the account default. */
 export function chooseBucket(
   bucketIds: readonly string[],
@@ -132,11 +128,12 @@ export function chooseBucket(
 }
 
 /**
- * The bucket this person is viewing. The owner keeps bucket.active, which is
- * also what unscoped legacy API keys follow; members keep their own choice so
- * clicking a bucket never moves anyone else.
+ * The bucket this person is viewing. A scoped API key pins its own. The owner
+ * keeps bucket.active, which is also what unscoped legacy API keys follow;
+ * members keep their own choice so clicking a bucket never moves anyone else.
  */
 export async function activeBucketFor(account: Account): Promise<string> {
+  if (account.keyBucketId) return account.keyBucketId;
   const fallback = await getActiveBucketId(account.accountId);
   if (!account.memberId || !account.memberBucketId) return fallback;
   return (await ownsBucket(account.accountId, account.memberBucketId))

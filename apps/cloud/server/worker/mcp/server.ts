@@ -16,7 +16,8 @@ import {
   UPLOAD_SIGN_DEFAULT_EXPIRES_IN,
   UPLOAD_SIGN_MAX_EXPIRES_IN,
 } from "../config.js";
-import { activeBucketFor, resolveAccount } from "../lib/account.js";
+import { activeBucketFor } from "../lib/account.js";
+import { identityOfMcp } from "../lib/identity.js";
 import type { App, Ctx } from "../routes/tenant.js";
 import { verifyMcpRequest } from "./token.js";
 
@@ -52,11 +53,7 @@ export async function handleMcp(c: Ctx, app: App): Promise<Response> {
   const verified = await verifyMcpRequest(c.req.raw);
   if ("challenge" in verified) return verified.challenge;
 
-  const account = await resolveAccount({
-    user: { id: verified.claims.sub },
-    session: { activeOrganizationId: verified.claims.org },
-  });
-  const bucketId = await activeBucketFor(account);
+  const bucketId = await activeBucketFor(await identityOfMcp(verified.claims));
   const deliveryBase = `${AUTH_URL}/b/${bucketId}`;
   const authorization = c.req.header("Authorization") ?? "";
 

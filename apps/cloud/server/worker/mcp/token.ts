@@ -13,10 +13,6 @@ export type McpClaims = {
   org: string | null;
 };
 
-/** Cheap shape check, so API keys (oik_...) never reach JWT verification. */
-export const looksLikeJwt = (token: string) =>
-  /^[\w-]+\.[\w-]+\.[\w-]+$/.test(token);
-
 /**
  * The library's own MCP guard, used as a verifier: signature (keys read
  * in-process), issuer, audience = MCP_RESOURCE, expiry and the media scope.

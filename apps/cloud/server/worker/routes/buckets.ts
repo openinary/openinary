@@ -1,8 +1,9 @@
 // DELETE /buckets/:bucketId, the one piece of bucket CRUD still on REST
 // (apps/cloud/web calls it by URL). The teardown itself is lib/teardown.ts.
 
-import { can, resolveAccount } from "../lib/account.js";
+import { can } from "../lib/account.js";
 import { auth } from "../lib/auth.js";
+import { identityOfSession } from "../lib/identity.js";
 import { listBuckets } from "../lib/bucket.js";
 import { meterFor } from "../lib/meter.js";
 import { deleteBucketEverywhere } from "../lib/teardown.js";
@@ -19,7 +20,7 @@ export function bucketRoutes(app: App): void {
   app.delete("/buckets/:bucketId", async (c) => {
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
     if (!session?.user) return c.json({ error: "Unauthorized" }, 401);
-    const account = await resolveAccount(session);
+    const account = await identityOfSession(session);
     if (!can(account.role, "bucket.manage"))
       return c.json({ error: "Forbidden" }, 403);
     const userId = account.accountId;
@@ -36,12 +37,7 @@ export function bucketRoutes(app: App): void {
 
     const bytes = await deleteBucketEverywhere(c.env, userId, bucketId);
     c.executionCtx.waitUntil(
-      meterFor(c.env.USAGE_METER, userId).trackStorage(
-        -bytes,
-        account.memberId
-          ? {}
-          : { name: session.user.name, email: session.user.email },
-      ),
+      meterFor(c.env.USAGE_METER, userId).trackStorage(-bytes, account.customerData),
     );
     return c.body(null, 204);
   });
