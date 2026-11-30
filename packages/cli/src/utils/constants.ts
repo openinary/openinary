@@ -1,5 +1,3 @@
-export { REPO } from "@openinary/site";
-
 export const DEFAULT_PORT = 3000;
 
 // Used when GitHub is unreachable during scaffolding, so `create` still works offline.

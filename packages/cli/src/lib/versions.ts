@@ -1,8 +1,5 @@
-import {
-  FALLBACK_VERSION,
-  GITHUB_API_TIMEOUT_MS,
-  REPO,
-} from "../utils/constants.js";
+import { REPO } from "@openinary/site";
+import { FALLBACK_VERSION, GITHUB_API_TIMEOUT_MS } from "../utils/constants.js";
 
 export interface LatestRelease {
   version: string;

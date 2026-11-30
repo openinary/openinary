@@ -1,5 +1,6 @@
 import { CHANGELOG_PATH, CHANGELOG_URL, parseChangelog } from "@openinary/site/changelog";
-import { GITHUB_API_TIMEOUT_MS, REPO } from "../utils/constants.js";
+import { REPO } from "@openinary/site";
+import { GITHUB_API_TIMEOUT_MS } from "../utils/constants.js";
 import { compareVersions } from "./versions.js";
 
 export async function fetchChangelog(tag: string): Promise<string | null> {
