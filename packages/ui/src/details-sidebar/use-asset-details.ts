@@ -78,7 +78,6 @@ export function useAssetDetails(
     onOpenChange?.(true);
   }, [assetId, onOpenChange]);
 
-  // Fetch metadata when asset changes
   useEffect(() => {
     if (asset) {
       fetchFileMetadata(asset.path);
@@ -98,8 +97,7 @@ export function useAssetDetails(
     ? `${transformBaseUrl}/t/${dashboardThumbSegment(asset.type === "image" ? "image" : "video", "preview")}/${encodePath(asset.path)}`
     : "";
 
-  // Preload preview media when asset changes
-  // Note: Even videos are preloaded as "image" since we extract thumbnails
+  // Videos too: the preview is their extracted thumbnail.
   usePreloadMedia(previewUrl, "image");
 
   const handleCopyUrl = () => {
@@ -256,10 +254,8 @@ export function useAssetDetails(
         error: (error) => (error instanceof Error ? error.message : "Failed to delete file"),
       }).unwrap();
 
-      // Refresh the storage queries
       invalidateStorage(queryClient);
 
-      // Close the dialog, sidebar and clear selection
       setDeleteDialogOpen(false);
       onAssetIdChange(null);
       onOpenChange?.(false);

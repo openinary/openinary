@@ -24,6 +24,12 @@ export interface DashboardAnalytics {
   integrationDocsOpened: (variant: "nextjs" | "react") => void;
 }
 
+export interface ConnectedAgent {
+  clientId: string;
+  name: string;
+  connectedAt: string;
+}
+
 /**
  * Everything the dashboard needs that differs between self-hosted and Cloud.
  *
@@ -32,12 +38,6 @@ export interface DashboardAnalytics {
  * package resolving its own `next` or `nuqs` would hand each app a router or
  * adapter context from the wrong copy.
  */
-export interface ConnectedAgent {
-  clientId: string;
-  name: string;
-  connectedAt: string;
-}
-
 export interface DashboardAdapter {
   Link: React.ComponentType<React.ComponentProps<"a"> & { href: string }>;
   useRouter: () => { push: (href: string) => void; back: () => void; forward: () => void };

@@ -205,7 +205,6 @@ export function UploadSection({ uploadToFolder }: { uploadToFolder?: string }) {
 
       setUploadResult(data);
       setSelectedFiles([]);
-      // Invalidate storage queries to refresh the data
       invalidateStorage(queryClient);
     } catch (error) {
       setUploadResult({
@@ -235,7 +234,6 @@ export function UploadSection({ uploadToFolder }: { uploadToFolder?: string }) {
     // `truncate` below, which only ellipsizes once ancestor width is capped.
     <section className="flex-1 min-w-0">
       <div className="space-y-4">
-        {/* Hidden folder input */}
         <input
           ref={folderInputRef}
           type="file"
@@ -247,7 +245,6 @@ export function UploadSection({ uploadToFolder }: { uploadToFolder?: string }) {
           className="hidden"
         />
 
-        {/* Dropzone */}
         <div
           {...getRootProps()}
           className={`
@@ -298,7 +295,6 @@ export function UploadSection({ uploadToFolder }: { uploadToFolder?: string }) {
           </div>
         </div>
 
-        {/* Selected Files Preview */}
         {selectedFiles.length > 0 && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
@@ -356,7 +352,6 @@ export function UploadSection({ uploadToFolder }: { uploadToFolder?: string }) {
           </div>
         )}
 
-        {/* Upload Results */}
         {uploadResult && (
           <div className="space-y-4">
             {uploadResult.success &&

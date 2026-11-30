@@ -38,7 +38,6 @@ function readAuthOptions(config: Record<string, unknown>): AuthOptions | undefin
  * @returns Validation result with detailed error message if configuration is invalid
  */
 export async function validateAuthConfig(): Promise<AuthConfigValidation> {
-  // Only run in browser
   if (typeof window === "undefined") {
     return { isValid: true, currentUrl: "" };
   }
@@ -46,7 +45,6 @@ export async function validateAuthConfig(): Promise<AuthConfigValidation> {
   const currentUrl = window.location.origin;
 
   try {
-    // Fetch the server configuration
     const response = await fetch("/api/auth/config", {
       method: "GET",
       headers: {
@@ -93,7 +91,6 @@ export async function validateAuthConfig(): Promise<AuthConfigValidation> {
       }
     }
 
-    // Check if URLs match
     const urlsMatch = currentUrl === betterAuthUrl;
 
     if (!urlsMatch) {

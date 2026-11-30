@@ -390,7 +390,6 @@ function MediaGridBody({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const setFolderPath = onFolderPathChange ?? (() => {});
 
-  // Bulk selection state
   const [selection, setSelection] = useState<Map<string, SelectionEntry>>(
     new Map(),
   );
@@ -440,9 +439,9 @@ function MediaGridBody({
   const deleteFolderTarget =
     dialog?.kind === "deleteFolder" ? dialog.path : null;
 
-  // Dialog state for move confirmation, so picking a destination in the
-  // "Move to" picker doesn't fire the move on the same click that navigates
-  // the picker - a slow move (e.g. a folder with thousands of objects) can't
+  // Moves wait for a confirmation, so picking a destination in the "Move to"
+  // picker doesn't fire the move on the same click that navigates the
+  // picker: a slow move (e.g. a folder with thousands of objects) can't
   // be undone once started.
   const [moveMediaTarget, setMoveMediaTarget] = useState<{
     media: MediaFile;
@@ -454,7 +453,6 @@ function MediaGridBody({
 
   const mac = isMac();
 
-  // Parse folder path from URL - must be called before any conditional returns
   const pathSegments = useMemo(() => {
     return folderPath && folderPath.length > 0
       ? folderPath.split("/").filter(Boolean)
@@ -463,7 +461,6 @@ function MediaGridBody({
 
   const currentDir = pathSegments.join("/");
 
-  // Current level, loaded lazily per folder (sorted server-side)
   const { data: level, error } = useStorageLevel(currentDir);
   const folders = useMemo(() => level?.folders ?? [], [level]);
   const files = useMemo(() => level?.files ?? [], [level]);
@@ -512,7 +509,6 @@ function MediaGridBody({
   useEffect(() => {
     if (!foldersEl) return;
     const compute = () => {
-      // Tile 190px + 16px gap
       setFoldersPerRow(
         Math.max(1, Math.floor((foldersEl.clientWidth + 16) / 206)),
       );
@@ -890,7 +886,6 @@ function MediaGridBody({
         })
         .unwrap();
       invalidateStorage(queryClient);
-      // Update current folder path if we renamed the folder we're inside of
       if (path === folderPath) {
         const dir = path.includes("/") ? path.replace(/\/[^/]+$/, "") : "";
         setFolderPath(dir ? `${dir}/${newName}` : newName);
@@ -925,7 +920,6 @@ function MediaGridBody({
         })
         .unwrap();
       invalidateStorage(queryClient);
-      // Navigate up if we deleted the current folder
       if (path === folderPath) setFolderPath(null);
     } catch {
       // error toast already shown
@@ -1137,7 +1131,6 @@ function MediaGridBody({
           />,
           selectionSlot,
         )}
-      {/* Dialogs for grid-level context menu */}
       <DefaultDialog
         isOpen={dialog?.kind === "upload"}
         onClose={closeDialog}
@@ -1156,7 +1149,6 @@ function MediaGridBody({
         />
       </DefaultDialog>
 
-      {/* Dialog for folder upload context menu */}
       <DefaultDialog
         isOpen={folderUploadTarget !== null}
         onClose={closeDialog}
@@ -1165,7 +1157,6 @@ function MediaGridBody({
         <UploadSection uploadToFolder={folderUploadTarget ?? undefined} />
       </DefaultDialog>
 
-      {/* Dialog for rename context menu */}
       <DefaultDialog
         isOpen={renameTarget !== null}
         onClose={closeDialog}
@@ -1188,7 +1179,6 @@ function MediaGridBody({
         )}
       </DefaultDialog>
 
-      {/* Dialog for folder rename context menu */}
       <DefaultDialog
         isOpen={renameFolderTarget !== null}
         onClose={closeDialog}
@@ -1210,7 +1200,6 @@ function MediaGridBody({
         )}
       </DefaultDialog>
 
-      {/* Dialog for delete media confirmation */}
       <DeleteConfirmDialog
         isOpen={deleteMediaTarget !== null}
         onClose={closeDialog}
@@ -1226,7 +1215,6 @@ function MediaGridBody({
         }}
       />
 
-      {/* Dialog for delete folder confirmation */}
       <DeleteConfirmDialog
         isOpen={deleteFolderTarget !== null}
         onClose={closeDialog}
@@ -1239,7 +1227,6 @@ function MediaGridBody({
         }}
       />
 
-      {/* Dialog for bulk delete confirmation */}
       <DeleteConfirmDialog
         isOpen={bulkDeleteConfirmOpen}
         onClose={() => setBulkDeleteConfirmOpen(false)}
@@ -1251,7 +1238,6 @@ function MediaGridBody({
         }}
       />
 
-      {/* Dialog for single-item move confirmation */}
       <DeleteConfirmDialog
         isOpen={moveMediaTarget !== null}
         onClose={() => setMoveMediaTarget(null)}
@@ -1269,7 +1255,6 @@ function MediaGridBody({
         }}
       />
 
-      {/* Dialog for bulk move confirmation */}
       <DeleteConfirmDialog
         isOpen={bulkMoveDestination !== null}
         onClose={() => setBulkMoveDestination(null)}

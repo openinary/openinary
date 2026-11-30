@@ -77,13 +77,11 @@ export default function LoginPage() {
     },
   });
 
-  // Check if user is already authenticated and if setup is required on mount
   useEffect(() => {
     let isMounted = true;
 
     const checkAuthAndSetup = async () => {
       try {
-        // First, validate authentication configuration
         const configValidation = await validateAuthConfig();
         
         if (!isMounted) return;
@@ -93,7 +91,6 @@ export default function LoginPage() {
         }
         
         if (!configValidation.isValid) {
-          // Show configuration error and block access
           setConfigError(configValidation.error || "Configuration error");
           setCheckingSetup(false);
           return;
@@ -107,14 +104,12 @@ export default function LoginPage() {
         
         if (session?.data?.session) {
           confirmPendingLoginMethod();
-          // User is already signed in, redirect to home
           router.push("/");
           return;
         }
 
-        // If not authenticated, check if setup is required
         const response = await fetch("/api/check-setup", {
-          signal: AbortSignal.timeout(3000), // 3 second timeout
+          signal: AbortSignal.timeout(3000),
         });
         const data = await response.json();
         
@@ -152,13 +147,12 @@ export default function LoginPage() {
       }
     };
 
-    // Add a fallback timeout to ensure we never stay stuck
     const timeoutId = setTimeout(() => {
       if (isMounted) {
         logger.warn("Auth check timeout - unblocking UI");
         setCheckingSetup(false);
       }
-    }, 5000); // 5 second absolute timeout
+    }, 5000);
 
     checkAuthAndSetup().finally(() => {
       if (isMounted) {
@@ -181,7 +175,6 @@ export default function LoginPage() {
         password: values.password,
       });
 
-      // Verify the sign-in was successful
       if (result && result.data) {
         // An SSO click this tab abandoned earlier mustn't win once we land.
         forgetPendingLoginMethod();

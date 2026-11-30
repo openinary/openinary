@@ -15,11 +15,6 @@ const config = (dev: boolean): NextConfig => ({
       process.env.NEXT_PUBLIC_SERVER_URL ??
       (dev ? "http://localhost:3100" : "https://cdn.openinary.dev"),
   },
-  // PostHog reverse proxy, same three rewrites the marketing site already
-  // runs: ingestion leaves on our own domain, so an ad blocker never sees a
-  // posthog.com request. Unproxied, app.openinary.dev was losing roughly one
-  // signup in ten to blocked clients - and with it every $exception and the
-  // whole playground funnel, which only exist client-side.
   // Settings used to be a dialog opened by ?settings=<tab>. Those links are in
   // sent emails and in the API's planUrl, so they keep working.
   async redirects() {
@@ -36,6 +31,11 @@ const config = (dev: boolean): NextConfig => ({
       { source: "/settings/activity", destination: "/settings/logs", permanent: false },
     ];
   },
+  // PostHog reverse proxy, same three rewrites the marketing site already
+  // runs: ingestion leaves on our own domain, so an ad blocker never sees a
+  // posthog.com request. Unproxied, app.openinary.dev was losing roughly one
+  // signup in ten to blocked clients - and with it every $exception and the
+  // whole playground funnel, which only exist client-side.
   async rewrites() {
     return [
       {
