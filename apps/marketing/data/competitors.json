@@ -57,7 +57,7 @@
         },
         {
           "name": "Paid plans from",
-          "openinary": "$5 minimum usage (Cloud)",
+          "openinary": "{paidMinimum} minimum usage (Cloud)",
           "competitors": {
             "cloudinary": "$89/month",
             "imagekit": "$49/month",

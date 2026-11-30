@@ -3,9 +3,8 @@ import { Check, Minus } from "lucide-react";
 
 import { TalkToUs } from "@/components/site/enterprise-form";
 import { Calculator } from "@/components/home/calculator/calculator";
-import { PLANS } from "@openinary/plans";
-import { EveryPlan, PlanCard, PlanStrip, plans, rateLines } from "@/components/site/plans";
-import { creditBuysLines, freeQuotas, freeStorageLabel, paidPlan } from "@/lib/pricing";
+import { EveryPlan, PlanCard, PlanStrip, plans } from "@/components/site/plans";
+import { creditBuysLines, freePlan, paidPlan, rateLines } from "@/lib/pricing";
 import { FaqBlock, FinalCta, PageHero, SiteShell, SplitHeading } from "@/components/site/shell";
 import { Container, Sky, StartButtons, buttonClass } from "@/components/site/ui";
 import { DOCS_URL } from "@openinary/site";
@@ -17,30 +16,20 @@ export const metadata: Metadata = {
   alternates: { canonical: "/pricing" },
 };
 
-const free = freeQuotas;
-const n = (v: number) => v.toLocaleString("en-US");
-const freeAllowance = [
-  freeStorageLabel,
-  `${n(free.transformations)} / month`,
-  `${free.videoMinutes} min / month`,
-  `${n(free.cdnRequests)} / month`,
-];
-
 type Cell = string | boolean;
 const table: { group: string; sub: string; rows: [string, Cell, Cell, Cell][] }[] = [
   {
     group: "What it costs",
     sub: `Free includes a small allowance and stops at it. ${paidPlan.name} charges each unit at its price, and the first $${paidPlan.creditUsd} of usage each month is covered by the minimum.`,
     rows: [
-      ["Price", "$0", `$${paidPlan.monthlyUsd} minimum usage / month`, "$0, your servers"],
+      ["Price", `$${freePlan.monthlyUsd}`, `$${paidPlan.monthlyUsd} minimum usage / month`, "$0, your servers"],
       ["Usage included", false, `$${paidPlan.creditUsd} / month`, false],
       ...rateLines.map(
-        (r, i) =>
-          [r.label, freeAllowance[i], r.value, i === 0 ? "Your bucket" : "Your hardware"] as [string, Cell, Cell, Cell],
+        (r, i) => [r.label, r.free, r.value, i === 0 ? "Your bucket" : "Your hardware"] as [string, Cell, Cell, Cell],
       ),
       ["Past what is included", "Stops with a 402", "Billed per unit", "Your hardware"],
-      ["Buckets", String(PLANS.free.buckets), String(paidPlan.buckets), "Your choice"],
-      ["Team members", String(PLANS.free.seats), String(paidPlan.seats), "Your choice"],
+      ["Buckets", String(freePlan.buckets), String(paidPlan.buckets), "Your choice"],
+      ["Team members", String(freePlan.seats), String(paidPlan.seats), "Your choice"],
     ],
   },
   {
@@ -251,7 +240,7 @@ export default function PricingPage() {
               <tr className="border-b-[0.5px] border-ink-4">
                 <th className="w-[34%] p-4 font-normal text-ink-10" />
                 {[
-                  ["Free", "$0/month"],
+                  [freePlan.name, `$${freePlan.monthlyUsd}/month`],
                   [paidPlan.name, `$${paidPlan.monthlyUsd} minimum usage`],
                   ["Self-hosted", "$0, your servers"],
                 ].map(([name, sub]) => (

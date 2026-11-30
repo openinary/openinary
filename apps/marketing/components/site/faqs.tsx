@@ -1,4 +1,4 @@
-import { freeLines } from "@/components/site/plans";
+import { freeLines, paidPlan } from "@/lib/pricing";
 import { APP_URL, DOCS_URL } from "@openinary/site";
 
 /**
@@ -35,11 +35,12 @@ export const homeFaqs: Faq[] = [
   },
   {
     question: "What does the Cloud free plan include?",
-    text: `${free}, no credit card required. Pay as you go is $5 minimum usage, which includes $5 of usage every month at each resource's published price; past that, you only pay for extra usage.`,
+    text: `${free}, no credit card required. ${paidPlan.name} is $${paidPlan.monthlyUsd} minimum usage, which includes $${paidPlan.creditUsd} of usage every month at each resource's published price; past that, you only pay for extra usage.`,
     answer: (
       <>
-        {free}, no credit card required. Pay as you go is $5 minimum usage, which includes $5 of usage every month at each
-        resource's published price; past that, you only pay for extra usage.{" "}
+        {free}, no credit card required. {paidPlan.name} is ${paidPlan.monthlyUsd} minimum usage, which includes $
+        {paidPlan.creditUsd} of usage every month at each resource&apos;s published price; past that, you only pay
+        for extra usage.{" "}
         <a href={APP_URL}>Create your account</a> to start.
       </>
     ),

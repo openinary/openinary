@@ -429,6 +429,9 @@ importers:
       '@modelcontextprotocol/server':
         specifier: ^2.4.0
         version: 2.4.0
+      '@openinary/plans':
+        specifier: workspace:*
+        version: link:../../packages/plans
       '@openinary/site':
         specifier: workspace:*
         version: link:../../packages/site

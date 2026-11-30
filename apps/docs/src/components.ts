@@ -10,6 +10,8 @@
 import { Aside } from "./components/ui/aside";
 import Render from "./components/Render.astro";
 import AgentPrompt from "./components/AgentPrompt.astro";
+import Plan from "./components/Plan.astro";
+import PlanTable from "./components/PlanTable.astro";
 import { AccordionGroup } from "./components/ui/accordion";
 import { CardGrid } from "./components/ui/card-grid";
 import { Frame } from "./components/ui/frame";
@@ -34,6 +36,8 @@ export const components = {
   Frame,
   Note,
   PackageManagers,
+  Plan,
+  PlanTable,
   Render,
   Step,
   Steps,

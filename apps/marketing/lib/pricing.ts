@@ -4,8 +4,8 @@ import {
   formatAmount,
   PLANS,
   rateOf,
+  UPGRADE_PLAN,
   type FeatureId,
-  type PlanId,
 } from "@openinary/plans";
 
 import pricing from "@/data/pricing.json";
@@ -35,9 +35,8 @@ export interface Cost {
 
 const { cloudinary, selfHosted, assumptions } = pricing;
 
-// A workload that fits Free costs nothing; anything past it lands on Pay as
-// you go: every unit at its price, and never less than the $5 minimum.
-const PAID_PLAN: PlanId = "early_access";
+// A workload that fits Free costs nothing; anything past it lands on the
+// paid plan: every unit at its price, and never less than its minimum.
 
 // Each calculator dimension in the unit Autumn meters that feature in.
 const METERED: Record<FeatureId, (usage: Usage) => number> = {
@@ -55,28 +54,57 @@ export const freeQuotas: Usage = {
   videoMinutes: feature("video_processing_seconds").free / 60,
   cdnRequests: feature("cdn_requests").free,
 };
-export const paidPlan = PLANS[PAID_PLAN];
+export const freePlan = PLANS.free;
+export const paidPlan = PLANS[UPGRADE_PLAN.id];
 
-/** "512 MB": the catalog's own formatting, so copy and dashboard agree. */
+/** Free's storage in the catalog's own formatting, so copy and dashboard agree. */
 export const freeStorageLabel = formatAmount(
   feature("storage_mb"),
   feature("storage_mb").free,
 );
 
-/** Unit prices on Pay as you go, as the cards and table quote them. */
-export const rateLines = [
-  { label: "Storage", value: `$${feature("storage_mb").price.usd.toFixed(2)} per GB a month` },
-  { label: "Transformations", value: `$${feature("image_transformations").price.usd.toFixed(2)} per 1,000` },
-  { label: "Video processing", value: `$${feature("video_processing_seconds").price.usd.toFixed(2)} per minute` },
-  { label: "CDN requests", value: `$${feature("cdn_requests").price.usd.toFixed(2)} per 100,000` },
+const RATE_LABEL: Partial<Record<FeatureId, string>> = { image_transformations: "Transformations" };
+const PER_UNIT = { mb: "GB a month", seconds: "minute" } as const;
+
+/**
+ * Each feature's unit price on the paid plan and Free's allowance of it, as
+ * the cards and table quote them: "$0.40 per 1,000", "100 / month".
+ */
+export const rateLines = FEATURES.map((f) => ({
+  label: RATE_LABEL[f.id] ?? f.label,
+  value: `$${f.price.usd.toFixed(2)} per ${f.unit === "count" ? f.price.per.toLocaleString("en-US") : PER_UNIT[f.unit]}`,
+  free: `${formatAmount(f, f.free)}${f.resets ? " / month" : ""}`,
+}));
+
+const n = (v: number) => v.toLocaleString("en-US");
+const people = (k: number) => `${k} team member${k === 1 ? "" : "s"}`;
+const buckets = (k: number) => `${k} bucket${k === 1 ? "" : "s"}`;
+
+/** What Free includes, one line per allowance. */
+export const freeLines = [
+  `${freeStorageLabel} of storage`,
+  `${n(freeQuotas.transformations)} image transformations a month`,
+  `${freeQuotas.videoMinutes} minutes of video processing a month`,
+  `${n(freeQuotas.cdnRequests)} CDN requests a month`,
+  `${buckets(freePlan.buckets)}, ${people(freePlan.seats)}`,
 ];
 
-/** How Pay as you go is sold, on every surface (Railway's framing). */
+/** How the paid plan is sold, on every surface (Railway's framing). */
 export const paidPitch = [
   `$${paidPlan.monthlyUsd} minimum usage`,
   `Includes $${paidPlan.creditUsd} of usage every month`,
   "After that, you only pay for extra usage",
 ];
+
+/** The paid plan: Railway's three lines, then what each unit costs. */
+export const paidLines = [
+  ...paidPitch,
+  ...rateLines.map((r) => `${r.label}: ${r.value}`),
+  `${buckets(paidPlan.buckets)}, ${people(paidPlan.seats)}`,
+];
+
+/** Fills plan figures into copy kept as data (data/competitors.json). */
+export const withPlanFigures = (text: string) => text.replaceAll("{paidMinimum}", `$${paidPlan.monthlyUsd}`);
 
 /** What the included credit buys on one resource alone, for the examples. */
 export const creditBuysLines = [

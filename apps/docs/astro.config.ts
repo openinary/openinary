@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { iconName } from "./src/lib/icons";
+import { planFigure, planTableMarkdown } from "./src/lib/plans";
 import { defineConfig, sessionDrivers } from "astro/config";
 import tailwindcss from "@tailwindcss/vite";
 import nimbus, {
@@ -170,6 +171,9 @@ export default defineConfig({
         // What a Mintlify-style card becomes in the Markdown versions agents
         // read: its link, not only its title.
         componentMap: {
+          // Plan figures from @openinary/plans, as plain text.
+          Plan: { revision: "plan-v1", render: ({ attrs }) => planFigure(String(attrs.f)) },
+          PlanTable: { revision: "plan-table-v1", render: () => planTableMarkdown() },
           Card: {
             revision: "card-v1",
             render: ({ attrs, children, base }) => {

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 
 import { AgentPrompt } from "@/components/site/agent-prompt";
 import { homeFaqs } from "@/components/site/faqs";
-import { SITE_URL } from "@openinary/site";
+import { APP_URL, DOCS_URL, REPO_URL, SITE_URL } from "@openinary/site";
 import {
   ApiKeysMock,
   CodeFile,
@@ -19,10 +19,9 @@ import { PlanCard, PlanStrip, plans } from "@/components/site/plans";
 import { FaqBlock, FinalCta, PageHero, SiteShell, SplitHeading } from "@/components/site/shell";
 import { StorageStrip } from "@/components/site/storage-strip";
 import { ButtonLink, Container, H2, ShotTile, Sky, StartButtons, TextLink } from "@/components/site/ui";
-import { DOCS_URL, REPO_URL } from "@openinary/site";
 import { ProductFilm } from "@/components/site/film";
 import { GitHubMark } from "@/components/site/header";
-import { freeLines } from "@/components/site/plans";
+import { freeLines, paidPlan } from "@/lib/pricing";
 import pricing from "@/data/pricing.json";
 
 const cld = Object.fromEntries(pricing.cloudinary.plans.map((p) => [p.id, p]));
@@ -71,7 +70,7 @@ const jsonLd = {
         name: "Openinary Cloud free plan",
         price: "0",
         priceCurrency: "USD",
-        url: "https://app.openinary.dev",
+        url: APP_URL,
         description: `${freeLines.join(", ")}, no credit card required.`,
       },
     },
@@ -200,7 +199,7 @@ export default function Home() {
             {/* On the sky, so white in both themes, like the line under it. */}
             <H2 className="mx-auto">No credits. No ${cld.plus.monthlyUsd} jump.</H2>
             <p className="mx-auto mt-3 max-w-[460px] text-[15px] leading-6 text-ink-11">
-              Free plan, no card required. Then $5 minimum usage, every resource at its own
+              Free plan, no card required. Then ${paidPlan.monthlyUsd} minimum usage, every resource at its own
               published price, or run the same engine yourself for nothing.
             </p>
           </div>

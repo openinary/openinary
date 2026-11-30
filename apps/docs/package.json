@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "pnpm --filter @openinary/plans build",
     "dev": "astro dev --port 3333",
     "build": "astro build",
     "preview": "astro preview",
@@ -23,6 +24,7 @@
     "@iconify-json/lucide": "^1.2.154",
     "@iconify-json/solar": "1.2.4",
     "@modelcontextprotocol/server": "^2.4.0",
+    "@openinary/plans": "workspace:*",
     "@openinary/site": "workspace:*",
     "@resvg/resvg-js": "^2.6.2",
     "astro": "7.3.3",

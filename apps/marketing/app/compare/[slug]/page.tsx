@@ -9,6 +9,7 @@ import { compareCopy } from "./copy";
 import { FaqBlock, FinalCta, PageHero, SiteShell } from "@/components/site/shell";
 import { Container, H2, Lede } from "@/components/site/ui";
 import { DOCS_URL } from "@openinary/site";
+import { withPlanFigures } from "@/lib/pricing";
 
 type Params = { slug: string };
 type Slug = keyof typeof competitorsData.competitors;
@@ -74,7 +75,10 @@ export default async function ComparePage({ params }: { params: Promise<Params> 
   if (!competitor || !copy) notFound();
 
   const others = Object.values(competitorsData.competitors).filter((c) => c.slug !== slug);
-  const features: FeatureCategory[] = competitorsData.features;
+  const features: FeatureCategory[] = competitorsData.features.map((c) => ({
+    ...c,
+    items: c.items.map((i) => (typeof i.openinary === "string" ? { ...i, openinary: withPlanFigures(i.openinary) } : i)),
+  }));
   const glanceRows = features
     .flatMap((c) => c.items)
     .filter((i) => glance.includes(i.name))
