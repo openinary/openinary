@@ -1,6 +1,6 @@
 "use client";
 
-import { THUMBNAILS_MISSING_MAX_PATHS } from "@openinary/core/url";
+import { THUMBNAILS_MISSING_MAX_PATHS } from "@openinary/core/url/dashboard-thumbs";
 import { useOpeninary, useStorageLevel } from "@openinary/ui";
 import { useEffect, useRef } from "react";
 import { fetchMissingThumbnails, uploadThumbnail } from "@/lib/thumbnails/api";
