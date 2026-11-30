@@ -312,7 +312,7 @@ export const authInstance = betterAuth({
      * id storage, billing and the CDN already use. Roles are the plugin's
      * defaults (owner, admin, member), which already stop a member inviting
      * or changing roles; what each role may do with buckets, keys and billing
-     * is lib/account.ts's `can()`.
+     * is shared/permissions.ts's `can()`.
      *
      * Seats (owner included) cap members plus pending invitations: the
      * invitation limit is whatever seats are left, and accepting re-checks

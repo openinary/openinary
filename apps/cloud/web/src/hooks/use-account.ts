@@ -1,19 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { type Action, can, type Role } from "cloud-server/permissions";
 
 import { orpc } from "@/utils/orpc";
-
-type Role = "owner" | "admin" | "member";
-type Action = "bucket.manage" | "apiKey.manage" | "member.manage" | "billing";
-
-// Mirrors `can()` in apps/cloud/server/worker/lib/account.ts, which is what
-// actually enforces it. This copy only hides what the server would refuse.
-const ALLOWED: Record<Role, readonly Action[]> = {
-  owner: ["bucket.manage", "apiKey.manage", "member.manage", "billing"],
-  admin: ["bucket.manage", "apiKey.manage", "member.manage"],
-  member: [],
-};
 
 /**
  * Which account this session acts on (its own, or a team it joined), the
@@ -34,6 +24,7 @@ export function useAccount() {
     role,
     current: data?.current,
     accounts: data?.accounts ?? [],
-    can: (action: Action) => ALLOWED[role].includes(action),
+    /** Only hides what the server would refuse: the server enforces the same `can()`. */
+    can: (action: Action) => can(role, action),
   };
 }

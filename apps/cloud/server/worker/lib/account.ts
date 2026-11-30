@@ -1,5 +1,5 @@
-// Which account a signed-in person is acting on, and what their role there
-// lets them do. An account's id is always its owner's user id: the key the R2
+// Which account a signed-in person is acting on, and their role there
+// (shared/permissions.ts says what each role may do). An account's id is always its owner's user id: the key the R2
 // prefix, Autumn customer, UsageMeter and BUCKET_OWNERS already use, so a team
 // is only a list of people allowed into someone's account (lib/auth-instance.ts).
 
@@ -15,25 +15,7 @@ import {
   ownsBucket,
   selectBucket,
 } from "./bucket.js";
-
-export type Role = "owner" | "admin" | "member";
-
-export type Action =
-  | "media"
-  | "bucket.manage"
-  | "apiKey.manage"
-  | "member.manage"
-  | "billing";
-
-const ALLOWED: Record<Role, readonly Action[]> = {
-  owner: ["media", "bucket.manage", "apiKey.manage", "member.manage", "billing"],
-  admin: ["media", "bucket.manage", "apiKey.manage", "member.manage"],
-  member: ["media"],
-};
-
-export function can(role: Role, action: Action): boolean {
-  return ALLOWED[role]?.includes(action) ?? false;
-}
+import type { Role } from "../../shared/permissions.js";
 
 export type Account = {
   /** The owner's user id: every tenant key. */
