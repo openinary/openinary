@@ -130,6 +130,15 @@ type FolderItem = {
   path: string;
 };
 
+type GridDialog =
+  | { kind: "upload" }
+  | { kind: "createFolder" }
+  | { kind: "uploadToFolder"; path: string }
+  | { kind: "rename"; media: MediaFile }
+  | { kind: "renameFolder"; folder: FolderItem }
+  | { kind: "deleteMedia"; media: MediaFile }
+  | { kind: "deleteFolder"; path: string };
+
 type SelectionEntry = { path: string; name: string; kind: "file" | "folder" };
 
 const BULK_TOAST_ID = "bulk-selection-bar";
@@ -416,27 +425,20 @@ function MediaGridBody({
   // toggle isn't visible to its `theme="auto"` (prefers-color-scheme) mode.
   const { resolvedTheme } = useTheme();
 
-  // Dialog state for grid-level context menu
-  const [gridUploadOpen, setGridUploadOpen] = useState(false);
-  const [gridCreateFolderOpen, setGridCreateFolderOpen] = useState(false);
-
-  // Dialog state for folder context menu (upload to folder)
-  const [folderUploadTarget, setFolderUploadTarget] = useState<string | null>(
-    null,
-  );
-
-  // Dialog state for rename
-  const [renameTarget, setRenameTarget] = useState<MediaFile | null>(null);
-  const [renameFolderTarget, setRenameFolderTarget] =
-    useState<FolderItem | null>(null);
-
-  // Dialog state for delete confirmation
-  const [deleteMediaTarget, setDeleteMediaTarget] = useState<MediaFile | null>(
-    null,
-  );
-  const [deleteFolderTarget, setDeleteFolderTarget] = useState<string | null>(
-    null,
-  );
+  // One dialog at a time, opened from the grid's and items' menus.
+  const [dialog, setDialog] = useState<GridDialog | null>(null);
+  // Radix menus hand focus back to their trigger as they close, which would
+  // pull it out of a dialog opened in the same tick: open on the next one.
+  const openDialog = (next: GridDialog) => setTimeout(() => setDialog(next), 0);
+  const closeDialog = () => setDialog(null);
+  const folderUploadTarget =
+    dialog?.kind === "uploadToFolder" ? dialog.path : null;
+  const renameTarget = dialog?.kind === "rename" ? dialog.media : null;
+  const renameFolderTarget =
+    dialog?.kind === "renameFolder" ? dialog.folder : null;
+  const deleteMediaTarget = dialog?.kind === "deleteMedia" ? dialog.media : null;
+  const deleteFolderTarget =
+    dialog?.kind === "deleteFolder" ? dialog.path : null;
 
   // Dialog state for move confirmation, so picking a destination in the
   // "Move to" picker doesn't fire the move on the same click that navigates
@@ -1137,27 +1139,27 @@ function MediaGridBody({
         )}
       {/* Dialogs for grid-level context menu */}
       <DefaultDialog
-        isOpen={gridUploadOpen}
-        onClose={() => setGridUploadOpen(false)}
+        isOpen={dialog?.kind === "upload"}
+        onClose={closeDialog}
         title={folderPath ? `Upload to ${folderPath}` : "Upload files"}
       >
         <UploadSection uploadToFolder={folderPath ?? undefined} />
       </DefaultDialog>
       <DefaultDialog
-        isOpen={gridCreateFolderOpen}
-        onClose={() => setGridCreateFolderOpen(false)}
+        isOpen={dialog?.kind === "createFolder"}
+        onClose={closeDialog}
         title={`Create folder${folderPath ? ` inside '${folderPath}'` : ""}`}
       >
         <CreateFolderSection
           uploadToFolder={folderPath ?? undefined}
-          onSuccessfulCreate={() => setGridCreateFolderOpen(false)}
+          onSuccessfulCreate={closeDialog}
         />
       </DefaultDialog>
 
       {/* Dialog for folder upload context menu */}
       <DefaultDialog
         isOpen={folderUploadTarget !== null}
-        onClose={() => setFolderUploadTarget(null)}
+        onClose={closeDialog}
         title={`Upload to ${folderUploadTarget}`}
       >
         <UploadSection uploadToFolder={folderUploadTarget ?? undefined} />
@@ -1166,7 +1168,7 @@ function MediaGridBody({
       {/* Dialog for rename context menu */}
       <DefaultDialog
         isOpen={renameTarget !== null}
-        onClose={() => setRenameTarget(null)}
+        onClose={closeDialog}
         title={`Rename '${renameTarget?.name ?? ""}'`}
         contentClassName="max-w-[384px]"
       >
@@ -1179,7 +1181,7 @@ function MediaGridBody({
                 renameTarget.path,
                 newName,
               );
-              if (success) setRenameTarget(null);
+              if (success) closeDialog();
               return success;
             }}
           />
@@ -1189,7 +1191,7 @@ function MediaGridBody({
       {/* Dialog for folder rename context menu */}
       <DefaultDialog
         isOpen={renameFolderTarget !== null}
-        onClose={() => setRenameFolderTarget(null)}
+        onClose={closeDialog}
         title={`Rename '${renameFolderTarget?.name ?? ""}'`}
         contentClassName="max-w-[384px]"
       >
@@ -1201,7 +1203,7 @@ function MediaGridBody({
                 renameFolderTarget.path,
                 newName,
               );
-              if (success) setRenameFolderTarget(null);
+              if (success) closeDialog();
               return success;
             }}
           />
@@ -1211,7 +1213,7 @@ function MediaGridBody({
       {/* Dialog for delete media confirmation */}
       <DeleteConfirmDialog
         isOpen={deleteMediaTarget !== null}
-        onClose={() => setDeleteMediaTarget(null)}
+        onClose={closeDialog}
         title="Delete Item"
         description={`This action cannot be undone. Are you sure you want to permanently delete "${deleteMediaTarget?.name ?? ""}"?`}
         onConfirm={async () => {
@@ -1220,20 +1222,20 @@ function MediaGridBody({
             deleteMediaTarget.path,
             deleteMediaTarget.name,
           );
-          setDeleteMediaTarget(null);
+          closeDialog();
         }}
       />
 
       {/* Dialog for delete folder confirmation */}
       <DeleteConfirmDialog
         isOpen={deleteFolderTarget !== null}
-        onClose={() => setDeleteFolderTarget(null)}
+        onClose={closeDialog}
         title="Delete Folder"
         description={`This action cannot be undone. Are you sure you want to permanently delete "${deleteFolderTarget ?? ""}" and all its contents?`}
         onConfirm={async () => {
           if (!deleteFolderTarget) return;
           await handleDeleteFolder(deleteFolderTarget);
-          setDeleteFolderTarget(null);
+          closeDialog();
         }}
       />
 
@@ -1462,10 +1464,7 @@ function MediaGridBody({
                                     onClick={(e: React.MouseEvent) => {
                                       e.stopPropagation();
                                       const path = folder.path;
-                                      setTimeout(
-                                        () => setFolderUploadTarget(path),
-                                        0,
-                                      );
+                                      openDialog({ kind: "uploadToFolder", path });
                                     }}
                                   >
                                     <Upload className="h-4 w-4" />
@@ -1477,10 +1476,7 @@ function MediaGridBody({
                                     onClick={(e: React.MouseEvent) => {
                                       e.stopPropagation();
                                       const target = folder;
-                                      setTimeout(
-                                        () => setRenameFolderTarget(target),
-                                        0,
-                                      );
+                                      openDialog({ kind: "renameFolder", folder: target });
                                     }}
                                   >
                                     <Pencil className="h-4 w-4" />
@@ -1506,10 +1502,7 @@ function MediaGridBody({
                                       onClick={(e: React.MouseEvent) => {
                                         e.stopPropagation();
                                         const path = folder.path;
-                                        setTimeout(
-                                          () => setDeleteFolderTarget(path),
-                                          0,
-                                        );
+                                        openDialog({ kind: "deleteFolder", path });
                                       }}
                                       variant="destructive"
                                     >
@@ -1683,10 +1676,7 @@ function MediaGridBody({
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         const path = folder.path;
-                                        setTimeout(
-                                          () => setFolderUploadTarget(path),
-                                          0,
-                                        );
+                                        openDialog({ kind: "uploadToFolder", path });
                                       }}
                                       aria-label="Upload to folder"
                                     >
@@ -1714,10 +1704,7 @@ function MediaGridBody({
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         const path = folder.path;
-                                        setTimeout(
-                                          () => setDeleteFolderTarget(path),
-                                          0,
-                                        );
+                                        openDialog({ kind: "deleteFolder", path });
                                       }}
                                       aria-label="Delete folder"
                                     >
@@ -1740,10 +1727,7 @@ function MediaGridBody({
                                 onClick={(e: React.MouseEvent) => {
                                   e.stopPropagation();
                                   const path = folder.path;
-                                  setTimeout(
-                                    () => setFolderUploadTarget(path),
-                                    0,
-                                  );
+                                  openDialog({ kind: "uploadToFolder", path });
                                 }}
                               >
                                 <Upload className="h-4 w-4" />
@@ -1755,10 +1739,7 @@ function MediaGridBody({
                                 onClick={(e: React.MouseEvent) => {
                                   e.stopPropagation();
                                   const target = folder;
-                                  setTimeout(
-                                    () => setRenameFolderTarget(target),
-                                    0,
-                                  );
+                                  openDialog({ kind: "renameFolder", folder: target });
                                 }}
                               >
                                 <Pencil className="h-4 w-4" />
@@ -1781,10 +1762,7 @@ function MediaGridBody({
                                   onClick={(e: React.MouseEvent) => {
                                     e.stopPropagation();
                                     const path = folder.path;
-                                    setTimeout(
-                                      () => setDeleteFolderTarget(path),
-                                      0,
-                                    );
+                                    openDialog({ kind: "deleteFolder", path });
                                   }}
                                   variant="destructive"
                                 >
@@ -1922,10 +1900,7 @@ function MediaGridBody({
                                   {!readOnly && (
                                     <ContextMenuItem
                                       onClick={() =>
-                                        setTimeout(
-                                          () => setRenameTarget(media),
-                                          0,
-                                        )
+                                        openDialog({ kind: "rename", media })
                                       }
                                     >
                                       <Pencil className="h-4 w-4" />
@@ -1976,10 +1951,7 @@ function MediaGridBody({
                                       <ContextMenuSeparator />
                                       <ContextMenuItem
                                         onClick={() =>
-                                          setTimeout(
-                                            () => setDeleteMediaTarget(media),
-                                            0,
-                                          )
+                                          openDialog({ kind: "deleteMedia", media })
                                         }
                                         variant="destructive"
                                       >
@@ -2170,10 +2142,7 @@ function MediaGridBody({
                                       className="cursor-pointer text-muted-foreground hover:text-destructive"
                                       onClick={(e) => {
                                         e.stopPropagation();
-                                        setTimeout(
-                                          () => setDeleteMediaTarget(media),
-                                          0,
-                                        );
+                                        openDialog({ kind: "deleteMedia", media });
                                       }}
                                       aria-label="Delete"
                                     >
@@ -2203,7 +2172,7 @@ function MediaGridBody({
                             {!readOnly && (
                               <ContextMenuItem
                                 onClick={() =>
-                                  setTimeout(() => setRenameTarget(media), 0)
+                                  openDialog({ kind: "rename", media })
                                 }
                               >
                                 <Pencil className="h-4 w-4" />
@@ -2260,7 +2229,7 @@ function MediaGridBody({
                                 <ContextMenuSeparator />
                                 <ContextMenuItem
                                   onClick={() =>
-                                    setTimeout(() => setDeleteMediaTarget(media), 0)
+                                    openDialog({ kind: "deleteMedia", media })
                                   }
                                   variant="destructive"
                                 >
@@ -2283,7 +2252,7 @@ function MediaGridBody({
         <ContextMenuContent>
           {!readOnly && (
             <ContextMenuItem
-              onClick={() => setTimeout(() => setGridUploadOpen(true), 0)}
+              onClick={() => openDialog({ kind: "upload" })}
             >
               <Upload className="h-4 w-4" />
               Upload
@@ -2291,7 +2260,7 @@ function MediaGridBody({
           )}
           {!readOnly && (
             <ContextMenuItem
-              onClick={() => setTimeout(() => setGridCreateFolderOpen(true), 0)}
+              onClick={() => openDialog({ kind: "createFolder" })}
             >
               <FolderPlus className="h-4 w-4" />
               Create folder
