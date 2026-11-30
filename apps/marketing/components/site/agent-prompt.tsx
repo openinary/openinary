@@ -1,20 +1,12 @@
 "use client";
 
 import { Check, ChevronDown, Copy } from "lucide-react";
+import { setupPrompt } from "@openinary/site/integration-prompt";
 import { useState } from "react";
 
 import { AGENT_LOGOS } from "@/components/site/agent-logos";
 import { focusRing } from "@/components/site/ui";
 import { cn } from "@/lib/utils";
-
-/**
- * The one-line prompt that has an AI agent set Openinary up. From the site we
- * don't know yet whether the visitor wants Cloud or self-hosted, so the page
- * it points to asks first (apps/docs/src/content/docs/agent-setup.mdx). The
- * dashboard has its own prompt that assumes Cloud.
- */
-export const AGENT_PROMPT =
-  "Set up Openinary for me. Follow the instructions at https://openinary.dev/docs/agent-setup/index.md";
 
 export function AgentPrompt({
   surface,
@@ -26,7 +18,7 @@ export function AgentPrompt({
 }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
-    await navigator.clipboard.writeText(AGENT_PROMPT);
+    await navigator.clipboard.writeText(setupPrompt);
     setCopied(true);
     setTimeout(() => setCopied(false), 1600);
   };
@@ -71,7 +63,7 @@ export function AgentPrompt({
             )}
           >
             <span className="block px-3.5 pt-3 pb-2.5 font-mono text-[12px] leading-5 font-normal text-ink-11">
-              {AGENT_PROMPT}
+              {setupPrompt}
             </span>
             {/* Both states share one grid cell: the old one leaves, then the
                 new one comes in, so the line never reflows or overlaps. */}

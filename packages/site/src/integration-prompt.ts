@@ -8,7 +8,7 @@
  * only ever sees the short-lived signature that `POST /upload/sign` returns.
  */
 
-import { DOCS_SITE_URL } from "./index";
+import { DOCS_SITE_URL, SITE_URL } from "./index";
 
 /** A docs page, so the agent setup steps change without a dashboard deploy. */
 const AGENT_SETUP_URL = `${DOCS_SITE_URL}/cloud/agent-setup/index.md`;
@@ -18,6 +18,12 @@ const AGENT_SETUP_URL = `${DOCS_SITE_URL}/cloud/agent-setup/index.md`;
  * and installs the skill, then asks what the user wants.
  */
 export const agentSetupPrompt = `Connect Openinary to my coding agent by following ${AGENT_SETUP_URL}`;
+
+/**
+ * The site's and the docs home's prompt: a visitor there may want Cloud or
+ * self-hosted, so the page it points to asks first.
+ */
+export const setupPrompt = `Set up Openinary for me. Follow the instructions at ${DOCS_SITE_URL}/agent-setup/index.md`;
 
 export type IntegrationPromptInput =
   | {
@@ -157,7 +163,7 @@ lucide-react either. No new dependency. Take use-file-upload.ts ALONE,
 verbatim, from the registry JSON, which carries each file's target and its
 full content:
 
-  https://openinary.dev/r/file-uploader.json
+  ${SITE_URL}/r/file-uploader.json
 
 Then build the UI this codebase would have written anyway on the hook alone,
 and skip file-uploader.tsx. The hook returns \`files\` - each entry carrying
