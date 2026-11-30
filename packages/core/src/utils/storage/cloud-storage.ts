@@ -4,7 +4,7 @@ import { dirname } from "node:path";
 import { StorageConfig, StorageClientOptions } from "../../types";
 import { StorageCache } from "./cache";
 import { sortedKey, type CacheKeyFn } from "../../url/cache-key";
-import { S3ClientWrapper } from "./s3-client";
+import { S3ClientWrapper, type S3Sender } from "./s3-client";
 import logger, { serializeError } from "../logger";
 import {
   DERIVATIVE_PREFIX,
@@ -47,8 +47,9 @@ export class CloudStorage implements StatsBackend {
   private readonly statsPath?: string;
   private readonly statsScope: string;
 
-  constructor(config: StorageConfig, clientOptions?: StorageClientOptions) {
-    this.s3Client = new S3ClientWrapper(config, clientOptions);
+  /** `client` replaces the S3 client built from `config`, for tests. */
+  constructor(config: StorageConfig, clientOptions?: StorageClientOptions, client?: S3Sender) {
+    this.s3Client = new S3ClientWrapper(config, clientOptions, client);
     this.cache = new StorageCache();
     this.mediaPrefix = normalizeMediaPrefix(config.prefix);
     this.keyFor = config.keyFor ?? sortedKey;

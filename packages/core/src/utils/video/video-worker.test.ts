@@ -1,9 +1,11 @@
+import { once } from "node:events";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { VideoWorker } from "./video-worker";
 import { detectVideoSettings } from "./config";
-import type { VideoJobRecord, VideoJobStore } from "./queue-store";
+import type { JobStatus, VideoJobRecord, VideoJobStore } from "./queue-store";
 import { enginePathsIn } from "../../config/paths";
 
 const paths = enginePathsIn(tmpdir());
@@ -12,7 +14,7 @@ const job = (id: string): VideoJobRecord => ({
   id,
   file_path: `${id}.mp4`,
   params_json: "{}",
-  cache_path: `/cache/${id}`,
+  cache_path: join(paths.cache, `worker-test-${id}`),
   status: "processing",
   priority: 2,
   progress: 0,
@@ -32,6 +34,7 @@ const job = (id: string): VideoJobRecord => ({
 function fakeStore(pending: number, processingRows: number) {
   let next = 0;
   const claimed: string[] = [];
+  const updates: [string, JobStatus][] = [];
   const store = {
     getNextPendingJob: async () => {
       if (next >= pending) return null;
@@ -42,31 +45,46 @@ function fakeStore(pending: number, processingRows: number) {
     countProcessingJobs: async () => processingRows + claimed.length,
     resetOrphanedProcessingJobs: async () => 0,
     getJobsByStatus: async () => [],
+    updateJobStatus: async (id: string, status: JobStatus) => {
+      updates.push([id, status]);
+    },
+    retryFailedJob: async () => true,
   } as unknown as VideoJobStore;
-  return { store, claimed };
+  return { store, claimed, updates };
 }
 
-/** A worker whose jobs run until the test finishes them, in place of ffmpeg. */
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+/** A worker whose encodes run until the test finishes them, in place of ffmpeg. */
 function workerWith(store: VideoJobStore, maxConcurrent: number) {
-  const worker = new VideoWorker(null, store, paths, detectVideoSettings({ maxConcurrent, pollIntervalMs: 60_000 }));
   const running = new Map<string, () => void>();
   let peak = 0;
-  (worker as unknown as { processJob: (job: VideoJobRecord) => Promise<void> }).processJob = (j) =>
-    new Promise<void>((resolve) => {
-      running.set(j.id, () => {
-        running.delete(j.id);
-        resolve();
+  const transcode = (sourcePath: string) =>
+    new Promise<Buffer>((resolve) => {
+      const id = sourcePath.split("/").pop()!.replace(/\.mp4$/, "");
+      running.set(id, () => {
+        running.delete(id);
+        resolve(Buffer.from("video"));
       });
       peak = Math.max(peak, running.size);
     });
+  const worker = new VideoWorker(
+    null,
+    store,
+    paths,
+    detectVideoSettings({ maxConcurrent, pollIntervalMs: 60_000 }),
+    transcode,
+  );
   return {
     worker,
     running,
     peak: () => peak,
     finish: async (id: string) => {
+      const completed = once(worker, "job:completed");
       running.get(id)?.();
-      // Let the slot's .finally() run
-      await new Promise((resolve) => setImmediate(resolve));
+      await completed;
+      // The slot is released once the job's promise settles.
+      await settle();
     },
   };
 }
@@ -87,6 +105,7 @@ test("the worker never runs more than its own maximum", async () => {
 
   await worker.fillAvailableSlots();
   await worker.fillAvailableSlots(); // a second tick while both slots are taken
+  await settle();
   assert.equal(claimed.length, 2);
   assert.equal(worker.getInFlightCount(), 2);
 
@@ -94,6 +113,7 @@ test("the worker never runs more than its own maximum", async () => {
   await finish("job-0");
   assert.equal(worker.getInFlightCount(), 1);
   await worker.fillAvailableSlots();
+  await settle();
   assert.deepEqual(claimed, ["job-0", "job-1", "job-2"]);
   assert.equal(worker.getInFlightCount(), 2);
 
@@ -101,23 +121,30 @@ test("the worker never runs more than its own maximum", async () => {
   while (running.size > 0) {
     await finish([...running.keys()][0]!);
     await worker.fillAvailableSlots();
+    await settle();
   }
   assert.equal(claimed.length, 6);
   assert.equal(worker.getInFlightCount(), 0);
   assert.equal(peak(), 2);
 });
 
-test("a job that throws still frees its slot", async () => {
-  const { store, claimed } = fakeStore(2, 0);
-  const worker = new VideoWorker(null, store, paths, detectVideoSettings({ maxConcurrent: 1, pollIntervalMs: 60_000 }));
-  (worker as unknown as { processJob: () => Promise<void> }).processJob = async () => {
-    throw new Error("boom");
-  };
+test("a job whose encode fails frees its slot and is put up for retry", async () => {
+  const { store, claimed, updates } = fakeStore(2, 0);
+  const worker = new VideoWorker(
+    null,
+    store,
+    paths,
+    detectVideoSettings({ maxConcurrent: 1, pollIntervalMs: 60_000 }),
+    async () => {
+      throw new Error("boom");
+    },
+  );
   await worker.fillAvailableSlots();
-  await new Promise((resolve) => setImmediate(resolve));
+  for (let i = 0; i < 5; i++) await settle();
   assert.equal(worker.getInFlightCount(), 0);
+  assert.deepEqual(updates, [["job-0", "error"]]);
   await worker.fillAvailableSlots();
-  await new Promise((resolve) => setImmediate(resolve));
+  for (let i = 0; i < 5; i++) await settle();
   assert.deepEqual(claimed, ["job-0", "job-1"]);
 });
 
@@ -141,14 +168,12 @@ test("start() rejects, without polling, when the store's orphan reset rejects", 
 });
 
 test("releaseInFlight hands only this worker's running jobs back to pending", async () => {
-  const { store } = fakeStore(3, 0);
-  const updates: [string, string][] = [];
-  (store as unknown as { updateJobStatus: VideoJobStore["updateJobStatus"] }).updateJobStatus = async (id, status) => {
-    updates.push([id, status]);
-  };
+  const { store, updates } = fakeStore(3, 0);
   const { worker, finish } = workerWith(store, 2);
   await worker.fillAvailableSlots();
+  await settle();
   await finish("job-0"); // done before shutdown: not handed back
+  updates.length = 0;
   assert.equal(await worker.releaseInFlight(), 1);
   assert.deepEqual(updates, [["job-1", "pending"]]);
 });

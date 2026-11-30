@@ -11,12 +11,19 @@ import {
 import https from "https";
 import { StorageConfig, StorageClientOptions } from "../../types";
 
+/** What the wrapper needs of the SDK client; tests pass a fake. */
+export type S3Sender = Pick<S3Client, "send">;
+
 export class S3ClientWrapper {
-  private s3Client: S3Client;
+  private s3Client: S3Sender;
   private config: StorageConfig;
 
-  constructor(config: StorageConfig, clientOptions: StorageClientOptions = {}) {
+  constructor(config: StorageConfig, clientOptions: StorageClientOptions = {}, client?: S3Sender) {
     this.config = config;
+    if (client) {
+      this.s3Client = client;
+      return;
+    }
 
     // Configure HTTP handler with socket settings (caller resolves these,
     // e.g. from environment variables in self-hosted mode)

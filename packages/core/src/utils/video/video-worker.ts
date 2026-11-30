@@ -49,11 +49,13 @@ export class VideoWorker extends EventEmitter {
   private running = false;
   private timingSamples: VideoTimingSample[] = [];
 
+  /** `transcode` runs the encode itself (ffmpeg unless a test swaps it). */
   constructor(
     private storage: CloudStorage | null,
     private store: VideoJobStore,
     private paths: EnginePaths,
     private video: ReturnType<typeof detectVideoSettings>,
+    private transcode: typeof transformVideo = transformVideo,
   ) {
     super();
     this.maxConcurrent = video.settings.maxConcurrent;
@@ -256,7 +258,7 @@ export class VideoWorker extends EventEmitter {
       let outputSeconds: number | null = null;
       let lastPercent = 0;
       let lastWriteAt = 0;
-      const buffer = await transformVideo(source.path, params, {
+      const buffer = await this.transcode(source.path, params, {
         storage: this.storage,
         paths: this.paths,
         settings: this.video.settings,
