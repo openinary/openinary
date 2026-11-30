@@ -30,6 +30,7 @@ import { teamOf } from "../lib/account.js";
 import { listAccountKeys } from "../lib/api-keys.js";
 import { listBuckets } from "../lib/bucket.js";
 import {
+  degrade,
   pendingCdnRequests,
   readDeliveries,
   withPendingCdn,
@@ -42,19 +43,9 @@ import { adminProcedure } from "./orpc.js";
 /**
  * The fiche has to render even when one upstream is down: an Autumn outage
  * must not hide the buckets, and no CRM configured must not hide the account.
- * Same policy readDeliveries already applies to an unreachable meter - log it,
- * return the empty answer, keep the page.
  */
-function settle<T>(
-  promise: Promise<T>,
-  fallback: T,
-  label: string,
-): Promise<T> {
-  return promise.catch((error) => {
-    console.error("%s", `admin: failed to read ${label}`, error);
-    return fallback;
-  });
-}
+const settle = <T>(promise: Promise<T>, fallback: T, label: string) =>
+  degrade(promise, fallback, `read ${label} for the admin panel`);
 
 /**
  * oRPC masks a plain thrown Error as a bare "Internal server error" - a sane

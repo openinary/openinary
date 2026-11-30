@@ -1,6 +1,6 @@
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
-import { getBucketLimit, getPlan } from "../lib/billing.js";
+import { getPlan } from "../lib/billing.js";
 import { bucketsFor, selectBucketFor } from "../lib/account.js";
 import {
   createBucket,
@@ -122,11 +122,10 @@ export const bucketRouter = {
     .input(z.object({ name: bucketName }))
     .handler(async ({ context, input }) => {
       const userId = context.account.accountId;
-      const [buckets, limit] = await Promise.all([
+      const [buckets, { buckets: limit }] = await Promise.all([
         listBuckets(userId),
-        getBucketLimit(userId, context.account.customerData),
+        getPlan(userId, context.account.customerData),
       ]);
-      // Enforced here rather than as an Autumn balance - see getBucketLimit.
       if (buckets.length >= limit) {
         throw new ORPCError("FORBIDDEN", {
           message: `Your plan includes ${limit} bucket${limit === 1 ? "" : "s"}. Upgrade to add more.`,

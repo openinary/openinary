@@ -82,8 +82,8 @@ async function seatLimitOf(organizationId: string): Promise<number> {
   if (!owner) return 0;
   // Imported lazily: billing pulls in the Autumn client, which tests that
   // only exercise sign-in emails never need.
-  const { getSeatLimit } = await import("./billing.js");
-  return getSeatLimit(owner);
+  const { getPlan } = await import("./billing.js");
+  return (await getPlan(owner)).seats;
 }
 
 

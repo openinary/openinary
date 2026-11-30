@@ -16,7 +16,7 @@ import {
 import { teamsEnabledFor } from "../config.js";
 import { can, findMembership, roleOnTeam } from "../lib/account.js";
 import { auth } from "../lib/auth.js";
-import { getSeatLimit } from "../lib/billing.js";
+import { getPlan } from "../lib/billing.js";
 import { protectedProcedure, teamProcedure } from "./orpc.js";
 
 /** Never "owner": there is exactly one, the account itself. */
@@ -113,7 +113,7 @@ export const teamRouter = {
   members: teamProcedure().handler(async ({ context }) => {
     const { accountId, role } = context.account;
     const org = await orgOf(accountId);
-    const limit = await getSeatLimit(accountId);
+    const limit = (await getPlan(accountId)).seats;
 
     if (!org) {
       // No team yet: the owner alone. The org is created on first invite.

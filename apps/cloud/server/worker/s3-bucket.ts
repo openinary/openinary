@@ -6,7 +6,6 @@
 import { AwsClient } from "aws4fetch";
 import type { ExternalConnection } from "../shared/external-connection.js";
 
-export type { ExternalConnection };
 
 
 type Listed = { key: string; size: number; uploaded: Date; etag: string };

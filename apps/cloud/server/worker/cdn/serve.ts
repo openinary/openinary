@@ -152,7 +152,6 @@ async function quotaResponse(
     headers: {
       "Content-Type": "application/json",
       "Cache-Control": "no-store",
-      "Access-Control-Allow-Origin": "*",
     },
   });
 }
@@ -213,7 +212,6 @@ async function serveOriginalFallback(
   // a partial response that carries no strong validator. Without this the year
   // was unusable for exactly the traffic it was raised for.
   headers.set("ETag", object.httpEtag);
-  headers.set("Access-Control-Allow-Origin", "*");
   headers.set("X-Openinary-Cache", "ORIGINAL");
   return objectResponse(object, headers, range);
 }
@@ -295,8 +293,6 @@ async function tryServeFromR2Cache(
   headers.set("Content-Type", contentTypeForFormat(outputExt));
   headers.set("Cache-Control", ORIGINAL_CACHE_CONTROL);
   headers.set("ETag", `"${JSON.stringify(params)}"`);
-  // Embedded on arbitrary third-party sites, not just the dashboard.
-  headers.set("Access-Control-Allow-Origin", "*");
   if (servesVideo) {
     headers.set("X-Video-Status", "ready");
     // Announced unconditionally: a player that cannot tell whether seeking is
@@ -428,6 +424,9 @@ export async function handleCdnRequest(
         }),
     );
   }
+  // Every /b/* response is embedded on arbitrary third-party sites, not just
+  // the dashboard, so it gets "*" here, whatever path produced it.
+  //
   // SVGs predate upload validation (core rejects them now - stored-XSS
   // vector) but some are still in R2. Whatever path produced the response,
   // never let one render inline on the CDN origin: octet-stream + attachment
@@ -558,10 +557,7 @@ async function serveCdnRequest(
   if (req.isDashboardThumb) {
     return new Response(null, {
       status: 404,
-      headers: {
-        "Cache-Control": "no-store",
-        "Access-Control-Allow-Origin": "*",
-      },
+      headers: { "Cache-Control": "no-store" },
     });
   }
 
@@ -697,7 +693,6 @@ async function serveCdnRequest(
     delivery.quiet = true;
   }
   const headers = new Headers(response.headers);
-  headers.set("Access-Control-Allow-Origin", "*");
   headers.set("X-Openinary-Cache", "MISS");
   return new Response(response.body, { status: response.status, headers });
 }
@@ -713,7 +708,6 @@ function processingResponse(
       "Content-Type": "application/json",
       "Cache-Control": "no-store",
       ...processingHeaders(estimate),
-      "Access-Control-Allow-Origin": "*",
       ...extraHeaders,
       "X-Openinary-Cache": "MISS",
     },
