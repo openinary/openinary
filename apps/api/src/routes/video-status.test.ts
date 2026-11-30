@@ -16,7 +16,7 @@ const estimate = {
 // The default bucket answers at the root and every bucket under /b/{id}: a
 // 202 from /b/{id}/t/... used to point at the default bucket's /video-status,
 // where the job is not.
-for (const prefix of [""]) {
+for (const prefix of ["", "/b/acme"]) {
   test(`the 202 status URL resolves to the job the transform queued (prefix "${prefix}")`, async () => {
     const lookups: Array<{ filePath: string; params: unknown }> = [];
     const queue = {
@@ -30,7 +30,7 @@ for (const prefix of [""]) {
     const storage = { existsOriginal: async () => true, exists: async () => false };
     const deps = { storage, queue, paths: enginePathsIn(tmpdir()) } as any;
     const app = new Hono()
-      .route(`${prefix}/t`, createTransformRoute(deps))
+      .route(`${prefix}/t`, createTransformRoute(deps, prefix))
       .route(`${prefix}/video-status`, createVideoStatusRoute(deps));
 
     const queued = await app.request(`${prefix}/t/w_640,q_80/videos/clip.mp4`);

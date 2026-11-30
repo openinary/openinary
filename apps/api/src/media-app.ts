@@ -22,15 +22,15 @@ import { publicRateLimit } from "./middleware/rate-limit";
  * Every route that reads or writes one bucket's media, built over that
  * bucket's storage and queue. The default bucket's app answers at the root;
  * every bucket's also answers under /b/{id} (see index.ts). `urlPrefix` is
- * prepended to the URLs upload responses hand back ("" or "/b/{id}").
+ * prepended to the URLs its responses hand back ("" or "/b/{id}").
  */
 export function createMediaApp(
   deps: RouteDeps,
   urlPrefix = "",
   forwardPresigned?: ForwardPresigned,
 ) {
-  const transform = createTransformRoute(deps);
-  const authenticated = createAuthenticatedRoute(deps);
+  const transform = createTransformRoute(deps, urlPrefix);
+  const authenticated = createAuthenticatedRoute(deps, urlPrefix);
   const upload = createUploadRoute(deps, urlPrefix, forwardPresigned);
   const storageRoute = createStorageRoute(deps);
   const download = createDownloadRoute(deps);

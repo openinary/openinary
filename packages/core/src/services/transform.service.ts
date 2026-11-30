@@ -85,10 +85,15 @@ export type TransformResult = TransformMedia | TransformFailure;
 export class TransformService {
   private compression = new Compression();
 
+  /**
+   * `urlPrefix` is where the app mounts this instance's routes ("" or
+   * "/b/{id}"), so the statusUrl of a 202 names the same bucket.
+   */
   constructor(
     private storage: CloudStorage | null,
     private queue: VideoJobQueue,
     private paths: EnginePaths,
+    private urlPrefix = "",
   ) {}
 
   async transform(request: TransformRequest): Promise<TransformResult> {
@@ -356,7 +361,7 @@ export class TransformService {
             message: "Video transformation is being processed",
             // Keeps the transformation segment: /video-status resolves the job
             // from the same path + params the transform URL carries
-            statusUrl: `/video-status/${transform ? `${transform}/` : ""}${filePath}`,
+            statusUrl: `${this.urlPrefix}/video-status/${transform ? `${transform}/` : ""}${filePath}`,
           }),
         ),
       ),

@@ -5,8 +5,9 @@ import { pathBelowMount, remoteSourceUrl, respond } from "./delivery";
 import { splitTransformPath } from "../url/grammar";
 import logger, { serializeError } from "../utils/logger";
 
-export function createTransformRoute(deps: RouteDeps) {
-  const transformService = new TransformService(deps.storage, deps.queue, deps.paths);
+/** `urlPrefix`: where the app mounts this bucket's routes, see TransformService. */
+export function createTransformRoute(deps: RouteDeps, urlPrefix = "") {
+  const transformService = new TransformService(deps.storage, deps.queue, deps.paths, urlPrefix);
   const t = new Hono();
 
   t.get("/*", async (c) => {

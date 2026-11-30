@@ -149,7 +149,7 @@ export function createUploadRoute(
 ) {
   const { storage, apiSecret, paths } = deps;
   const videoJobQueue = deps.queue;
-  const transformService = new TransformService(storage, videoJobQueue, paths);
+  const transformService = new TransformService(storage, videoJobQueue, paths, urlPrefix);
   const upload = new Hono();
 
   async function prewarmImageTransformations(

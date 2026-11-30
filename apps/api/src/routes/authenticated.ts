@@ -10,8 +10,8 @@ import {
 import { verifySignature, sanitizeFilePath } from "../utils/signature";
 import { SIGNATURE_LENGTH, splitTransformPath } from "@openinary/core/url";
 
-export function createAuthenticatedRoute(deps: RouteDeps) {
-  const transformService = new TransformService(deps.storage, deps.queue, deps.paths);
+export function createAuthenticatedRoute(deps: RouteDeps, urlPrefix = "") {
+  const transformService = new TransformService(deps.storage, deps.queue, deps.paths, urlPrefix);
   const t = new Hono();
 
   t.get("/*", async (c) => {
