@@ -96,7 +96,7 @@ function UpgradeCardContent() {
         <Button
           size="sm"
           className="mt-3 h-7 w-full text-xs"
-          onClick={() => setSettingsTab("billing")}
+          onClick={() => setSettingsTab("billing", "sidebar")}
         >
           {UPGRADE_PLAN.cta}
         </Button>

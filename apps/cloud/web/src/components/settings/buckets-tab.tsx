@@ -310,7 +310,7 @@ export function BucketsTab() {
                   <button
                     type="button"
                     className="underline underline-offset-2 hover:text-foreground"
-                    onClick={() => setSettingsTab("billing")}
+                    onClick={() => setSettingsTab("billing", "buckets")}
                   >
                     Upgrade for more
                   </button>
@@ -330,7 +330,7 @@ export function BucketsTab() {
           externalAllowed: !!quota.data?.external,
           onUpgrade: () => {
             setDialog(null);
-            setSettingsTab("billing");
+            setSettingsTab("billing", "buckets");
           },
         }}
         onSave={save}

@@ -12,9 +12,15 @@ import {
 import { PLANS, UPGRADE_PLAN } from "@openinary/plans";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ExternalLink, Info } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Skeleton } from "skullet/react";
+import { UpgradeDialog } from "@/components/settings/upgrade-dialog";
 import { useAccount } from "@/hooks/use-account";
+import {
+  trackPaywallClosed,
+  trackPaywallViewed,
+  trackPurchaseStarted,
+} from "@/lib/analytics";
 import {
   FEATURES,
   formatUsd,
@@ -459,6 +465,8 @@ export function BillingTab() {
   const checkout = useMutation(orpc.billing.checkout.mutationOptions());
   const portal = useMutation(orpc.billing.portal.mutationOptions());
   const [tab, setTab] = useState<Tab | null>(null);
+  // The button that opened the upgrade dialog, or null while it is closed.
+  const [upgradeFrom, setUpgradeFrom] = useState<string | null>(null);
   // Billing belongs to the account owner; teammates see usage only.
   const canBill = useAccount().can("billing");
   const planId = data?.planId ?? null;
@@ -556,10 +564,11 @@ export function BillingTab() {
     .filter((row) => row.pausesAt !== null)
     .sort((a, b) => (a.pausesAt ?? 0) - (b.pausesAt ?? 0))[0];
   // What a Free account would pay on Pay as you go at its current pace.
-  const paygEstimate = Math.max(
-    PAID.monthlyUsd,
-    rows.reduce((total, row) => total + costOf(row.feature, row.projected), 0),
+  const paceUsd = rows.reduce(
+    (total, row) => total + costOf(row.feature, row.projected),
+    0,
   );
+  const paygEstimate = Math.max(PAID.monthlyUsd, paceUsd);
 
   const history = useQuery(
     orpc.usage.history.queryOptions({
@@ -607,10 +616,81 @@ export function BillingTab() {
     return points;
   };
 
+  const end = periodEnd ?? now;
+
+  /** The chart of one allowance over the period: the feature tabs and the upgrade dialog. */
+  const featureChart = (
+    row: (typeof rows)[number],
+  ): React.ComponentProps<typeof PeriodChart> | null => {
+    const { feature, used, granted, resets, capped, projected, tone } = row;
+    const fmt = feature.format;
+    // Storage is held, not used up over the month: no daily curve, no pace.
+    const points = resets
+      ? curve((u) => u[feature.id] ?? 0, used)
+      : periodStart !== null
+        ? [
+            { t: periodStart, v: used },
+            { t: now, v: used },
+          ]
+        : null;
+    if (!points || periodStart === null) return null;
+    const lines: ChartLine[] = [];
+    if (capped) {
+      lines.push({
+        v: granted,
+        label: `${fmt(granted)} allowance`,
+        tone: tone === "neutral" ? "neutral" : tone,
+      });
+    }
+    if (early && feature.grant !== granted) {
+      lines.push({
+        v: feature.grant,
+        label: `${fmt(feature.grant)} from ${shortDate(EARLY_ALLOWANCES_END)}`,
+        tone: "neutral",
+        future: true,
+      });
+    }
+    const paused = !isMetered && capped && row.ratio >= 1;
+    const pausedPoint = paused
+      ? (points.find((p) => p.v >= granted) ?? points[points.length - 1])
+      : null;
+    return {
+      points,
+      start: periodStart,
+      end,
+      projection:
+        !resets || !canProject || paused
+          ? null
+          : row.pausesAt !== null
+            ? { t: row.pausesAt, v: granted }
+            : { t: end, v: projected },
+      hold: paused
+        ? { t: now, v: granted, tone: "danger" }
+        : row.pausesAt !== null
+          ? { t: row.pausesAt, v: granted, tone: "warning" }
+          : null,
+      lines,
+      marker: pausedPoint
+        ? {
+            ...pausedPoint,
+            label: `Paused since ${shortDate(pausedPoint.t)}`,
+            tone: "danger",
+          }
+        : row.pausesAt !== null
+          ? {
+              t: row.pausesAt,
+              v: granted,
+              label: `Pauses around ${shortDate(row.pausesAt)}`,
+              tone: "warning",
+            }
+          : null,
+      format: fmt,
+    };
+  };
+
   // Everything the stats row and the chart show for the open tab.
   let stats: { label: string; value: string; tone?: Tone }[] = [];
   let chart: React.ComponentProps<typeof PeriodChart> | null = null;
-  const end = periodEnd ?? now;
 
   if (active === "spend") {
     if (credits) {
@@ -758,69 +838,7 @@ export function BillingTab() {
       ];
     }
 
-    // Storage is held, not used up over the month: no daily curve, no pace.
-    const points = resets
-      ? curve((u) => u[feature.id] ?? 0, used)
-      : periodStart !== null
-        ? [
-            { t: periodStart, v: used },
-            { t: now, v: used },
-          ]
-        : null;
-    if (points && periodStart !== null) {
-      const lines: ChartLine[] = [];
-      if (capped) {
-        lines.push({
-          v: granted,
-          label: `${fmt(granted)} allowance`,
-          tone: tone === "neutral" ? "neutral" : tone,
-        });
-      }
-      if (early && feature.grant !== granted) {
-        lines.push({
-          v: feature.grant,
-          label: `${fmt(feature.grant)} from ${shortDate(EARLY_ALLOWANCES_END)}`,
-          tone: "neutral",
-          future: true,
-        });
-      }
-      const paused = !isMetered && capped && activeRow.ratio >= 1;
-      const pausedPoint = paused
-        ? (points.find((p) => p.v >= granted) ?? points[points.length - 1])
-        : null;
-      chart = {
-        points,
-        start: periodStart,
-        end,
-        projection:
-          !resets || !canProject || paused
-            ? null
-            : activeRow.pausesAt !== null
-              ? { t: activeRow.pausesAt, v: granted }
-              : { t: end, v: projected },
-        hold: paused
-          ? { t: now, v: granted, tone: "danger" }
-          : activeRow.pausesAt !== null
-            ? { t: activeRow.pausesAt, v: granted, tone: "warning" }
-            : null,
-        lines,
-        marker: pausedPoint
-          ? {
-              ...pausedPoint,
-              label: `Paused since ${shortDate(pausedPoint.t)}`,
-              tone: "danger",
-            }
-          : activeRow.pausesAt !== null
-            ? {
-                t: activeRow.pausesAt,
-                v: granted,
-                label: `Pauses around ${shortDate(activeRow.pausesAt)}`,
-                tone: "warning",
-              }
-            : null,
-        format: fmt,
-      };
-    }
+    chart = featureChart(activeRow);
   }
 
   const card = paymentMethod.data;
@@ -844,6 +862,33 @@ export function BillingTab() {
     window.location.href = url;
   };
 
+  // The allowance the upgrade dialog charts: paused, then about to pause,
+  // then the closest to its limit.
+  const focusRow =
+    exhausted[0] ??
+    runningOut ??
+    rows.find((row) => row.feature.id === tightest?.feature.id);
+  const paywall = {
+    source: upgradeFrom ?? "",
+    focus: focusRow?.feature.id ?? null,
+    variant: "b" as const,
+  };
+
+  // Buttons elsewhere (the sidebar card, Buckets, Team) land here with
+  // ?upgrade=<source>: open the dialog once the plan is known, and drop the
+  // param so a reload doesn't reopen it.
+  useEffect(() => {
+    const from = new URLSearchParams(window.location.search).get("upgrade");
+    if (!from || !data) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    if (!isMeteredPlan(data.planId) && canBill) setUpgradeFrom(from);
+  }, [data, canBill]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once per opening, with the focus and source of that moment.
+  useEffect(() => {
+    if (upgradeFrom) trackPaywallViewed(paywall);
+  }, [upgradeFrom]);
+
   if (isError) {
     return <p className="text-destructive text-sm">Failed to load usage.</p>;
   }
@@ -852,10 +897,10 @@ export function BillingTab() {
     canBill && (
       <Button
         size="sm"
-        disabled={isLoading || checkout.isPending}
-        onClick={handleUpgrade}
+        disabled={isLoading}
+        onClick={() => setUpgradeFrom("banner")}
       >
-        {checkout.isPending ? "Redirecting..." : label}
+        {label}
       </Button>
     );
   const portalButton = (label: string, variant?: "outline") =>
@@ -1202,10 +1247,10 @@ export function BillingTab() {
               </p>
               <Button
                 className="mt-1 w-full"
-                disabled={isLoading || checkout.isPending}
-                onClick={handleUpgrade}
+                disabled={isLoading}
+                onClick={() => setUpgradeFrom("plan_card")}
               >
-                {checkout.isPending ? "Redirecting..." : UPGRADE_PLAN.cta}
+                {UPGRADE_PLAN.cta}
               </Button>
             </div>
           )}
@@ -1282,9 +1327,43 @@ export function BillingTab() {
     </div>
   );
 
+  // An allowance nobody has touched yet is an empty chart: no hero then.
+  const upgradeChart =
+    focusRow && focusRow.used > 0 ? featureChart(focusRow) : null;
+  const pausedNames = exhausted.map((row) => inSentence(row.feature.label));
+  const upgradeTitle =
+    pausedNames.length > 0
+      ? `Resume ${pausedNames.join(" and ")} now`
+      : runningOut
+        ? `Keep ${inSentence(runningOut.feature.label)} running`
+        : "Never hit a Free limit again";
+  const upgradeNote = canProject
+    ? paceUsd <= PAID.creditUsd
+      ? `About ${formatUsd(paceUsd)} of usage by ${resetDate}, covered by the $${PAID.creditUsd}.`
+      : `About ${formatUsd(paceUsd)} of usage by ${resetDate}: $${PAID.creditUsd} included, the rest on the next invoice.`
+    : null;
+
   return (
-    <Skeleton id="billing" loading={loading} label="Loading usage">
-      {content}
-    </Skeleton>
+    <>
+      <Skeleton id="billing" loading={loading} label="Loading usage">
+        {content}
+      </Skeleton>
+      <UpgradeDialog
+        open={upgradeFrom !== null}
+        onOpenChange={(open) => {
+          if (open) return;
+          trackPaywallClosed(paywall);
+          setUpgradeFrom(null);
+        }}
+        title={upgradeTitle}
+        hero={upgradeChart && <PeriodChart {...upgradeChart} />}
+        note={upgradeNote}
+        pending={checkout.isPending}
+        onContinue={() => {
+          trackPurchaseStarted(paywall);
+          void handleUpgrade();
+        }}
+      />
+    </>
   );
 }

@@ -143,7 +143,7 @@ export function TeamTab() {
                     <button
                       type="button"
                       className="underline underline-offset-2 hover:text-foreground"
-                      onClick={() => setSettingsTab("billing")}
+                      onClick={() => setSettingsTab("billing", "team")}
                     >
                       Upgrade for more
                     </button>
