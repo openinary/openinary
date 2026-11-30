@@ -14,10 +14,9 @@ import { meterFor } from "../lib/meter.js";
 import { cdnFilePath } from "../cdn/path.js";
 import { recordDuration } from "../media-duration.js";
 import * as r2 from "../r2-storage.js";
-import { createFolder, isRefusal, signUpload } from "../media-ops.js";
+import { createFolder, isRefusal, normalizeFolder, signUpload } from "../media-ops.js";
 import { verifyUploadToken } from "../upload-token.js";
 import { parseDuration } from "../video-duration.js";
-import { normalizeFolder } from "./params.js";
 import { apiKeyFrom } from "../lib/identity.js";
 import {
   type App,

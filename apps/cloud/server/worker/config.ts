@@ -68,8 +68,6 @@ export const TELEGRAM = env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID
   ? { token: env.TELEGRAM_BOT_TOKEN, chat: env.TELEGRAM_CHAT_ID }
   : undefined;
 
-export { DOCS_SITE_URL as DOCS_URL } from "@openinary/site";
-
 /**
  * The MCP server's resource identifier: every OAuth access token it accepts
  * is audience-bound to exactly this URL (see worker/mcp/).
@@ -84,8 +82,6 @@ export const DASHBOARD_ORIGINS = [DASHBOARD_ORIGIN, ADMIN_ORIGIN].filter(Boolean
 
 /** Dashboard pages the server links to. The routes themselves live in apps/cloud/web. */
 export const dashboardUrl = {
-  /** Where a customer manages their plan. */
-  planSettings: `${DASHBOARD_ORIGIN}/?settings=plan`,
   getStarted: `${DASHBOARD_ORIGIN}/get-started`,
   apiKeys: `${DASHBOARD_ORIGIN}/settings/api-keys`,
   oauthConsent: `${DASHBOARD_ORIGIN}/oauth/consent`,
@@ -93,11 +89,7 @@ export const dashboardUrl = {
 };
 
 /** Where a customer manages their plan; undefined without a dashboard to send them to. */
-export const planSettingsUrl = DASHBOARD_ORIGIN ? dashboardUrl.planSettings : undefined;
-
-/** Presigned upload tokens (POST /upload/sign and the MCP tool), in seconds. */
-export const UPLOAD_SIGN_DEFAULT_EXPIRES_IN = 300;
-export const UPLOAD_SIGN_MAX_EXPIRES_IN = 3600;
+export const planSettingsUrl = DASHBOARD_ORIGIN ? `${DASHBOARD_ORIGIN}/?settings=plan` : undefined;
 
 /**
  * The single account allowed into the admin panel: a Worker secret, because

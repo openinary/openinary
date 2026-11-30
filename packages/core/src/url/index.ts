@@ -10,3 +10,4 @@ export * from "./storage-layout";
 export * from "./hmac";
 export * from "./delivery";
 export * from "./dashboard-thumbs";
+export * from "./upload-sign";

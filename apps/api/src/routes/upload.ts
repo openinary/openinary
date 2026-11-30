@@ -14,7 +14,6 @@ import {
   allowedUploadExtensions,
   logger,
   serializeError,
-  type RouteDeps,
 } from "@openinary/core";
 import fs from "fs";
 import path from "path";
@@ -25,15 +24,14 @@ import {
   signedScope,
 } from "../middleware/presigned-upload-auth";
 import { requirePermission } from "../middleware/auth";
+import type { MediaDeps } from "../media-app";
 import { generateUploadSignature } from "../utils/signature";
 import heicConvert from "heic-convert";
+import { isSignableFolder, uploadSignExpires } from "@openinary/core/url";
 
 const MAX_FILE_SIZE =
   (parseInt(process.env.MAX_FILE_SIZE_MB ?? "50", 10) || 50) * 1024 * 1024;
 const MAX_PREWARM_TRANSFORMATIONS = 20;
-
-const DEFAULT_PRESIGN_EXPIRES_IN = 5 * 60; // 5 minutes
-const MAX_PRESIGN_EXPIRES_IN = 60 * 60; // 1 hour
 
 interface UploadResult {
   filename: string;
@@ -144,7 +142,7 @@ function parsePrewarmTransformations(formData: FormData): string[] {
 }
 
 export function createUploadRoute(
-  deps: RouteDeps,
+  deps: MediaDeps,
   urlPrefix = "",
   forwardPresigned?: ForwardPresigned,
 ) {
@@ -318,22 +316,17 @@ export function createUploadRoute(
       );
     }
 
-    let body: { folder?: string; expiresIn?: number } = {};
+    let body: { folder?: unknown; expiresIn?: unknown } = {};
     try {
       body = await c.req.json();
     } catch {
     }
 
     const folder = typeof body.folder === "string" ? body.folder : "";
-    const requestedExpiresIn =
-      typeof body.expiresIn === "number" && Number.isFinite(body.expiresIn)
-        ? body.expiresIn
-        : DEFAULT_PRESIGN_EXPIRES_IN;
-    const expiresIn = Math.min(
-      Math.max(requestedExpiresIn, 1),
-      MAX_PRESIGN_EXPIRES_IN,
-    );
-    const expires = Math.floor(Date.now() / 1000) + expiresIn;
+    if (!isSignableFolder(folder)) {
+      return c.json({ success: false, error: "Invalid folder" }, 400);
+    }
+    const expires = uploadSignExpires(body.expiresIn);
 
     // Bound to this bucket too: a signature minted here can't upload to another.
     const signature = presignedSignature(

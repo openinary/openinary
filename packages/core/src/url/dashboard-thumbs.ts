@@ -33,3 +33,9 @@ export function dashboardThumbSegment(kind: DashboardThumbKind, size: DashboardT
 export function dashboardThumbSegments(kind: DashboardThumbKind): string[] {
   return Object.values(SEGMENTS[kind]);
 }
+
+/**
+ * Most paths one GET /storage/thumbnails-missing checks (one R2 head each on
+ * the Cloud), so the dashboard's thumbnail generator batches by it.
+ */
+export const THUMBNAILS_MISSING_MAX_PATHS = 100;
