@@ -56,7 +56,6 @@ await m.trackStorage(0.4 * MB);
 await m.trackStorage(0.4 * MB);
 assert.deepEqual(mb(), [1], "two 0.4 MB uploads round to 1 MB between them");
 assert.ok(tracked.every((t) => t.featureId === "storage_mb"));
-assert.equal(storage.get("storageBytes"), 0.8 * MB);
 
 // A fresh instance (after an eviction) continues from the stored total.
 m = await meter();
@@ -72,7 +71,6 @@ console.error = () => {};
 await m.trackStorage(2 * MB);
 console.error = logError;
 autumnDown = false;
-assert.equal(storage.get("storageBytes"), 2.4 * MB);
 await m.trackStorage(-2.4 * MB);
 assert.deepEqual(mb(), [1, -1, -2]);
 

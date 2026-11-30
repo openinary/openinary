@@ -22,7 +22,7 @@ const xmlDecode = (s: string) =>
 
 // Every <name>…</name> body, first to last, without building a RegExp from
 // the tag name.
-export function allBlocks(xml: string, name: string): string[] {
+function allBlocks(xml: string, name: string): string[] {
   const open = `<${name}>`;
   const close = `</${name}>`;
   const out: string[] = [];
@@ -37,7 +37,7 @@ export function allBlocks(xml: string, name: string): string[] {
   }
 }
 
-export const tag = (xml: string, name: string): string | undefined => allBlocks(xml, name)[0];
+const tag = (xml: string, name: string): string | undefined => allBlocks(xml, name)[0];
 
 /** Path-style URL of a key, each segment encoded the way S3 signs it. */
 const keyPath = (key: string) => key.split("/").map(encodeURIComponent).join("/");
