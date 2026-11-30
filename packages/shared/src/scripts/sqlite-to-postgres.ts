@@ -55,13 +55,13 @@ import { parseArgs } from "node:util";
 import { type Database, openDatabase, resolveDbPath, sql, type Transaction } from "../db/index.js";
 import { migrateSqliteHandle } from "../db/migrate-sqlite.js";
 import { redactUrl, urlSecrets } from "../db/postgres.js";
-import type { Schema } from "../db/schema.js";
+import { APP_STATE_KEYS, type Schema } from "../db/schema.js";
 import { SCHEMA_VERSION_KEY } from "../db/version.js";
 
 type TableName = keyof Schema;
 
 /** Copy order: parents before children. */
-export const TABLES: TableName[] = [
+export const TABLES = [
   "user",
   "session",
   "account",
@@ -72,7 +72,12 @@ export const TABLES: TableName[] = [
   "app_state",
   "delivery_log",
   "delivery_counts",
-];
+] as const satisfies readonly TableName[];
+
+// A table added to Schema but not ordered above would never be copied.
+const everyTableCopied: [Exclude<TableName, (typeof TABLES)[number]>] extends [never] ? true : never =
+  true;
+void everyTableCopied;
 
 /** Child tables whose rows need their user, by the column naming it. */
 const USER_REF: Partial<Record<TableName, string>> = {
@@ -82,9 +87,13 @@ const USER_REF: Partial<Record<TableName, string>> = {
 };
 
 /** app_state keys the target owns: never copied, never count as data. */
-const SKIPPED_KEYS = new Set([SCHEMA_VERSION_KEY, "setup_claim"]);
+const SKIPPED_KEYS = new Set([SCHEMA_VERSION_KEY, APP_STATE_KEYS.setupClaim]);
 /** app_state keys a freshly migrated target already holds. */
-const MARKER_KEYS = new Set([SCHEMA_VERSION_KEY, "credential_emails_verified", "setup_claim"]);
+const MARKER_KEYS = new Set<string>([
+  SCHEMA_VERSION_KEY,
+  APP_STATE_KEYS.credentialEmailsVerified,
+  APP_STATE_KEYS.setupClaim,
+]);
 
 /** SQLite columns the Postgres schema dropped on purpose. */
 const DROPPED_COLUMNS: Record<string, string> = {

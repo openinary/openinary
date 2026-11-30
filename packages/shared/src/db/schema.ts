@@ -132,7 +132,16 @@ export interface VideoJobsTable {
   bucket_id: WithDefault<string>;
 }
 
-export type StorageProvider = "aws" | "r2" | "b2" | "hetzner" | "digitalocean" | "wasabi" | "other";
+export const STORAGE_PROVIDERS = [
+  "aws",
+  "r2",
+  "b2",
+  "hetzner",
+  "digitalocean",
+  "wasabi",
+  "other",
+] as const;
+export type StorageProvider = (typeof STORAGE_PROVIDERS)[number];
 
 /**
  * Buckets connected from the dashboard (the STORAGE_* one never lands here).
@@ -155,6 +164,17 @@ export interface StorageBucketTable {
   /** Epoch ms. */
   created_at: number;
 }
+
+/** app_state keys written by more than one module. */
+export const APP_STATE_KEYS = {
+  setupClaim: "setup_claim",
+  credentialEmailsVerified: "credential_emails_verified",
+  instanceId: "instance_id",
+  firstStartedAt: "first_started_at",
+  lastHeartbeatAt: "last_heartbeat_at",
+  apiUploadSeen: "api_upload_seen",
+  onboardingSince: "onboarding_since",
+} as const;
 
 /** Key/value settings and markers (secret_hash, instance_id, schema_version...). */
 export interface AppStateTable {

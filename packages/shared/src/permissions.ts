@@ -49,3 +49,18 @@ export function mediaActionFor(method: string): Action {
   const m = method.toUpperCase();
   return m === "GET" || m === "HEAD" || m === "OPTIONS" ? "media:read" : "media:write";
 }
+
+/** Codes Openinary's own refusals carry, for clients to tell the cases apart. */
+export const AUTH_ERROR = {
+  BANNED_USER: "BANNED_USER",
+  ACCESS_REVOKED: "ACCESS_REVOKED",
+  FORBIDDEN_ROLE: "FORBIDDEN_ROLE",
+  USER_NOT_FOUND: "USER_NOT_FOUND",
+  PASSWORD_LOGIN_DISABLED: "PASSWORD_LOGIN_DISABLED",
+  SIGN_UP_CLOSED: "SIGN_UP_CLOSED",
+  IMPERSONATION_DISABLED: "IMPERSONATION_DISABLED",
+  CANNOT_CHANGE_OWN_ROLE: "CANNOT_CHANGE_OWN_ROLE",
+  DOMAIN_NOT_ALLOWED: "DOMAIN_NOT_ALLOWED",
+  EMAIL_NOT_VERIFIED: "EMAIL_NOT_VERIFIED",
+} as const;
+export type AuthErrorCode = keyof typeof AUTH_ERROR;

@@ -8,7 +8,7 @@ import {
   isVideoExt,
   seenRecently,
 } from "@openinary/core/url";
-import { type Database, kvGet, kvInit, sql } from "shared";
+import { APP_STATE_KEYS, type Database, kvGet, kvInit, sql } from "shared";
 
 // Shared with the Cloud, which bills on the same rules.
 export { isOpeningRange, seenRecently } from "@openinary/core/url";
@@ -172,10 +172,10 @@ export class ActivityLog {
 
   /** An upload that came from an app (API key or signature), not from here. */
   async markApiUpload(): Promise<void> {
-    await kvInit(await this.#resolveDb(), "api_upload_seen", "1");
+    await kvInit(await this.#resolveDb(), APP_STATE_KEYS.apiUploadSeen, "1");
   }
 
   async apiUploadSeen(): Promise<boolean> {
-    return (await kvGet(await this.#resolveDb(), "api_upload_seen")) !== undefined;
+    return (await kvGet(await this.#resolveDb(), APP_STATE_KEYS.apiUploadSeen)) !== undefined;
   }
 }
