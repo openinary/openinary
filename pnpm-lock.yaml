@@ -783,6 +783,9 @@ importers:
       '@openinary/core':
         specifier: workspace:*
         version: link:../core
+      '@openinary/site':
+        specifier: workspace:*
+        version: link:../site
       lucide-react:
         specifier: ^1.24.0
         version: 1.31.0(react@19.2.8)

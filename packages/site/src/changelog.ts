@@ -4,8 +4,10 @@
  * fetches it at the release tag, both through this parser.
  */
 
+import { SITE_URL } from "./index";
+
 export const CHANGELOG_PATH = "apps/docs/changelog.mdx";
-export const CHANGELOG_URL = "https://openinary.dev/changelog";
+export const CHANGELOG_URL = `${SITE_URL}/changelog`;
 
 export type ChangelogEntry = {
   /** `label`: the release date, or "Unreleased". */

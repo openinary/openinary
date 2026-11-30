@@ -13,6 +13,7 @@ import {
   SelectValue,
   Input,
 } from "@openinary/ui";
+import { DOCS_SITE_URL } from "@openinary/site";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -96,8 +97,8 @@ export function ApiKeysTab() {
         description="Upload, list and manage your files from your own scripts and CI."
         example={`curl ${SERVER_URL ?? "https://cdn.openinary.dev"}/storage \\\n  -H "Authorization: Bearer ${lastKey ?? "YOUR_API_KEY"}"`}
         links={[
-          { label: "Guide", href: "https://openinary.dev/docs/cloud/api" },
-          { label: "Reference", href: "https://openinary.dev/docs/api-reference" },
+          { label: "Guide", href: `${DOCS_SITE_URL}/cloud/api` },
+          { label: "Reference", href: `${DOCS_SITE_URL}/api-reference` },
         ]}
       />
       <ApiKeysCard

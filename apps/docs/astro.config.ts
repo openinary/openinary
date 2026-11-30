@@ -8,7 +8,7 @@ import nimbus, {
 } from "@cloudflare/nimbus-docs";
 import { tableScroll } from "@cloudflare/nimbus-docs/markdown";
 import cloudflare from "@astrojs/cloudflare";
-import { REPO_URL } from "@openinary/site";
+import { DOCS_URL, REPO_URL, SITE_URL } from "@openinary/site";
 
 /** Where each collection is served, under the site's `/docs` base. */
 const PREFIX = { docs: "", reference: "/api-reference" } as const;
@@ -35,7 +35,7 @@ function group(label: string, icon: string, slugs: string[], collection: keyof t
 function absolute(href: string, base: string) {
   if (!href.startsWith("/")) return href;
   const root = base.replace(/\/$/, "");
-  return `https://openinary.dev${href.startsWith(`${root}/`) ? href : `${root}${href}`}`;
+  return `${SITE_URL}${href.startsWith(`${root}/`) ? href : `${root}${href}`}`;
 }
 
 const nimbusConfig = defineNimbusConfig({
@@ -48,7 +48,7 @@ const nimbusConfig = defineNimbusConfig({
     discovery: false,
   },
   // Canonical origin: drives canonical URLs, OG images, the sitemap and llms.txt.
-  site: "https://openinary.dev",
+  site: SITE_URL,
   title: "Openinary Docs",
   description: "Self-hosted image and video transformations, upload and storage. Docs for Openinary Cloud and self-hosting.",
   locale: "en",
@@ -137,7 +137,7 @@ const nimbusConfig = defineNimbusConfig({
 });
 
 export default defineConfig({
-  base: "/docs",
+  base: DOCS_URL,
   // nimbus:adapter
   output: "server",
   // No page uses Astro sessions; without this the adapter binds a KV namespace for them.

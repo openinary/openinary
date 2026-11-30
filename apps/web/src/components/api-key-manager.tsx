@@ -11,6 +11,7 @@ import {
   Input,
 } from "@openinary/ui";
 import { useBuckets } from "@openinary/dashboard";
+import { DOCS_SITE_URL } from "@openinary/site";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -161,8 +162,8 @@ export function ApiKeyManager() {
         example={`curl ${baseUrl ?? "https://media.example.com/api"}/storage \\\n  -H "Authorization: Bearer ${lastKey ?? "YOUR_API_KEY"}"`}
         note="Each key may make 100 requests a minute."
         links={[
-          { label: "Guide", href: "https://openinary.dev/docs/configuration/authentication" },
-          { label: "Reference", href: "https://openinary.dev/docs/api-reference" },
+          { label: "Guide", href: `${DOCS_SITE_URL}/configuration/authentication` },
+          { label: "Reference", href: `${DOCS_SITE_URL}/api-reference` },
         ]}
       />
       <ApiKeysCard

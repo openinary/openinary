@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "@openinary/core": "workspace:*",
+    "@openinary/site": "workspace:*",
     "lucide-react": "^1.24.0",
     "mediabunny": "^1.53.0",
     "radix-ui": "^1.6.2",

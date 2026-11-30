@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { BookOpen, CircleDot, MessageSquare, X } from "lucide-react";
 import { Button, Separator } from "@openinary/ui";
-import { DOCS_SITE_URL } from "@openinary/site";
+import { DOCS_SITE_URL, REPO_URL } from "@openinary/site";
 import {
   Popover,
   PopoverContent,
@@ -84,7 +84,7 @@ export function ChatbotButton() {
               icon={<CircleDot className="h-3.5 w-3.5" />}
               label="Open an Issue"
               onClick={() => {
-                window.open('https://github.com/openinary/openinary/issues/new', '_blank');
+                window.open(`${REPO_URL}/issues/new`, '_blank');
                 setOpen(false);
               }}
             />
@@ -92,7 +92,7 @@ export function ChatbotButton() {
               icon={<MessageSquare className="h-3.5 w-3.5" />}
               label="Discussions"
               onClick={() => {
-                window.open('https://github.com/openinary/openinary/discussions', '_blank');
+                window.open(`${REPO_URL}/discussions`, '_blank');
                 setOpen(false);
               }}
             />

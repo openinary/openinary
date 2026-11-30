@@ -4,6 +4,7 @@ import { ArrowUpRight, KeyRound } from "lucide-react";
 import { Skeleton } from "skullet/react";
 
 import { useCanManageApiKeys, useDashboard } from "../../adapter";
+import { DOCS_SITE_URL } from "@openinary/site";
 import { Button } from "@openinary/ui";
 import { CopyPromptButton } from "./prompt-copy";
 
@@ -54,13 +55,13 @@ const GUIDES: {
   {
     id: "nextjs",
     label: "Next.js",
-    href: "https://openinary.dev/docs/guides/integrate/nextjs",
+    href: `${DOCS_SITE_URL}/guides/integrate/nextjs`,
     Logo: NextjsLogo,
   },
   {
     id: "react",
     label: "React",
-    href: "https://openinary.dev/docs/guides/integrate/react",
+    href: `${DOCS_SITE_URL}/guides/integrate/react`,
     Logo: ReactLogo,
   },
 ];

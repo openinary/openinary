@@ -1,3 +1,5 @@
+import { APP_URL } from "@openinary/site";
+
 import { incidents as allIncidents } from "../data/incidents";
 import { cached } from "./transparency";
 
@@ -25,7 +27,7 @@ export const COMPONENTS = [
   { id: "api", name: "API", description: "Uploads, management and the REST API.", probe: "https://cdn.openinary.dev/api" },
   { id: "delivery", name: "Media delivery", description: "Serving images and videos from the CDN." },
   { id: "processing", name: "Image and video processing", description: "Transformations and video transcoding." },
-  { id: "dashboard", name: "Dashboard", description: "app.openinary.dev", probe: "https://app.openinary.dev" },
+  { id: "dashboard", name: "Dashboard", description: "app.openinary.dev", probe: APP_URL },
   { id: "website", name: "Website and docs", description: "openinary.dev and openinary.dev/docs" },
 ] as const satisfies readonly { id: string; name: string; description: string; probe?: string }[];
 export type ComponentId = (typeof COMPONENTS)[number]["id"];
