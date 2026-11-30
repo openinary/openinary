@@ -44,9 +44,6 @@ export class Compression {
     };
   }
 
-  /**
-   * Prepares the base pipeline with preliminary optimizations
-   */
   private preparePipeline(
     inputPath: string,
     metadata: sharp.Metadata,
@@ -71,9 +68,6 @@ export class Compression {
     return pipeline;
   }
   
-  /**
-   * Applies format encoding to the pipeline
-   */
   private applyFormat(
     pipeline: sharp.Sharp,
     format: ImageFormat,

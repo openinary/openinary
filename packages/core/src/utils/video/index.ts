@@ -81,13 +81,10 @@ export const transformVideo = async (
   run: { storage: CloudStorage | null; paths: EnginePaths; settings: VideoSettings },
   onProgress?: (progress: EncodeProgress) => void,
 ): Promise<Buffer> => {
-  // Create temporary directory for output
   const tmpDir = await mkdtemp(join(tmpdir(), "video-"));
 
-  // Get source file extension
   const sourceExt = inputPath.split(".").pop()?.toLowerCase();
 
-  // Determine output format and flags
   const { format, isImageOutput, isThumbnail } = determineOutputFormat(
     sourceExt,
     params.format,
@@ -102,10 +99,8 @@ export const transformVideo = async (
     IMAGE_FORMATS.has(normalizeFormat(format)) &&
     SHARP_CONVERTED_FORMATS.has(normalizeFormat(format));
 
-  // Generate output path using the ffmpeg-friendly format
   const outputPath = join(tmpDir, `${randomUUID()}.${ffmpegFormat}`);
 
-  // Build context object
   const context: VideoContext = {
     inputPath,
     outputPath,
@@ -127,7 +122,6 @@ export const transformVideo = async (
       context.params.overlayPath = overlay.path;
     }
 
-    // Apply transformations pipeline and execute
     // Order matters: thumbnail extraction or trimming first, auto-downscale, resize, then quality
     const builder = new VideoCommandBuilder(context, run.settings);
 

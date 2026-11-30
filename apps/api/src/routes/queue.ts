@@ -6,9 +6,6 @@ export function createQueueRoute(deps: RouteDeps) {
   const { store } = videoJobQueue;
   const queue = new Hono();
 
-  /**
-   * GET /queue/stats - Get queue statistics
-   */
   queue.get("/stats", async (c) => {
     try {
       const stats = await store.getJobStats();
@@ -54,9 +51,6 @@ export function createQueueRoute(deps: RouteDeps) {
     }
   });
 
-  /**
-   * POST /queue/jobs/:id/retry - Retry a failed job
-   */
   queue.post("/jobs/:id/retry", async (c) => {
     try {
       const jobId = c.req.param("id");
@@ -79,9 +73,6 @@ export function createQueueRoute(deps: RouteDeps) {
     }
   });
 
-  /**
-   * POST /queue/jobs/:id/cancel - Cancel a pending job
-   */
   queue.post("/jobs/:id/cancel", async (c) => {
     try {
       const jobId = c.req.param("id");
@@ -104,9 +95,6 @@ export function createQueueRoute(deps: RouteDeps) {
     }
   });
 
-  /**
-   * DELETE /queue/jobs/:id - Delete a job
-   */
   queue.delete("/jobs/:id", async (c) => {
     try {
       const jobId = c.req.param("id");
@@ -129,9 +117,6 @@ export function createQueueRoute(deps: RouteDeps) {
     }
   });
 
-  /**
-   * GET /queue/worker/stats - Get worker statistics
-   */
   queue.get("/worker/stats", async (c) => {
     try {
       const stats = await videoJobQueue.workerStats();

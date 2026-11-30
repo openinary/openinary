@@ -46,9 +46,6 @@ export async function getVideoInfo(filePath: string): Promise<VideoInfo> {
   });
 }
 
-/**
- * Get human-readable resolution label
- */
 export function getResolutionLabel(info: VideoInfo): string {
   if (info.width >= 7000) return '8K';
   if (info.width >= 5000) return '5K';

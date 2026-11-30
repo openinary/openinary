@@ -311,7 +311,6 @@ export class CloudStorage implements StatsBackend {
       timestamp: Date.now(),
     });
 
-    // Returns the public URL (delivery path, without the storage prefix)
     return this.s3Client.getPublicUrl(storageKey);
   }
 

@@ -84,9 +84,6 @@ const applyLimitedResize = async (
   return padTo(scaled, gravity, background, width, height);
 };
 
-/**
- * Apply resize transformation to an image
- */
 export const applyResize = async (
   image: sharp.Sharp,
   cropMode: CropMode = "fill",

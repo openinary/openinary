@@ -349,9 +349,6 @@ export function createUploadRoute(
     });
   });
 
-  /**
-   * POST /upload - Upload single or multiple files
-   */
   upload.post("/", presignedOrApiKeyAuth(apiSecret, urlPrefix, forwardPresigned), requirePermission("media:write"), async (c) => {
     try {
       const formData = await c.req.formData();
@@ -392,7 +389,6 @@ export function createUploadRoute(
           continue;
         }
 
-        // Get relative path if available (for folder uploads), otherwise use filename
         const customName = customNames[i] as string | undefined;
         const rawPath =
           (uploadFolder || "") +
@@ -565,9 +561,6 @@ export function createUploadRoute(
     }
   });
 
-  /**
-   * POST /upload/createfolder - create folder
-   */
   upload.post("/createfolder", async (c) => {
     try {
       const formData = await c.req.formData();

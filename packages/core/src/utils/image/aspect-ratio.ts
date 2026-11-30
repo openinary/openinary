@@ -2,9 +2,6 @@ import sharp from 'sharp';
 import { GravityMode } from '../../types';
 import { getSharpPosition } from './gravity';
 
-/**
- * Apply aspect ratio transformation to an image
- */
 export const applyAspectRatio = async (
   image: sharp.Sharp,
   aspectParam: string,
@@ -17,7 +14,6 @@ export const applyAspectRatio = async (
 
   const targetRatio = parseFloat(aspectRatio[0]) / parseFloat(aspectRatio[1]);
   
-  // Get current image metadata
   const metadata = await image.metadata();
   const currentWidth = metadata.width || 0;
   const currentHeight = metadata.height || 0;
@@ -41,7 +37,6 @@ export const applyAspectRatio = async (
     newHeight = Math.round(newWidth / targetRatio);
   }
   
-  // Apply aspect ratio crop with specified gravity
   return image.resize({
     width: newWidth,
     height: newHeight,

@@ -70,6 +70,7 @@ export interface VideoJobStore {
 
   cleanupOldJobs(olderThanHours?: number): Promise<number>;
 
+  /** Puts a job in "error" back to pending; false for a job in any other state. */
   retryFailedJob(jobId: string): Promise<boolean>;
 
   cancelJob(jobId: string): Promise<boolean>;

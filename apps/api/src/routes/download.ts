@@ -45,7 +45,6 @@ export function createDownloadRoute(deps: RouteDeps) {
         buffer = fs.readFileSync(localPath);
       }
 
-      // Derive a safe Content-Type from the extension
       const ext = filename.split(".").pop()?.toLowerCase() ?? "";
       const contentTypeMap: Record<string, string> = {
         jpg: "image/jpeg",

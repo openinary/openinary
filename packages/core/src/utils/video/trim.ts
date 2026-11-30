@@ -16,7 +16,6 @@ export const applyTrimming: TransformFunction = (
 
   const { startOffset, endOffset } = context.params;
 
-  // Apply start offset if specified
   if (startOffset !== undefined && startOffset >= 0) {
     command = command.seekInput(startOffset);
   }
@@ -36,7 +35,6 @@ export const applyTrimming: TransformFunction = (
     }
   }
 
-  // Apply duration if calculated
   if (durationSeconds !== undefined && durationSeconds > 0) {
     command = command.duration(durationSeconds);
   }

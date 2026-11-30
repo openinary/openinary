@@ -345,7 +345,7 @@ export class VideoWorker extends EventEmitter {
           "Scheduling job for retry",
         );
 
-        // IMPORTANT: Mark as error first, then retry will reset it to pending
+        // retryFailedJob only takes a job already in "error".
         await this.store.updateJobStatus(job.id, "error", job.progress, errorMessage);
         await this.store.retryFailedJob(job.id);
       } else {

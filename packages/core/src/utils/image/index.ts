@@ -36,9 +36,6 @@ async function decodePsd(inputPath: string): Promise<sharp.Sharp> {
   }).png();
 }
 
-/**
- * Transform an image with the specified parameters
- */
 export const transformImage = async (
   inputPath: string,
   inputParams: ImageTransformParams,
@@ -103,7 +100,6 @@ export const transformImage = async (
     image = applyRotation(image, params.rotate, params.background);
   }
 
-  // 2. Apply aspect ratio (if specified)
   if (params.aspect) {
     image = await applyAspectRatio(image, params.aspect, params.gravity);
     // Sharp only honors one resize() per pipeline, so a following resize would
@@ -113,7 +109,6 @@ export const transformImage = async (
     }
   }
 
-  // 3. Apply resize (if width or height specified)
   if (params.width || params.height) {
     const crop = params.crop || "fill";
     image = await applyResize(
@@ -158,7 +153,6 @@ export const transformImage = async (
     }
   }
 
-  // 5. Apply overlay image (if specified)
   if (params.overlayPath) {
     image = await applyOverlayImage(image, params);
   }
@@ -183,7 +177,6 @@ export const transformImage = async (
     );
   }
 
-  // 6. Apply rounded corners (if specified)
   if (params.radius) {
     image = await applyRoundCorners(image, params.radius, params.background);
     // applyRoundCorners always returns a pipeline backed by a PNG buffer

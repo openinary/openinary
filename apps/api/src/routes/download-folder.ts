@@ -60,7 +60,6 @@ export function createDownloadFolderRoute(deps: RouteDeps) {
         for (const obj of objects) {
           // obj.key looks like "<mediaPrefix>videos/clip.mp4"
           const relPath = obj.key.replace(prefix, "");
-          // Skip folder marker objects (empty keys or keys ending in /)
           if (!relPath || relPath.endsWith("/")) continue;
 
           const buffer = await storage.downloadOriginal(

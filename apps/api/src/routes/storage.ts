@@ -524,11 +524,7 @@ export function createStorageRoute(deps: RouteDeps) {
     }
   });
 
-  /**
-   * Delete a file from storage
-   * DELETE /storage/*
-   * This now performs a complete deletion including cache and jobs
-   */
+  /** DELETE /storage/{path}: the file or folder, its derivatives and video jobs. */
   storageRoute.delete("/*", async (c) => {
     const filePath = extractFilePath(c);
 
