@@ -1,6 +1,6 @@
-// The admin panel's REST routes: the ones that need the R2 binding, which the
-// oRPC routers can't name (see bindings.ts). Everything else the admin
-// panel does is in rpc/admin.ts. Gated by requireAdmin in app.ts.
+// The admin panel's REST routes: the ones that read R2 objects or tear an
+// account down. Everything else the admin panel does is in rpc/admin.ts.
+// Gated by requireAdmin in app.ts.
 
 import { eq, inArray } from "drizzle-orm";
 import {

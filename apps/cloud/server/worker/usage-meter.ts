@@ -136,8 +136,8 @@ export class UsageMeter extends DurableObject<Env> {
    * was ever charged for an image transformation. This object outlives the
    * request, so it can wait.
    *
-   * `key` is the R2 key the derivative will land under (cdn/serve.ts's
-   * derivativeKey). Its presence at confirm time is the proof of success:
+   * `key` is the R2 key the derivative will land under (legacyCloudKey, as
+   * cdn/serve.ts computes it). Its presence at confirm time is the proof of success:
    * core writes the object before it answers, so an object under that key
    * means the work happened - no matter what became of the HTTP response.
    */
@@ -285,7 +285,6 @@ export class UsageMeter extends DurableObject<Env> {
     return true;
   }
 
-  /** Whether markApiUpload has ever been called for this account. */
   async apiUploadSeen(): Promise<boolean> {
     return this.#apiUpload;
   }

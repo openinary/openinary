@@ -13,8 +13,8 @@
 // matters here (ffmpeg included), so a bounded head-read covers it.
 //
 // Returns null - never throws - on anything unparseable; the caller stores
-// the video regardless and logs a 0-second charge rather than blocking the
-// upload on a metadata quirk.
+// the video regardless, with no duration, rather than blocking the upload on
+// a metadata quirk.
 
 function readVintLength(first: number): number {
   if (first & 0x80) return 1;

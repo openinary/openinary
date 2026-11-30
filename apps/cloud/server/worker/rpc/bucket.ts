@@ -148,7 +148,6 @@ export const bucketRouter = {
       return { success: true };
     }),
 
-  // No `delete` here: the sweep needs the R2 binding, which the routers can't
-  // name (see context.ts). Lives at DELETE /buckets/:bucketId in
-  // routes/buckets.ts instead.
+  // No `delete` here: apps/cloud/web calls DELETE /buckets/:bucketId
+  // (routes/buckets.ts). The sweep itself is lib/teardown.ts.
 };

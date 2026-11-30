@@ -219,7 +219,7 @@ export class PgVideoJobStore implements VideoJobStore {
 
   /**
    * Bills the container time this job consumed now, instead of leaving it to
-   * the Worker's hourly cron. The cron still sweeps anything this misses (a
+   * the Worker's six-hourly cron. The cron still sweeps anything this misses (a
    * crash before the claim, a job closed by an older build); meterJob's claim
    * is what keeps the two from billing the same job twice.
    *

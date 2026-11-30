@@ -71,7 +71,7 @@ export async function deleteFile(
   return { bytes: meta.size, jobsDeleted, cloudCacheFilesDeleted };
 }
 
-/** A folder, recursively. Returns the bytes freed. */
+/** Returns the bytes freed. */
 export async function deleteFolder(
   bucket: R2Bucket,
   tenantRoot: string,

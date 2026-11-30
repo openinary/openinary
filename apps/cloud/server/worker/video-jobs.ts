@@ -69,7 +69,6 @@ export function tenantVideoJobs(tenantRoot: string) {
     .limit(200);
 }
 
-/** Every job for one file, returning how many there were. */
 export async function deleteVideoJobs(fullPath: string): Promise<number> {
   const deleted = await db
     .delete(videoJob)

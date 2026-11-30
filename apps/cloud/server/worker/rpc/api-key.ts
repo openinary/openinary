@@ -19,8 +19,8 @@ const DAY_SECONDS = 24 * 60 * 60;
  * Account-wide keys are no longer issued: they followed whichever bucket the
  * dashboard had marked active, so merely clicking another bucket in the UI
  * silently changed where a production integration wrote. Keys minted before
- * this still carry no metadata and keep that behaviour (see applySessionTenant
- * in routes/tenant.ts) - `bucketId` stays nullable here to describe them.
+ * this still carry no metadata and keep that behaviour (see identify
+ * in lib/identity.ts) - `bucketId` stays nullable here to describe them.
  */
 type ApiKeySummary = {
   id: string;
