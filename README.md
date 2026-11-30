@@ -18,7 +18,7 @@
 - simple REST API with URL-based transformations
 - convenient admin dashboard for asset management
 
-**For documentation and more examples, please visit https://docs.openinary.dev.**
+**For documentation and more examples, please visit https://openinary.dev/docs.**
 
 > [!WARNING]
 > Please keep in mind that Openinary is still under active development
@@ -27,7 +27,7 @@
 ## Quick Start
 
 <p align="left">
-    <a href="https://app.openinary.dev" target="_blank" rel="noopener" style="display: inline-block;"><img src="https://www.openinary.dev/deploy/cloud.svg" alt="Use Openinary Cloud" style="display: block;" /></a>&nbsp;&nbsp;<a href="https://railway.com/deploy/openinary-1?referralCode=imHr5N&utm_medium=integration&utm_source=template&utm_campaign=generic" target="_blank" rel="noopener" style="display: inline-block;"><img src="https://www.openinary.dev/deploy/railway.svg" alt="Deploy with Railway" style="display: block;" /></a>&nbsp;&nbsp;<a href="https://docs.openinary.dev/guides/coolify-deployment" target="_blank" rel="noopener" style="display: inline-block;"><img src="https://www.openinary.dev/deploy/coolify.svg" alt="Deploy with Coolify" style="display: block;" /></a>&nbsp;&nbsp;<a href="https://docs.openinary.dev/guides/dokploy-deployment" target="_blank" rel="noopener" style="display: inline-block;"><img src="https://www.openinary.dev/deploy/dokploy.svg" alt="Deploy with Dokploy" style="display: block;" /></a>
+    <a href="https://app.openinary.dev" target="_blank" rel="noopener" style="display: inline-block;"><img src="https://www.openinary.dev/deploy/cloud.svg" alt="Use Openinary Cloud" style="display: block;" /></a>&nbsp;&nbsp;<a href="https://railway.com/deploy/openinary-1?referralCode=imHr5N&utm_medium=integration&utm_source=template&utm_campaign=generic" target="_blank" rel="noopener" style="display: inline-block;"><img src="https://www.openinary.dev/deploy/railway.svg" alt="Deploy with Railway" style="display: block;" /></a>&nbsp;&nbsp;<a href="https://openinary.dev/docs/guides/coolify-deployment" target="_blank" rel="noopener" style="display: inline-block;"><img src="https://www.openinary.dev/deploy/coolify.svg" alt="Deploy with Coolify" style="display: block;" /></a>&nbsp;&nbsp;<a href="https://openinary.dev/docs/guides/dokploy-deployment" target="_blank" rel="noopener" style="display: inline-block;"><img src="https://www.openinary.dev/deploy/dokploy.svg" alt="Deploy with Dokploy" style="display: block;" /></a>
 </p>
 
 ### Installation
@@ -127,7 +127,7 @@ STORAGE_PUBLIC_URL=https://your-cdn-domain.com
 
 ## Resources
 
-[Full Documentation](https://docs.openinary.dev) | [Issues](https://github.com/openinary/openinary/issues) | [Contact](https://x.com/initflorian)
+[Full Documentation](https://openinary.dev/docs) | [Issues](https://github.com/openinary/openinary/issues) | [Contact](https://x.com/initflorian)
 
 ## Repository layout
 
@@ -141,7 +141,7 @@ apps/marketing  apps/docs            openinary.dev and its documentation
 packages/                            core, ui, cli, registry, shared
 ```
 
-See [Project Structure](https://docs.openinary.dev/project-structure) for the
+See [Project Structure](https://openinary.dev/docs/project-structure) for the
 full tour.
 
 ## License

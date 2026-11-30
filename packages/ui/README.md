@@ -15,7 +15,7 @@ npm install @openinary/ui
 > the monorepo, so 0.8.1 is the last version published and no new ones ship.
 > For current code, install the components through the shadcn registry
 > (`packages/registry`), which is built from this source on every release. See
-> the [File Uploader guide](https://docs.openinary.dev/guides/file-uploader).
+> the [File Uploader guide](https://openinary.dev/docs/guides/file-uploader).
 
 Peer dependencies (install alongside, matching versions your app already uses):
 
