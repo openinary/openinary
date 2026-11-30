@@ -7,8 +7,9 @@
 // is "{prefix}a.jpg" in the customer's bucket, so their layout holds only
 // their files, under the folder they picked.
 
-import { isReservedMediaPath } from "@openinary/core/url";
+import { DEFAULT_MEDIA_PREFIX, isReservedMediaPath } from "@openinary/core/url";
 import type { ExternalConnection } from "../shared/external-connection.js";
+import { TENANTS_ROOT } from "../shared/tenant.js";
 import { S3Bucket } from "./s3-bucket.js";
 
 /**
@@ -19,7 +20,7 @@ import { S3Bucket } from "./s3-bucket.js";
  */
 export function routedBucket(r2: R2Bucket, tenantRoot: string, conn: ExternalConnection): R2Bucket {
   const s3 = new S3Bucket(conn);
-  const ours = `public/${tenantRoot}/`;
+  const ours = `${DEFAULT_MEDIA_PREFIX}/${tenantRoot}/`;
   const theirs = (key: string) => key.startsWith(ours);
   const toRemote = (key: string) => conn.prefix + key.slice(ours.length);
   const fromRemote = (key: string) => ours + key.slice(conn.prefix.length);
@@ -64,7 +65,7 @@ export function routedBucket(r2: R2Bucket, tenantRoot: string, conn: ExternalCon
     list: async (options?: R2ListOptions) => {
       const prefix = options?.prefix ?? "";
       // A listing reaching into this tenant's originals (or narrower).
-      if (!prefix.startsWith(ours) && !(ours.startsWith(prefix) && prefix.startsWith("public/ugc/"))) {
+      if (!prefix.startsWith(ours) && !(ours.startsWith(prefix) && prefix.startsWith(`${DEFAULT_MEDIA_PREFIX}/${TENANTS_ROOT}/`))) {
         return r2.list(options);
       }
       if (!prefix.startsWith(ours)) {

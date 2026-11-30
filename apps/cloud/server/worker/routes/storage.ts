@@ -2,10 +2,12 @@
 // the client-generated dashboard thumbnails.
 
 import {
+  extOf,
+  FOLDER_SUMMARIES_MAX_PATHS,
   type FolderSummary,
   isTransformableImageExt,
   isVideoExt,
-  extOf,
+  ORIGINAL_PATH_METADATA,
 } from "@openinary/core/url";
 import { clearCacheStats, getStorageStats, setStorageStats } from "../lib/bucket.js";
 import {
@@ -32,7 +34,6 @@ const THUMB_MAX_BLOB_BYTES = 200 * 1024;
 // One R2 head per path, so this bounds the whole batch's subrequests.
 // Mirrored client-side by the dashboard's MISSING_CHECK_BATCH_SIZE.
 const THUMBNAILS_MISSING_MAX_PATHS = 100;
-const FOLDER_SUMMARIES_MAX_PATHS = 200;
 
 const ERROR_NAMES = { 400: "Bad request", 404: "Not found", 409: "Conflict" } as const;
 
@@ -227,7 +228,7 @@ async function uploadThumbnail(c: Ctx, requestPath: string): Promise<Response> {
   const fullPath = `${tenantRoot}/${filePath}`;
   await bucket.put(thumbnailCacheKey(fullPath, isImage), await blob.arrayBuffer(), {
     httpMetadata: { contentType: `image/${DASHBOARD_THUMB_FORMAT}` },
-    customMetadata: { "x-original-path": encodeURIComponent(fullPath) },
+    customMetadata: { [ORIGINAL_PATH_METADATA]: encodeURIComponent(fullPath) },
   });
   return c.json({ success: true });
 }

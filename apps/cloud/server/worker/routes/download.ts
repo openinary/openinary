@@ -1,6 +1,6 @@
 // GET /download/*: an original as an attachment, for the dashboard.
 
-import { contentTypeForExt, extOf } from "@openinary/core/url";
+import { cleanStorageKey, contentTypeForExt, extOf } from "@openinary/core/url";
 import * as r2 from "../r2-storage.js";
 import {
   objectResponse,
@@ -9,24 +9,24 @@ import {
 } from "../responses.js";
 import { type App, mediaOf } from "./tenant.js";
 
+/** The original's path from the percent-encoded request path, null when unusable. */
+export function downloadPath(rawFilePath: string): string | null {
+  try {
+    return cleanStorageKey(decodeURIComponent(rawFilePath)) || null;
+  } catch {
+    return null;
+  }
+}
+
 export function downloadRoutes(app: App): void {
   app.get("/download/*", async (c) => {
     const requestPath = new URL(c.req.url).pathname;
     const rawFilePath = requestPath.replace(/^\/download\/?/, "");
     if (!rawFilePath) return c.text("File path is required", 400);
-    let filePath: string;
-    try {
-      filePath = decodeURIComponent(rawFilePath)
-        .replace(/\.\./g, "")
-        .replace(/\\/g, "/")
-        .replace(/\/+/g, "/")
-        .replace(/^\/+/, "");
-    } catch {
-      return c.text("Invalid file path", 400);
-    }
+    const filePath = downloadPath(rawFilePath);
     if (!filePath) return c.text("Invalid file path", 400);
     const filename = filePath.split("/").pop() || filePath;
-    const bucket = (await mediaOf(c));
+    const bucket = await mediaOf(c);
     const tenantRoot = c.get("tenantRoot");
     try {
       // Range support exists for mediabunny's client-side video-thumbnail

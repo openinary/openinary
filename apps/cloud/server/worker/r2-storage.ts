@@ -10,12 +10,14 @@
 
 import {
   DEFAULT_MEDIA_PREFIX,
+  DERIVATIVE_PREFIX,
   deriveFolderPaths as deriveRelativeFolderPaths,
   FOLDER_SUMMARY_MAX_KEYS,
   shapeFolderSummary,
   shapeLevel,
   type FolderSummary,
   type LevelFile,
+  ORIGINAL_PATH_METADATA,
 } from "@openinary/core/url";
 import type { MediaSweep, SweptObject } from "./bindings.js";
 
@@ -294,13 +296,13 @@ export async function listCacheForTenant(
   let cursor: string | undefined;
   do {
     const page = await bucket.list({
-      prefix: "cache/",
+      prefix: DERIVATIVE_PREFIX,
       cursor,
       limit: 1000,
       include: ["customMetadata"],
     });
     for (const obj of page.objects) {
-      if (obj.customMetadata?.["x-original-path"]?.startsWith(prefix))
+      if (obj.customMetadata?.[ORIGINAL_PATH_METADATA]?.startsWith(prefix))
         matches.push(obj);
     }
     cursor = page.truncated ? page.cursor : undefined;
@@ -343,13 +345,13 @@ export async function deleteCachedTransformations(
   let cursor: string | undefined;
   do {
     const page = await bucket.list({
-      prefix: "cache/",
+      prefix: DERIVATIVE_PREFIX,
       cursor,
       limit: 1000,
       include: ["customMetadata"],
     });
     for (const obj of page.objects) {
-      const original = obj.customMetadata?.["x-original-path"];
+      const original = obj.customMetadata?.[ORIGINAL_PATH_METADATA];
       if (original === target || original?.startsWith(folderPrefix))
         keysToDelete.push(obj.key);
     }
