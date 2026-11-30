@@ -8,7 +8,6 @@ import {
   sql,
   type Selectable,
   type StorageBucketTable,
-  type StorageProvider as StoredProvider,
 } from "shared";
 import type { BucketConnection, StorageProvider } from "@openinary/core/external-bucket";
 import {
@@ -25,6 +24,9 @@ import { decryptSecret, encryptSecret } from "./bucket-secrets";
 import { getSharedStorage, getStorageConfigFromEnv } from "./storage";
 import { DbVideoJobStore } from "./video-job-store";
 
+// One per instance, whichever bucket a URL names.
+const API_SECRET = process.env.API_SECRET;
+
 // Every bucket this instance serves, each with its own storage client, video
 // queue and media routes:
 //   - the STORAGE_* bucket, when the environment configures one. It is never
@@ -38,12 +40,6 @@ import { DbVideoJobStore } from "./video-job-store";
 // dashboard bucket also answers under /b/{id}, so its URLs survive a change
 // of default.
 
-export type Provider = StorageProvider;
-
-type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
-const providersMatch: Same<StoredProvider, StorageProvider> = true;
-void providersMatch;
-
 type Row = Selectable<StorageBucketTable>;
 
 /** What the API shows of a bucket. Never the secret key. */
@@ -51,7 +47,7 @@ export type BucketView = {
   id: string;
   name: string;
   source: "env" | "dashboard";
-  provider: Provider | null;
+  provider: StorageProvider | null;
   endpoint: string | null;
   region: string;
   bucketName: string;
@@ -116,7 +112,7 @@ function buildContext(
       storage,
       queue,
       paths,
-      apiSecret: process.env.API_SECRET,
+      apiSecret: API_SECRET,
       allowRemoteSource: process.env.ALLOW_REMOTE_SOURCE === "true",
     },
     urlPrefix,

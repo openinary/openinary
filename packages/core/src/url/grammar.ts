@@ -100,9 +100,6 @@ export const OVERLAY_GRAVITY_VALUES: Readonly<Record<string, FullGravityMode>> =
   se: FullGravityMode.SOUTHEAST,
 };
 
-/** The anchors an overlay can be placed at. */
-export const OVERLAY_ANCHORS: readonly FullGravityMode[] = Object.values(FullGravityMode);
-
 const oneOf = (values: readonly string[], ignoreCase = false) => {
   const allowed = new Set(ignoreCase ? values.map((v) => v.toLowerCase()) : values);
   return { test: (value: string) => allowed.has(ignoreCase ? value.toLowerCase() : value) };

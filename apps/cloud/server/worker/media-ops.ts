@@ -4,11 +4,15 @@
 // each transport words that refusal its own way.
 
 import { posix as path } from "node:path";
-import { normalizeLevelPath, stripUrlHostile } from "@openinary/core/url";
+import {
+  cleanStorageKey,
+  isSignableFolder,
+  normalizeLevelPath,
+  stripUrlHostile,
+  uploadSignExpires,
+} from "@openinary/core/url";
 import { copyFile, deleteFile, deleteFolder, moveAsset, uniquePath } from "./assets.js";
-import { UPLOAD_SIGN_DEFAULT_EXPIRES_IN, UPLOAD_SIGN_MAX_EXPIRES_IN } from "./config.js";
 import * as r2 from "./r2-storage.js";
-import { normalizeFolder } from "./routes/params.js";
 import { signUploadToken } from "./upload-token.js";
 
 /** One bucket, as the request (or the agent) acting on it sees it. */
@@ -33,6 +37,29 @@ const refuse = (status: 400 | 404 | 409, message: string): Refusal => ({
 export const isRefusal = (value: unknown): value is Refusal =>
   typeof value === "object" && value !== null && "refused" in value;
 
+/** A file path named by the client, as a storage key: the rule self-hosted applies too. */
+export function storageKey(raw: string): Outcome<string> {
+  const key = cleanStorageKey(raw);
+  if (key === null) return refuse(400, "Invalid path");
+  return key || refuse(400, "File path is required");
+}
+
+/**
+ * A folder named by the client, as it is stored: URL-hostile characters
+ * stripped, no leading or trailing slash, NFC. macOS hands the browser
+ * NFD-decomposed accented names (e.g. dropped from Finder), while every reader
+ * of the path (dashboard listing, CDN URLs typed or pasted in a browser) works
+ * in NFC: storing the raw NFD form means the R2 key never matches what a
+ * later request looks up.
+ */
+export function normalizeFolder(raw: unknown): string {
+  return typeof raw === "string"
+    ? stripUrlHostile(raw.trim())
+        .replace(/^\/+|\/+$/g, "")
+        .normalize("NFC")
+    : "";
+}
+
 /** One directory level ("" for the root). */
 export async function listFiles(t: MediaTenant, rawPath: string) {
   const levelPath = normalizeLevelPath(rawPath);
@@ -40,15 +67,17 @@ export async function listFiles(t: MediaTenant, rawPath: string) {
   return r2.listLevel(await t.media(), t.tenantRoot, levelPath);
 }
 
-export async function fileMetadata(t: MediaTenant, filePath: string) {
-  if (!filePath) return refuse(400, "File path is required");
+export async function fileMetadata(t: MediaTenant, rawPath: string) {
+  const filePath = storageKey(rawPath);
+  if (isRefusal(filePath)) return filePath;
   const metadata = await r2.getOriginalMetadata(await t.media(), t.tenantRoot, filePath);
   return metadata ?? refuse(404, "File not found");
 }
 
 /** A file (with everything derived from it) or a whole folder, recursively. */
-export async function deletePath(t: MediaTenant, filePath: string) {
-  if (!filePath) return refuse(400, "File path is required");
+export async function deletePath(t: MediaTenant, rawPath: string) {
+  const filePath = storageKey(rawPath);
+  if (isRefusal(filePath)) return filePath;
   const bucket = await t.media();
   // File first: null means no such object, which is the only case where the
   // path might name a folder instead.
@@ -77,8 +106,9 @@ export async function deletePath(t: MediaTenant, filePath: string) {
 }
 
 /** Rename in place, in the same folder. */
-export async function renamePath(t: MediaTenant, filePath: string, rawName: unknown) {
-  if (!filePath) return refuse(400, "File path is required");
+export async function renamePath(t: MediaTenant, rawPath: string, rawName: unknown) {
+  const filePath = storageKey(rawPath);
+  if (isRefusal(filePath)) return filePath;
   const newName =
     typeof rawName === "string" ? stripUrlHostile(rawName.trim()).normalize("NFC") : "";
   if (!newName || newName.includes("/") || newName.includes("\\"))
@@ -100,8 +130,9 @@ export async function renamePath(t: MediaTenant, filePath: string, rawName: unkn
 }
 
 /** "{name} copy.{ext}" next to the original. Files only. */
-export async function copyPath(t: MediaTenant, filePath: string) {
-  if (!filePath) return refuse(400, "File path is required");
+export async function copyPath(t: MediaTenant, rawPath: string) {
+  const filePath = storageKey(rawPath);
+  if (isRefusal(filePath)) return filePath;
   const bucket = await t.media();
   if (!(await r2.existsOriginal(bucket, t.tenantRoot, filePath)))
     return refuse(404, "File not found");
@@ -112,8 +143,9 @@ export async function copyPath(t: MediaTenant, filePath: string) {
 }
 
 /** A file or a whole folder into another folder ("" or absent: the root). */
-export async function movePath(t: MediaTenant, filePath: string, destination: unknown) {
-  if (!filePath) return refuse(400, "File path is required");
+export async function movePath(t: MediaTenant, rawPath: string, destination: unknown) {
+  const filePath = storageKey(rawPath);
+  if (isRefusal(filePath)) return filePath;
   const bucket = await t.media();
   const isFile = await r2.existsOriginal(bucket, t.tenantRoot, filePath);
   const isFolder = !isFile && (await r2.folderExists(bucket, t.tenantRoot, filePath));
@@ -145,13 +177,8 @@ export async function createFolder(t: MediaTenant, rawFolder: unknown) {
  */
 export function signUpload(t: MediaTenant, rawFolder: unknown, rawExpiresIn: unknown) {
   const folder = normalizeFolder(rawFolder);
-  if (folder.split("/").some((s) => s === "." || s === "..")) return refuse(400, "Invalid folder");
-  const requested =
-    typeof rawExpiresIn === "number" && Number.isFinite(rawExpiresIn)
-      ? rawExpiresIn
-      : UPLOAD_SIGN_DEFAULT_EXPIRES_IN;
-  const expiresIn = Math.min(Math.max(Math.floor(requested), 1), UPLOAD_SIGN_MAX_EXPIRES_IN);
-  const expires = Math.floor(Date.now() / 1000) + expiresIn;
+  if (!isSignableFolder(folder)) return refuse(400, "Invalid folder");
+  const expires = uploadSignExpires(rawExpiresIn);
   const signature = signUploadToken({
     userId: t.accountId,
     bucketId: t.bucketId,

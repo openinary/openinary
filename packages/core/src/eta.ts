@@ -281,6 +281,16 @@ export function videoStatusBody(
   };
 }
 
+/** GET /video-status when no job exists but the transform is already cached. */
+export const VIDEO_STATUS_CACHED = { status: "completed", progress: 100 } as const;
+/** GET /video-status 404: no job and nothing cached. */
+export const VIDEO_STATUS_NO_JOB = {
+  status: "not_found",
+  message: "No processing job found for this video",
+} as const;
+/** GET /video-status/{path}/size 404. */
+export const VIDEO_SIZE_NOT_FOUND = { status: "not_found", message: "Optimized video not found" } as const;
+
 /** Headers of a 202, for clients that never read the body */
 export function processingHeaders(estimate: ProcessingEstimate): Record<string, string> {
   return {

@@ -3,7 +3,6 @@ import { type RouteDeps, logger, serializeError, pathBelowMount } from "@openina
 import { zipSync } from "fflate";
 import fs from "fs";
 import path from "path";
-import { cleanStorageKey } from "@openinary/core/url";
 
 function collectLocalFiles(
   dir: string,
@@ -32,16 +31,10 @@ export function createDownloadFolderRoute(deps: RouteDeps) {
    * Returns all files under the given folder path as a ZIP archive.
    */
   downloadFolder.get("/*", async (c) => {
-    const rawFolderPath = pathBelowMount(c);
-
-    if (!rawFolderPath) {
-      return c.text("Folder path is required", 400);
-    }
-
-    const folderPath = cleanStorageKey(rawFolderPath);
+    const folderPath = pathBelowMount(c);
 
     if (!folderPath) {
-      return c.text("Invalid folder path", 400);
+      return c.text("Folder path is required", 400);
     }
 
     const folderName = folderPath.split("/").pop() ?? folderPath;

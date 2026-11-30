@@ -8,6 +8,7 @@ import {
   isTransformableImageExt,
   isVideoExt,
   ORIGINAL_PATH_METADATA,
+  THUMBNAILS_MISSING_MAX_PATHS,
 } from "@openinary/core/url";
 import { clearCacheStats, getStorageStats, setStorageStats } from "../lib/bucket.js";
 import {
@@ -18,6 +19,7 @@ import {
   listFiles,
   movePath,
   renamePath,
+  storageKey,
 } from "../media-ops.js";
 import {
   DASHBOARD_THUMB_FORMAT,
@@ -31,9 +33,6 @@ import { type App, type Ctx, mediaOf, tenantOf } from "./tenant.js";
 // unmetered R2 storage a single upload can claim (the /thumbnail route
 // deliberately never meters, so this is the only guard on that path).
 const THUMB_MAX_BLOB_BYTES = 200 * 1024;
-// One R2 head per path, so this bounds the whole batch's subrequests.
-// Mirrored client-side by the dashboard's MISSING_CHECK_BATCH_SIZE.
-const THUMBNAILS_MISSING_MAX_PATHS = 100;
 
 const ERROR_NAMES = { 400: "Bad request", 404: "Not found", 409: "Conflict" } as const;
 
@@ -212,8 +211,8 @@ export function storageRoutes(app: App): void {
 // preview renders at all: that path 404s dashboard segments rather than
 // waking the container. Never metered: this cost is ours, not the account's.
 async function uploadThumbnail(c: Ctx, requestPath: string): Promise<Response> {
-  const filePath = storageFilePath(requestPath, /\/thumbnail$/);
-  if (!filePath) return badRequest(c, "File path is required");
+  const filePath = storageKey(storageFilePath(requestPath, /\/thumbnail$/));
+  if (isRefusal(filePath)) return badRequest(c, filePath.refused.message);
   const bucket = (await mediaOf(c));
   const tenantRoot = c.get("tenantRoot");
   const ext = extOf(filePath);

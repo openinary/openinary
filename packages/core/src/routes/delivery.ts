@@ -7,17 +7,17 @@ import { cleanStorageKey } from "../url/storage-layout";
 
 /**
  * The decoded request path below the route's wildcard, whatever the app
- * mounted it under: "w_100/a.jpg" for "/t/w_100/a.jpg" on "/t/*", and for
- * "/b/x/t/w_100/a.jpg" on "/b/:id/t/*".
+ * mounted it under, as a clean storage key: "w_100/a.jpg" for
+ * "/t/w_100/a.jpg" on "/t/*", and for "/b/x/t/w_100/a.jpg" on "/b/:id/t/*".
  *
  * Answers 400 for a path that could leave its root: Hono only decodeURI's,
  * so "..%2F" survives routing and becomes "../" here.
  */
 export function pathBelowMount(c: Context): string {
   const depth = c.req.routePath.split("/").indexOf("*");
-  const rest = decodeRequestPath(c.req.path).split("/").slice(depth).join("/");
-  if (cleanStorageKey(rest) === null) throw new HTTPException(400, { message: "Invalid path" });
-  return rest;
+  const key = cleanStorageKey(decodeRequestPath(c.req.path).split("/").slice(depth).join("/"));
+  if (key === null) throw new HTTPException(400, { message: "Invalid path" });
+  return key;
 }
 
 const OUTCOME_KEY = "openinary.transformOutcome";

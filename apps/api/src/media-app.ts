@@ -18,6 +18,12 @@ import { measureDelivery } from "./middleware/metrics";
 import { apiKeyAuth, requirePermission } from "./middleware/auth";
 import { publicRateLimit } from "./middleware/rate-limit";
 
+/** RouteDeps plus what only self-hosted's routes read. */
+export type MediaDeps = RouteDeps & {
+  /** Signs /authenticated URLs and presigned uploads; those answer 500 without it. */
+  apiSecret?: string;
+};
+
 /**
  * Every route that reads or writes one bucket's media, built over that
  * bucket's storage and queue. The default bucket's app answers at the root;
@@ -25,7 +31,7 @@ import { publicRateLimit } from "./middleware/rate-limit";
  * prepended to the URLs its responses hand back ("" or "/b/{id}").
  */
 export function createMediaApp(
-  deps: RouteDeps,
+  deps: MediaDeps,
   urlPrefix = "",
   forwardPresigned?: ForwardPresigned,
 ) {

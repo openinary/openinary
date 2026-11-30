@@ -14,6 +14,7 @@ import {
   magicLink,
   organization,
 } from "better-auth/plugins";
+import { DOCS_SITE_URL } from "@openinary/site";
 import { count, eq } from "drizzle-orm";
 import { db } from "../../shared/db/index.js";
 import * as schema from "../../shared/db/schema/auth.js";
@@ -25,7 +26,6 @@ import {
   AUTH_URL,
   DASHBOARD_ORIGIN,
   DASHBOARD_ORIGINS,
-  DOCS_URL,
   dashboardUrl,
   GITHUB_OAUTH,
   GOOGLE_OAUTH,
@@ -56,7 +56,7 @@ const MAGIC_LINK_EXPIRY_HOURS = 24;
 // whenever there is no session, so CORS_ORIGIN needs no path appended.
 const signInUrl = DASHBOARD_ORIGIN;
 
-const DOCS_OVERVIEW_URL = `${DOCS_URL}/cloud/overview`;
+const DOCS_OVERVIEW_URL = `${DOCS_SITE_URL}/cloud/overview`;
 
 
 /** People on a team account right now. */

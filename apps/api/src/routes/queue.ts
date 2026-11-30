@@ -1,5 +1,6 @@
 import { Hono } from "hono";
-import { type RouteDeps, type JobStatus, logger, serializeError } from "@openinary/core";
+import { type RouteDeps, logger, serializeError } from "@openinary/core";
+import { JOB_STATUSES, type JobStatus } from "@openinary/core/eta";
 
 export function createQueueRoute(deps: RouteDeps) {
   const { queue: videoJobQueue } = deps;
@@ -30,11 +31,14 @@ export function createQueueRoute(deps: RouteDeps) {
     try {
       const limit = parseInt(c.req.query("limit") || "50", 10);
       const offset = parseInt(c.req.query("offset") || "0", 10);
-      const status = c.req.query("status") as JobStatus | undefined;
+      const status = c.req.query("status");
+      if (status && !(JOB_STATUSES as readonly string[]).includes(status)) {
+        return c.json({ error: `Unknown status (one of ${JOB_STATUSES.join(", ")})` }, 400);
+      }
 
       let jobs;
       if (status) {
-        jobs = await store.getJobsByStatus(status, limit);
+        jobs = await store.getJobsByStatus(status as JobStatus, limit);
       } else {
         jobs = await store.getRecentJobs(limit, offset);
       }
@@ -55,10 +59,6 @@ export function createQueueRoute(deps: RouteDeps) {
     try {
       const jobId = c.req.param("id");
 
-      if (!jobId) {
-        return c.json({ error: "Job ID is required" }, 400);
-      }
-
       const success = await store.retryFailedJob(jobId);
 
       if (!success) {
@@ -77,10 +77,6 @@ export function createQueueRoute(deps: RouteDeps) {
     try {
       const jobId = c.req.param("id");
 
-      if (!jobId) {
-        return c.json({ error: "Job ID is required" }, 400);
-      }
-
       const success = await store.cancelJob(jobId);
 
       if (!success) {
@@ -98,10 +94,6 @@ export function createQueueRoute(deps: RouteDeps) {
   queue.delete("/jobs/:id", async (c) => {
     try {
       const jobId = c.req.param("id");
-
-      if (!jobId) {
-        return c.json({ error: "Job ID is required" }, 400);
-      }
 
       const success = await store.deleteJob(jobId);
 

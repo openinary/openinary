@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { MAX_USE_CASES, SLUG } from "@openinary/telemetry-schema";
+import { isTelemetryEvent } from "@openinary/telemetry-schema";
 import { APP_STATE_KEYS, can, getDatabase, kvGet, kvInit, kvSet } from "shared";
 
 import type { AuthVariables } from "../middleware/auth";
@@ -103,13 +103,13 @@ onboarding.post("/", async (c) => {
   const workspaceSaved = can(user?.role, "settings:manage");
   const workspace = workspaceSaved ? parseWorkspace(body?.workspace) : null;
 
+  // The answers are exactly what telemetry sends, so its schema is the rule.
   if (
-    typeof role !== "string" ||
-    !SLUG.test(role) ||
-    !Array.isArray(useCases) ||
-    useCases.length > MAX_USE_CASES ||
-    !useCases.every((v) => typeof v === "string" && SLUG.test(v)) ||
-    (source !== null && (typeof source !== "string" || !SLUG.test(source))) ||
+    !isTelemetryEvent("onboarding_completed", {
+      role,
+      use_cases: useCases,
+      source: source ?? "skipped",
+    }) ||
     (workspaceSaved && !workspace)
   ) {
     return c.json({ error: "Invalid onboarding answers" }, 400);

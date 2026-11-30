@@ -9,13 +9,9 @@
 
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import {
-  AUTH_URL,
-  DOCS_URL,
-  dashboardUrl,
-  UPLOAD_SIGN_DEFAULT_EXPIRES_IN,
-  UPLOAD_SIGN_MAX_EXPIRES_IN,
-} from "../config.js";
+import { UPLOAD_SIGN_DEFAULT_EXPIRES_IN, UPLOAD_SIGN_MAX_EXPIRES_IN } from "@openinary/core/url";
+import { DOCS_SITE_URL } from "@openinary/site";
+import { AUTH_URL, dashboardUrl } from "../config.js";
 import { cdnFilePath } from "../cdn/path.js";
 import { activeBucketFor } from "../lib/account.js";
 import { identityOfMcp } from "../lib/identity.js";
@@ -29,6 +25,7 @@ import {
   type Outcome,
   renamePath,
   signUpload,
+  storageKey,
 } from "../media-ops.js";
 import { type Ctx, setTenant, tenantOf } from "../routes/tenant.js";
 import { verifyMcpRequest } from "./token.js";
@@ -52,9 +49,6 @@ const text = (value: unknown, isError = false): ToolResult => ({
 const reply = (outcome: Outcome<unknown>): ToolResult =>
   isRefusal(outcome) ? text(outcome.refused.message, true) : text(outcome);
 
-/** Paths as agents write them: "/products/" means "products". */
-const trimSlashes = (path: string) => path.replace(/^\/+|\/+$/g, "");
-
 const pathArg = z
   .string()
   .min(1)
@@ -76,7 +70,7 @@ export async function handleMcp(c: Ctx): Promise<Response> {
       {
         // Connecting is not a request to change the project: some people
         // only want somewhere to put files.
-        instructions: `Openinary is media storage and delivery: files in the user's bucket, served with on-the-fly transformations. Connecting this server is not a request to change the project. Unless the user already said what they want, ask them first: integrate Openinary into the project or one part of it, migrate from Cloudinary, or just store and manage files (list_files, create_upload_url, create_folder, move, rename, delete, get_file). Do only what they pick. For integrating or migrating, use the openinary skill if it is installed (npx skills add openinary/openinary --skill openinary), otherwise the docs at ${DOCS_URL}/llms.txt, with this account's values from get_account.`,
+        instructions: `Openinary is media storage and delivery: files in the user's bucket, served with on-the-fly transformations. Connecting this server is not a request to change the project. Unless the user already said what they want, ask them first: integrate Openinary into the project or one part of it, migrate from Cloudinary, or just store and manage files (list_files, create_upload_url, create_folder, move, rename, delete, get_file). Do only what they pick. For integrating or migrating, use the openinary skill if it is installed (npx skills add openinary/openinary --skill openinary), otherwise the docs at ${DOCS_SITE_URL}/llms.txt, with this account's values from get_account.`,
       },
     );
 
@@ -133,10 +127,12 @@ export async function handleMcp(c: Ctx): Promise<Response> {
         annotations: { readOnlyHint: true },
       },
       async ({ path, transformations }) => {
-        const filePath = trimSlashes(path);
+        const filePath = storageKey(path);
+        if (isRefusal(filePath)) return reply(filePath);
         const metadata = await fileMetadata(tenant, filePath);
         if (isRefusal(metadata)) return reply(metadata);
-        const url = `${AUTH_URL}${cdnFilePath(bucketId, filePath, trimSlashes(transformations ?? ""))}`;
+        const transform = (transformations ?? "").replace(/^\/+|\/+$/g, "");
+        const url = `${AUTH_URL}${cdnFilePath(bucketId, filePath, transform)}`;
         return text({ url, metadata });
       },
     );
@@ -192,7 +188,7 @@ export async function handleMcp(c: Ctx): Promise<Response> {
         }),
       },
       async ({ path, destination }) =>
-        reply(await movePath(tenant, trimSlashes(path), destination ?? "")),
+        reply(await movePath(tenant, path, destination ?? "")),
     );
 
     server.registerTool(
@@ -205,7 +201,7 @@ export async function handleMcp(c: Ctx): Promise<Response> {
           name: z.string().min(1).describe("New name, without slashes"),
         }),
       },
-      async ({ path, name }) => reply(await renamePath(tenant, trimSlashes(path), name)),
+      async ({ path, name }) => reply(await renamePath(tenant, path, name)),
     );
 
     server.registerTool(
@@ -217,7 +213,7 @@ export async function handleMcp(c: Ctx): Promise<Response> {
         inputSchema: z.object({ path: pathArg }),
         annotations: { destructiveHint: true, idempotentHint: true },
       },
-      async ({ path }) => reply(await deletePath(tenant, trimSlashes(path))),
+      async ({ path }) => reply(await deletePath(tenant, path)),
     );
 
     return server;

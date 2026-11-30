@@ -16,8 +16,8 @@ export function bucketCount(n: number): CountBucket {
 }
 
 /** Onboarding answers are option ids, never free text. */
-export const SLUG = /^[a-z0-9-]{1,40}$/;
-export const MAX_USE_CASES = 20;
+const SLUG = /^[a-z0-9-]{1,40}$/;
+const MAX_USE_CASES = 20;
 
 type StorageBackend = "s3" | "local";
 

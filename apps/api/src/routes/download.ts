@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { type RouteDeps, logger, serializeError, pathBelowMount } from "@openinary/core";
 import fs from "fs";
 import path from "path";
-import { cleanStorageKey } from "@openinary/core/url";
+import { contentTypeForExt, extOf } from "@openinary/core/url";
 
 export function createDownloadRoute(deps: RouteDeps) {
   const { storage, paths } = deps;
@@ -14,16 +14,10 @@ export function createDownloadRoute(deps: RouteDeps) {
    * Public route, consistent with /t/* which is also public.
    */
   download.get("/*", async (c) => {
-    const rawFilePath = pathBelowMount(c);
-
-    if (!rawFilePath) {
-      return c.text("File path is required", 400);
-    }
-
-    const filePath = cleanStorageKey(rawFilePath);
+    const filePath = pathBelowMount(c);
 
     if (!filePath) {
-      return c.text("Invalid file path", 400);
+      return c.text("File path is required", 400);
     }
 
     const filename = path.basename(filePath);
@@ -45,22 +39,7 @@ export function createDownloadRoute(deps: RouteDeps) {
         buffer = fs.readFileSync(localPath);
       }
 
-      const ext = filename.split(".").pop()?.toLowerCase() ?? "";
-      const contentTypeMap: Record<string, string> = {
-        jpg: "image/jpeg",
-        jpeg: "image/jpeg",
-        png: "image/png",
-        webp: "image/webp",
-        avif: "image/avif",
-        gif: "image/gif",
-        psd: "image/vnd.adobe.photoshop",
-        mp4: "video/mp4",
-        mov: "video/quicktime",
-        webm: "video/webm",
-      };
-      const contentType = contentTypeMap[ext] ?? "application/octet-stream";
-
-      c.header("Content-Type", contentType);
+      c.header("Content-Type", contentTypeForExt(extOf(filename)));
       c.header(
         "Content-Disposition",
         `attachment; filename="${encodeURIComponent(filename)}"`,

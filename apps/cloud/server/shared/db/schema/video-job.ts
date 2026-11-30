@@ -1,3 +1,4 @@
+import type { JobStatus } from "@openinary/core/eta";
 import { bigint, integer, pgTable, text } from "drizzle-orm/pg-core";
 
 /**
@@ -12,7 +13,7 @@ export const videoJob = pgTable("video_job", {
   filePath: text("file_path").notNull(),
   paramsJson: text("params_json").notNull(),
   cachePath: text("cache_path").notNull(),
-  status: text("status").notNull(),
+  status: text("status").$type<JobStatus>().notNull(),
   priority: integer("priority").notNull().default(2),
   progress: integer("progress").notNull().default(0),
   error: text("error"),

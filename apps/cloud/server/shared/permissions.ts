@@ -4,16 +4,15 @@
 export type Role = "owner" | "admin" | "member";
 
 export type Action =
-  | "media"
   | "bucket.manage"
   | "apiKey.manage"
   | "member.manage"
   | "billing";
 
 const ALLOWED: Record<Role, readonly Action[]> = {
-  owner: ["media", "bucket.manage", "apiKey.manage", "member.manage", "billing"],
-  admin: ["media", "bucket.manage", "apiKey.manage", "member.manage"],
-  member: ["media"],
+  owner: ["bucket.manage", "apiKey.manage", "member.manage", "billing"],
+  admin: ["bucket.manage", "apiKey.manage", "member.manage"],
+  member: [],
 };
 
 export function can(role: Role, action: Action): boolean {

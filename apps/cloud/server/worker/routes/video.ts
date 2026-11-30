@@ -7,6 +7,9 @@
 import {
   type JobStatus,
   type ProcessingEstimate,
+  VIDEO_SIZE_NOT_FOUND,
+  VIDEO_STATUS_CACHED,
+  VIDEO_STATUS_NO_JOB,
   videoStatusBody,
 } from "@openinary/core/eta";
 import { legacyCloudKey } from "@openinary/core/url";
@@ -35,19 +38,12 @@ async function videoStatusResponse(
     const cached = await env.MEDIA_BUCKET.head(
       legacyCloudKey(filePath, params),
     );
-    if (cached) return Response.json({ status: "completed", progress: 100 });
-    return Response.json(
-      {
-        status: "not_found",
-        message: "No processing job found for this video",
-      },
-      { status: 404 },
-    );
+    if (cached) return Response.json(VIDEO_STATUS_CACHED);
+    return Response.json(VIDEO_STATUS_NO_JOB, { status: 404 });
   }
 
-  const status = job.status as JobStatus;
   const estimate =
-    status === "pending" || status === "processing"
+    job.status === "pending" || job.status === "processing"
       ? await videoProcessingEstimate(env, filePath, jobParams)
       : null;
   return Response.json(jobStatusBody(job, estimate));
@@ -62,7 +58,7 @@ export function jobStatusBody(
 ): Record<string, unknown> {
   return videoStatusBody(
     {
-      status: job.status as JobStatus,
+      status: job.status,
       progress: job.progress,
       error: job.error,
       started_at: job.startedAt,
@@ -82,10 +78,7 @@ async function videoSizeResponse(
   const { filePath, params } = resolveStatusTarget(tenantRoot, clientPath);
   const cached = await env.MEDIA_BUCKET.head(legacyCloudKey(filePath, params));
   if (cached) return Response.json({ size: cached.size, status: "ready" });
-  return Response.json(
-    { status: "not_found", message: "Optimized video not found" },
-    { status: 404 },
-  );
+  return Response.json(VIDEO_SIZE_NOT_FOUND, { status: 404 });
 }
 
 const HEARTBEAT_MS = 30_000;
@@ -154,7 +147,7 @@ function queueEventsStream(tenantRoot: string): Response {
 
           let hasActive = false;
           for (const job of rows) {
-            const status = job.status as JobStatus;
+            const status = job.status;
             if (status === "pending" || status === "processing")
               hasActive = true;
             const prev = known.get(job.id);

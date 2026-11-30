@@ -1,4 +1,4 @@
-import { parseBucketConnection, STORAGE_PROVIDERS } from "@openinary/core/external-bucket";
+import { type BucketConnection, parseBucketConnection, STORAGE_PROVIDERS } from "@openinary/core/external-bucket";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 import { getPlan } from "../lib/billing.js";
@@ -10,7 +10,7 @@ import {
   renameBucket,
   updateExternalBucket,
 } from "../lib/bucket.js";
-import { type ExternalInput, probeConnection, publishConnection } from "../lib/external-bucket.js";
+import { probeConnection, publishConnection } from "../lib/external-bucket.js";
 import { accountProcedure, protectedProcedure } from "./orpc.js";
 
 const bucketName = z.string().trim().min(1).max(60);
@@ -31,14 +31,14 @@ const connection = z.object({
  * Validated input, or the reason it is refused. The endpoint can never point
  * at our infrastructure, and the secret key is used as given, never trimmed.
  */
-function externalInput(input: z.infer<typeof connection>): ExternalInput {
+function externalInput(input: z.infer<typeof connection>): BucketConnection {
   const parsed = parseBucketConnection(input, "public-https");
   if ("error" in parsed) throw new ORPCError("BAD_REQUEST", { message: parsed.error });
   return parsed;
 }
 
 /** The provider's own words ("AccessDenied", "NoSuchBucket"), shown in the form. */
-async function probe(input: ExternalInput): Promise<void> {
+async function probe(input: BucketConnection): Promise<void> {
   try {
     await probeConnection(input);
   } catch (error) {

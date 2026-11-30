@@ -1,3 +1,4 @@
+import type { BucketConnection } from "@openinary/core/external-bucket";
 import { sealSecret } from "../../shared/bucket-secrets.js";
 import { AUTH_SECRET } from "../config.js";
 import {
@@ -61,24 +62,11 @@ export async function unpublishConnection(kv: OwnerKv, bucketId: string): Promis
   resolved.delete(bucketId);
 }
 
-/** What connecting (or reconnecting) an external bucket takes, already validated. */
-export type ExternalInput = {
-  name: string;
-  provider: string;
-  /** Null for AWS: its regional endpoint. */
-  endpoint: string | null;
-  region: string;
-  bucketName: string;
-  prefix: string;
-  accessKeyId: string;
-  secretAccessKey: string;
-};
-
 /**
  * Writes, lists and deletes a probe object with these credentials, through
  * the same client the Worker serves with. Throws the provider's answer.
  */
-export async function probeConnection(input: ExternalInput): Promise<void> {
+export async function probeConnection(input: BucketConnection): Promise<void> {
   const s3 = new S3Bucket({
     endpoint: endpointOf(input),
     region: input.region,
@@ -97,7 +85,7 @@ export async function probeConnection(input: ExternalInput): Promise<void> {
  * The bucket columns for a connection, and the sealed connection to publish,
  * the secret sealed once to this bucket id for both.
  */
-export async function sealConnection(bucketId: string, input: ExternalInput) {
+export async function sealConnection(bucketId: string, input: BucketConnection) {
   const secretEnc = await sealSecret(input.secretAccessKey, bucketId, AUTH_SECRET);
   const columns = {
     storage: "external",

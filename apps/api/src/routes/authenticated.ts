@@ -1,16 +1,16 @@
 import { Hono } from "hono";
 import {
   TransformService,
-  type RouteDeps,
   logger,
   serializeError,
   pathBelowMount,
   respond,
 } from "@openinary/core";
+import type { MediaDeps } from "../media-app";
 import { verifySignature, sanitizeFilePath } from "../utils/signature";
 import { SIGNATURE_LENGTH, splitTransformPath } from "@openinary/core/url";
 
-export function createAuthenticatedRoute(deps: RouteDeps, urlPrefix = "") {
+export function createAuthenticatedRoute(deps: MediaDeps, urlPrefix = "") {
   const transformService = new TransformService(deps.storage, deps.queue, deps.paths, urlPrefix);
   const t = new Hono();
 

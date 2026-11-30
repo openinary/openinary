@@ -1,3 +1,5 @@
+import type { JobStatus } from "@openinary/core/eta";
+import type { StorageProvider } from "@openinary/core/external-bucket";
 import type { ColumnType, Generated } from "kysely";
 
 /**
@@ -108,14 +110,12 @@ export interface ApiKeyTable {
   metadata: string | null;
 }
 
-export type VideoJobStatus = "pending" | "processing" | "completed" | "error" | "cancelled";
-
 export interface VideoJobsTable {
   id: string;
   file_path: string;
   params_json: string;
   cache_path: string;
-  status: VideoJobStatus;
+  status: JobStatus;
   priority: WithDefault<number>;
   progress: WithDefault<number>;
   error: string | null;
@@ -130,17 +130,6 @@ export interface VideoJobsTable {
   /** The bucket whose queue owns the job: a storage_bucket id, "" for the STORAGE_* or local default. */
   bucket_id: WithDefault<string>;
 }
-
-export const STORAGE_PROVIDERS = [
-  "aws",
-  "r2",
-  "b2",
-  "hetzner",
-  "digitalocean",
-  "wasabi",
-  "other",
-] as const;
-export type StorageProvider = (typeof STORAGE_PROVIDERS)[number];
 
 /**
  * Buckets connected from the dashboard (the STORAGE_* one never lands here).
