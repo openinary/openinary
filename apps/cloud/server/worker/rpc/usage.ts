@@ -67,13 +67,17 @@ export const usageRouter = {
    * app ever uploaded, as opposed to the customer dropping a file into our
    * dashboard? One Durable Object read and no Autumn call - the checklist's
    * other signal, cdn_requests, comes off the usage.get it already runs.
+   *
+   * "Uploaded" belongs to the account (POST /upload marks the account's
+   * meter); "onboarded" to the person, whose questionnaire it is, so it stays
+   * on their own meter.
    */
   onboarding: protectedProcedure.handler(async ({ context }) => {
     const { id: userId, createdAt } = context.session.user;
     const predatesOnboarding =
       new Date(createdAt).getTime() < ONBOARDING_SHIPPED_AT;
     const [uploaded, onboarded] = await Promise.all([
-      apiUploadSeen(context.env, userId),
+      apiUploadSeen(context.env, context.account.accountId),
       predatesOnboarding || readOnboarded(context.env, userId),
     ]);
     return { uploaded, onboarded };
