@@ -5,6 +5,7 @@ import {
   DashboardProvider,
   useDeliveryBase,
 } from "@openinary/dashboard";
+import { integrationPrompt } from "@openinary/site/integration-prompt";
 import { assertOk, useOpeninary } from "@openinary/ui";
 import { type QueryClient, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -13,7 +14,6 @@ import { useQueryState } from "nuqs";
 import { useEffect } from "react";
 import { can } from "shared/permissions";
 
-import { aiPrompt } from "@/components/get-started/integration-snippets";
 import { useOnboardingState } from "@/components/onboarding-gate";
 import { confirmPendingLoginMethod } from "@/components/sso-buttons";
 import { authClient, useRole, useSession } from "@/lib/auth-client";
@@ -87,7 +87,11 @@ function useAiPrompt() {
   const { apiBaseUrl } = useOpeninary();
   const deliveryBase = useDeliveryBase();
   return deliveryBase
-    ? aiPrompt({ apiBaseUrl: toAbsoluteUrl(apiBaseUrl), deliveryBase })
+    ? integrationPrompt({
+        product: "self-hosted",
+        apiBaseUrl: toAbsoluteUrl(apiBaseUrl),
+        deliveryBase,
+      })
     : null;
 }
 
@@ -108,7 +112,8 @@ export const adapter: DashboardAdapter = {
   useCanManageApiKeys,
   useOnboardingSignals,
   useAiPrompt,
-  aiPromptSample: aiPrompt({
+  aiPromptSample: integrationPrompt({
+    product: "self-hosted",
     apiBaseUrl: "https://media.example.com/api",
     deliveryBase: "https://media.example.com",
   }),

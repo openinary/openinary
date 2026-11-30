@@ -4,7 +4,6 @@
   "license": "SEE LICENSE IN ../LICENSE",
   "exports": {
     "./router": "./worker/rpc/index.ts",
-    "./ai-prompt": "./shared/ai-prompt.ts",
     "./permissions": "./shared/permissions.ts"
   },
   "type": "module",

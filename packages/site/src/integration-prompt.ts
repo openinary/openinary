@@ -1,32 +1,117 @@
 /**
- * What the Integrate page hands over, prefilled with this instance's URLs - a
- * snippet the user has to go and substitute values into is just
- * documentation with extra steps.
+ * The prompt the dashboard's Integrate page hands to a coding agent, prefilled
+ * with this account's or instance's URLs. Cloud and self-hosted share every
+ * step; only the facts that differ between the two products are per product.
  *
- * None of them ever contains the API key. Openinary keys are secret (they mint
+ * None of it ever contains the API key. Openinary keys are secret (they mint
  * upload signatures), so the key belongs in the backend's .env and the browser
- * only ever sees the short-lived signature - which is exactly what
- * `POST /upload/sign` returns and what the FileUploader expects.
+ * only ever sees the short-lived signature that `POST /upload/sign` returns.
  */
 
-export function aiPrompt({
-  apiBaseUrl,
-  deliveryBase,
-}: {
-  /** This instance's API URL, e.g. https://media.example.com/api */
-  apiBaseUrl: string;
-  /** Where files are served from: {deliveryBase}/t/<path> */
-  deliveryBase: string;
-}) {
+/** A docs page, so the agent setup steps change without a dashboard deploy. */
+const AGENT_SETUP_URL = "https://openinary.dev/docs/cloud/agent-setup/index.md";
+
+/**
+ * Cloud Home's welcome prompt: the page it points to connects the MCP server
+ * and installs the skill, then asks what the user wants.
+ */
+export const agentSetupPrompt = `Connect Openinary to my coding agent by following ${AGENT_SETUP_URL}`;
+
+export type IntegrationPromptInput =
+  | {
+      product: "cloud";
+      /** Origin of the Openinary API, e.g. https://api.openinary.dev */
+      apiBaseUrl: string;
+      /** Public delivery base for this bucket: {apiBaseUrl}/b/{bucketId} */
+      deliveryBase: string;
+      bucketId: string;
+    }
+  | {
+      product: "self-hosted";
+      /** This instance's API URL, e.g. https://media.example.com/api */
+      apiBaseUrl: string;
+      /** Where files are served from: {deliveryBase}/t/<path> */
+      deliveryBase: string;
+    };
+
+type Sections = {
+  intro: string;
+  values: string;
+  uploaderDocs: string;
+  routeThirdRule: string;
+  transformations: string;
+  directUpload: string;
+  beyond: string;
+};
+
+function sections(input: IntegrationPromptInput): Sections {
+  const { apiBaseUrl, deliveryBase } = input;
+  if (input.product === "cloud") {
+    return {
+      intro: "Wire file uploads and media delivery into this project using Openinary Cloud.",
+      values: `- API host:  ${apiBaseUrl}
+- Delivery:  ${deliveryBase}
+- Bucket id: ${input.bucketId}`,
+      uploaderDocs: `Read https://docs.openinary.dev/cloud/file-uploader.md - it has the props, the
+signing-route examples per framework, and the Cloud behaviour table. Two
+registry items:`,
+      routeThirdRule: `- Send a User-Agent if this runtime does not. Cloudflare Workers, Deno and Bun
+  send none on outbound fetch, and a request without one comes back as an HTML
+  block page instead of JSON. Add it to signUpload's fetch and to any call you
+  write by hand.`,
+      transformations: `A sized
+transformation is generated on demand - the first request for one answers 202
+{"status":"processing"} rather than bytes - so a transformation of a file
+uploaded seconds ago cannot promise that, and swapping one in once the page
+already shows something is the single thing that makes an integration look
+broken.`,
+      directUpload: `\`signature\` and \`files\` as multipart to ${apiBaseUrl}/upload (the token
+already carries the tenant and the folder, send nothing else), then GET the
+returned path under /t/.`,
+      beyond: `Transformations, deleting a file, video, quotas and error shapes:
+https://docs.openinary.dev/cloud/api.md, with the full page index at
+https://docs.openinary.dev/llms.txt. This account is on Cloud, and that page
+ends with the endpoints self-hosted has and Cloud does not - do not wire
+those.`,
+    };
+  }
+  return {
+    intro: `Wire file uploads and media delivery into this project using a self-hosted
+Openinary instance.`,
+    values: `- API URL:   ${apiBaseUrl}
+- Delivery:  ${deliveryBase}/t/<path>`,
+    uploaderDocs: `Read https://docs.openinary.dev/guides/file-uploader.md - it has the props,
+the prerequisites on the instance (API_SECRET, CORS_ORIGIN) and the
+signing-route examples per framework. Two registry items:`,
+    routeThirdRule: `- Add this app's origin to CORS_ORIGIN on the instance. The browser uploads
+  to the instance directly, so an origin it does not list is refused before
+  the file is even sent. That is the user's to set: say so, do not guess at
+  their deployment.`,
+    transformations: `Image
+transformations are processed inline, but a video transformation is generated
+on demand - the first request for one answers 202 {"status":"processing"}
+rather than bytes - so swapping a transformed URL in once the page already
+shows something is the single thing that makes an integration look broken.`,
+    directUpload: `\`signature\`, \`expires\`, \`folder\` and \`files\` as multipart to
+${apiBaseUrl}/upload, exactly as the signing call returned them, then GET
+the returned path under /t/.`,
+    beyond: `Transformations, deleting a file, video and error shapes:
+https://docs.openinary.dev/api-reference/introduction.md, with the full page
+index at https://docs.openinary.dev/llms.txt. This is a self-hosted instance:
+skip the pages under /cloud, they describe Openinary Cloud.`,
+  };
+}
+
+export function integrationPrompt(input: IntegrationPromptInput): string {
+  const { apiBaseUrl, deliveryBase } = input;
+  const s = sections(input);
   return `# Integrate Openinary
 
-Wire file uploads and media delivery into this project using a self-hosted
-Openinary instance.
+${s.intro}
 
 ## 1 - Values
 
-- API URL:   ${apiBaseUrl}
-- Delivery:  ${deliveryBase}/t/<path>
+${s.values}
 
 OPENINARY_API_KEY is the one value only the user has. It mints upload
 signatures, so it is a secret: backend environment only. Never a NEXT_PUBLIC_*
@@ -48,9 +133,7 @@ env file is gitignored. Stop there; do not write code while waiting.
 
 ## 3 - Install the uploader
 
-Read https://docs.openinary.dev/guides/file-uploader.md - it has the props,
-the prerequisites on the instance (API_SECRET, CORS_ORIGIN) and the
-signing-route examples per framework. Two registry items:
+${s.uploaderDocs}
 
   npx shadcn@latest add @openinary/file-uploader   # component + hook
   npx shadcn@latest add @openinary/upload-token    # lib/upload-token.ts
@@ -96,10 +179,7 @@ this project's framework. Three things it will not do for you:
   is \`same-origin\` or \`same-site\` - accept both, or a frontend calling
   api.example.com fails - leave a TODO where the real check goes, and tell the
   user plainly that an origin check is not authentication.
-- Add this app's origin to CORS_ORIGIN on the instance. The browser uploads
-  to the instance directly, so an origin it does not list is refused before
-  the file is even sent. That is the user's to set: say so, do not guess at
-  their deployment.
+${s.routeThirdRule}
 
 ## 5 - Store the path, render the original
 
@@ -115,11 +195,7 @@ use the bare form, with no transformation segment:
   ${deliveryBase}/t/<path>
 
 Render it ONCE, and never swap it for another URL. That form is served
-straight from storage, so it renders on the first try, every time. Image
-transformations are processed inline, but a video transformation is generated
-on demand - the first request for one answers 202 {"status":"processing"}
-rather than bytes - so swapping a transformed URL in once the page already
-shows something is the single thing that makes an integration look broken.
+straight from storage, so it renders on the first try, every time. ${s.transformations}
 
 Three limits on that image: ONE image, the upload that just happened, never a
 gallery; only what a browser decodes - jpg, png, webp, avif, gif, so a .heic,
@@ -142,18 +218,13 @@ No file picker you can drive? Inject the file rather than give up:
     input.dispatchEvent(new Event("change", { bubbles: true }));
 
 Cannot reach the UI at all - a login you cannot pass, no browser? Sign, POST
-\`signature\`, \`expires\`, \`folder\` and \`files\` as multipart to
-${apiBaseUrl}/upload, exactly as the signing call returned them, then GET
-the returned path under /t/. If you cannot run the project at all, say so
+${s.directUpload} If you cannot run the project at all, say so
 explicitly and list these as manual steps. Never report the integration as
 verified without an actual upload.
 
 ## 7 - Beyond this
 
-Transformations, deleting a file, video and error shapes:
-https://docs.openinary.dev/api-reference/introduction.md, with the full page
-index at https://docs.openinary.dev/llms.txt. This is a self-hosted instance:
-skip the pages under /cloud, they describe Openinary Cloud.
+${s.beyond}
 
 ## Guardrails
 

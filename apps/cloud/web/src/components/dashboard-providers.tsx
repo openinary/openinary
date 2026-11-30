@@ -1,16 +1,16 @@
 "use client";
 
 import { type DashboardAdapter, DashboardProvider } from "@openinary/dashboard";
+import {
+  agentSetupPrompt,
+  integrationPrompt,
+} from "@openinary/site/integration-prompt";
 import { OpeninaryProvider } from "@openinary/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { notFound, usePathname, useRouter } from "next/navigation";
 import { useQueryState } from "nuqs";
 
-import {
-  agentSetupPrompt,
-  aiPrompt,
-} from "@/components/get-started/integration-snippets";
 import { useAccount } from "@/hooks/use-account";
 import { useActiveBucket } from "@/hooks/use-active-bucket";
 import { dashboardAnalytics } from "@/lib/analytics";
@@ -124,7 +124,8 @@ function useConnectedAgents() {
 function useAiPrompt() {
   const { bucket } = useActiveBucket();
   return bucket
-    ? aiPrompt({
+    ? integrationPrompt({
+        product: "cloud",
         apiBaseUrl: SERVER_URL,
         deliveryBase: deliveryBaseOf(bucket.id),
         bucketId: bucket.id,
@@ -145,7 +146,8 @@ export const adapter: DashboardAdapter = {
   useCanManageApiKeys,
   useOnboardingSignals,
   useAiPrompt,
-  aiPromptSample: aiPrompt({
+  aiPromptSample: integrationPrompt({
+    product: "cloud",
     apiBaseUrl: "https://api.openinary.dev",
     deliveryBase: "https://api.openinary.dev/b/bucket",
     bucketId: "bucket",
