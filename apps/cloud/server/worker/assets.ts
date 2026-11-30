@@ -12,6 +12,7 @@ import {
   deleteDurationsUnder,
   moveDuration,
 } from "./media-duration.js";
+import type { MediaSweep } from "./bindings.js";
 import * as r2 from "./r2-storage.js";
 import { deleteVideoJobs, deleteVideoJobsUnder } from "./video-jobs.js";
 
@@ -94,7 +95,7 @@ export async function deleteFolder(
  * Queue if a tenant ever outgrows that.
  */
 export async function deleteTenant(
-  bucket: R2Bucket,
+  bucket: MediaSweep,
   tenantRoot: string,
 ): Promise<number> {
   const { bytes } = await r2.deleteFolder(bucket, tenantRoot, "");

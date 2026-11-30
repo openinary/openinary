@@ -129,17 +129,10 @@ export function storageRoutes(app: App): void {
   app.post("/storage/stats/recalculate", async (c) => {
     const tenantRoot = c.get("tenantRoot");
     try {
-      const originals = await r2.listOriginals((await mediaOf(c)), tenantRoot);
-      const cacheObjects = await r2.listCacheForTenant((await mediaOf(c)), tenantRoot);
+      const media = await mediaOf(c);
       const stats = {
-        storage: {
-          size: originals.reduce((sum, o) => sum + o.size, 0),
-          fileCount: originals.length,
-        },
-        cache: {
-          size: cacheObjects.reduce((sum, o) => sum + o.size, 0),
-          fileCount: cacheObjects.length,
-        },
+        storage: r2.footprint(await r2.listOriginals(media, tenantRoot)),
+        cache: r2.footprint(await r2.listCacheForTenant(media, tenantRoot)),
       };
       const updatedAt = await setStorageStats(c.get("bucketId"), stats);
       return c.json({ ...stats, updatedAt });

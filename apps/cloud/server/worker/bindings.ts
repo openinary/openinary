@@ -1,3 +1,4 @@
+import type { CustomerData } from "../shared/autumn.js";
 import type { DeliveryEvent } from "./lib/delivery-log.js";
 import type { OwnerKv } from "./owner-cache.js";
 
@@ -10,6 +11,8 @@ import type { OwnerKv } from "./owner-cache.js";
  * fails the Worker's type-check.
  */
 export type Bindings = {
+  /** The R2 binding, narrowed to the listing and deleting a teardown sweeps with. */
+  MEDIA_BUCKET: MediaSweep;
   USAGE_METER: {
     idFromName(name: string): unknown;
     get(id: unknown): {
@@ -18,7 +21,31 @@ export type Bindings = {
       apiUploadSeen(): Promise<boolean>;
       onboarded(): Promise<boolean>;
       markOnboarded(): Promise<void>;
+      trackStorage(bytes: number, customer?: CustomerData): Promise<void>;
+      forgetBucket(bucketId: string): Promise<void>;
+      wipe(): Promise<void>;
     };
   };
   BUCKET_OWNERS: OwnerKv;
+};
+
+/** The R2 calls that list and delete objects; the real binding satisfies it. */
+export type MediaSweep = {
+  list(options: {
+    prefix: string;
+    cursor?: string;
+    limit?: number;
+    include?: "customMetadata"[];
+  }): Promise<{
+    objects: SweptObject[];
+    truncated: boolean;
+    cursor?: string;
+  }>;
+  delete(keys: string | string[]): Promise<void>;
+};
+
+export type SweptObject = {
+  key: string;
+  size: number;
+  customMetadata?: Record<string, string>;
 };

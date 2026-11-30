@@ -17,6 +17,7 @@ import {
   type FolderSummary,
   type LevelFile,
 } from "@openinary/core/url";
+import type { MediaSweep, SweptObject } from "./bindings.js";
 
 type OriginalMetadata = {
   size: number;
@@ -93,10 +94,10 @@ export async function folderSummary(
 
 // Full (non-delimited) listing under a raw prefix, all cursor pages merged.
 async function listAll(
-  bucket: R2Bucket,
+  bucket: MediaSweep,
   prefix: string,
-): Promise<R2Object[]> {
-  const objects: R2Object[] = [];
+): Promise<SweptObject[]> {
+  const objects: SweptObject[] = [];
   let cursor: string | undefined;
   do {
     const page = await bucket.list({ prefix, cursor, limit: 1000 });
@@ -106,11 +107,16 @@ async function listAll(
   return objects;
 }
 
+/** Total size and count of a listing (originals, or a tenant's cache). */
+export function footprint(objects: readonly SweptObject[]): { size: number; fileCount: number } {
+  return { size: objects.reduce((sum, o) => sum + o.size, 0), fileCount: objects.length };
+}
+
 /** Every original of one tenant, folder markers left out. */
 export async function listOriginals(
-  bucket: R2Bucket,
+  bucket: MediaSweep,
   tenantRoot: string,
-): Promise<R2Object[]> {
+): Promise<SweptObject[]> {
   const objects = await listAll(bucket, publicPrefix(tenantRoot, ""));
   return objects.filter((obj) => !obj.key.endsWith("/"));
 }
@@ -259,7 +265,7 @@ export async function renameFolder(
 // the number of keys deleted and their total size, mirroring core's
 // deleteFolder plus the byte count callers need for storage-quota tracking.
 export async function deleteFolder(
-  bucket: R2Bucket,
+  bucket: MediaSweep,
   tenantRoot: string,
   folderPath: string,
 ): Promise<{ count: number; bytes: number }> {
@@ -280,11 +286,11 @@ export async function deleteFolder(
 // per-bucket numbers in /storage/stats since a full cache/ scan is too
 // expensive to do on every read (see shared/db/schema/bucket.ts).
 export async function listCacheForTenant(
-  bucket: R2Bucket,
+  bucket: MediaSweep,
   tenantRoot: string,
-): Promise<R2Object[]> {
+): Promise<SweptObject[]> {
   const prefix = encodeURIComponent(`${tenantRoot}/`);
-  const matches: R2Object[] = [];
+  const matches: SweptObject[] = [];
   let cursor: string | undefined;
   do {
     const page = await bucket.list({
@@ -303,7 +309,7 @@ export async function listCacheForTenant(
 }
 
 export async function deleteCacheForTenant(
-  bucket: R2Bucket,
+  bucket: MediaSweep,
   tenantRoot: string,
 ): Promise<{ count: number; bytes: number }> {
   const objects = await listCacheForTenant(bucket, tenantRoot);

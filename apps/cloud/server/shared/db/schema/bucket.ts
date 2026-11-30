@@ -31,8 +31,9 @@ export const bucket = pgTable("bucket", {
   // Cached storage/cache footprint for this bucket alone - "cache/" has no
   // per-tenant R2 prefix (see r2-storage.ts's listCacheForTenant), so
   // recomputing this on every /storage/stats read would mean scanning the
-  // entire cache/ directory across all tenants. Populated only by the
-  // explicit POST /storage/stats/recalculate and cache/clear routes.
+  // entire cache/ directory across all tenants. Populated by the explicit
+  // POST /storage/stats/recalculate and cache/clear routes, and (originals
+  // only) by the admin panel's GET /admin/storage when a snapshot is stale.
   storageBytes: bigint("storage_bytes", { mode: "number" })
     .notNull()
     .default(0),
