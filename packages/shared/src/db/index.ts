@@ -4,7 +4,7 @@ import { type Kysely, sql } from "kysely";
 import path from "path";
 import { fileURLToPath } from "url";
 
-import type { Schema } from "./schema";
+import { APP_STATE_KEYS, type Schema } from "./schema";
 
 /**
  * # The instance's database
@@ -109,9 +109,6 @@ export type Database = Kysely<Schema> & {
   /** Closes the connection (SQLite) or ends the pool (Postgres). */
   close(): Promise<void>;
 };
-
-/** Kept so `import type { Db }` call sites keep compiling. */
-export type Db = Database;
 
 /** What a dialect module hands back to openDatabase. Internal. */
 export interface DialectHandle {
@@ -275,7 +272,7 @@ export async function hasAdmin(db?: Database): Promise<boolean> {
   return !!(await db.selectFrom("user").select("id").limit(1).executeTakeFirst());
 }
 
-const SETUP_CLAIM = "setup_claim";
+const SETUP_CLAIM = APP_STATE_KEYS.setupClaim;
 const SETUP_CLAIM_TTL_MS = 60_000;
 
 /**

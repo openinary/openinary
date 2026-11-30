@@ -11,6 +11,10 @@
 // pair (roughly p50 and p90) rather than a single number: the client is told
 // the first through Retry-After and can show the second as an upper bound.
 
+import type { VideoJobRecord } from "./utils/video/queue-store";
+
+export { JOB_STATUSES, type JobStatus, type VideoJobRecord } from "./utils/video/queue-store";
+
 export type ProcessingPhase = "waking" | "queued" | "processing";
 
 /** [typical, pessimistic] duration, in seconds */
@@ -248,6 +252,32 @@ export function processingBody(
     estimatedRange: estimate.estimatedRange,
     retryAfter: estimate.retryAfter,
     ...(extra.statusUrl ? { statusUrl: extra.statusUrl } : {}),
+  };
+}
+
+/**
+ * GET /video-status body for an existing job, identical across deployments.
+ * `estimate` is the one the transform URL's 202 carries, for a job still
+ * pending or processing.
+ */
+export function videoStatusBody(
+  job: Pick<VideoJobRecord, "status" | "progress" | "error" | "started_at" | "completed_at">,
+  estimate: ProcessingEstimate | null,
+): Record<string, unknown> {
+  return {
+    status: job.status,
+    progress: job.progress || 0,
+    ...(job.started_at != null ? { startedAt: new Date(job.started_at).toISOString() } : {}),
+    ...(job.completed_at != null ? { completedAt: new Date(job.completed_at).toISOString() } : {}),
+    ...(job.error ? { error: job.error } : {}),
+    ...(estimate
+      ? {
+          phase: estimate.phase,
+          estimatedSeconds: estimate.estimatedSeconds,
+          estimatedRange: estimate.estimatedRange,
+          retryAfter: estimate.retryAfter,
+        }
+      : {}),
   };
 }
 

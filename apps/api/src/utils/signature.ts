@@ -1,6 +1,5 @@
-import logger from "./logger";
-import { sign, verify } from "../url/hmac";
-import { cleanStorageKey } from "../url/storage-layout";
+import { logger } from "@openinary/core";
+import { sign, verify, cleanStorageKey } from "@openinary/core/url";
 
 /** @throws Error on a path that could leave its root */
 export function sanitizeFilePath(filePath: string): string {
@@ -14,18 +13,7 @@ const deliveryPayload = (transformations: string, filePath: string) => {
   return transformations ? `${transformations}/${sanitizedPath}` : sanitizedPath;
 };
 
-/** Signature of an /authenticated delivery URL (the s--{signature} segment). */
-export function generateSignature(
-  transformations: string,
-  filePath: string,
-  secret: string,
-): string {
-  if (!secret) {
-    throw new Error("API_SECRET is required for signature generation");
-  }
-  return sign(deliveryPayload(transformations, filePath), secret);
-}
-
+/** Checks the s--{signature} segment of an /authenticated delivery URL. */
 export function verifySignature(
   providedSignature: string,
   transformations: string,

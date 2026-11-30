@@ -1,18 +1,16 @@
-import { CacheEntry } from './types';
+import { CacheEntry } from '../../types';
 
 export class StorageCache {
   private existsCache = new Map<string, CacheEntry>();
-  private readonly CACHE_TTL = 60 * 1000; // 1 minute (reduced from 5 minutes to detect deletions faster)
-  private readonly NEGATIVE_CACHE_TTL = 30 * 1000; // 30 seconds for "not found"
-  private readonly MAX_CACHE_SIZE = 10000; // Maximum 10k entries
+  // Short, so deletions made by another process show up within a minute.
+  private readonly CACHE_TTL = 60 * 1000;
+  private readonly NEGATIVE_CACHE_TTL = 30 * 1000;
+  private readonly MAX_CACHE_SIZE = 10000;
 
   constructor() {
     setInterval(() => this.cleanup(), 10 * 60 * 1000).unref();
   }
 
-  /**
-   * Gets a cache entry
-   */
   get(key: string): CacheEntry | undefined {
     const cached = this.existsCache.get(key);
     
@@ -24,18 +22,13 @@ export class StorageCache {
         return cached;
       }
       
-      // Remove expired entry
       this.existsCache.delete(key);
     }
     
     return undefined;
   }
 
-  /**
-   * Sets a cache entry with size management
-   */
   set(key: string, entry: CacheEntry): void {
-    // Cleanup if cache becomes too large
     if (this.existsCache.size >= this.MAX_CACHE_SIZE) {
       this.cleanup();
     }
@@ -43,45 +36,22 @@ export class StorageCache {
     this.existsCache.set(key, entry);
   }
 
-  /**
-   * Deletes a cache entry
-   */
   delete(key: string): void {
     this.existsCache.delete(key);
   }
 
-  /**
-   * Checks if cache hit is valid
-   */
-  isValidHit(key: string): boolean {
-    const cached = this.get(key);
-    return cached !== undefined;
-  }
-
-  /**
-   * Gets cache size
-   */
   get size(): number {
     return this.existsCache.size;
   }
 
-  /**
-   * Gets all cache keys
-   */
   getAllKeys(): string[] {
     return Array.from(this.existsCache.keys());
   }
 
-  /**
-   * Clears all cache entries
-   */
   clear(): void {
     this.existsCache.clear();
   }
 
-  /**
-   * Automatic cache cleanup (LRU + TTL)
-   */
   private cleanup(): void {
     const now = Date.now();
     
@@ -94,7 +64,6 @@ export class StorageCache {
       }
     }
     
-    // If still too large, remove the oldest entries
     if (this.existsCache.size > this.MAX_CACHE_SIZE * 0.8) {
       const entries = Array.from(this.existsCache.entries())
         .sort((a, b) => a[1].timestamp - b[1].timestamp);

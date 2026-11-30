@@ -6,9 +6,6 @@ import {
 } from "../../types";
 import logger from "../logger";
 
-/**
- * Apply overlay tranforms to Sharp image.
- */
 export const applyOverlayImage = async (
   image: sharp.Sharp,
   params: OverlayTransformParams & ImageResizeTransformParams,

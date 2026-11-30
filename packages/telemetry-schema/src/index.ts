@@ -59,12 +59,14 @@ const slug = (v: unknown) => typeof v === "string" && SLUG.test(v);
 const backend = (v: unknown) => v === "s3" || v === "local";
 
 type Properties = Record<string, unknown>;
+type Check = (v: unknown) => boolean;
 
 // The exact, closed set of properties per event: anything else is rejected.
-const SCHEMAS: Record<
-  TelemetryEvent["event"],
-  Record<string, (v: unknown) => boolean>
-> = {
+// Typed from TelemetryEvent, so an event or property added to one and not
+// the other fails to compile.
+const SCHEMAS: {
+  [E in TelemetryEvent as E["event"]]: { [K in keyof E["properties"]]-?: Check };
+} = {
   instance_started: {
     version: shortString,
     deployment_mode: shortString,
@@ -89,7 +91,7 @@ const SCHEMAS: Record<
 
 export function isTelemetryEvent(event: unknown, properties: Properties): boolean {
   if (typeof event !== "string" || !Object.prototype.hasOwnProperty.call(SCHEMAS, event)) return false;
-  const schema = SCHEMAS[event as TelemetryEvent["event"]];
+  const schema: Record<string, Check> = SCHEMAS[event as TelemetryEvent["event"]];
   const keys = Object.keys(properties);
   return (
     keys.length === Object.keys(schema).length &&
@@ -97,4 +99,31 @@ export function isTelemetryEvent(event: unknown, properties: Properties): boolea
       ([key, valid]) => key in properties && valid(properties[key]),
     )
   );
+}
+
+/** An instance id: a UUID, derived from the instance's secret or random. */
+const INSTANCE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The body an instance POSTs: one event with who sent it and when. */
+export type TelemetryPayload = TelemetryEvent & {
+  instance_id: string;
+  /** ISO 8601 */
+  timestamp: string;
+};
+
+export function telemetryPayload(
+  instanceId: string,
+  event: TelemetryEvent,
+  now = new Date(),
+): TelemetryPayload {
+  return { instance_id: instanceId, ...event, timestamp: now.toISOString() };
+}
+
+export function isTelemetryPayload(body: unknown): body is TelemetryPayload {
+  if (typeof body !== "object" || body === null) return false;
+  const b = body as Record<string, unknown>;
+  if (typeof b.instance_id !== "string" || !INSTANCE_ID.test(b.instance_id)) return false;
+  if (typeof b.timestamp !== "string" || Number.isNaN(Date.parse(b.timestamp))) return false;
+  if (typeof b.properties !== "object" || b.properties === null) return false;
+  return isTelemetryEvent(b.event, b.properties as Properties);
 }

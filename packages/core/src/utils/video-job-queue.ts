@@ -3,11 +3,7 @@ import path from "path";
 import type { CloudStorage } from "./storage/index";
 import logger, { serializeError } from "./logger";
 import { VideoWorker } from "./video/video-worker";
-import type {
-  VideoJob as DBVideoJob,
-  JobStatus,
-  VideoJobStore,
-} from "./video/queue-store";
+import type { VideoJobRecord, VideoJobStore } from "./video/queue-store";
 import {
   detectVideoSettings,
   TRANSFORMATION_PRIORITY,
@@ -29,34 +25,6 @@ import {
 // ffprobe results per source, so a client polling every few seconds probes
 // each video once. Bounded: oldest entries go first.
 const MAX_PROBED_DURATIONS = 200;
-
-export type { JobStatus };
-
-export interface VideoJob {
-  id: string;
-  filePath: string;
-  params: CombindedTransformParams;
-  cachePath: string;
-  status: JobStatus;
-  progress?: number;
-  error?: string;
-  startedAt?: Date;
-  completedAt?: Date;
-}
-
-function convertDBJob(dbJob: DBVideoJob): VideoJob {
-  return {
-    id: dbJob.id,
-    filePath: dbJob.file_path,
-    params: JSON.parse(dbJob.params_json),
-    cachePath: dbJob.cache_path,
-    status: dbJob.status,
-    progress: dbJob.progress,
-    error: dbJob.error || undefined,
-    startedAt: dbJob.started_at ? new Date(dbJob.started_at) : undefined,
-    completedAt: dbJob.completed_at ? new Date(dbJob.completed_at) : undefined,
-  };
-}
 
 const FORWARDED_EVENTS = [
   "job:created",
@@ -91,8 +59,8 @@ export class VideoJobQueue extends EventEmitter {
     this.videoSettings = video.settings;
     this.worker = new VideoWorker(storage, store, this.paths, video);
     for (const event of FORWARDED_EVENTS) {
-      this.worker.on(event, (job: DBVideoJob, ...rest: unknown[]) =>
-        this.emit(event, convertDBJob(job), ...rest),
+      this.worker.on(event, (job: VideoJobRecord, ...rest: unknown[]) =>
+        this.emit(event, job, ...rest),
       );
     }
   }
@@ -127,7 +95,7 @@ export class VideoJobQueue extends EventEmitter {
     const cachePath = derivativeCachePath(this.paths.cache, filePath, params);
     const jobId = await this.store.createJob(filePath, params, cachePath, priority);
     const job = await this.store.getJobById(jobId);
-    if (job) this.emit("job:created", convertDBJob(job));
+    if (job) this.emit("job:created", job);
     return jobId;
   }
 
@@ -136,12 +104,8 @@ export class VideoJobQueue extends EventEmitter {
     await this.store.updateJobStatus(jobId, "pending", 0);
   }
 
-  async getJobByPath(
-    filePath: string,
-    params: VideoTransformParams,
-  ): Promise<VideoJob | null> {
-    const dbJob = await this.store.getJobByFileAndParams(filePath, params);
-    return dbJob ? convertDBJob(dbJob) : null;
+  getJobByPath(filePath: string, params: VideoTransformParams): Promise<VideoJobRecord | null> {
+    return this.store.getJobByFileAndParams(filePath, params);
   }
 
   /**

@@ -11,6 +11,12 @@ import {
 
 type VideoTransformParams = Parameters<VideoJobStore["createJob"]>[1];
 
+// shared cannot depend on core, so its column type is checked against core's
+// statuses here: either list gaining a status fails the build.
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+const statusesMatch: Same<VideoJobsTable["status"], JobStatus> = true;
+void statusesMatch;
+
 /**
  * How long a job may sit in "processing" on Postgres before a node treats it
  * as orphaned (its node died) and puts it back to pending. See

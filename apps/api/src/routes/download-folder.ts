@@ -1,11 +1,9 @@
 import { Hono } from "hono";
-import type { RouteDeps } from "../config/deps";
+import { type RouteDeps, logger, serializeError, pathBelowMount } from "@openinary/core";
 import { zipSync } from "fflate";
 import fs from "fs";
 import path from "path";
-import logger, { serializeError } from "../utils/logger";
-import { pathBelowMount } from "./delivery";
-import { cleanStorageKey } from "../url/storage-layout";
+import { cleanStorageKey } from "@openinary/core/url";
 
 function collectLocalFiles(
   dir: string,
@@ -62,7 +60,6 @@ export function createDownloadFolderRoute(deps: RouteDeps) {
         for (const obj of objects) {
           // obj.key looks like "<mediaPrefix>videos/clip.mp4"
           const relPath = obj.key.replace(prefix, "");
-          // Skip folder marker objects (empty keys or keys ending in /)
           if (!relPath || relPath.endsWith("/")) continue;
 
           const buffer = await storage.downloadOriginal(

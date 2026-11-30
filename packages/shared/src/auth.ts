@@ -4,14 +4,11 @@ import { admin } from "better-auth/plugins/admin";
 import { genericOAuth } from "better-auth/plugins/generic-oauth";
 import { apiKey } from "@better-auth/api-key";
 import crypto from "crypto";
-import fs from "fs";
-import path from "path";
-import { fileURLToPath } from "url";
-import { parseEnv } from "util";
 import { accessControl, roles } from "./access-control";
 import {
   type AuthPolicy,
   domainClaimMatches,
+  envPrefix,
   isEmailDomainAllowed,
   mayAccess,
   type ProviderConfig,
@@ -28,22 +25,8 @@ import {
   type UserAccessRow,
   userAccessFrom,
 } from "./db";
-import { allowedOrigins, isPlaceholderSecret } from "./env";
-import { can, isRole } from "./permissions";
-
-const BUILD_TIME_SECRET = "build-time-secret-will-be-replaced";
-
-const rootEnvPath = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "../../../.env",
-);
-
-/** BETTER_AUTH_SECRET from the environment, else from the repo root .env (dev). */
-function resolveSecret(): string | undefined {
-  if (process.env.BETTER_AUTH_SECRET) return process.env.BETTER_AUTH_SECRET;
-  if (!fs.existsSync(rootEnvPath)) return undefined;
-  return parseEnv(fs.readFileSync(rootEnvPath, "utf-8")).BETTER_AUTH_SECRET?.trim() || undefined;
-}
+import { allowedOrigins, BUILD_TIME_SECRET, isPlaceholderSecret, resolveSecret } from "./env";
+import { AUTH_ERROR, can, isRole } from "./permissions";
 
 export function requireSecret(): string {
   const secret = resolveSecret();
@@ -254,7 +237,7 @@ export function createAuth(db: Database, secret: string, policy: AuthPolicy = re
           if (!policy.passwordLogin) {
             throw forbidden(
               "Password sign-in is turned off on this instance. Use single sign-on.",
-              "PASSWORD_LOGIN_DISABLED",
+              AUTH_ERROR.PASSWORD_LOGIN_DISABLED,
             );
           }
         }
@@ -265,7 +248,7 @@ export function createAuth(db: Database, secret: string, policy: AuthPolicy = re
         if (ctx.path === "/sign-up/email" && !(await claimSetup(db))) {
           throw forbidden(
             "Setup is already completed. Ask an admin to add you, or sign in with single sign-on.",
-            "SIGN_UP_CLOSED",
+            AUTH_ERROR.SIGN_UP_CLOSED,
           );
         }
 
@@ -273,14 +256,14 @@ export function createAuth(db: Database, secret: string, policy: AuthPolicy = re
           const session = await getSessionFromCtx(ctx);
           const role = session && (await accessOf(session.user.id))?.role;
           if (session && !can(role, "apiKeys:manage")) {
-            throw forbidden("Your role can't manage API keys.", "FORBIDDEN_ROLE");
+            throw forbidden("Your role can't manage API keys.", AUTH_ERROR.FORBIDDEN_ROLE);
           }
         }
 
         // The dashboard has no use for it, and it would let an admin act as
         // someone else without leaving their own name on the actions.
         if (ctx.path === "/admin/impersonate-user") {
-          throw forbidden("Impersonation is turned off on this instance.", "IMPERSONATION_DISABLED");
+          throw forbidden("Impersonation is turned off on this instance.", AUTH_ERROR.IMPERSONATION_DISABLED);
         }
 
         // A role is exactly one of ours: the plugin also takes a list, which
@@ -307,7 +290,7 @@ export function createAuth(db: Database, secret: string, policy: AuthPolicy = re
             (!!body?.data && ("role" in body.data || "banned" in body.data));
           const session = touchesAccess ? await getSessionFromCtx(ctx) : null;
           if (session && body?.userId === session.user.id) {
-            throw forbidden("You can't change your own role.", "CANNOT_CHANGE_OWN_ROLE");
+            throw forbidden("You can't change your own role.", AUTH_ERROR.CANNOT_CHANGE_OWN_ROLE);
           }
         }
       }),
@@ -334,14 +317,14 @@ export function createAuth(db: Database, secret: string, policy: AuthPolicy = re
             // could otherwise become admin with an account from any domain.
             const exempt = (isFirst && !viaSso) || adminEmail;
             if (!exempt && !isEmailDomainAllowed(policy, email)) {
-              throw forbidden("Your email domain isn't allowed on this instance.", "DOMAIN_NOT_ALLOWED");
+              throw forbidden("Your email domain isn't allowed on this instance.", AUTH_ERROR.DOMAIN_NOT_ALLOWED);
             }
             // With an allowlist, an SSO address only counts once the provider
             // vouches for it (or, for Google, names the Workspace in `hd`).
             if (viaSso && policy.allowedDomains.length > 0 && !user.emailVerified) {
               throw forbidden(
                 "Your identity provider didn't confirm this email address belongs to an allowed organisation.",
-                "EMAIL_NOT_VERIFIED",
+                AUTH_ERROR.EMAIL_NOT_VERIFIED,
               );
             }
             // The first account is admin. On SQLite this hook decides it: its
@@ -386,9 +369,9 @@ export function createAuth(db: Database, secret: string, policy: AuthPolicy = re
           before: async (account) => {
             if (account.providerId === "credential") return;
             const access = await accessOf(account.userId);
-            if (access?.banned) throw forbidden(BANNED_MESSAGE, "BANNED_USER");
+            if (access?.banned) throw forbidden(BANNED_MESSAGE, AUTH_ERROR.BANNED_USER);
             if (access && !mayAccess(policy, access)) {
-              throw forbidden("Your account doesn't have access to this instance.", "ACCESS_REVOKED");
+              throw forbidden("Your account doesn't have access to this instance.", AUTH_ERROR.ACCESS_REVOKED);
             }
           },
           // A new link (or a new SSO user, who already has the picture).
@@ -407,7 +390,7 @@ export function createAuth(db: Database, secret: string, policy: AuthPolicy = re
           before: async (session) => {
             const access = await accessOf(session.userId);
             if (access && !mayAccess(policy, access)) {
-              throw forbidden("Your account doesn't have access to this instance.", "ACCESS_REVOKED");
+              throw forbidden("Your account doesn't have access to this instance.", AUTH_ERROR.ACCESS_REVOKED);
             }
           },
         },
@@ -474,6 +457,16 @@ export function openSignUpProviders(policy: AuthPolicy): ProviderConfig[] {
   return policy.allowedDomains.length > 0 ? [] : policy.providers.filter((p) => p.allowSignUp);
 }
 
+/** One warning per provider open to anyone, naming the variables that close it. */
+export function openSignUpWarnings(policy: AuthPolicy): string[] {
+  return openSignUpProviders(policy).map(
+    (p) =>
+      `WARNING: anyone who can sign in to ${p.name} gets an account here as "${policy.defaultRole}", ` +
+      "with read access to the whole library at least. Set AUTH_ALLOWED_EMAIL_DOMAINS, " +
+      `or ${envPrefix(p.id)}ALLOW_SIGNUP=false and add people in Settings > Users.`,
+  );
+}
+
 let sharedPolicy: AuthPolicy | undefined;
 
 /** The instance's sign-in policy from AUTH_*, read once. Throws on a bad config. */
@@ -519,13 +512,7 @@ async function buildAuth(): Promise<Auth> {
   console.log(`  - Internal URL: ${process.env.BETTER_AUTH_INTERNAL_URL || "(not set)"}`);
   console.log(`  - Trusted origins: ${allowedOrigins().join(", ")}`);
   console.log(`  - Database: ${db.dialect} ${db.location}`);
-  for (const p of openSignUpProviders(policy)) {
-    console.warn(
-      `WARNING: anyone who can sign in to ${p.name} gets an account here as "${policy.defaultRole}", ` +
-        "with read access to the whole library at least. Set AUTH_ALLOWED_EMAIL_DOMAINS, " +
-        `or AUTH_${p.id.toUpperCase()}_ALLOW_SIGNUP=false and add people in Settings > Users.`,
-    );
-  }
+  for (const warning of openSignUpWarnings(policy)) console.warn(warning);
   if (process.env.NODE_ENV === "production" && !process.env.BETTER_AUTH_URL) {
     console.warn(
       "WARNING: BETTER_AUTH_URL is not set in production. Set it to your app's URL or sign-in and CORS may fail.",

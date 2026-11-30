@@ -4,19 +4,24 @@ import { CloudStorage } from "./cloud-storage";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { StorageConfig } from "./types";
+import type { StorageConfig } from "../../types";
 import type { BucketStats } from "./stats-tracker";
+import type { S3Sender } from "./s3-client";
 
-const storageWith = (exists: () => boolean) => {
-  const storage = new CloudStorage({
-    region: "auto",
-    accessKeyId: "k",
-    secretAccessKey: "s",
-    bucketName: "b",
+const CONFIG: StorageConfig = { region: "auto", accessKeyId: "k", secretAccessKey: "s", bucketName: "b" };
+const kind = (command: any) => command.constructor.name;
+const notFound = () =>
+  Object.assign(new Error("NotFound"), { name: "NotFound", $metadata: { httpStatusCode: 404 } });
+
+/** A CloudStorage over a fake S3 that answers every command with `send`. */
+const storageOn = (send: (command: any) => Promise<any>, overrides: Partial<StorageConfig> = {}) =>
+  new CloudStorage({ ...CONFIG, ...overrides }, undefined, { send } as unknown as S3Sender);
+
+const storageWith = (exists: () => boolean) =>
+  storageOn(async (command) => {
+    if (kind(command) === "HeadObjectCommand" && !exists()) throw notFound();
+    return {};
   });
-  (storage as any).s3Client = { objectExists: async () => exists() };
-  return storage;
-};
 
 // Existence answers are memoized per instance. Deleting or replacing a file
 // has to drop the memo for its derivatives, or a deleted file's transform
@@ -36,19 +41,13 @@ test("invalidateAllCacheEntries forgets an original's derivatives, and only thos
 
 test("derivative keys come from the injected keyFor", async () => {
   const keys: string[] = [];
-  const storage = new CloudStorage({
-    region: "auto",
-    accessKeyId: "k",
-    secretAccessKey: "s",
-    bucketName: "b",
-    keyFor: (path, params) => `cache/${path}:${JSON.stringify(params)}`,
-  });
-  (storage as any).s3Client = {
-    objectExists: async (key: string) => {
-      keys.push(key);
-      return false;
+  const storage = storageOn(
+    async (command) => {
+      keys.push(command.input.Key);
+      throw notFound();
     },
-  };
+    { keyFor: (path, params) => `cache/${path}:${JSON.stringify(params)}` },
+  );
   await storage.exists("a.jpg", { width: 1 });
   assert.deepEqual(keys, ['cache/a.jpg:{"width":1}']);
 });
@@ -56,11 +55,11 @@ test("derivative keys come from the injected keyFor", async () => {
 // A transient S3 error used to come back as false, which the transform
 // pipeline treats as a missing original: a 404 and forgotten derivatives.
 test("existsOriginal is false only on a 404; other storage errors throw", async () => {
-  const notFound = Object.assign(new Error("NotFound"), { $metadata: { httpStatusCode: 404 } });
   const throttled = Object.assign(new Error("SlowDown"), { $metadata: { httpStatusCode: 503 } });
-  let error: Error = notFound;
-  const storage = new CloudStorage({ region: "auto", accessKeyId: "k", secretAccessKey: "s", bucketName: "b" });
-  (storage as any).s3Client.s3Client = { send: async () => { throw error; } };
+  let error: Error = notFound();
+  const storage = storageOn(async () => {
+    throw error;
+  });
 
   assert.equal(await storage.existsOriginal("gone.jpg"), false);
   error = throttled;
@@ -69,19 +68,16 @@ test("existsOriginal is false only on a 404; other storage errors throw", async 
 
 // #184: deleting one asset HEADs every cached object. Serially, a big cache
 // pushed single-asset deletion past client timeouts.
-const cacheBucket = (
-  send: (command: any) => Promise<any>,
-) => {
-  const storage = new CloudStorage({ region: "auto", accessKeyId: "k", secretAccessKey: "s", bucketName: "b" });
-  (storage as any).s3Client.s3Client = { send };
-  (storage as any).loadPersistedStats = async () => null;
-  return storage;
-};
+// The stats file is absent, so these tests only see the cache's own traffic.
+const cacheBucket = (send: (command: any) => Promise<any>) =>
+  storageOn(async (command) => {
+    if (command.input.Key?.startsWith(".openinary/")) throw notFound();
+    return send(command);
+  });
 const listing = (n: number) => ({
   Contents: Array.from({ length: n }, (_, i) => ({ Key: `cache/${i}.jpg`, Size: 1 })),
   IsTruncated: false,
 });
-const kind = (command: any) => command.constructor.name;
 
 test("asset cache cleanup reads metadata concurrently, bounded, and deletes only that asset's derivatives", async () => {
   let active = 0;
@@ -141,28 +137,16 @@ const sampleStats: BucketStats = {
   updatedAt: "2026-01-01T00:00:00.000Z",
 };
 
-const statsStorage = (overrides: Partial<StorageConfig> = {}) =>
-  new CloudStorage({
-    region: "us-east-1",
-    accessKeyId: "k",
-    secretAccessKey: "s",
-    bucketName: "b",
-    ...overrides,
-  });
-
 test("local stats persist across storage instances without S3 stats operations", async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "openinary-stats-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const statsPath = join(dir, "nested", "stats.json");
-  const local = (overrides: Partial<StorageConfig> = {}) => {
-    const storage = statsStorage({ statsPath, ...overrides });
-    (storage as any).s3Client = {
-      objectExists: async () => assert.fail("unexpected S3 HEAD"),
-      downloadObject: async () => assert.fail("unexpected S3 GET"),
-      uploadObject: async () => assert.fail("unexpected S3 PUT"),
-    };
-    return storage;
-  };
+  const local = (overrides: Partial<StorageConfig> = {}) =>
+    storageOn(async (command) => assert.fail(`unexpected S3 ${kind(command)}`), {
+      region: "us-east-1",
+      statsPath,
+      ...overrides,
+    });
 
   const storage = local();
   assert.equal(await storage.loadPersistedStats(), null);
@@ -187,23 +171,22 @@ test("local stats persist across storage instances without S3 stats operations",
 });
 
 test("S3 stats persistence remains the default", async () => {
-  const storage = statsStorage();
   let persisted: Buffer | undefined;
-  (storage as any).s3Client = {
-    objectExists: async (key: string) => {
-      assert.equal(key, ".openinary/stats.json");
-      return persisted !== undefined;
-    },
-    downloadObject: async (key: string) => {
-      assert.equal(key, ".openinary/stats.json");
-      return persisted;
-    },
-    uploadObject: async (key: string, body: Buffer, contentType: string) => {
-      assert.equal(key, ".openinary/stats.json");
-      assert.equal(contentType, "application/json");
-      persisted = body;
-    },
-  };
+  const storage = storageOn(async (command) => {
+    assert.equal(command.input.Key, ".openinary/stats.json");
+    switch (kind(command)) {
+      case "HeadObjectCommand":
+        if (!persisted) throw notFound();
+        return {};
+      case "GetObjectCommand":
+        return { Body: { transformToWebStream: () => new Blob([persisted!]).stream() } };
+      case "PutObjectCommand":
+        assert.equal(command.input.ContentType, "application/json");
+        persisted = Buffer.from(command.input.Body);
+        return {};
+    }
+    assert.fail(`unexpected S3 ${kind(command)}`);
+  }, { region: "us-east-1" });
   assert.equal(await storage.loadPersistedStats(), null);
   await storage.persistStats(sampleStats);
   assert.deepEqual(await storage.loadPersistedStats(), sampleStats);

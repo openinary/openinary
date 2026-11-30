@@ -1,26 +1,26 @@
 import { Hono } from "hono";
-import type { RouteDeps } from "../config/deps";
-import { deliveryTarget } from "../url/grammar";
-import { derivativeCachePath, existsInCache } from "../utils/cache";
-import logger, { serializeError } from "../utils/logger";
-import { pathBelowMount } from "./delivery";
+import {
+  type RouteDeps,
+  derivativeCachePath,
+  existsInCache,
+  logger,
+  serializeError,
+  pathBelowMount,
+  videoStatusBody,
+} from "@openinary/core";
+import { deliveryTarget } from "@openinary/core/url";
 
 export function createVideoStatusRoute(deps: RouteDeps) {
   const { storage, queue: videoJobQueue, paths } = deps;
   const videoStatus = new Hono();
 
-  /**
-   * GET /video-status/:path/size
-   * Get optimized video size
-   * This must be before the /* route to be matched first
-   */
+  /** GET /video-status/{path}/size: the transformed video's size. Before "/*". */
   videoStatus.get("/*/size", async (c) => {
     const path = c.req.path;
     const { filePath, params } = deliveryTarget(pathBelowMount(c).replace(/\/size$/, ""));
 
-    // Get job status first - if job is completed, we know the cache exists
     const job = await videoJobQueue.getJobByPath(filePath, params);
-    const cachePath = job?.cachePath ?? derivativeCachePath(paths.cache, filePath, params);
+    const cachePath = job?.cache_path ?? derivativeCachePath(paths.cache, filePath, params);
 
     logger.info(
       {
@@ -33,12 +33,10 @@ export function createVideoStatusRoute(deps: RouteDeps) {
       "Fetching optimized video size",
     );
 
-    // Check cloud storage first (most reliable for optimized videos)
     if (storage) {
       try {
         const existsInCloud = await storage.exists(filePath, params);
         if (existsInCloud) {
-          // Get the size from cloud storage
           const metadata = await storage.getOptimizedMetadata(filePath, params);
           if (metadata) {
             logger.info(
@@ -68,7 +66,6 @@ export function createVideoStatusRoute(deps: RouteDeps) {
       }
     }
 
-    // Fallback: Check if optimized video exists in local cache
     const existsLocally = await existsInCache(cachePath);
 
     logger.info(
@@ -92,7 +89,6 @@ export function createVideoStatusRoute(deps: RouteDeps) {
           { error: serializeError(error), cachePath, jobStatus: job?.status },
           "Failed to get cache file stats",
         );
-        // If job is completed but we can't read the file, something is wrong
         if (job?.status === "completed") {
           return c.json(
             {
@@ -105,7 +101,6 @@ export function createVideoStatusRoute(deps: RouteDeps) {
       }
     }
 
-    // No optimized video found
     return c.json(
       {
         status: "not_found",
@@ -115,14 +110,10 @@ export function createVideoStatusRoute(deps: RouteDeps) {
     );
   });
 
-  /**
-   * GET /video-status/:path
-   * Check video processing status
-   */
+  /** GET /video-status/{path}: where the transform's job stands. */
   videoStatus.get("/*", async (c) => {
     const { filePath, params } = deliveryTarget(pathBelowMount(c));
 
-    // Get job status
     const job = await videoJobQueue.getJobByPath(filePath, params);
 
     if (!job) {
@@ -130,13 +121,10 @@ export function createVideoStatusRoute(deps: RouteDeps) {
         return c.json({ status: "completed", progress: 100 });
       }
 
-      // Check cloud storage if configured
       if (storage) {
         try {
           const existsInCloud = await storage.exists(filePath, params);
           if (existsInCloud) {
-            // For cloud storage, we trust the exists check
-            // Cloud storage typically handles this correctly
             return c.json({
               status: "completed",
               progress: 100,
@@ -150,7 +138,6 @@ export function createVideoStatusRoute(deps: RouteDeps) {
         }
       }
 
-      // No job and no valid cached video found
       return c.json(
         {
           status: "not_found",
@@ -160,32 +147,11 @@ export function createVideoStatusRoute(deps: RouteDeps) {
       );
     }
 
-    // Return job status
-    // Only return error status if the job has actually failed (not just if error field exists)
-    const status = job.status === "error" && job.error ? "error" : job.status;
-
-    // Same estimate the transform URL's 202 carries, so a client following
-    // statusUrl learns when to look again too
     const estimate =
-      status === "pending" || status === "processing"
+      job.status === "pending" || job.status === "processing"
         ? await videoJobQueue.estimate(filePath, params)
         : null;
-
-    return c.json({
-      status,
-      progress: job.progress || 0,
-      startedAt: job.startedAt,
-      completedAt: job.completedAt,
-      error: job.error,
-      ...(estimate
-        ? {
-            phase: estimate.phase,
-            estimatedSeconds: estimate.estimatedSeconds,
-            estimatedRange: estimate.estimatedRange,
-            retryAfter: estimate.retryAfter,
-          }
-        : {}),
-    });
+    return c.json(videoStatusBody(job, estimate));
   });
 
   return videoStatus;

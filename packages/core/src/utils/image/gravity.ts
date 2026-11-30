@@ -1,4 +1,4 @@
-import { GravityMode } from './types';
+import { GravityMode } from '../../types';
 
 /**
  * Map gravity to Sharp position values

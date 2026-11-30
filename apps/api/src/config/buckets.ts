@@ -3,7 +3,14 @@ import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import type { Context as HonoContext, Hono } from "hono";
-import { getDatabase, sql, type Selectable, type StorageBucketTable } from "shared";
+import {
+  getDatabase,
+  sql,
+  STORAGE_PROVIDERS,
+  type Selectable,
+  type StorageBucketTable,
+  type StorageProvider,
+} from "shared";
 import {
   CloudStorage,
   createStorageClient,
@@ -31,16 +38,8 @@ import { DbVideoJobStore } from "./video-job-store";
 // dashboard bucket also answers under /b/{id}, so its URLs survive a change
 // of default.
 
-export const PROVIDERS = [
-  "aws",
-  "r2",
-  "b2",
-  "hetzner",
-  "digitalocean",
-  "wasabi",
-  "other",
-] as const;
-export type Provider = (typeof PROVIDERS)[number];
+export const PROVIDERS = STORAGE_PROVIDERS;
+export type Provider = StorageProvider;
 
 type Row = Selectable<StorageBucketTable>;
 

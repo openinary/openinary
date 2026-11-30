@@ -8,7 +8,15 @@ import { describe, test } from "node:test";
 import { getMigrations } from "better-auth/db/migration";
 import { handleOAuthUserInfo } from "better-auth/oauth2";
 
-import { createAuth, getAuth, oauthRedirectURI, oidcConfig, openSignUpProviders, pictureFromIdToken } from "./auth";
+import {
+  createAuth,
+  getAuth,
+  oauthRedirectURI,
+  oidcConfig,
+  openSignUpProviders,
+  openSignUpWarnings,
+  pictureFromIdToken,
+} from "./auth";
 import { readAuthPolicy } from "./auth-config";
 import { closeDatabase, type Database, getDatabase, getUserAccess, kvSet } from "./db";
 import { openTestDatabases, type TestDialect, testDatabaseUrl, testDialects } from "./testing";
@@ -135,6 +143,18 @@ test("providers open to anyone are flagged unless an allowlist narrows them", ()
   };
   assert.deepEqual(openSignUpProviders(readAuthPolicy(env)).map((p) => p.id), ["google"]);
   assert.deepEqual(openSignUpProviders(readAuthPolicy({ ...env, AUTH_ALLOWED_EMAIL_DOMAINS: "acme.com" })), []);
+});
+
+// The warning named AUTH_MY-IDP_ALLOW_SIGNUP, a variable the config never reads.
+test("the open sign-up warning names the variable a dashed provider id reads", () => {
+  const policy = readAuthPolicy({
+    AUTH_PROVIDERS: "my-idp",
+    AUTH_MY_IDP_TYPE: "keycloak",
+    AUTH_MY_IDP_ISSUER: "https://sso.acme.com/realms/acme",
+    AUTH_MY_IDP_CLIENT_ID: "c",
+  });
+  const [warning] = openSignUpWarnings(policy);
+  assert.match(warning, /AUTH_MY_IDP_ALLOW_SIGNUP=false/);
 });
 
 test("the OIDC profile mapping only vouches for verified, in-organisation emails", () => {

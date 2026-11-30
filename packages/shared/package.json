@@ -45,7 +45,6 @@
   },
   "dependencies": {
     "@better-auth/api-key": "1.7.25",
-    "@openinary/telemetry-schema": "workspace:*",
     "better-auth": "^1.7.25",
     "better-sqlite3": "^12.6.2",
     "kysely": "0.29.5",

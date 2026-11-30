@@ -1,20 +1,17 @@
 import { Hono } from "hono";
 import { compress } from "hono/compress";
 import { mediaActionFor } from "shared";
-import {
-  createTransformRoute,
-  createAuthenticatedRoute,
-  createStorageRoute,
-  createDownloadRoute,
-  createDownloadFolderRoute,
-  createDownloadZipRoute,
-  createVideoStatusRoute,
-  createQueueEventsRoute,
-  createQueueRoute,
-  createInvalidateRoute,
-  type RouteDeps,
-} from "@openinary/core";
+import { createTransformRoute, type RouteDeps } from "@openinary/core";
+import { createAuthenticatedRoute } from "./routes/authenticated";
+import { createDownloadRoute } from "./routes/download";
+import { createDownloadFolderRoute } from "./routes/download-folder";
+import { createDownloadZipRoute } from "./routes/download-zip";
+import { createInvalidateRoute } from "./routes/invalidate";
+import { createQueueRoute } from "./routes/queue";
+import { createQueueEventsRoute } from "./routes/queue-events";
+import { createStorageRoute } from "./routes/storage";
 import { createUploadRoute } from "./routes/upload";
+import { createVideoStatusRoute } from "./routes/video-status";
 import type { ForwardPresigned } from "./middleware/presigned-upload-auth";
 import { logDelivery, noteApiUpload } from "./middleware/activity";
 import { measureDelivery } from "./middleware/metrics";
@@ -25,15 +22,15 @@ import { publicRateLimit } from "./middleware/rate-limit";
  * Every route that reads or writes one bucket's media, built over that
  * bucket's storage and queue. The default bucket's app answers at the root;
  * every bucket's also answers under /b/{id} (see index.ts). `urlPrefix` is
- * prepended to the URLs upload responses hand back ("" or "/b/{id}").
+ * prepended to the URLs its responses hand back ("" or "/b/{id}").
  */
 export function createMediaApp(
   deps: RouteDeps,
   urlPrefix = "",
   forwardPresigned?: ForwardPresigned,
 ) {
-  const transform = createTransformRoute(deps);
-  const authenticated = createAuthenticatedRoute(deps);
+  const transform = createTransformRoute(deps, urlPrefix);
+  const authenticated = createAuthenticatedRoute(deps, urlPrefix);
   const upload = createUploadRoute(deps, urlPrefix, forwardPresigned);
   const storageRoute = createStorageRoute(deps);
   const download = createDownloadRoute(deps);

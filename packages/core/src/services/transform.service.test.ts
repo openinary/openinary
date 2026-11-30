@@ -3,10 +3,9 @@ import assert from "node:assert/strict";
 import { mkdtemp, mkdir, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Hono } from "hono";
 import sharp from "sharp";
+import { splitTransformPath } from "../url/grammar";
 import { TransformService } from "./transform.service";
-import { createVideoStatusRoute } from "../routes/video-status";
 import { enginePathsIn } from "../config/paths";
 
 const paths = enginePathsIn(tmpdir());
@@ -50,7 +49,7 @@ test("a bare video URL serves the original and queues nothing", async () => {
   const service = new TransformService(fakeStorage(), queue, paths);
 
   const result = await service.transform({
-    path: "/t/clip.mp4",
+    ...splitTransformPath("clip.mp4"),
     userAgent: "",
   });
 
@@ -76,7 +75,7 @@ async function transformWhileSharpFails(message: string, file: string) {
       throw new Error(message);
     };
     const service = new TransformService(null, fakeQueue(), enginePathsIn(dir));
-    const result = await service.transform({ path: `/t/w_4/${file}`, userAgent: "" });
+    const result = await service.transform({ ...splitTransformPath(`w_4/${file}`), userAgent: "" });
     const cached = await readdir(join(dir, "cache")).catch(() => []);
     return { result, cached };
   } finally {
@@ -100,8 +99,8 @@ test("a JPEG libvips refuses with the SOS error is served as the original", asyn
 test("other transform errors, or the SOS error on a non-JPEG, are not hidden", async () => {
   for (const [message, file] of [["JPEG encoder unavailable", "camera.jpg"], [SOS, "photo.png"]]) {
     const { result } = await transformWhileSharpFails(message, file);
+    assert.equal(result.kind, "error", `${message} on ${file}`);
     assert.equal(result.status, 500, `${message} on ${file}`);
-    assert.equal(result.headers["X-Transform-Fallback"], undefined);
     assert.equal(result.outcome, undefined, "errors carry no outcome");
   }
 });
@@ -114,7 +113,7 @@ test("a pending video transform answers 202 instead of the original", async () =
   );
 
   const result = await service.transform({
-    path: "/t/w_640,q_80/clip.mp4",
+    ...splitTransformPath("w_640,q_80/clip.mp4"),
     userAgent: "",
   });
 
@@ -131,46 +130,6 @@ test("a pending video transform answers 202 instead of the original", async () =
   assert.equal(result.headers?.["X-Processing-Phase"], "processing");
 });
 
-test("the 202 status URL resolves to the job the transform queued", async () => {
-  const lookups: Array<{ filePath: string; params: any }> = [];
-  const queue = fakeQueue({ id: "j1", status: "processing" });
-  queue.getJobByPath = async (filePath: string, params: any) => {
-    lookups.push({ filePath, params });
-    return { id: "j1", status: "processing", progress: 42 };
-  };
-
-  const service = new TransformService(fakeStorage(), queue, paths);
-  const { statusUrl } = JSON.parse(
-    (
-      await service.transform({
-        path: "/t/w_640,q_80/videos/clip.mp4",
-        userAgent: "",
-          })
-    ).buffer!.toString(),
-  );
-
-  const app = new Hono().route(
-    "/video-status",
-    createVideoStatusRoute({ storage: null, queue, paths } as any),
-  );
-  const response = await app.request(statusUrl);
-
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), {
-    status: "processing",
-    progress: 42,
-    phase: "processing",
-    estimatedSeconds: 6,
-    estimatedRange: [6, 9],
-    retryAfter: 6,
-  });
-  // Same key the transform used: the transformation segment is params, not path
-  assert.deepEqual(lookups.at(-1), {
-    filePath: "videos/clip.mp4",
-    params: { width: 640, quality: 80 },
-  });
-});
-
 test("a cached video→image transform is served as an image, not video/mp4", async () => {
   const storage = fakeStorage();
   storage.exists = async () => true; // cloud cache hit
@@ -178,14 +137,14 @@ test("a cached video→image transform is served as an image, not video/mp4", as
   const service = new TransformService(storage, fakeQueue(), paths);
 
   const image = await service.transform({
-    path: "/t/f_avif/clip.mp4",
+    ...splitTransformPath("f_avif/clip.mp4"),
     userAgent: "",
   });
   assert.equal(image.contentType, "image/avif");
   assert.equal(image.outcome, "cache");
 
   const video = await service.transform({
-    path: "/t/w_640,q_80/clip.mp4",
+    ...splitTransformPath("w_640,q_80/clip.mp4"),
     userAgent: "",
   });
   assert.equal(video.contentType, "video/mp4");
@@ -195,7 +154,7 @@ test("q_auto opts a video into transformation", async () => {
   const service = new TransformService(fakeStorage(), fakeQueue(), paths);
 
   const result = await service.transform({
-    path: "/t/q_auto/clip.mp4",
+    ...splitTransformPath("q_auto/clip.mp4"),
     userAgent: "",
   });
 
@@ -207,14 +166,14 @@ test("a bare audio/3D URL streams the original with its real content-type", asyn
   const service = new TransformService(fakeStorage(), fakeQueue(), paths);
 
   const glb = await service.transform({
-    path: "/t/models/duck.glb",
+    ...splitTransformPath("models/duck.glb"),
     userAgent: "",
   });
   assert.ok(glb.stream, "glb original should be streamed");
   assert.equal(glb.contentType, "model/gltf-binary");
 
   const wav = await service.transform({
-    path: "/t/audio/sfx.wav",
+    ...splitTransformPath("audio/sfx.wav"),
     userAgent: "",
   });
   assert.ok(wav.stream, "wav original should be streamed");
@@ -225,13 +184,13 @@ test("transform params on a non-transformable type 400 instead of serving or err
   const service = new TransformService(fakeStorage(), fakeQueue(), paths);
 
   const result = await service.transform({
-    path: "/t/w_500/audio/sfx.wav",
+    ...splitTransformPath("w_500/audio/sfx.wav"),
     userAgent: "",
   });
 
+  assert.equal(result.kind, "error", "must not fall back to the original");
   assert.equal(result.status, 400);
-  assert.equal(result.stream, undefined, "must not fall back to the original");
-  assert.match(result.buffer!.toString(), /audio\/sfx\.wav/);
+  assert.match(result.message, /audio\/sfx\.wav/);
 });
 
 // The local cache keeps a derivative from its second request (SmartCache), so
@@ -245,7 +204,7 @@ test("an image is transformed until cached, then served from the cache", async (
 
     const outcomes = [];
     for (let i = 0; i < 3; i++) {
-      outcomes.push((await service.transform({ path: "/t/w_4/a.png", userAgent: "" })).outcome);
+      outcomes.push((await service.transform({ ...splitTransformPath("w_4/a.png"), userAgent: "" })).outcome);
     }
 
     assert.deepEqual(outcomes, ["transformed", "transformed", "cache"]);
@@ -272,18 +231,18 @@ test("f_auto derivatives are cached per negotiated format", async () => {
     };
 
     // the second request makes the derivative popular enough to be cached
-    await service.transform({ path: "/t/f_auto/logo.png", ...chrome });
-    const first = await service.transform({ path: "/t/f_auto/logo.png", ...chrome });
+    await service.transform({ ...splitTransformPath("f_auto/logo.png"), ...chrome });
+    const first = await service.transform({ ...splitTransformPath("f_auto/logo.png"), ...chrome });
     assert.equal(first.contentType, "image/avif");
 
     // Safari 15 cannot decode AVIF, so it must not get Chrome's cached derivative
-    const safari = await service.transform({ path: "/t/f_auto/logo.png", ...safari15 });
+    const safari = await service.transform({ ...splitTransformPath("f_auto/logo.png"), ...safari15 });
     assert.notEqual(safari.contentType, "image/avif");
     assert.equal(first.headers.Vary, "Accept");
     assert.equal(safari.headers.Vary, "Accept");
 
     // a named format is the same for every client
-    const png = await service.transform({ path: "/t/f_png/logo.png", ...chrome });
+    const png = await service.transform({ ...splitTransformPath("f_png/logo.png"), ...chrome });
     assert.equal(png.headers.Vary, undefined);
   } finally {
     await rm(root, { recursive: true, force: true });

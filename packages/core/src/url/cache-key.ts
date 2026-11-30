@@ -11,12 +11,13 @@ import {
   RESIZE_LIMITS,
   transformPairs,
 } from "./grammar";
+import { DERIVATIVE_PREFIX } from "./storage-layout";
 
 /** Storage key of the derivative of `originalPath` under `params`. */
 export type CacheKeyFn = (originalPath: string, params: object) => string;
 
 const md5Key = (originalPath: string, paramsJson: string): string =>
-  `cache/${createHash("md5").update(originalPath + paramsJson).digest("hex")}.${originalPath.split(".").pop()}`;
+  `${DERIVATIVE_PREFIX}${createHash("md5").update(originalPath + paramsJson).digest("hex")}.${originalPath.split(".").pop()}`;
 
 /**
  * Self-hosted keys. Key order must not matter: the video job store persists

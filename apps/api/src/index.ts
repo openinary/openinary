@@ -1,7 +1,8 @@
 import { type Context, Hono } from "hono";
 import { cors } from "hono/cors";
 import { allowedOrigins } from "shared";
-import { validateApiSecret, logger, serializeError } from "@openinary/core";
+import { logger, serializeError } from "@openinary/core";
+import { validateApiSecret } from "./utils/signature";
 import apiKeys from "./routes/api-keys";
 import activity from "./routes/activity";
 import onboarding from "./routes/onboarding";
@@ -52,7 +53,6 @@ app.use(
     allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
     allowHeaders: ["Content-Type", "Authorization", "Cookie"],
     credentials: true,
-    exposeHeaders: ["Set-Cookie"],
   }),
 );
 

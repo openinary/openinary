@@ -1,9 +1,6 @@
 import sharp from "sharp";
 import { parseBackgroundColor } from "./background";
 
-/**
- * Apply rotation transformation to an image
- */
 export const applyRotation = (
   image: sharp.Sharp,
   rotateParam: number,

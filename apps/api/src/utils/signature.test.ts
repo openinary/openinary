@@ -4,7 +4,7 @@ import {
   generateUploadSignature,
   verifyUploadSignature,
 } from './signature';
-import { SIGNATURE_LENGTH } from '../url/hmac';
+import { SIGNATURE_LENGTH } from "@openinary/core/url";
 
 const SECRET = 'test-secret-at-least-16-chars-long';
 

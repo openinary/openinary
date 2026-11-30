@@ -11,32 +11,13 @@
  * The event schema is shared with the instances that send it (@openinary/telemetry-schema).
  */
 
-import { isTelemetryEvent } from "@openinary/telemetry-schema";
+import { isTelemetryPayload } from "@openinary/telemetry-schema";
 
 export interface Env {
   POSTHOG_HOST: string;
   POSTHOG_API_KEY: string;
   PER_INSTANCE_LIMITER: { limit: (opts: { key: string }) => Promise<{ success: boolean }> };
   PER_IP_LIMITER: { limit: (opts: { key: string }) => Promise<{ success: boolean }> };
-}
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-interface TelemetryPayload {
-  instance_id: string;
-  event: string;
-  properties: Record<string, unknown>;
-  timestamp: string;
-}
-
-function isValidPayload(body: unknown): body is TelemetryPayload {
-  if (typeof body !== "object" || body === null) return false;
-  const b = body as Record<string, unknown>;
-
-  if (typeof b.instance_id !== "string" || !UUID_RE.test(b.instance_id)) return false;
-  if (typeof b.timestamp !== "string" || Number.isNaN(Date.parse(b.timestamp))) return false;
-  if (typeof b.properties !== "object" || b.properties === null) return false;
-  return isTelemetryEvent(b.event, b.properties as Record<string, unknown>);
 }
 
 export default {
@@ -60,7 +41,7 @@ export default {
       return new Response("Invalid JSON", { status: 400 });
     }
 
-    if (!isValidPayload(body)) {
+    if (!isTelemetryPayload(body)) {
       return new Response("Invalid payload", { status: 400 });
     }
 

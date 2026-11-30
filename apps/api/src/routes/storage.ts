@@ -1,21 +1,27 @@
 import { Hono, type Context } from "hono";
-import type { RouteDeps } from "../config/deps";
-import fs from "fs";
-import path from "path";
-import logger, { serializeError } from "../utils/logger";
-import { deleteAssetCompletely } from "../utils/asset-deletion";
-import { pathBelowMount } from "./delivery";
-import { cleanStorageKey, getUniqueFilePath } from "../url/storage-layout";
-import { stripUrlHostile } from "../url/media-types";
-import { deleteCachedFiles, getCacheSize, clearAllCache } from "../utils/cache";
-import { sumTreeSize, type StorageNode } from "../utils/storage-tree";
 import {
+  type RouteDeps,
+  logger,
+  serializeError,
+  pathBelowMount,
+  getCacheSize,
+  clearAllCache,
   getBucketStats,
   recalculateBucketStats,
   type BucketStats,
-} from "../utils/storage/stats-tracker";
+  getCachedFullListing,
+  originalChanged,
+  NotFoundError,
+} from "@openinary/core";
+import fs from "fs";
+import path from "path";
+import { deleteAssetCompletely } from "../utils/asset-deletion";
 import {
+  cleanStorageKey,
+  getUniqueFilePath,
+  stripUrlHostile,
   FOLDER_PREVIEW_LIMIT,
+  FOLDER_SUMMARIES_MAX_PATHS,
   FOLDER_SUMMARY_MAX_KEYS,
   deriveFolderPaths,
   getMediaType,
@@ -24,11 +30,8 @@ import {
   type FolderSummary,
   type LevelFile,
   type LevelFolder,
-} from "../url/storage-layout";
-import {
-  getCachedFullListing,
-  invalidateListingCache,
-} from "../utils/storage/listing-cache";
+} from "@openinary/core/url";
+import { sumTreeSize, type StorageNode } from "../utils/storage-tree";
 
 type StorageClient = NonNullable<RouteDeps["storage"]>;
 
@@ -203,8 +206,6 @@ export function createStorageRoute(deps: RouteDeps) {
       );
     }
   });
-
-  const FOLDER_SUMMARIES_MAX_PATHS = 200;
 
   /**
    * Bounded per-folder summaries (item count, truncation flag, preview
@@ -523,11 +524,7 @@ export function createStorageRoute(deps: RouteDeps) {
     }
   });
 
-  /**
-   * Delete a file from storage
-   * DELETE /storage/*
-   * This now performs a complete deletion including cache and jobs
-   */
+  /** DELETE /storage/{path}: the file or folder, its derivatives and video jobs. */
   storageRoute.delete("/*", async (c) => {
     const filePath = extractFilePath(c);
 
@@ -549,21 +546,7 @@ export function createStorageRoute(deps: RouteDeps) {
         paths,
       );
 
-      if (result.success || result.originalFileDeleted) {
-        invalidateListingCache();
-      }
-
       if (!result.success) {
-        if (result.errors.some((err) => err.includes("not found"))) {
-          return c.json(
-            {
-              error: "Not found",
-              message: "File not found",
-            },
-            404,
-          );
-        }
-
         return c.json(
           {
             error: "Partial deletion",
@@ -590,6 +573,9 @@ export function createStorageRoute(deps: RouteDeps) {
         },
       });
     } catch (error) {
+      if (error instanceof NotFoundError) {
+        return c.json({ error: "Not found", message: "File not found" }, 404);
+      }
       logger.error(
         { error: serializeError(error), filePath },
         "Failed to delete asset",
@@ -690,18 +676,14 @@ export function createStorageRoute(deps: RouteDeps) {
 
       if (isFolder && storageClient) {
         await storageClient.renameFolder(filePath, newPath);
-        storageClient.invalidateAllCacheEntries(filePath);
       } else if (storageClient) {
         await storageClient.renameOriginal(filePath, newPath);
-        storageClient.invalidateAllCacheEntries(filePath);
       } else {
         const sourceAbs = path.join(paths.public, filePath);
         const destAbs = path.join(paths.public, newPath);
         fs.renameSync(sourceAbs, destAbs);
       }
-
-      await deleteCachedFiles(paths.cache, filePath);
-      invalidateListingCache();
+      await originalChanged(storageClient, paths.cache, filePath, { jobs: queue.store });
 
       return c.json({ success: true, path: newPath });
     } catch (error) {
@@ -783,16 +765,13 @@ export function createStorageRoute(deps: RouteDeps) {
 
         if (storageClient) {
           await storageClient.renameFolder(filePath, newPath);
-          storageClient.invalidateAllCacheEntries(filePath);
         } else {
           const sourceAbs = path.join(paths.public, filePath);
           const destAbs = path.join(paths.public, newPath);
           fs.mkdirSync(path.dirname(destAbs), { recursive: true });
           fs.renameSync(sourceAbs, destAbs);
         }
-
-        await deleteCachedFiles(paths.cache, filePath);
-        invalidateListingCache();
+        await originalChanged(storageClient, paths.cache, filePath, { jobs: queue.store });
 
         return c.json({ success: true, path: newPath });
       }
@@ -814,7 +793,6 @@ export function createStorageRoute(deps: RouteDeps) {
           await storageClient.copyOriginal(filePath, newPath);
         } else {
           await storageClient.renameOriginal(filePath, newPath);
-          storageClient.invalidateAllCacheEntries(filePath);
         }
       } else {
         const sourceAbs = path.join(paths.public, filePath);
@@ -827,10 +805,10 @@ export function createStorageRoute(deps: RouteDeps) {
         }
       }
 
-      if (isMove) {
-        await deleteCachedFiles(paths.cache, filePath);
-      }
-      invalidateListingCache();
+      // A copy leaves the source as it was; only the new path is new.
+      await originalChanged(storageClient, paths.cache, isMove ? filePath : newPath, {
+        jobs: isMove ? queue.store : undefined,
+      });
 
       return c.json({ success: true, path: newPath });
     } catch (error) {

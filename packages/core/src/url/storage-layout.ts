@@ -9,12 +9,26 @@ import { extOf, isTransformableImageExt, isVideoExt } from "./media-types";
 /** The media prefix every deployment used before it became configurable. */
 export const DEFAULT_MEDIA_PREFIX = "public";
 
+/** Where derivatives live, at the bucket root. */
+export const DERIVATIVE_PREFIX = "cache/";
+
+/** Metadata on a derivative naming its original (URI-encoded media path). */
+export const ORIGINAL_PATH_METADATA = "x-original-path";
+
+/** Where the product keeps its own files (stats), at the bucket root. */
+export const INTERNAL_PREFIX = ".openinary/";
+
 /**
  * Namespaces the product owns at the bucket root. Media must not be configured
  * into either: cache cleanup lists and deletes everything under `cache/`, so a
  * prefix inside it would have the media deleted out from under it.
  */
-const RESERVED_PREFIXES = ["cache", ".openinary"];
+export const RESERVED_PREFIXES: readonly string[] = [DERIVATIVE_PREFIX, INTERNAL_PREFIX].map(
+  (prefix) => prefix.slice(0, -1),
+);
+
+/** Most folder paths one /storage/folder-summaries request may ask for. */
+export const FOLDER_SUMMARIES_MAX_PATHS = 200;
 
 /**
  * Normalizes a configured prefix into a value that is safe to concatenate: no

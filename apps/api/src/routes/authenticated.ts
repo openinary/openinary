@@ -1,14 +1,17 @@
 import { Hono } from "hono";
-import { TransformService } from "../services/transform.service";
-import type { RouteDeps } from "../config/deps";
-import logger, { serializeError } from "../utils/logger";
+import {
+  TransformService,
+  type RouteDeps,
+  logger,
+  serializeError,
+  pathBelowMount,
+  respond,
+} from "@openinary/core";
 import { verifySignature, sanitizeFilePath } from "../utils/signature";
-import { SIGNATURE_LENGTH } from "../url/hmac";
-import { splitTransformPath } from "../url/grammar";
-import { pathBelowMount, respond } from "./delivery";
+import { SIGNATURE_LENGTH, splitTransformPath } from "@openinary/core/url";
 
-export function createAuthenticatedRoute(deps: RouteDeps) {
-  const transformService = new TransformService(deps.storage, deps.queue, deps.paths);
+export function createAuthenticatedRoute(deps: RouteDeps, urlPrefix = "") {
+  const transformService = new TransformService(deps.storage, deps.queue, deps.paths, urlPrefix);
   const t = new Hono();
 
   t.get("/*", async (c) => {
@@ -62,7 +65,8 @@ export function createAuthenticatedRoute(deps: RouteDeps) {
       }
 
       const result = await transformService.transform({
-        path: `/t/${transform ? `${transform}/` : ""}${sanitizedFilePath}`,
+        transform,
+        filePath: sanitizedFilePath,
         userAgent: c.req.header("User-Agent") ?? "",
         acceptHeader: c.req.header("Accept"),
       });
