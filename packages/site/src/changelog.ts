@@ -20,7 +20,10 @@ export type ChangelogEntry = {
 const UPDATE = /<Update\b([^>]*)>([\s\S]*?)<\/Update>/g;
 
 function attr(attrs: string, name: string): string | undefined {
-  return attrs.match(new RegExp(`\\b${name}="([^"]*)"`))?.[1];
+  for (const [, key, value] of attrs.matchAll(/\b(\w+)="([^"]*)"/g)) {
+    if (key === name) return value;
+  }
+  return undefined;
 }
 
 export function parseChangelog(mdx: string): ChangelogEntry[] {

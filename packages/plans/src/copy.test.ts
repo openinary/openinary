@@ -19,22 +19,39 @@ const SOURCES = [
 
 const paid = PLANS[UPGRADE_PLAN.id];
 const feature = (id: (typeof FEATURES)[number]["id"]) => FEATURES.find((f) => f.id === id)!;
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const grant = (id: (typeof FEATURES)[number]["id"]) => {
   const f = feature(id);
-  return escape(formatAmount(f, f.free));
+  return formatAmount(f, f.free);
 };
 
-const LITERALS: [string, RegExp][] = [
-  ["paid plan minimum or included usage", new RegExp(`\\$(${paid.monthlyUsd}|${paid.creditUsd})(?![\\d.,])`)],
-  ["free storage", new RegExp(`\\b${grant("storage_mb")}\\b`)],
-  ["free image transformations", new RegExp(`\\b${grant("image_transformations")} (image )?transformations\\b`)],
-  ["free video", new RegExp(`\\b${grant("video_processing_seconds")}(utes)? of video\\b`)],
-  ["free CDN requests", new RegExp(`\\b${grant("cdn_requests")} CDN requests\\b`)],
-  ...Object.values(PLANS).map(
-    (plan) => [`bucket count (${plan.name})`, new RegExp(`\\b${plan.buckets} buckets?\\b`)] as [string, RegExp],
-  ),
-  ["hand-written plans table row", /^\|\s*(Buckets|Team members)\s*\|/],
+const isWord = (c: string | undefined) => c !== undefined && /\w/.test(c);
+const wordEnd = (rest: string) => !isWord(rest[0]);
+
+/** True when `phrase` sits in `line` with no word character before it and `after` accepts what follows. */
+function has(line: string, phrase: string, after = wordEnd): boolean {
+  for (let i = line.indexOf(phrase); i !== -1; i = line.indexOf(phrase, i + 1)) {
+    if (!isWord(line[i - 1]) && after(line.slice(i + phrase.length))) return true;
+  }
+  return false;
+}
+
+const LITERALS: [string, (line: string) => boolean][] = [
+  [
+    "paid plan minimum or included usage",
+    (line) => [paid.monthlyUsd, paid.creditUsd].some((usd) => has(line, `$${usd}`, (rest) => !/^[\d.,]/.test(rest))),
+  ],
+  ["free storage", (line) => has(line, grant("storage_mb"))],
+  [
+    "free image transformations",
+    (line) => ["", "image "].some((w) => has(line, `${grant("image_transformations")} ${w}transformations`)),
+  ],
+  ["free video", (line) => ["", "utes"].some((w) => has(line, `${grant("video_processing_seconds")}${w} of video`))],
+  ["free CDN requests", (line) => has(line, `${grant("cdn_requests")} CDN requests`)],
+  ...Object.values(PLANS).map((plan): [string, (line: string) => boolean] => [
+    `bucket count (${plan.name})`,
+    (line) => has(line, `${plan.buckets} bucket`, (rest) => wordEnd(rest.startsWith("s") ? rest.slice(1) : rest)),
+  ]),
+  ["hand-written plans table row", (line) => /^\|\s*(Buckets|Team members)\s*\|/.test(line)],
 ];
 
 function* files(dir: string): Generator<string> {
@@ -53,8 +70,8 @@ test("marketing and docs sources type no plan figure by hand", () => {
       readFileSync(path, "utf8")
         .split("\n")
         .forEach((line, i) => {
-          for (const [what, re] of LITERALS) {
-            if (re.test(line)) found.push(`${path.slice(root.length)}:${i + 1} ${what}: ${line.trim().slice(0, 100)}`);
+          for (const [what, matches] of LITERALS) {
+            if (matches(line)) found.push(`${path.slice(root.length)}:${i + 1} ${what}: ${line.trim().slice(0, 100)}`);
           }
         });
     }

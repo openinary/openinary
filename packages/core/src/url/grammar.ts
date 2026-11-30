@@ -103,8 +103,10 @@ export const OVERLAY_GRAVITY_VALUES: Readonly<Record<string, FullGravityMode>> =
 /** The anchors an overlay can be placed at. */
 export const OVERLAY_ANCHORS: readonly FullGravityMode[] = Object.values(FullGravityMode);
 
-const oneOf = (values: readonly string[], flags?: string) =>
-  new RegExp(`^(?:${values.join("|")})$`, flags);
+const oneOf = (values: readonly string[], ignoreCase = false) => {
+  const allowed = new Set(ignoreCase ? values.map((v) => v.toLowerCase()) : values);
+  return { test: (value: string) => allowed.has(ignoreCase ? value.toLowerCase() : value) };
+};
 
 const lookup = <T>(table: Readonly<Record<string, T>>, value: string): T | undefined =>
   Object.hasOwn(table, value) ? table[value] : undefined;
@@ -210,7 +212,7 @@ const TRANSFORM_VALUE_PATTERNS: Readonly<
   // Overlay size is capped like an output dimension, 8192 px
   lw: /^([1-9]\d{0,2}|[1-7]\d{3}|80\d{2}|81[0-8]\d|819[0-2])$|^auto$/,
   lh: /^([1-9]\d{0,2}|[1-7]\d{3}|80\d{2}|81[0-8]\d|819[0-2])$|^auto$/,
-  lg: oneOf(Object.keys(OVERLAY_GRAVITY_VALUES), "i"),
+  lg: oneOf(Object.keys(OVERLAY_GRAVITY_VALUES), true),
   ls: /^\d+$/,
   // Effects carry their own argument grammar (e_blur:300, e_tint:40:blue:0p),
   // validated by the same table that applies them.
