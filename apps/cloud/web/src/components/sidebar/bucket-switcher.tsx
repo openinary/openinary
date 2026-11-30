@@ -10,8 +10,8 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-} from "@openinary/dashboard/ui/dropdown-menu";
-import { Spinner } from "@openinary/ui";
+  Spinner,
+} from "@openinary/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Check, LogOut, Settings2, Users } from "lucide-react";
 import { useRouter } from "next/navigation";

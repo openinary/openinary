@@ -4,27 +4,25 @@ import { useEffect } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
-import { Button } from "@openinary/dashboard/ui/button"
-import { Input } from "@openinary/dashboard/ui/input"
 import {
+  Button,
+  Input,
   Form,
   FormControl,
   FormField,
   FormItem,
   FormLabel,
   FormMessage,
-} from "@/components/ui/form"
-import { authClient } from "@/lib/auth-client"
-import logger from "@/lib/logger"
-import { Spinner } from "@openinary/ui"
-import { toast } from "sonner"
-import {
+  Spinner,
   SettingsActions,
   SettingsFields,
   SettingsSection,
   settingsFieldClass,
   settingsFieldLabelClass,
 } from "@openinary/ui"
+import { authClient } from "@/lib/auth-client"
+import logger from "@/lib/logger"
+import { toast } from "sonner"
 
 const accountFormSchema = z.object({
   name: z.string().min(1, {

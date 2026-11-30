@@ -12,10 +12,11 @@ import {
   SettingsList,
   SettingsSection,
   Spinner,
+  DialogFooter,
+  Button,
+  Input,
 } from "@openinary/ui";
 import { initials } from "@openinary/dashboard";
-import { Button } from "@openinary/dashboard/ui/button";
-import { Input } from "@openinary/dashboard/ui/input";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -318,7 +319,7 @@ export function TeamTab() {
               They lose access to this account on their next request. Files they
               uploaded and API keys they created stay with the account.
             </p>
-            <div className="-mx-4 -mb-4 flex flex-row justify-end gap-2 rounded-b-lg border-t bg-muted/50 px-4 py-4">
+            <DialogFooter variant="bar">
               <Button
                 variant="outline"
                 size="sm"
@@ -336,7 +337,7 @@ export function TeamTab() {
               >
                 {remove.isPending ? <Spinner size={16} /> : "Remove"}
               </Button>
-            </div>
+            </DialogFooter>
           </div>
         </DefaultDialog>
       )}

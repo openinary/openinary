@@ -12,10 +12,8 @@ import { authClient } from "@/lib/auth-client";
 import { capturePlanIntent, wantsPaidPlan } from "@/lib/plan-intent";
 import { Logo } from "./logo";
 import { AuthSplit } from "@openinary/dashboard/ui/auth-split";
-import { Button } from "@openinary/dashboard/ui/button";
-import { Input } from "@openinary/dashboard/ui/input";
+import { Button, Input, Label } from "@openinary/ui";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "./ui/input-otp";
-import { Label } from "@openinary/dashboard/ui/label";
 
 const ONBOARDING_ROUTE = "/get-started";
 

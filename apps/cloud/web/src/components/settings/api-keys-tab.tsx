@@ -11,12 +11,12 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Input,
 } from "@openinary/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { Input } from "@openinary/dashboard/ui/input";
 import { orpc } from "@/utils/orpc";
 
 const DEFAULT_EXPIRES = "365";

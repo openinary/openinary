@@ -9,11 +9,11 @@ import {
   DialogTitle,
   settingsFieldLabelClass,
   Spinner,
+  Button,
+  Input,
 } from "@openinary/ui";
 import { useState } from "react";
 
-import { Button } from "../../ui/button";
-import { Input } from "../../ui/input";
 import { SolarBuckets } from "../../ui/solar-icons";
 import { CloudIcon, PROVIDERS, providerById, type ProviderId } from "./providers";
 import type { BucketConnection, BucketView } from "./use-buckets";

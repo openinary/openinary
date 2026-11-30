@@ -4,7 +4,7 @@ import { ArrowUpRight, KeyRound } from "lucide-react";
 import { Skeleton } from "skullet/react";
 
 import { useCanManageApiKeys, useDashboard } from "../../adapter";
-import { Button } from "../../ui/button";
+import { Button } from "@openinary/ui";
 import { CopyPromptButton } from "./prompt-copy";
 
 /**

@@ -9,22 +9,20 @@ import {
   UploadButtonWithDialog,
   UploadDialog,
   useStorageLevel,
+  type ImperativePanelHandle,
+  Button,
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup,
+  useIsMobile,
 } from "@openinary/ui";
 import { ArrowUpRight, Plug } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useRef, useState } from "react";
-import type { ImperativePanelHandle } from "react-resizable-panels";
 
 import { useDashboard } from "../adapter";
 import { HeaderBar } from "./headerbar";
 import { Sheet } from "./page";
-import { Button } from "../ui/button";
-import {
-  ResizableHandle,
-  ResizablePanel,
-  ResizablePanelGroup,
-} from "../ui/resizable";
-import { useIsMobile } from "../hooks/use-mobile";
 import { baseName, useDocumentTitle } from "../hooks/use-document-title";
 import { cn } from "@openinary/ui/server";
 

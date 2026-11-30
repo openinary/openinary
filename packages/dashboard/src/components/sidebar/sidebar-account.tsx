@@ -9,7 +9,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
-} from "../../ui/dropdown-menu";
+} from "@openinary/ui";
 
 // Dark tinted pairs, picked by a hash of the name so a workspace keeps its
 // colour everywhere it is drawn.

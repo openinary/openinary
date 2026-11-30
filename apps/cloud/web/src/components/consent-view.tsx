@@ -1,8 +1,7 @@
 "use client";
 
 import { PageHeader, Sheet, useDocumentTitle } from "@openinary/dashboard";
-import { Button } from "@openinary/dashboard/ui/button";
-import { Spinner } from "@openinary/ui";
+import { Button, Spinner } from "@openinary/ui";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";

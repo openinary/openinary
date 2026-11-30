@@ -9,9 +9,7 @@ import {
   X,
   Loader2
 } from "lucide-react";
-import { Button } from "@openinary/dashboard/ui/button";
-import { Input } from "@openinary/dashboard/ui/input";
-import { Separator } from "@openinary/dashboard/ui/separator";
+import { Button, Input, Separator } from "@openinary/ui";
 import {
   Popover,
   PopoverContent,

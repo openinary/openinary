@@ -4,7 +4,7 @@ import { cn } from "@openinary/ui/server";
 import { Fragment } from "react";
 
 import { useDashboard } from "../adapter";
-import { SidebarTrigger } from "../ui/sidebar";
+import { SidebarTrigger } from "@openinary/ui";
 
 /**
  * The white sheet every route draws on. The shell around it is the sidebar's

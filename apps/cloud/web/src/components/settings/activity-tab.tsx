@@ -7,16 +7,14 @@ import {
   type UsageEvent,
   UsageTable,
   UsageTime,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from "@openinary/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Info } from "lucide-react";
 
 import { formatSeconds, splitDelivery } from "@openinary/dashboard";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@openinary/dashboard/ui/tooltip";
 import { FEATURES, formatUsd, isMeteredPlan } from "@/lib/usage";
 import { cn } from "@/lib/utils";
 import { orpc } from "@/utils/orpc";

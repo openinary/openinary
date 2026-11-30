@@ -8,6 +8,7 @@ import {
   ApiKeysCard,
   CreateApiKeyDialog,
   useOpeninary,
+  Input,
 } from "@openinary/ui";
 import { useBuckets } from "@openinary/dashboard";
 import { useEffect, useState } from "react";
@@ -16,7 +17,6 @@ import { toast } from "sonner";
 import { useActiveBucket } from "@/components/active-bucket";
 import { authClient } from "@/lib/auth-client";
 import logger from "@/lib/logger";
-import { Input } from "@openinary/dashboard/ui/input";
 
 const DEFAULT_EXPIRES = "365";
 const DAY_SECONDS = 24 * 60 * 60;

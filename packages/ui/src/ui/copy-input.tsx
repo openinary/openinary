@@ -66,7 +66,7 @@ export function CopyInput({ value, label, className }: CopyInputProps) {
                 </div>
               </button>
             </TooltipTrigger>
-            <TooltipContent className="px-2 py-1 text-xs">Copy to clipboard</TooltipContent>
+            <TooltipContent className="border bg-popover px-2 py-1 text-popover-foreground shadow-md">Copy to clipboard</TooltipContent>
           </Tooltip>
         </TooltipProvider>
       </div>
