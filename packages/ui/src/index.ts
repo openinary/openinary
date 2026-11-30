@@ -1,6 +1,6 @@
 // Types & pure utilities (also available from "@openinary/ui/server" for RSC)
 // The "use client" directive on this bundle is stamped by tsup.config.ts's
-// banner, not written here — see the build tooling decision in the plan.
+// banner, not written here.
 export type { MediaType, MediaFile, StorageFolder, StorageFile, StorageLevel } from "./types";
 export { getMediaType } from "./media-type";
 export { cn, encodePath, encodePathList, initials, isMac, toAbsoluteUrl } from "./lib/utils";
@@ -32,7 +32,6 @@ export * from "./ui/resizable";
 export type { ImperativePanelHandle } from "react-resizable-panels";
 export * from "./ui/form";
 export { useIsMobile } from "./hooks/use-mobile";
-export { ONBOARDED_COOKIE, SIDEBAR_COOKIE } from "./lib/cookies";
 export { Badge, badgeVariants } from "./ui/badge";
 export { Switch } from "./ui/switch";
 export * from "./ui/dialog";
@@ -72,7 +71,6 @@ export {
 } from "border-beam";
 
 // Queue widgets
-export { JobStatusBadge, type JobStatus } from "./queue/job-status-badge";
 export { QueueStatsCards } from "./queue/queue-stats-cards";
 export { QueueTable, type QueueJob as QueueTableJob } from "./queue/queue-table";
 
@@ -89,13 +87,12 @@ export { DeleteFolderButton } from "./components/delete-folder-button";
 export { UploadButtonWithDialog, UploadDialog } from "./components/upload-button-with-dialog";
 
 // Data hooks
-export { useStorageLevel, invalidateStorage, storageKeys } from "./hooks/use-storage-tree";
+export { useStorageLevel, invalidateStorage } from "./hooks/use-storage-tree";
 export { useStorageStats, useRecalculateStorageStats, useClearCache } from "./hooks/use-storage-stats";
 export { useFolderSummaries, type FolderSummary } from "./hooks/use-folder-summaries";
 export {
   useQueueEvents,
   type QueueJob,
-  type QueueJobStatus,
   type QueueEventData,
 } from "./hooks/use-queue-events";
 export { usePreloadMedia } from "./hooks/use-preload-media";

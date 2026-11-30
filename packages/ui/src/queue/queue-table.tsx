@@ -1,7 +1,8 @@
 "use client";
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
-import { type JobStatus, JobStatusBadge } from "./job-status-badge";
+import type { JobStatus } from "@openinary/core/eta";
+import { JobStatusBadge } from "./job-status-badge";
 import { JobActions } from "./job-actions";
 
 export interface QueueJob {
