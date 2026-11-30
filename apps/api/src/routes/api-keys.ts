@@ -1,5 +1,5 @@
 import { Hono, type Context } from "hono";
-import { getDb } from "shared";
+import { getDatabase } from "shared";
 import { getAuth } from "shared/auth";
 import { apiKeyAuth, AuthVariables, bucketIdOfKey, requirePermission } from "../middleware/auth";
 import { DEFAULT_BUCKET } from "../config/buckets";
@@ -24,11 +24,16 @@ const serverError = (c: Context, error: unknown, message: string) => {
   );
 };
 
+const isoOrNull = (value: Date | string | number | null) =>
+  value == null ? null : new Date(value).toISOString();
+
 /** 404 or 403 unless `keyId` belongs to `userId`; null when it does. */
-function ownershipError(c: Context, keyId: string, userId: string, action: string) {
-  const key = getDb()
-    .prepare("SELECT referenceId FROM apiKey WHERE id = ?")
-    .get(keyId) as { referenceId: string } | undefined;
+async function ownershipError(c: Context, keyId: string, userId: string, action: string) {
+  const key = await (await getDatabase())
+    .selectFrom("apiKey")
+    .select("referenceId")
+    .where("id", "=", keyId)
+    .executeTakeFirst();
   if (!key) {
     return c.json({ error: "Not found", message: "API key not found" }, 404);
   }
@@ -55,12 +60,16 @@ apiKeys.post("/create", async (c) => {
     const known =
       keyBucket === DEFAULT_BUCKET ||
       (typeof keyBucket === "string" &&
-        getDb().prepare("SELECT 1 FROM storage_bucket WHERE id = ?").get(keyBucket));
+        !!(await (await getDatabase())
+          .selectFrom("storage_bucket")
+          .select("id")
+          .where("id", "=", keyBucket)
+          .executeTakeFirst()));
     if (!known) {
       return c.json({ error: "Bad request", message: "Unknown bucket" }, 400);
     }
 
-    const result = await getAuth().api.createApiKey({
+    const result = await (await getAuth()).api.createApiKey({
       body: {
         name: name || "API Key",
         userId,
@@ -97,16 +106,36 @@ apiKeys.post("/create", async (c) => {
   }
 });
 
-apiKeys.get("/list", (c) => {
+apiKeys.get("/list", async (c) => {
   try {
-    const keys = getDb()
-      .prepare(
-        `SELECT id, name, start, prefix, enabled, expiresAt, createdAt, updatedAt, remaining, rateLimitEnabled, metadata
-         FROM apiKey
-         WHERE referenceId = ?
-         ORDER BY createdAt DESC`,
-      )
-      .all(c.get("user")!.id) as ({ metadata: string | null } & Record<string, unknown>)[];
+    const rows = await (await getDatabase())
+      .selectFrom("apiKey")
+      .select([
+        "id",
+        "name",
+        "start",
+        "prefix",
+        "enabled",
+        "expiresAt",
+        "createdAt",
+        "updatedAt",
+        "remaining",
+        "rateLimitEnabled",
+        "metadata",
+      ])
+      .where("referenceId", "=", c.get("user")!.id)
+      .orderBy("createdAt", "desc")
+      .execute();
+    // Same shape on both dialects: booleans (0/1 on SQLite) and ISO timestamps
+    // (Dates on Postgres), as documented.
+    const keys = rows.map((row) => ({
+      ...row,
+      enabled: !!row.enabled,
+      rateLimitEnabled: !!row.rateLimitEnabled,
+      expiresAt: isoOrNull(row.expiresAt),
+      createdAt: isoOrNull(row.createdAt),
+      updatedAt: isoOrNull(row.updatedAt),
+    }));
 
     return c.json({
       success: true,
@@ -121,13 +150,13 @@ apiKeys.get("/list", (c) => {
   }
 });
 
-apiKeys.delete("/:keyId", (c) => {
+apiKeys.delete("/:keyId", async (c) => {
   const keyId = c.req.param("keyId");
   try {
-    const denied = ownershipError(c, keyId, c.get("user")!.id, "delete");
+    const denied = await ownershipError(c, keyId, c.get("user")!.id, "delete");
     if (denied) return denied;
 
-    getDb().prepare("DELETE FROM apiKey WHERE id = ?").run(keyId);
+    await (await getDatabase()).deleteFrom("apiKey").where("id", "=", keyId).execute();
     return c.json({ success: true, message: "API key deleted successfully" });
   } catch (error) {
     return serverError(c, error, "Error deleting API key");
@@ -140,10 +169,10 @@ apiKeys.patch("/:keyId", async (c) => {
     const { name, enabled } = await c.req.json();
     const userId = c.get("user")!.id;
 
-    const denied = ownershipError(c, keyId, userId, "update");
+    const denied = await ownershipError(c, keyId, userId, "update");
     if (denied) return denied;
 
-    const result = await getAuth().api.updateApiKey({
+    const result = await (await getAuth()).api.updateApiKey({
       body: { keyId, userId, name, enabled },
     });
 

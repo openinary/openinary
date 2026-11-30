@@ -1,10 +1,10 @@
 import "dotenv/config";
 import { serve } from "@hono/node-server";
 import app from "./index";
-import { claimSetup, getDb, hasAdmin } from "shared";
+import { claimSetup, getDatabase, hasAdmin } from "shared";
 import { getAuth } from "shared/auth";
 import { randomUUID } from "crypto";
-import { clearAllCache, logger } from "@openinary/core";
+import { clearAllCache, logger, serializeError } from "@openinary/core";
 import { getSharedStorage } from "./config/storage";
 import {
   enginePaths,
@@ -15,12 +15,37 @@ import {
 import { initTelemetry } from "./utils/telemetry";
 import { initOtel, recordVideoTranscode, shutdownOtel } from "./utils/otel";
 import { deploymentMode } from "./config/mode";
+import { onboardingSince } from "./routes/onboarding";
+
+// A promise rejected with nobody listening is a bug (a missing await or
+// .catch). Node exits on one by default, as it did before this handler; this
+// keeps that (state after an unknown failure can't be trusted, and the
+// supervisor restarts us) but logs it through the structured logger first,
+// with the stack, instead of Node's bare dump.
+process.on("unhandledRejection", (reason: unknown) => {
+  logger.fatal(
+    { error: serializeError(reason) },
+    "Unhandled promise rejection, exiting",
+  );
+  process.exit(1);
+});
 
 // In cloud mode the bucket is the cache: local files from a previous run go.
 if (getSharedStorage()) await clearAllCache(enginePaths.cache);
 
-// The default bucket's queue and every dashboard bucket's, so pending jobs resume.
-startBucketQueues();
+// The default bucket's queue and every dashboard bucket's, so pending jobs
+// resume. Not awaited, so the server (and its healthcheck) comes up while
+// Postgres is still being reached. It rejects when the database can't be
+// opened (a failed orphan-reset query alone is logged and the worker starts
+// anyway). Without a database there is nothing to run: exit, and let the
+// supervisor restart us, as a failed open at import did before.
+startBucketQueues().catch((error: unknown) => {
+  logger.error(
+    { error: error instanceof Error ? error.message : String(error) },
+    "Could not start the video job queues",
+  );
+  process.exit(1);
+});
 
 // Opt-in OpenTelemetry export (OTEL_EXPORTER_OTLP_ENDPOINT); a no-op otherwise.
 await initOtel();
@@ -36,8 +61,11 @@ async function initializeAuth() {
     const mode = deploymentMode();
     const modeLabel = mode === "api" ? "API STANDALONE mode" : "FULLSTACK mode";
     // Fails fast on a missing or changed BETTER_AUTH_SECRET.
-    const auth = getAuth();
-    if (hasAdmin()) return logger.info(`Database initialized (${modeLabel})`);
+    const auth = await getAuth();
+    // Before any account can be created here, so a first admin created from
+    // OPENINARY_ADMIN_* doesn't predate the questionnaire.
+    await onboardingSince();
+    if (await hasAdmin()) return logger.info(`Database initialized (${modeLabel})`);
 
     const accName = process.env.OPENINARY_ADMIN_NAME?.trim();
     const accEmail = process.env.OPENINARY_ADMIN_EMAIL?.trim();
@@ -61,7 +89,7 @@ async function initializeAuth() {
       );
 
     // /setup may be running in the dashboard at the same moment.
-    if (!claimSetup())
+    if (!(await claimSetup()))
       return logger.info(`Setup is already in progress or completed (${modeLabel})`);
 
     logger.info("Creating admin user...");
@@ -92,11 +120,12 @@ async function initializeAuth() {
 
     if (!apiKeyResult || !("key" in apiKeyResult)) {
       // Removed so the next boot can try again with the same credentials.
-      const { changes } = getDb()
-        .prepare("DELETE FROM user WHERE id = ?")
-        .run(signUpResult.user.id);
+      const { numDeletedRows } = await (await getDatabase())
+        .deleteFrom("user")
+        .where("id", "=", signUpResult.user.id)
+        .executeTakeFirst();
 
-      if (changes === 0)
+      if (Number(numDeletedRows) === 0)
         throw new Error(
           "Initial API Key could not be generated. Deleting user for cleanup failed.",
         );
@@ -130,22 +159,25 @@ serve({
 logger.info({ port }, "Server running");
 
 // Anonymous usage telemetry (non-blocking, opt-out via OPENINARY_TELEMETRY=false)
-initTelemetry();
+void initTelemetry();
 
 // Initialize auth in background (non-blocking)
 // This allows the server to respond to healthchecks immediately
-initializeAuth();
+void initializeAuth();
 
 // Graceful shutdown
 // Flushes buffered metrics and delivery logs first, within a few seconds.
-process.on("SIGTERM", () => {
-  logger.info("SIGTERM received, shutting down gracefully...");
-  stopBucketQueues();
-  void shutdownOtel().finally(() => process.exit(0));
-});
+// Running video jobs go back to pending so the next start (or another node)
+// picks them up instead of waiting out the orphan reset.
+function shutdown(signal: string) {
+  logger.info(`${signal} received, shutting down gracefully...`);
+  void stopBucketQueues()
+    .catch((error: unknown) => {
+      logger.error({ error: serializeError(error) }, "Failed to release running video jobs");
+    })
+    .then(() => shutdownOtel())
+    .finally(() => process.exit(0));
+}
 
-process.on("SIGINT", () => {
-  logger.info("SIGINT received, shutting down gracefully...");
-  stopBucketQueues();
-  void shutdownOtel().finally(() => process.exit(0));
-});
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));

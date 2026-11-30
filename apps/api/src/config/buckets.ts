@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import type { Context as HonoContext, Hono } from "hono";
-import { getDb } from "shared";
+import { getDatabase, sql, type Selectable, type StorageBucketTable } from "shared";
 import {
   CloudStorage,
   createStorageClient,
@@ -16,15 +16,16 @@ import {
 import { createMediaApp } from "../media-app";
 import { decryptSecret, encryptSecret } from "./bucket-secrets";
 import { getSharedStorage, getStorageConfigFromEnv } from "./storage";
-import { SqliteVideoJobStore } from "./video-job-store";
+import { DbVideoJobStore } from "./video-job-store";
 
 // Every bucket this instance serves, each with its own storage client, video
 // queue and media routes:
 //   - the STORAGE_* bucket, when the environment configures one. It is never
 //     written to the database and cannot be edited or removed from the
 //     dashboard. While it exists it is the default.
-//   - buckets connected from the dashboard (table storage_bucket), their
-//     secret key encrypted (bucket-secrets.ts).
+//   - buckets connected from the dashboard (table storage_bucket, on SQLite
+//     or Postgres like every table), their secret key encrypted
+//     (bucket-secrets.ts).
 //   - with neither, local disk, as before.
 // The default bucket answers at the root (/t/..., /storage, ...); every
 // dashboard bucket also answers under /b/{id}, so its URLs survive a change
@@ -41,20 +42,7 @@ export const PROVIDERS = [
 ] as const;
 export type Provider = (typeof PROVIDERS)[number];
 
-type Row = {
-  id: string;
-  name: string;
-  provider: Provider;
-  endpoint: string | null;
-  region: string;
-  bucket_name: string;
-  prefix: string | null;
-  public_url: string | null;
-  access_key_id: string;
-  secret_enc: string;
-  is_default: number;
-  created_at: number;
-};
+type Row = Selectable<StorageBucketTable>;
 
 /** What the API shows of a bucket. Never the secret key. */
 export type BucketView = {
@@ -85,7 +73,13 @@ export type BucketInput = {
   secretAccessKey: string;
 };
 
-type Context = { storage: CloudStorage | null; queue: VideoJobQueue; app: Hono };
+type Context = {
+  storage: CloudStorage | null;
+  queue: VideoJobQueue;
+  app: Hono;
+  /** The connection it was built from (a dashboard bucket's row, see connectionOf). */
+  connection?: string;
+};
 
 /** What an API key limited to the default bucket stores as its bucket. */
 export const DEFAULT_BUCKET = "default";
@@ -111,7 +105,8 @@ function buildContext(
   urlPrefix: string,
 ): Context {
   const queue = new VideoJobQueue(
-    new SqliteVideoJobStore(getDb(), intEnv("VIDEO_JOB_RETRY_MAX"), key),
+    // The getter, not the database: nothing opens it before the queue runs.
+    new DbVideoJobStore(getDatabase, intEnv("VIDEO_JOB_RETRY_MAX"), key),
     storage,
     {
       paths,
@@ -140,12 +135,23 @@ function buildContext(
   for (const listener of completedListeners) queue.on("job:completed", listener);
   const context = { storage, queue, app };
   contexts.set(key, context);
-  if (queuesRunning) queue.start();
+  if (queuesRunning) startQueue(key, queue);
   return context;
 }
 
+/**
+ * Starts a bucket's queue connected after boot. start() rejects only when the
+ * database can't be opened; the queue then stays idle until the next restart
+ * (the boot-time queues, started by startBucketQueues, exit instead).
+ */
+function startQueue(key: string, queue: VideoJobQueue): void {
+  queue.start().catch((error: unknown) => {
+    logger.error({ bucketId: key || "default", error: serializeError(error) }, "Could not start the bucket's video queue");
+  });
+}
+
 async function forwardPresigned(bucketId: string, form: FormData, c: HonoContext) {
-  const target = bucketContext(bucketId);
+  const target = await bucketContext(bucketId);
   if (!target) return null;
   const url = new URL(c.req.url);
   url.pathname = "/upload";
@@ -182,17 +188,29 @@ function clientFor(row: Row, options = clientOptions()): CloudStorage {
   return storage;
 }
 
-const rowById = (id: string) =>
-  getDb().prepare("SELECT * FROM storage_bucket WHERE id = ?").get(id) as Row | undefined;
+const rowById = async (id: string): Promise<Row | undefined> =>
+  (await getDatabase()).selectFrom("storage_bucket").selectAll().where("id", "=", id).executeTakeFirst();
+
+/**
+ * What a bucket's client is built from. Compared on every lookup, so a
+ * connection replaced on another node sharing the Postgres database is picked
+ * up here too (this node's own changes forget the context right away).
+ */
+const connectionOf = (row: Row) =>
+  JSON.stringify([row.endpoint, row.region, row.bucket_name, row.prefix, row.public_url, row.access_key_id, row.secret_enc]);
 
 function contextFor(row: Row): Context | null {
   const existing = contexts.get(row.id);
-  if (existing) return existing;
+  const connection = connectionOf(row);
+  if (existing?.connection === connection) return existing;
+  if (existing) forget(row.id);
   try {
     const paths = enginePathsIn(bucketDir(row.id));
     // Local copies from an earlier run may be stale: the bucket is the cache.
     fs.rmSync(paths.cache, { recursive: true, force: true });
-    return buildContext(row.id, clientFor(row), paths, `/b/${row.id}`);
+    const context = buildContext(row.id, clientFor(row), paths, `/b/${row.id}`);
+    context.connection = connection;
+    return context;
   } catch (error) {
     // Most likely BETTER_AUTH_SECRET changed: the secret no longer decrypts.
     logger.error({ bucketId: row.id, error: serializeError(error) }, "Bucket unavailable");
@@ -203,31 +221,52 @@ function contextFor(row: Row): Context | null {
 export const envBucketConfigured = () => getSharedStorage() !== null;
 
 /** The bucket a /b/{id} request names, or null when there is no such bucket. */
-export function bucketContext(id: string): Context | null {
-  const row = rowById(id);
+export async function bucketContext(id: string): Promise<Context | null> {
+  const row = await rowById(id);
   return row ? contextFor(row) : null;
 }
 
-// Resolved once, then on every change made through this module.
+// Resolved once, then on every change made through this module. On Postgres,
+// where another node may change it, also every few seconds.
 let defaultId: string | null | undefined;
+let defaultReadAt = 0;
+/** Bumped on every change, so a read that raced one doesn't cache a stale answer. */
+let defaultGeneration = 0;
+const SHARED_DEFAULT_TTL_MS = 5_000;
+
+function forgetDefault(): void {
+  defaultId = undefined;
+  defaultGeneration++;
+}
 
 /** The connected bucket that is the default; null when it is STORAGE_* or local disk. */
-export function defaultBucketId(): string | null {
+export async function defaultBucketId(): Promise<string | null> {
   if (envBucketConfigured()) return null;
-  defaultId ??=
-    (
-      getDb().prepare("SELECT id FROM storage_bucket WHERE is_default = 1").get() as
-        | { id: string }
-        | undefined
-    )?.id ?? null;
-  return defaultId;
+  const db = await getDatabase();
+  const fresh =
+    defaultId !== undefined &&
+    (db.dialect === "sqlite" || Date.now() - defaultReadAt < SHARED_DEFAULT_TTL_MS);
+  if (fresh) return defaultId!;
+  const generation = defaultGeneration;
+  const readAt = Date.now();
+  const row = await db
+    .selectFrom("storage_bucket")
+    .select("id")
+    .where("is_default", "=", 1)
+    .executeTakeFirst();
+  const id = row?.id ?? null;
+  if (generation === defaultGeneration) {
+    defaultId = id;
+    defaultReadAt = readAt;
+  }
+  return id;
 }
 
 /** The context the root routes serve. */
-export function defaultContext(): Context {
+export async function defaultContext(): Promise<Context> {
   if (!envBucketConfigured()) {
-    const id = defaultBucketId();
-    const row = id ? rowById(id) : undefined;
+    const id = await defaultBucketId();
+    const row = id ? await rowById(id) : undefined;
     const context = row && contextFor(row);
     if (context) return context;
   }
@@ -236,18 +275,24 @@ export function defaultContext(): Context {
   );
 }
 
-/** Boot: starts the root queue and every dashboard bucket's, so pending jobs resume. */
-export function startBucketQueues(): void {
-  queuesRunning = true;
-  defaultContext();
-  for (const { id } of getDb().prepare("SELECT id FROM storage_bucket").all() as { id: string }[]) {
-    bucketContext(id);
+/**
+ * Boot: starts the root queue and every dashboard bucket's, so pending jobs
+ * resume. Rejects when the database can't be opened (server.ts exits then).
+ */
+export async function startBucketQueues(): Promise<void> {
+  await defaultContext();
+  const db = await getDatabase();
+  for (const { id } of await db.selectFrom("storage_bucket").select("id").execute()) {
+    await bucketContext(id);
   }
-  for (const { queue } of contexts.values()) queue.start();
+  // Set only now: a bucket connected from here on starts its own queue.
+  queuesRunning = true;
+  await Promise.all([...contexts.values()].map(({ queue }) => queue.start()));
 }
 
-export function stopBucketQueues(): void {
-  for (const { queue } of contexts.values()) queue.stop();
+/** For shutdown: stops every queue and hands its running jobs back to pending. */
+export async function stopBucketQueues(): Promise<void> {
+  await Promise.all([...contexts.values()].map(({ queue }) => queue.shutdown()));
 }
 
 type JobListener = Parameters<VideoJobQueue["on"]>[1];
@@ -262,7 +307,7 @@ export function onEveryJobCompleted(listener: JobListener): void {
 function forget(id: string): void {
   contexts.get(id)?.queue.stop();
   contexts.delete(id);
-  defaultId = undefined;
+  forgetDefault();
 }
 
 const hint = (accessKeyId: string) => `…${accessKeyId.slice(-4)}`;
@@ -285,10 +330,12 @@ function view(row: Row): BucketView {
 }
 
 /** The STORAGE_* bucket and every dashboard bucket, oldest first. */
-export function listBuckets(): BucketView[] {
-  const rows = getDb()
-    .prepare("SELECT * FROM storage_bucket ORDER BY created_at ASC")
-    .all() as Row[];
+export async function listBuckets(): Promise<BucketView[]> {
+  const rows = await (await getDatabase())
+    .selectFrom("storage_bucket")
+    .selectAll()
+    .orderBy("created_at", "asc")
+    .execute();
   const buckets = rows.map(view);
   if (envBucketConfigured()) {
     const { config } = getStorageConfigFromEnv();
@@ -335,19 +382,11 @@ function toRow(id: string, input: BucketInput, createdAt: number, isDefault: num
   };
 }
 
-const UPSERT = `INSERT OR REPLACE INTO storage_bucket (
-  id, name, provider, endpoint, region, bucket_name, prefix, public_url,
-  access_key_id, secret_enc, is_default, created_at
-) VALUES (
-  @id, @name, @provider, @endpoint, @region, @bucket_name, @prefix, @public_url,
-  @access_key_id, @secret_enc, @is_default, @created_at
-)`;
-
 /** Saves a bucket once its credentials have passed the probe. */
 export async function createBucket(input: BucketInput): Promise<BucketView> {
   const row = toRow(randomUUID(), input, Date.now(), 0);
   await check(row);
-  getDb().prepare(UPSERT).run(row);
+  await (await getDatabase()).insertInto("storage_bucket").values(row).execute();
   return view(row);
 }
 
@@ -356,26 +395,30 @@ export async function updateBucket(
   id: string,
   change: { name: string } | BucketInput,
 ): Promise<BucketView | null> {
-  const existing = rowById(id);
+  const existing = await rowById(id);
   if (!existing) return null;
+  const db = await getDatabase();
   if (!("secretAccessKey" in change)) {
-    getDb().prepare("UPDATE storage_bucket SET name = ? WHERE id = ?").run(change.name, id);
+    await db.updateTable("storage_bucket").set({ name: change.name }).where("id", "=", id).execute();
     return view({ ...existing, name: change.name });
   }
   const row = toRow(id, change, existing.created_at, existing.is_default);
   await check(row);
-  getDb().prepare(UPSERT).run(row);
+  // The whole connection; id, created_at and is_default stay as they were.
+  const { id: _id, ...connection } = row;
+  await db.updateTable("storage_bucket").set(connection).where("id", "=", id).execute();
   forget(id);
   return view(row);
 }
 
-export function setDefaultBucket(id: string): boolean {
-  if (!rowById(id)) return false;
-  getDb().transaction(() => {
-    getDb().prepare("UPDATE storage_bucket SET is_default = 0").run();
-    getDb().prepare("UPDATE storage_bucket SET is_default = 1 WHERE id = ?").run(id);
-  })();
-  defaultId = undefined;
+export async function setDefaultBucket(id: string): Promise<boolean> {
+  if (!(await rowById(id))) return false;
+  // One statement, so there is never zero or two defaults in between.
+  await (await getDatabase())
+    .updateTable("storage_bucket")
+    .set({ is_default: sql<number>`CASE WHEN id = ${id} THEN 1 ELSE 0 END` })
+    .execute();
+  forgetDefault();
   return true;
 }
 
@@ -383,16 +426,18 @@ export function setDefaultBucket(id: string): boolean {
  * Disconnects a bucket: its row, credentials, jobs, the API keys limited to
  * it and its local scratch space go. Nothing in the bucket itself is touched.
  */
-export function deleteBucket(id: string): boolean {
-  const { changes } = getDb().prepare("DELETE FROM storage_bucket WHERE id = ?").run(id);
-  if (changes === 0) return false;
-  getDb().prepare("DELETE FROM video_jobs WHERE bucket_id = ?").run(id);
+export async function deleteBucket(id: string): Promise<boolean> {
+  const db = await getDatabase();
+  const { numDeletedRows } = await db.deleteFrom("storage_bucket").where("id", "=", id).executeTakeFirst();
+  if (Number(numDeletedRows) === 0) return false;
+  await db.deleteFrom("video_jobs").where("bucket_id", "=", id).execute();
   // Keys limited to it could reach nothing any more; reconnecting the bucket
   // gives it a new id, so they would never work again either.
-  getDb()
-    .prepare("DELETE FROM apiKey WHERE metadata LIKE ?")
+  await db
+    .deleteFrom("apiKey")
     // The id alone (a UUID) whatever the JSON encoding of the metadata column.
-    .run(`%${id}%`);
+    .where("metadata", "like", `%${id}%`)
+    .execute();
   forget(id);
   fs.rmSync(bucketDir(id), { recursive: true, force: true });
   return true;

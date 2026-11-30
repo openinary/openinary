@@ -92,7 +92,7 @@ const INSTANCE_ROUTE = /^\/(health|activity|onboarding|api-keys|buckets)(\/|$)/;
 // API base.
 app.all("/b/:bucketId/*", async (c) => {
   const bucketId = c.req.param("bucketId");
-  const context = bucketContext(bucketId);
+  const context = await bucketContext(bucketId);
   if (!context) return c.json({ error: "Bucket not found" }, 404);
   const url = new URL(c.req.url);
   url.pathname = url.pathname.slice(`/b/${bucketId}`.length);
@@ -104,7 +104,7 @@ app.all("/b/:bucketId/*", async (c) => {
   const allowed =
     !scope.pin ||
     scope.pin === bucketId ||
-    (scope.pin === DEFAULT_BUCKET && defaultBucketId() === bucketId);
+    (scope.pin === DEFAULT_BUCKET && (await defaultBucketId()) === bucketId);
   if (!instance && !allowed) {
     return c.json(
       { error: "Forbidden", message: "This API key is limited to another bucket" },
@@ -119,9 +119,9 @@ app.all("/b/:bucketId/*", async (c) => {
 app.all("*", async (c) => {
   const scope = await keyScope(c);
   if (scope instanceof Response) return scope;
-  let target = defaultContext();
+  let target = await defaultContext();
   if (scope.pin && scope.pin !== DEFAULT_BUCKET) {
-    const pinned = bucketContext(scope.pin);
+    const pinned = await bucketContext(scope.pin);
     if (!pinned) {
       return c.json(
         { error: "Not found", message: "This API key's bucket is no longer connected" },

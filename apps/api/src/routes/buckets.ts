@@ -85,7 +85,7 @@ const readBody = async (c: { req: { json: () => Promise<unknown> } }) => {
   return body && typeof body === "object" ? (body as Record<string, unknown>) : {};
 };
 
-buckets.get("/", (c) => c.json({ buckets: listBuckets() }));
+buckets.get("/", async (c) => c.json({ buckets: await listBuckets() }));
 
 buckets.post("/", async (c) => {
   const input = parseInput(await readBody(c));
@@ -116,17 +116,17 @@ buckets.patch("/:id", async (c) => {
   }
 });
 
-buckets.post("/:id/default", (c) => {
+buckets.post("/:id/default", async (c) => {
   if (envBucketConfigured()) {
     return c.json({ error: "The default bucket is set by STORAGE_* in the environment" }, 409);
   }
-  if (!setDefaultBucket(c.req.param("id"))) return c.json({ error: "Bucket not found" }, 404);
+  if (!(await setDefaultBucket(c.req.param("id")))) return c.json({ error: "Bucket not found" }, 404);
   logger.info({ event: "bucket.default", bucketId: c.req.param("id"), userId: c.get("user")?.id }, "[Audit]");
   return c.json({ ok: true });
 });
 
-buckets.delete("/:id", (c) => {
-  if (!deleteBucket(c.req.param("id"))) return c.json({ error: "Bucket not found" }, 404);
+buckets.delete("/:id", async (c) => {
+  if (!(await deleteBucket(c.req.param("id")))) return c.json({ error: "Bucket not found" }, 404);
   logger.info({ event: "bucket.disconnected", bucketId: c.req.param("id"), userId: c.get("user")?.id }, "[Audit]");
   return c.json({ ok: true });
 });
