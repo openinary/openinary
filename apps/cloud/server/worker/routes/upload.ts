@@ -92,6 +92,8 @@ export function uploadRoutes(app: App): void {
     }
 
     const destFolder = normalizeFolder(token ? token.folder : formData.get("folder"));
+    if (destFolder === null)
+      return c.json({ success: false, error: "Invalid folder" }, 400);
     const files = formData
       .getAll("files")
       .filter((f): f is File => f instanceof File);

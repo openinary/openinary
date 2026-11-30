@@ -50,13 +50,12 @@ export function storageKey(raw: string): Outcome<string> {
  * NFD-decomposed accented names (e.g. dropped from Finder), while every reader
  * of the path (dashboard listing, CDN URLs typed or pasted in a browser) works
  * in NFC: storing the raw NFD form means the R2 key never matches what a
- * later request looks up.
+ * later request looks up. Null for a folder the read side would refuse
+ * (a "." or ".." segment), so nothing is ever written where it can't be read.
  */
-export function normalizeFolder(raw: unknown): string {
+export function normalizeFolder(raw: unknown): string | null {
   return typeof raw === "string"
-    ? stripUrlHostile(raw.trim())
-        .replace(/^\/+|\/+$/g, "")
-        .normalize("NFC")
+    ? cleanStorageKey(stripUrlHostile(raw.trim()).normalize("NFC"))
     : "";
 }
 
@@ -111,7 +110,7 @@ export async function renamePath(t: MediaTenant, rawPath: string, rawName: unkno
   if (isRefusal(filePath)) return filePath;
   const newName =
     typeof rawName === "string" ? stripUrlHostile(rawName.trim()).normalize("NFC") : "";
-  if (!newName || newName.includes("/") || newName.includes("\\"))
+  if (!newName || newName === "." || newName === ".." || newName.includes("/") || newName.includes("\\"))
     return refuse(400, "A valid name is required");
   const dir = path.dirname(filePath);
   const newPath = dir === "." ? newName : `${dir}/${newName}`;
@@ -152,6 +151,7 @@ export async function movePath(t: MediaTenant, rawPath: string, destination: unk
   if (!isFile && !isFolder) return refuse(404, "File not found");
   const dir = path.dirname(filePath);
   const targetDir = normalizeFolder(destination);
+  if (targetDir === null) return refuse(400, "Invalid folder");
   if (targetDir === (dir === "." ? "" : dir))
     return refuse(400, "File is already in that folder");
   // Stripped even though it comes from a key that already exists: a move
@@ -166,6 +166,7 @@ export async function movePath(t: MediaTenant, rawPath: string, destination: unk
 
 export async function createFolder(t: MediaTenant, rawFolder: unknown) {
   const folderPath = normalizeFolder(rawFolder);
+  if (folderPath === null) return refuse(400, "Invalid folder");
   if (!folderPath) return refuse(400, "Folder name is required");
   await r2.createFolder(await t.media(), t.tenantRoot, folderPath);
   return { success: true, folder: folderPath };
@@ -177,7 +178,7 @@ export async function createFolder(t: MediaTenant, rawFolder: unknown) {
  */
 export function signUpload(t: MediaTenant, rawFolder: unknown, rawExpiresIn: unknown) {
   const folder = normalizeFolder(rawFolder);
-  if (!isSignableFolder(folder)) return refuse(400, "Invalid folder");
+  if (folder === null || !isSignableFolder(folder)) return refuse(400, "Invalid folder");
   const expires = uploadSignExpires(rawExpiresIn);
   const signature = signUploadToken({
     userId: t.accountId,

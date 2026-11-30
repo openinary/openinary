@@ -5,7 +5,13 @@ process.env.BETTER_AUTH_URL ??= "http://localhost:3100";
 process.env.CORS_ORIGIN ??= "https://app.openinary.dev";
 process.env.DATABASE_URL ??= "postgresql://u:p@localhost/db";
 
-const { isRefusal, storageKey } = await import("./media-ops.js");
+const { isRefusal, normalizeFolder, storageKey } = await import("./media-ops.js");
+
+// Folders are written by the same rule paths are read by: one the read side
+// refuses is never created.
+assert.equal(normalizeFolder(" /Photos//2024/ "), "Photos/2024");
+assert.equal(normalizeFolder(undefined), "");
+for (const raw of ["..", "a/..", "./a", "a\\..\\b"]) assert.equal(normalizeFolder(raw), null, raw);
 
 // Paths as clients and agents write them still name the same key.
 assert.equal(storageKey("/products/shoe.jpg/"), "products/shoe.jpg");
