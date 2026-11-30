@@ -5,6 +5,7 @@ import { tmpdir } from "os";
 import { join } from "path";
 import sharp from "sharp";
 import { enginePathsIn } from "../../config/paths";
+import { splitTransformPath } from "../../url/grammar";
 import { TransformService } from "../../services/transform.service";
 
 test("f_jpg puts transparent pixels on the b_ color, white by default", async () => {
@@ -18,7 +19,7 @@ test("f_jpg puts transparent pixels on the b_ color, white by default", async ()
     );
     const service = new TransformService(null, {} as any, enginePathsIn(dir));
     const corner = async (path: string) => {
-      const { buffer } = await service.transform({ path, userAgent: "", acceptHeader: "image/jpeg" });
+      const { buffer } = await service.transform({ ...splitTransformPath(path.replace(/^\/t\//, "")), userAgent: "", acceptHeader: "image/jpeg" });
       const { data } = await sharp(buffer!).raw().toBuffer({ resolveWithObject: true });
       return [...data.subarray(0, 3)];
     };

@@ -32,14 +32,14 @@ async function responseFor(result: TransformResult, filePath: string): Promise<R
 // rejects), and dropping it on a stream sends the original chunked.
 test("Content-Length is dropped for a buffer and kept for a stream", async () => {
   const buffered = await responseFor(
-    { buffer: Buffer.from("image-bytes"), contentType: "image/webp", headers: { "Content-Length": "11", ETag: '"x"' } },
+    { kind: "media", outcome: "transformed", buffer: Buffer.from("image-bytes"), contentType: "image/webp", headers: { "Content-Length": "11", ETag: '"x"' } },
     "w_100/photo.png",
   );
   assert.equal(buffered.headers.get("content-length"), null);
   assert.equal(buffered.headers.get("etag"), '"x"');
 
   const streamed = await responseFor(
-    { stream: stream(), contentType: "video/mp4", headers: { "Content-Length": "3" } },
+    { kind: "media", outcome: "transformed", stream: stream(), contentType: "video/mp4", headers: { "Content-Length": "3" } },
     "clip.mp4",
   );
   assert.equal(streamed.headers.get("content-length"), "3");
@@ -49,8 +49,8 @@ test("Content-Length is dropped for a buffer and kept for a stream", async () =>
 // markup would run as a page on our origin.
 test("every response is nosniff", async () => {
   for (const result of [
-    { stream: stream(), contentType: "model/gltf-binary", headers: {} },
-    { buffer: Buffer.from("x"), contentType: "image/webp", headers: {} },
+    { kind: "media", outcome: "transformed", stream: stream(), contentType: "model/gltf-binary", headers: {} },
+    { kind: "media", outcome: "transformed", buffer: Buffer.from("x"), contentType: "image/webp", headers: {} },
   ]) {
     const response = await responseFor(result, "models/duck.glb");
     assert.equal(response.headers.get("x-content-type-options"), "nosniff");
@@ -63,14 +63,14 @@ test("the content-type fallback uses the shared media table", async () => {
     ["audio/sfx.wav", "audio/wav"],
     ["notes.xyz", "application/octet-stream"],
   ]) {
-    const response = await responseFor({ buffer: Buffer.from("?"), contentType: "", headers: {} }, file);
+    const response = await responseFor({ kind: "media", outcome: "transformed", buffer: Buffer.from("?"), contentType: "", headers: {} }, file);
     assert.equal(response.headers.get("content-type"), type);
   }
 });
 
 test("an error result keeps its status instead of passing as a 200 body", async () => {
   const response = await responseFor(
-    { buffer: Buffer.from("Processing failed: File not found: a.png"), contentType: "text/plain", status: 404, headers: {} },
+    { kind: "error", status: 404, message: "File not found: a.png" },
     "w_100/a.png",
   );
   assert.equal(response.status, 404);
@@ -133,10 +133,9 @@ test("routes read the path below their own mount, not a hard-coded one", async (
 test("a 400 from the service is a 400 on both /t and /authenticated", async () => {
   const original = TransformService.prototype.transform;
   TransformService.prototype.transform = async () => ({
-    buffer: Buffer.from("audio/sfx.wav can't be transformed."),
-    contentType: "text/plain",
+    kind: "error",
     status: 400,
-    headers: {},
+    message: "audio/sfx.wav can't be transformed.",
   });
   try {
     const deps = { storage: null, queue: {}, paths: enginePathsIn(tmpdir()), apiSecret: "test-secret" } as any;
@@ -198,7 +197,7 @@ test("respond() leaves the outcome where middleware after the route can read it"
     seen = transformOutcome(c);
   });
   app.get("/*", (c) =>
-    respond(c, { buffer: Buffer.from("x"), contentType: "image/webp", headers: {}, outcome: "cache" }, "a.png"),
+    respond(c, { kind: "media", buffer: Buffer.from("x"), contentType: "image/webp", headers: {}, outcome: "cache" }, "a.png"),
   );
   await app.request("/t/w_1/a.png");
   assert.equal(seen, "cache");

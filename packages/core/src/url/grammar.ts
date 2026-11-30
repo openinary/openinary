@@ -64,10 +64,18 @@ export function deliveryTarget(rest: string): {
   defaultImage: string | undefined;
 } {
   const { transform, filePath } = splitTransformPath(rest);
+  return { transform, filePath, ...transformParams(transform) };
+}
+
+/** The typed params of a transform segment, d_ split off (see deliveryTarget). */
+export function transformParams(transform: string): {
+  params: CombindedTransformParams;
+  defaultImage: string | undefined;
+} {
   const { defaultImage, ...params } = transform
     ? parseTransform(transform)
     : ({} as CombindedTransformParams);
-  return { transform, filePath, params, defaultImage };
+  return { params, defaultImage };
 }
 
 /**

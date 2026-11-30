@@ -33,7 +33,23 @@ export function transformOutcome(c: Context): TransformOutcome | undefined {
 
 /** The HTTP response of a transform result, shared by /t and /authenticated. */
 export function respond(c: Context, result: TransformResult, filePath: string): Response {
-  if (result.outcome) c.set(OUTCOME_KEY, result.outcome);
+  // A stored original is served back untouched, so a file whose bytes are
+  // markup must not be allowed to become HTML in the browser: without this
+  // it would run as a page on our own origin. The header costs nothing on
+  // the re-encoded responses, so no delivery path is left uncovered.
+  c.header("X-Content-Type-Options", "nosniff");
+
+  if (result.kind === "error") {
+    if (result.status === 400) {
+      c.header("Cache-Control", "no-store");
+      return c.text(result.message, 400);
+    }
+    c.header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+    c.header("Pragma", "no-cache");
+    c.header("Expires", "0");
+    return c.text(`Processing failed: ${result.message}`, result.status);
+  }
+  c.set(OUTCOME_KEY, result.outcome);
   // Content-Length is dropped for a buffered body and kept for a streamed
   // one, because @hono/node-server only writes its own when it can measure
   // the body:
@@ -51,16 +67,7 @@ export function respond(c: Context, result: TransformResult, filePath: string): 
     c.header(key, value);
   }
 
-  // A stored original is served back untouched, so a file whose bytes are
-  // markup must not be allowed to become HTML in the browser: without this
-  // it would run as a page on our own origin. The header costs nothing on
-  // the re-encoded responses, so no delivery path is left uncovered.
-  c.header("X-Content-Type-Options", "nosniff");
-
   const status = (result.status ?? 200) as 200;
-  if (result.contentType === "text/plain" && result.buffer) {
-    return c.text(result.buffer.toString(), status);
-  }
   // The shared media table, so an extension is never labelled differently
   // here from how it was labelled at upload.
   c.header("Content-Type", result.contentType || contentTypeForExt(filePath.split(".").pop()));

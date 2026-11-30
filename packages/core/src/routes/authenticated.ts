@@ -62,7 +62,8 @@ export function createAuthenticatedRoute(deps: RouteDeps) {
       }
 
       const result = await transformService.transform({
-        path: `/t/${transform ? `${transform}/` : ""}${sanitizedFilePath}`,
+        transform,
+        filePath: sanitizedFilePath,
         userAgent: c.req.header("User-Agent") ?? "",
         acceptHeader: c.req.header("Accept"),
       });

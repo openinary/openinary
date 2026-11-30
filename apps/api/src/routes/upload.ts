@@ -161,23 +161,20 @@ export function createUploadRoute(
     const prewarmErrors: string[] = [];
 
     for (const transformSegment of transformations) {
-      const transformPath = `/t/${transformSegment}/${filePath}`;
-
       try {
         const result = await transformService.transform({
-          path: transformPath,
+          transform: transformSegment,
+          filePath,
           userAgent: c.req.header("User-Agent") ?? "",
           acceptHeader: c.req.header("Accept"),
         });
 
-        if (result.status && result.status >= 400) {
-          // prewarm only runs for images, which are always buffered (never streamed)
-          const message = (result.buffer?.toString() ?? "").replace(/^Processing failed:\s*/i, "");
-          prewarmErrors.push(`${transformSegment}: ${message}`);
+        if (result.kind === "error") {
+          prewarmErrors.push(`${transformSegment}: ${result.message}`);
           continue;
         }
 
-        prewarmedUrls.push(transformPath);
+        prewarmedUrls.push(`/t/${transformSegment}/${filePath}`);
       } catch (error) {
         prewarmErrors.push(
           `${transformSegment}: ${error instanceof Error ? error.message : "Unknown prewarm error"}`,
