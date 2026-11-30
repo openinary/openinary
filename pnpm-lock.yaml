@@ -65,6 +65,9 @@ importers:
       '@openinary/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@openinary/telemetry-schema':
+        specifier: workspace:*
+        version: link:../../packages/telemetry-schema
       '@opentelemetry/api':
         specifier: 1.9.1
         version: 1.9.1
@@ -868,9 +871,6 @@ importers:
       '@better-auth/api-key':
         specifier: 1.7.25
         version: 1.7.25(5044d60e0c2bc1fe1644d8494aa8e075)
-      '@openinary/telemetry-schema':
-        specifier: workspace:*
-        version: link:../telemetry-schema
       better-auth:
         specifier: ^1.7.25
         version: 1.7.25(@opentelemetry/api@1.9.1)(@prisma/client@5.22.0(prisma@5.22.0))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261116.1)(@neondatabase/serverless@1.1.0)(@opentelemetry/api@1.9.1)(@prisma/client@5.22.0(prisma@5.22.0))(@types/better-sqlite3@7.6.13)(@types/pg@8.18.0)(better-sqlite3@12.6.2)(kysely@0.29.5)(pg@8.19.0)(prisma@5.22.0))(mongodb@7.1.0)(next@16.4.6(@opentelemetry/api@1.9.1)(@types/node@20.19.9)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(pg@8.19.0)(prisma@5.22.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(vitest@4.1.10(@opentelemetry/api@1.9.1)(@types/node@20.19.9)(msw@2.14.6(@types/node@20.19.9)(typescript@5.9.2))(vite@8.3.8(@types/node@20.19.9)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.46.0)(tsx@4.23.15)(yaml@2.9.1)))

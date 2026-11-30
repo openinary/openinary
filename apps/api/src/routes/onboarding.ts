@@ -1,5 +1,6 @@
 import { Hono } from "hono";
-import { can, getDatabase, kvGet, kvInit, kvSet, MAX_USE_CASES, SLUG } from "shared";
+import { MAX_USE_CASES, SLUG } from "@openinary/telemetry-schema";
+import { APP_STATE_KEYS, can, getDatabase, kvGet, kvInit, kvSet } from "shared";
 
 import type { AuthVariables } from "../middleware/auth";
 import { telemetryEnabled, trackOnboardingCompleted } from "../utils/telemetry";
@@ -58,7 +59,7 @@ let since: Promise<number> | undefined;
  */
 export function onboardingSince(): Promise<number> {
   since ??= getDatabase()
-    .then((db) => kvInit(db, "onboarding_since", String(Date.now())))
+    .then((db) => kvInit(db, APP_STATE_KEYS.onboardingSince, String(Date.now())))
     .then((value) => Number(value) - 60_000)
     .catch((error: unknown) => {
       since = undefined;
