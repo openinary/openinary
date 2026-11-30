@@ -1,13 +1,14 @@
-import {
-  type EnginePaths,
-  logger,
-  serializeError,
-  CloudStorage,
-  deleteCachedFiles,
-  type VideoJobStore,
-} from "@openinary/core";
-import fs, { Dirent } from "fs";
+import fs from "fs";
 import path from "path";
+import {
+  type CloudStorage,
+  type EnginePaths,
+  type VideoJobStore,
+  logger,
+  NotFoundError,
+  originalChanged,
+  serializeError,
+} from "@openinary/core";
 
 export interface DeleteAssetResult {
   success: boolean;
@@ -18,9 +19,11 @@ export interface DeleteAssetResult {
   errors: string[];
 }
 
+const reason = (error: unknown) => (error instanceof Error ? error.message : "Unknown error");
+
 /**
- * Deletes an asset and all its related cached files and jobs
- * This is the central function for complete asset deletion
+ * Deletes an original (file or folder) with its derivatives and video jobs.
+ * @throws NotFoundError when there is nothing at `filePath`
  */
 export async function deleteAssetCompletely(
   filePath: string,
@@ -28,161 +31,59 @@ export async function deleteAssetCompletely(
   jobStore: VideoJobStore,
   paths: EnginePaths,
 ): Promise<DeleteAssetResult> {
-  const result: DeleteAssetResult = {
-    success: false,
-    originalFileDeleted: false,
-    jobsDeleted: 0,
-    localCacheFilesDeleted: 0,
-    cloudCacheFilesDeleted: 0,
-    errors: [],
-  };
+  const localPath = path.join(paths.public, filePath);
+  const exists = storage ? await storage.existsOriginal(filePath) : fs.existsSync(localPath);
 
-  logger.info({ filePath }, "Starting complete asset deletion");
-
-  try {
-    // Step 1: Verify that the file exists
-    let fileExists = false;
-
-    if (storage) {
-      fileExists = await storage.existsOriginal(filePath);
-
-      if (!fileExists) {
-        const isFolder = await storage.folderExists(filePath);
-        if (isFolder) {
-          const deleted = await storage.deleteFolder(filePath);
-          logger.info({ filePath, deleted }, "Deleted cloud folder");
-          result.originalFileDeleted = true;
-          result.success = true;
-          return result;
-        }
-      }
-    } else {
-      const localPath = path.join(paths.public, filePath);
-      fileExists = fs.existsSync(localPath);
+  if (!exists) {
+    if (!(storage && (await storage.folderExists(filePath)))) {
+      throw new NotFoundError("File not found");
     }
-
-    if (!fileExists) {
-      const error = "File not found";
-      result.errors.push(error);
-      logger.warn({ filePath }, error);
-      return result;
-    }
-
-    // Step 2: Delete all video jobs associated with this file
-    try {
-      result.jobsDeleted = await jobStore.deleteJobsByFilePath(filePath);
-      logger.debug(
-        { filePath, count: result.jobsDeleted },
-        "Deleted video jobs",
-      );
-    } catch (error) {
-      const errorMsg = `Failed to delete jobs: ${error instanceof Error ? error.message : "Unknown error"}`;
-      result.errors.push(errorMsg);
-      logger.error(
-        { error: serializeError(error), filePath },
-        "Failed to delete video jobs",
-      );
-    }
-
-    // Step 3: Delete local cache files
-    try {
-      result.localCacheFilesDeleted = await deleteCachedFiles(paths.cache, filePath);
-      logger.debug(
-        { filePath, count: result.localCacheFilesDeleted },
-        "Deleted local cache files",
-      );
-    } catch (error) {
-      const errorMsg = `Failed to delete local cache: ${error instanceof Error ? error.message : "Unknown error"}`;
-      result.errors.push(errorMsg);
-      logger.error(
-        { error: serializeError(error), filePath },
-        "Failed to delete local cache files",
-      );
-    }
-
-    // Step 4: Delete original file and cloud cache (if using cloud storage)
-    if (storage) {
-      try {
-        // Delete cloud cached transformations
-        result.cloudCacheFilesDeleted =
-          await storage.deleteAllCachedTransformations(filePath);
-        logger.debug(
-          { filePath, count: result.cloudCacheFilesDeleted },
-          "Deleted cloud cache files",
-        );
-
-        // Delete the original file from cloud storage
-        await storage.deleteOriginal(filePath);
-        result.originalFileDeleted = true;
-        logger.debug({ filePath }, "Deleted original file from cloud storage");
-
-        // Invalidate in-memory cache entries
-        storage.invalidateAllCacheEntries(filePath);
-        logger.debug({ filePath }, "Invalidated memory cache entries");
-      } catch (error) {
-        const errorMsg = `Failed to delete from cloud storage: ${error instanceof Error ? error.message : "Unknown error"}`;
-        result.errors.push(errorMsg);
-        logger.error(
-          { error: serializeError(error), filePath },
-          "Failed to delete from cloud storage",
-        );
-      }
-    } else {
-      // Delete from local storage
-      try {
-        const localPath = path.join(paths.public, filePath);
-
-        const stats = fs.statSync(localPath);
-
-        if (stats.isDirectory()) {
-          const folderContents: Dirent[] = fs.readdirSync(localPath, {
-            withFileTypes: true,
-            recursive: false,
-          });
-
-          for (const content of folderContents) {
-            const contentPath = path.join(filePath, content.name);
-            await deleteAssetCompletely(contentPath, storage, jobStore, paths);
-          }
-        }
-
-        fs.rmSync(localPath, { force: false, recursive: true });
-        result.originalFileDeleted = true;
-        logger.debug({ filePath }, "Deleted original file from local storage");
-      } catch (error) {
-        const errorMsg = `Failed to delete from local storage: ${error instanceof Error ? error.message : "Unknown error"}`;
-        result.errors.push(errorMsg);
-        logger.error(
-          { error: serializeError(error), filePath },
-          "Failed to delete from local storage",
-        );
-      }
-    }
-
-    // Determine overall success
-    result.success = result.originalFileDeleted && result.errors.length === 0;
-
-    logger.info(
-      {
-        filePath,
-        success: result.success,
-        originalFileDeleted: result.originalFileDeleted,
-        jobsDeleted: result.jobsDeleted,
-        localCacheFilesDeleted: result.localCacheFilesDeleted,
-        cloudCacheFilesDeleted: result.cloudCacheFilesDeleted,
-        errorCount: result.errors.length,
-      },
-      "Completed asset deletion",
-    );
-
-    return result;
-  } catch (error) {
-    const errorMsg = `Unexpected error during deletion: ${error instanceof Error ? error.message : "Unknown error"}`;
-    result.errors.push(errorMsg);
-    logger.error(
-      { error: serializeError(error), filePath },
-      "Unexpected error during asset deletion",
-    );
-    return result;
+    const deleted = await storage.deleteFolder(filePath);
+    logger.info({ filePath, deleted }, "Deleted cloud folder");
+    await originalChanged(storage, paths.cache, filePath);
+    return {
+      success: true,
+      originalFileDeleted: true,
+      jobsDeleted: 0,
+      localCacheFilesDeleted: 0,
+      cloudCacheFilesDeleted: 0,
+      errors: [],
+    };
   }
+
+  const errors: string[] = [];
+  let originalFileDeleted = false;
+  try {
+    if (storage) {
+      await storage.deleteOriginal(filePath);
+    } else {
+      if (fs.statSync(localPath).isDirectory()) {
+        for (const entry of fs.readdirSync(localPath)) {
+          await deleteAssetCompletely(path.join(filePath, entry), storage, jobStore, paths);
+        }
+      }
+      fs.rmSync(localPath, { force: false, recursive: true });
+    }
+    originalFileDeleted = true;
+  } catch (error) {
+    errors.push(`Failed to delete from ${storage ? "cloud" : "local"} storage: ${reason(error)}`);
+    logger.error({ error: serializeError(error), filePath }, "Failed to delete original");
+  }
+
+  const cleanup = await originalChanged(storage, paths.cache, filePath, {
+    jobs: jobStore,
+    derivatives: true,
+  });
+  errors.push(...cleanup.errors);
+
+  const result: DeleteAssetResult = {
+    success: originalFileDeleted && errors.length === 0,
+    originalFileDeleted,
+    jobsDeleted: cleanup.jobsDeleted,
+    localCacheFilesDeleted: cleanup.localCacheFilesDeleted,
+    cloudCacheFilesDeleted: cleanup.cloudCacheFilesDeleted,
+    errors,
+  };
+  logger.info({ filePath, ...result, errors: errors.length }, "Completed asset deletion");
+  return result;
 }

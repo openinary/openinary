@@ -1,6 +1,7 @@
 import { Context, Hono } from "hono";
 import {
   invalidateListingCache,
+  originalChanged,
   getUniqueFilePath,
   cleanStorageKey,
   parseParams,
@@ -449,147 +450,71 @@ export function createUploadRoute(
             fileName: normalizedFileName,
           } = await normalizeUploadFormat(buffer, mimeType, rawSanitizedPath);
 
-          let finalPath = normalizedPath;
-
+          const finalPath = await getUniqueFilePath(normalizedPath, async (p) =>
+            storage ? storage.existsOriginal(p) : localFileExists(p),
+          );
           if (storage) {
-            finalPath = await getUniqueFilePath(normalizedPath, async (p) =>
-              storage.existsOriginal(p),
-            );
-          } else {
-            finalPath = await getUniqueFilePath(
-              normalizedPath,
-              localFileExists,
-            );
-          }
-
-          if (storage) {
-            const url = await storage.uploadOriginal(
-              finalPath,
-              normalizedBuffer,
-              normalizedContentType,
-            );
-            invalidateListingCache();
-            logger.info(
-              { originalPath: rawSanitizedPath, finalPath, url },
-              "Uploaded to cloud",
-            );
-
-            const uploadResult: UploadResult = {
-              filename: normalizedFileName,
-              path: finalPath,
-              size: normalizedBuffer.length,
-              url: `${urlPrefix}/t/${finalPath}`,
-            };
-
-            if (
-              normalizedContentType.startsWith("image/") &&
-              prewarmTransformations.length > 0
-            ) {
-              const prewarmResult = await prewarmImageTransformations(
-                c,
-                finalPath,
-                prewarmTransformations,
-              );
-              if (prewarmResult.prewarmedUrls.length > 0) {
-                uploadResult.prewarmedUrls = prewarmResult.prewarmedUrls;
-              }
-              if (prewarmResult.prewarmErrors.length > 0) {
-                uploadResult.prewarmErrors = prewarmResult.prewarmErrors;
-              }
-
-              logger.info(
-                {
-                  finalPath,
-                  requested: prewarmTransformations.length,
-                  prewarmed: prewarmResult.prewarmedUrls.length,
-                  failed: prewarmResult.prewarmErrors.length,
-                },
-                "Image transformation prewarm finished",
-              );
-            }
-
-            // Video variants, including thumbnails, are only generated when the
-            // upload explicitly asks for them via `transformations`
-            if (
-              normalizedContentType.startsWith("video/") &&
-              prewarmTransformations.length > 0
-            ) {
-              const queueResult = await queueVideoTransformations(
-                finalPath,
-                prewarmTransformations,
-              );
-              if (queueResult.queuedTransformationUrls.length > 0) {
-                uploadResult.queuedTransformationUrls =
-                  queueResult.queuedTransformationUrls;
-              }
-              if (queueResult.queueErrors.length > 0) {
-                uploadResult.queueErrors = queueResult.queueErrors;
-              }
-            }
-
-            successfulUploads.push(uploadResult);
+            await storage.uploadOriginal(finalPath, normalizedBuffer, normalizedContentType);
           } else {
             await saveFileLocally(finalPath, normalizedBuffer);
-            logger.info(
-              { originalPath: rawSanitizedPath, finalPath },
-              "Saved locally",
-            );
-
-            const uploadResult: UploadResult = {
-              filename: normalizedFileName,
-              path: finalPath,
-              size: normalizedBuffer.length,
-              url: `${urlPrefix}/t/${finalPath}`,
-            };
-
-            if (
-              normalizedContentType.startsWith("image/") &&
-              prewarmTransformations.length > 0
-            ) {
-              const prewarmResult = await prewarmImageTransformations(
-                c,
-                finalPath,
-                prewarmTransformations,
-              );
-              if (prewarmResult.prewarmedUrls.length > 0) {
-                uploadResult.prewarmedUrls = prewarmResult.prewarmedUrls;
-              }
-              if (prewarmResult.prewarmErrors.length > 0) {
-                uploadResult.prewarmErrors = prewarmResult.prewarmErrors;
-              }
-
-              logger.info(
-                {
-                  finalPath,
-                  requested: prewarmTransformations.length,
-                  prewarmed: prewarmResult.prewarmedUrls.length,
-                  failed: prewarmResult.prewarmErrors.length,
-                },
-                "Image transformation prewarm finished",
-              );
-            }
-
-            // Video variants, including thumbnails, are only generated when the
-            // upload explicitly asks for them via `transformations`
-            if (
-              normalizedContentType.startsWith("video/") &&
-              prewarmTransformations.length > 0
-            ) {
-              const queueResult = await queueVideoTransformations(
-                finalPath,
-                prewarmTransformations,
-              );
-              if (queueResult.queuedTransformationUrls.length > 0) {
-                uploadResult.queuedTransformationUrls =
-                  queueResult.queuedTransformationUrls;
-              }
-              if (queueResult.queueErrors.length > 0) {
-                uploadResult.queueErrors = queueResult.queueErrors;
-              }
-            }
-
-            successfulUploads.push(uploadResult);
           }
+          await originalChanged(storage, paths.cache, finalPath);
+          logger.info({ originalPath: rawSanitizedPath, finalPath }, "Uploaded");
+
+          const uploadResult: UploadResult = {
+            filename: normalizedFileName,
+            path: finalPath,
+            size: normalizedBuffer.length,
+            url: `${urlPrefix}/t/${finalPath}`,
+          };
+
+          if (
+            normalizedContentType.startsWith("image/") &&
+            prewarmTransformations.length > 0
+          ) {
+            const prewarmResult = await prewarmImageTransformations(
+              c,
+              finalPath,
+              prewarmTransformations,
+            );
+            if (prewarmResult.prewarmedUrls.length > 0) {
+              uploadResult.prewarmedUrls = prewarmResult.prewarmedUrls;
+            }
+            if (prewarmResult.prewarmErrors.length > 0) {
+              uploadResult.prewarmErrors = prewarmResult.prewarmErrors;
+            }
+
+            logger.info(
+              {
+                finalPath,
+                requested: prewarmTransformations.length,
+                prewarmed: prewarmResult.prewarmedUrls.length,
+                failed: prewarmResult.prewarmErrors.length,
+              },
+              "Image transformation prewarm finished",
+            );
+          }
+
+          // Video variants, including thumbnails, are only generated when the
+          // upload explicitly asks for them via `transformations`
+          if (
+            normalizedContentType.startsWith("video/") &&
+            prewarmTransformations.length > 0
+          ) {
+            const queueResult = await queueVideoTransformations(
+              finalPath,
+              prewarmTransformations,
+            );
+            if (queueResult.queuedTransformationUrls.length > 0) {
+              uploadResult.queuedTransformationUrls =
+                queueResult.queuedTransformationUrls;
+            }
+            if (queueResult.queueErrors.length > 0) {
+              uploadResult.queueErrors = queueResult.queueErrors;
+            }
+          }
+
+          successfulUploads.push(uploadResult);
         } catch (error) {
           logger.error(
             { error: serializeError(error), originalPath: rawSanitizedPath },
@@ -690,7 +615,7 @@ export function createUploadRoute(
         }
 
         await storage.createFolder(rawSanitizedPath);
-        invalidateListingCache();
+        invalidateListingCache(storage);
         logger.info({ folder: rawSanitizedPath }, "Folder marker created");
 
         return c.json(

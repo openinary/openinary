@@ -104,3 +104,20 @@ test('two storage clients never share a listing', async () => {
   assert.equal(fromA[0].key, 'public/a.png');
   assert.equal(fromB[0].key, 'public/b.png');
 });
+
+test('invalidating one bucket keeps the other buckets listings', async () => {
+  invalidateListingCache();
+  const a = {};
+  const b = {};
+  let calls = 0;
+  const fetcher = async (): Promise<Listed[]> => {
+    calls++;
+    return [];
+  };
+  await getCachedFullListing(fetcher, a);
+  await getCachedFullListing(fetcher, b);
+  invalidateListingCache(a);
+  await getCachedFullListing(fetcher, a);
+  await getCachedFullListing(fetcher, b);
+  assert.equal(calls, 3);
+});

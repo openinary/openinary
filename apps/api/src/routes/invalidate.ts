@@ -1,141 +1,43 @@
 import { Hono } from "hono";
-import {
-  type RouteDeps,
-  deleteCachedFiles,
-  logger,
-  serializeError,
-  pathBelowMount,
-} from "@openinary/core";
+import { type RouteDeps, logger, originalChanged, pathBelowMount } from "@openinary/core";
 
 export function createInvalidateRoute(deps: RouteDeps) {
   const { storage, paths } = deps;
   const invalidateRoute = new Hono();
 
   /**
-   * Invalidate all caches for a specific image
-   * DELETE /invalidate/*
-   *
-   * This endpoint invalidates:
-   * - Local cache files
-   * - Cloud storage cached transformations (if using cloud storage)
-   * - In-memory cache entries (if using cloud storage)
-   *
-   * Example usage:
-   * DELETE /invalidate/folder/image.png
-   * Authorization: Bearer <API_KEY>
+   * DELETE /invalidate/{path}: drops every derivative of one original, local
+   * and in the bucket, so the next request renders it again.
    */
   invalidateRoute.delete("/*", async (c) => {
     const filePath = pathBelowMount(c).replace(/^\/+/, "").replace(/\/+$/, "");
-
     if (!filePath) {
-      return c.json(
-        {
-          error: "Bad request",
-          message: "File path is required",
-        },
-        400,
-      );
+      return c.json({ error: "Bad request", message: "File path is required" }, 400);
     }
 
-    const storageClient = storage;
-    const result = {
-      success: true,
-      localCacheFilesDeleted: 0,
-      cloudCacheFilesDeleted: 0,
-      errors: [] as string[],
-    };
+    const { localCacheFilesDeleted, cloudCacheFilesDeleted, errors } = await originalChanged(
+      storage,
+      paths.cache,
+      filePath,
+      { derivatives: true },
+    );
+    logger.info(
+      { filePath, localCacheFilesDeleted, cloudCacheFilesDeleted, errorCount: errors.length },
+      "Cache invalidation completed",
+    );
 
-    try {
-      // Step 1: Delete local cache files
-      try {
-        result.localCacheFilesDeleted = await deleteCachedFiles(paths.cache, filePath);
-        logger.debug(
-          { filePath, count: result.localCacheFilesDeleted },
-          "Deleted local cache files",
-        );
-      } catch (error) {
-        const errorMsg = `Failed to delete local cache: ${error instanceof Error ? error.message : "Unknown error"}`;
-        result.errors.push(errorMsg);
-        logger.error(
-          { error: serializeError(error), filePath },
-          "Failed to delete local cache files",
-        );
-      }
-
-      // Step 2: Delete cloud cache and invalidate in-memory cache (if using cloud storage)
-      if (storageClient) {
-        try {
-          // Delete cloud cached transformations
-          result.cloudCacheFilesDeleted =
-            await storageClient.deleteAllCachedTransformations(filePath);
-          logger.debug(
-            { filePath, count: result.cloudCacheFilesDeleted },
-            "Deleted cloud cache files",
-          );
-
-          // Invalidate in-memory cache entries
-          storageClient.invalidateAllCacheEntries(filePath);
-          logger.debug({ filePath }, "Invalidated memory cache entries");
-        } catch (error) {
-          const errorMsg = `Failed to invalidate cloud cache: ${error instanceof Error ? error.message : "Unknown error"}`;
-          result.errors.push(errorMsg);
-          logger.error(
-            { error: serializeError(error), filePath },
-            "Failed to invalidate cloud cache",
-          );
-        }
-      }
-
-      // Determine overall success
-      result.success = result.errors.length === 0;
-
-      logger.info(
-        {
-          filePath,
-          success: result.success,
-          localCacheFilesDeleted: result.localCacheFilesDeleted,
-          cloudCacheFilesDeleted: result.cloudCacheFilesDeleted,
-          errorCount: result.errors.length,
-        },
-        "Cache invalidation completed",
-      );
-
-      if (result.errors.length > 0) {
-        return c.json(
-          {
-            success: result.success,
-            message: "Cache invalidation completed with some errors",
-            details: {
-              localCacheFilesDeleted: result.localCacheFilesDeleted,
-              cloudCacheFilesDeleted: result.cloudCacheFilesDeleted,
-              errors: result.errors,
-            },
-          },
-          200,
-        );
-      }
-
+    if (errors.length > 0) {
       return c.json({
-        success: true,
-        message: "Cache invalidated successfully",
-        details: {
-          localCacheFilesDeleted: result.localCacheFilesDeleted,
-          cloudCacheFilesDeleted: result.cloudCacheFilesDeleted,
-        },
+        success: false,
+        message: "Cache invalidation completed with some errors",
+        details: { localCacheFilesDeleted, cloudCacheFilesDeleted, errors },
       });
-    } catch (error) {
-      logger.error(
-        { error: serializeError(error), filePath },
-        "Failed to invalidate cache",
-      );
-      return c.json(
-        {
-          error: "Internal server error",
-          message: error instanceof Error ? error.message : "Unknown error",
-        },
-        500,
-      );
     }
+    return c.json({
+      success: true,
+      message: "Cache invalidated successfully",
+      details: { localCacheFilesDeleted, cloudCacheFilesDeleted },
+    });
   });
 
   return invalidateRoute;

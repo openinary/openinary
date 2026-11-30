@@ -28,6 +28,7 @@ export {
 } from "./utils/storage/index";
 export type { StorageClientOptions } from "./types";
 export { getCachedFullListing, invalidateListingCache } from "./utils/storage/listing-cache";
+export { originalChanged, type OriginalChangedResult } from "./utils/storage/original-changed";
 
 // The delivery route (a Hono sub-app built from a RouteDeps)
 export type { RouteDeps } from "./config/deps";
@@ -58,3 +59,4 @@ export {
   type BucketStats,
 } from "./utils/storage/stats-tracker";
 export { default as logger, serializeError } from "./utils/logger";
+export { NotFoundError, ValidationError } from "./utils/errors";
