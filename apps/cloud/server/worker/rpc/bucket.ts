@@ -1,3 +1,4 @@
+import { parseBucketConnection, STORAGE_PROVIDERS } from "@openinary/core/external-bucket";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 import { getPlan } from "../lib/billing.js";
@@ -10,43 +11,30 @@ import {
   updateExternalBucket,
 } from "../lib/bucket.js";
 import { type ExternalInput, probeConnection, publishConnection } from "../lib/external-bucket.js";
-import { checkEndpoint } from "../../shared/external-endpoint.js";
 import { accountProcedure, protectedProcedure } from "./orpc.js";
 
 const bucketName = z.string().trim().min(1).max(60);
 
-const PROVIDERS = ["aws", "r2", "b2", "hetzner", "digitalocean", "wasabi", "other"] as const;
-
-// The customer's own bucket. Every field is checked here, before anything is
-// sent to the provider: the endpoint can never point at our infrastructure
-// (checkEndpoint), and the secret key is used as given, never trimmed.
+// Wire types only: the rules are core's, applied in externalInput.
 const connection = z.object({
   name: bucketName,
-  provider: z.enum(PROVIDERS),
-  endpoint: z.string().trim().max(200).nullable(),
-  region: z.string().trim().regex(/^[a-z0-9-]{1,64}$/, "Invalid region"),
-  bucketName: z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{1,62}$/, "Invalid bucket name"),
-  prefix: z
-    .string()
-    .trim()
-    .max(200)
-    .transform((p) => p.replace(/^\/+|\/+$/g, ""))
-    .refine((p) => /^[A-Za-z0-9._\-/]*$/.test(p) && !p.split("/").includes(".."), "Invalid folder"),
-  accessKeyId: z.string().trim().regex(/^[\x21-\x7e]{1,256}$/, "Invalid access key"),
-  secretAccessKey: z.string().min(1).max(256),
+  provider: z.enum(STORAGE_PROVIDERS),
+  endpoint: z.string().nullable(),
+  region: z.string(),
+  bucketName: z.string(),
+  prefix: z.string(),
+  accessKeyId: z.string(),
+  secretAccessKey: z.string(),
 });
 
-/** Validated input with its endpoint checked, or the reason it is refused. */
+/**
+ * Validated input, or the reason it is refused. The endpoint can never point
+ * at our infrastructure, and the secret key is used as given, never trimmed.
+ */
 function externalInput(input: z.infer<typeof connection>): ExternalInput {
-  let endpoint: string | null = null;
-  if (input.endpoint) {
-    const checked = checkEndpoint(input.endpoint);
-    if ("error" in checked) throw new ORPCError("BAD_REQUEST", { message: checked.error });
-    endpoint = checked.endpoint;
-  } else if (input.provider !== "aws") {
-    throw new ORPCError("BAD_REQUEST", { message: "This provider needs an endpoint" });
-  }
-  return { ...input, endpoint };
+  const parsed = parseBucketConnection(input, "public-https");
+  if ("error" in parsed) throw new ORPCError("BAD_REQUEST", { message: parsed.error });
+  return parsed;
 }
 
 /** The provider's own words ("AccessDenied", "NoSuchBucket"), shown in the form. */

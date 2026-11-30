@@ -6,11 +6,11 @@ import type { Context as HonoContext, Hono } from "hono";
 import {
   getDatabase,
   sql,
-  STORAGE_PROVIDERS,
   type Selectable,
   type StorageBucketTable,
-  type StorageProvider,
+  type StorageProvider as StoredProvider,
 } from "shared";
+import type { BucketConnection, StorageProvider } from "@openinary/core/external-bucket";
 import {
   CloudStorage,
   createStorageClient,
@@ -38,8 +38,11 @@ import { DbVideoJobStore } from "./video-job-store";
 // dashboard bucket also answers under /b/{id}, so its URLs survive a change
 // of default.
 
-export const PROVIDERS = STORAGE_PROVIDERS;
 export type Provider = StorageProvider;
+
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+const providersMatch: Same<StoredProvider, StorageProvider> = true;
+void providersMatch;
 
 type Row = Selectable<StorageBucketTable>;
 
@@ -60,17 +63,7 @@ export type BucketView = {
   createdAt: string | null;
 };
 
-export type BucketInput = {
-  name: string;
-  provider: Provider;
-  endpoint: string | null;
-  region: string;
-  bucketName: string;
-  prefix: string;
-  publicUrl: string | null;
-  accessKeyId: string;
-  secretAccessKey: string;
-};
+export type BucketInput = BucketConnection & { publicUrl: string | null };
 
 type Context = {
   storage: CloudStorage | null;

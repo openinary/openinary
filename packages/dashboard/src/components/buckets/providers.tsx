@@ -1,11 +1,12 @@
+import type { StorageProvider } from "@openinary/core/external-bucket";
 import type * as React from "react";
 
 // The S3-compatible providers the "Add a bucket" dialog knows, and how each
-// one's endpoint follows from its region. The API accepts any https endpoint;
-// this only saves typing it. Brand marks are from Simple Icons (CC0), Amazon
-// has none there, so it shares the generic cloud with "Other".
+// one's endpoint follows from its region. This only saves typing it: the
+// server decides which endpoints it accepts. Brand marks are from Simple Icons
+// (CC0), Amazon has none there, so it shares the generic cloud with "Other".
 
-export type ProviderId = "aws" | "r2" | "b2" | "hetzner" | "digitalocean" | "wasabi" | "other";
+export type ProviderId = StorageProvider;
 
 type Provider = {
   id: ProviderId;
