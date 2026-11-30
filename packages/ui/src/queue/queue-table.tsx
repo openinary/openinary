@@ -1,13 +1,13 @@
 "use client";
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
-import { JobStatusBadge } from "./job-status-badge";
+import { type JobStatus, JobStatusBadge } from "./job-status-badge";
 import { JobActions } from "./job-actions";
 
 export interface QueueJob {
   id: string;
   file_path: string;
-  status: "pending" | "processing" | "completed" | "error" | "cancelled";
+  status: JobStatus;
   priority: number;
   progress: number;
   error: string | null;

@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import type { JobStatus } from "@openinary/core/eta";
 import { useOpeninary } from "../provider/openinary-provider";
 
-export type QueueJobStatus = "pending" | "processing" | "completed" | "error" | "cancelled";
+export type QueueJobStatus = JobStatus;
 
 export interface QueueJob {
   jobId: string;

@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  CROP_MODES,
+  GRAVITIES,
+  type IMAGE_OUTPUT_FORMATS,
+  type VIDEO_OUTPUT_FORMATS,
+} from "@openinary/core/url";
 import { RotateCcw } from "lucide-react";
 import { type CSSProperties, type ReactNode, useState } from "react";
 import { cn, encodePath, toAbsoluteUrl } from "../lib/utils";
@@ -19,17 +25,20 @@ import { CopyButton, DeliveryUrl, DetailsCard } from "./delivery-url";
 
 type Params = Partial<Record<"w" | "h" | "c" | "g" | "r" | "q" | "f", string>>;
 
-// Mirrors the registries in packages/core/src/utils/{image,video}/param-registry.ts.
-const OPTIONS: Record<MediaType, { c: string[]; g: string[]; f: string[] }> = {
+type ImageOutput = (typeof IMAGE_OUTPUT_FORMATS)[number] | "auto";
+type VideoOutput = (typeof VIDEO_OUTPUT_FORMATS)[number];
+
+// The format pickers offer a curated subset, in this order.
+const OPTIONS: Record<MediaType, { c: readonly string[]; g: readonly string[]; f: readonly string[] }> = {
   image: {
-    c: ["fill", "fit", "scale", "crop", "pad"],
-    g: ["center", "north", "south", "east", "west", "face", "auto"],
-    f: ["auto", "avif", "webp", "jpeg", "png"],
+    c: CROP_MODES,
+    g: GRAVITIES,
+    f: ["auto", "avif", "webp", "jpeg", "png"] satisfies ImageOutput[],
   },
   video: {
-    c: ["fill", "fit", "scale", "crop", "pad"],
-    g: ["center", "north", "south", "east", "west", "auto"],
-    f: ["mp4", "webm", "mov"],
+    c: CROP_MODES,
+    g: GRAVITIES.filter((gravity) => gravity !== "face"),
+    f: ["mp4", "webm", "mov"] satisfies VideoOutput[],
   },
 };
 
@@ -197,7 +206,7 @@ function Choice({
   placeholder,
 }: {
   value?: string;
-  options: string[];
+  options: readonly string[];
   onChange: (value: string) => void;
   placeholder: string;
 }) {
