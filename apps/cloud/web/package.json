@@ -17,6 +17,7 @@
     "@cossistant/next": "^0.2.0",
     "@openinary/dashboard": "workspace:*",
     "@openinary/plans": "workspace:*",
+    "@openinary/site": "workspace:*",
     "@openinary/ui": "workspace:*",
     "@opennextjs/cloudflare": "^1.20.17",
     "@orpc/client": "^1.14.8",

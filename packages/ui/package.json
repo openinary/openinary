@@ -58,6 +58,7 @@
   },
   "devDependencies": {
     "@openinary/core": "workspace:*",
+    "@openinary/site": "workspace:*",
     "@tanstack/react-query": "^5.101.2",
     "@types/node": "^24.2.0",
     "@types/react": "^19",

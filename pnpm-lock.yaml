@@ -278,6 +278,9 @@ importers:
       '@cloudflare/workers-types':
         specifier: ^5.20261116.1
         version: 5.20261116.1
+      '@openinary/site':
+        specifier: workspace:*
+        version: link:../../../packages/site
       '@types/node':
         specifier: ^22.13.11
         version: 22.20.1
@@ -308,6 +311,9 @@ importers:
       '@openinary/plans':
         specifier: workspace:*
         version: link:../../../packages/plans
+      '@openinary/site':
+        specifier: workspace:*
+        version: link:../../../packages/site
       '@openinary/ui':
         specifier: workspace:*
         version: link:../../../packages/ui
@@ -591,6 +597,9 @@ importers:
       '@openinary/dashboard':
         specifier: workspace:*
         version: link:../../packages/dashboard
+      '@openinary/site':
+        specifier: workspace:*
+        version: link:../../packages/site
       '@openinary/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -969,6 +978,9 @@ importers:
       '@openinary/core':
         specifier: workspace:*
         version: link:../core
+      '@openinary/site':
+        specifier: workspace:*
+        version: link:../site
       '@tanstack/react-query':
         specifier: ^5.101.2
         version: 5.101.4(react@19.2.8)

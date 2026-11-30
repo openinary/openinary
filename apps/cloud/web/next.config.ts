@@ -3,8 +3,8 @@ import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 
 const config = (dev: boolean): NextConfig => ({
-  // Ships TypeScript source only.
-  transpilePackages: ["@openinary/dashboard"],
+  // Ship TypeScript source only.
+  transpilePackages: ["@openinary/dashboard", "@openinary/site"],
   // The dashboard asserts NEXT_PUBLIC_SERVER_URL non-null, and .env.production
   // is gitignored, so a fresh clone needs a default to build at all. Builds
   // default to production (as apps/cloud/admin does), `next dev` to the local

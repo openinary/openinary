@@ -14,6 +14,7 @@
     "@base-ui/react": "^1.0.0",
     "@hookform/resolvers": "^5.2.2",
     "@openinary/dashboard": "workspace:*",
+    "@openinary/site": "workspace:*",
     "@openinary/ui": "workspace:*",
     "@tanstack/react-query": "^5.101.2",
     "better-auth": "^1.7.25",
