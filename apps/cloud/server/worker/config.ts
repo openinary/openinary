@@ -68,8 +68,7 @@ export const TELEGRAM = env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID
   ? { token: env.TELEGRAM_BOT_TOKEN, chat: env.TELEGRAM_CHAT_ID }
   : undefined;
 
-/** The public docs (the old docs.openinary.dev host only redirects here). */
-export const DOCS_URL = "https://openinary.dev/docs";
+export { DOCS_SITE_URL as DOCS_URL } from "@openinary/site";
 
 /**
  * The MCP server's resource identifier: every OAuth access token it accepts

@@ -25,7 +25,7 @@ pnpm dev:web
 Then open <http://localhost:3001>. Port 3000 is the API, not the dashboard.
 
 On a fresh database the app redirects to `/setup` to create the first admin
-account. See [Local Development](https://docs.openinary.dev/local-development)
+account. See [Local Development](https://openinary.dev/docs/local-development)
 for the full setup.
 
 ## Layout
@@ -48,4 +48,4 @@ src/app/
 The dashboard needs `NEXT_PUBLIC_API_BASE_URL` and the auth variables it shares
 with the API. In the bundled `full` Docker image that base URL is baked in as
 `/api`, since nginx proxies the API under that path. See
-[Server Configuration](https://docs.openinary.dev/configuration/server).
+[Server Configuration](https://openinary.dev/docs/configuration/server).

@@ -54,13 +54,13 @@ const GUIDES: {
   {
     id: "nextjs",
     label: "Next.js",
-    href: "https://docs.openinary.dev/guides/integrate/nextjs",
+    href: "https://openinary.dev/docs/guides/integrate/nextjs",
     Logo: NextjsLogo,
   },
   {
     id: "react",
     label: "React",
-    href: "https://docs.openinary.dev/guides/integrate/react",
+    href: "https://openinary.dev/docs/guides/integrate/react",
     Logo: ReactLogo,
   },
 ];

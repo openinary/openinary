@@ -6,7 +6,7 @@
 //
 // Node 18+, no dependencies. Every asset is appended to the log as it goes,
 // so a re-run skips what already made it and resumes where it stopped.
-// Guide: https://docs.openinary.dev/migrate-from-cloudinary
+// Guide: https://openinary.dev/docs/migrate-from-cloudinary
 
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 

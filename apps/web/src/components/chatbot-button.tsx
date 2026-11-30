@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { BookOpen, CircleDot, MessageSquare, X } from "lucide-react";
 import { Button, Separator } from "@openinary/ui";
+import { DOCS_SITE_URL } from "@openinary/site";
 import {
   Popover,
   PopoverContent,
@@ -70,7 +71,7 @@ export function ChatbotButton() {
               icon={<BookOpen className="h-3.5 w-3.5" />}
               label="Documentation"
               onClick={() => {
-                window.open('https://docs.openinary.dev', '_blank');
+                window.open(DOCS_SITE_URL, '_blank');
                 setOpen(false);
               }}
             />

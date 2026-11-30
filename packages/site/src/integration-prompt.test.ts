@@ -31,8 +31,8 @@ test("each product gets its own facts", () => {
   assert.match(cloud, /Bucket id: b1/);
   assert.doesNotMatch(selfHosted, /Bucket id/);
 
-  assert.match(cloud, /docs\.openinary\.dev\/cloud\/file-uploader\.md/);
-  assert.match(selfHosted, /docs\.openinary\.dev\/guides\/file-uploader\.md/);
+  assert.match(cloud, /openinary\.dev\/docs\/cloud\/file-uploader\/index\.md/);
+  assert.match(selfHosted, /openinary\.dev\/docs\/guides\/file-uploader\/index\.md/);
 
   // Cloud is behind Cloudflare, which blocks a request without a User-Agent;
   // a self-hosted instance needs the app's origin in CORS_ORIGIN instead.

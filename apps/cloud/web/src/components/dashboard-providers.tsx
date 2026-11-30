@@ -1,6 +1,7 @@
 "use client";
 
 import { type DashboardAdapter, DashboardProvider } from "@openinary/dashboard";
+import { DOCS_SITE_URL } from "@openinary/site";
 import {
   agentSetupPrompt,
   integrationPrompt,
@@ -17,8 +18,7 @@ import { dashboardAnalytics } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
 import { client, orpc } from "@/utils/orpc";
 
-export const FILE_UPLOADER_DOCS =
-  "https://docs.openinary.dev/cloud/file-uploader";
+export const FILE_UPLOADER_DOCS = `${DOCS_SITE_URL}/cloud/file-uploader`;
 
 const SERVER_URL = process.env.NEXT_PUBLIC_SERVER_URL!;
 const deliveryBaseOf = (bucketId: string) => `${SERVER_URL}/b/${bucketId}`;
@@ -141,7 +141,7 @@ export const adapter: DashboardAdapter = {
   notFound,
   useWorkspaceName: () => useActiveBucket().bucket?.name ?? null,
   storageNoun: "bucket",
-  docsUrl: "https://docs.openinary.dev/cloud/overview",
+  docsUrl: `${DOCS_SITE_URL}/cloud/overview`,
   useHasApiKey,
   useCanManageApiKeys,
   useOnboardingSignals,

@@ -5,6 +5,7 @@ import {
   DashboardProvider,
   useDeliveryBase,
 } from "@openinary/dashboard";
+import { DOCS_SITE_URL } from "@openinary/site";
 import { integrationPrompt } from "@openinary/site/integration-prompt";
 import { assertOk, useOpeninary } from "@openinary/ui";
 import { type QueryClient, useQuery } from "@tanstack/react-query";
@@ -107,7 +108,7 @@ export const adapter: DashboardAdapter = {
     return data ? (data.workspace?.name ?? "Openinary") : null;
   },
   storageNoun: "storage",
-  docsUrl: "https://docs.openinary.dev/",
+  docsUrl: DOCS_SITE_URL,
   useHasApiKey,
   useCanManageApiKeys,
   useOnboardingSignals,

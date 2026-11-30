@@ -1,12 +1,11 @@
 "use client";
 
+import { DOCS_SITE_URL } from "@openinary/site";
 import { ArrowUpRight, ExternalLink } from "lucide-react";
 import { encodePath } from "../lib/utils";
 import { Button } from "../ui/button";
 import type { MediaFile } from "../types";
 import { CopyButton, DeliveryUrl, DetailsCard } from "./delivery-url";
-
-const DOCS = "https://docs.openinary.dev";
 
 export function AssetDeliverTab({
   asset,
@@ -18,11 +17,11 @@ export function AssetDeliverTab({
   onOpenInNewTab: () => void;
 }) {
   const guides = [
-    { label: "Next.js", href: `${DOCS}/guides/integrate/nextjs` },
-    { label: "React", href: `${DOCS}/guides/integrate/react` },
+    { label: "Next.js", href: `${DOCS_SITE_URL}/guides/integrate/nextjs` },
+    { label: "React", href: `${DOCS_SITE_URL}/guides/integrate/react` },
     {
       label: `${asset.type === "image" ? "Image" : "Video"} transformations`,
-      href: `${DOCS}/media-transformations/${asset.type}-transformations`,
+      href: `${DOCS_SITE_URL}/media-transformations/${asset.type}-transformations`,
     },
   ];
 

@@ -35,6 +35,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { toast } from "sonner";
 import { Skeleton } from "skullet/react";
 import { dashboardThumbSegment } from "@openinary/core/url/dashboard-thumbs";
+import { DOCS_SITE_URL } from "@openinary/site";
 import { Button } from "./ui/button";
 import {
   Empty,
@@ -653,7 +654,7 @@ function MediaGridBody({
                 </BorderBeam>
                 <Button variant="outline" asChild>
                   <a
-                    href="https://docs.openinary.dev/"
+                    href={DOCS_SITE_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
@@ -671,7 +672,7 @@ function MediaGridBody({
               size="sm"
             >
               <a
-                href="https://docs.openinary.dev/"
+                href={DOCS_SITE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
               >

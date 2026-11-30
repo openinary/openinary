@@ -34,9 +34,9 @@ env file is gitignored. Stop there; do not write code while waiting.
 
 ## 3 - Install the uploader
 
-Read https://docs.openinary.dev/cloud/file-uploader.md - it has the props, the
-signing-route examples per framework, and the Cloud behaviour table. Two
-registry items:
+Read https://openinary.dev/docs/cloud/file-uploader/index.md - it has the
+props, the signing-route examples per framework, and the Cloud behaviour
+table. Two registry items:
 
   npx shadcn@latest add @openinary/file-uploader   # component + hook
   npx shadcn@latest add @openinary/upload-token    # lib/upload-token.ts
@@ -138,8 +138,8 @@ verified without an actual upload.
 ## 7 - Beyond this
 
 Transformations, deleting a file, video, quotas and error shapes:
-https://docs.openinary.dev/cloud/api.md, with the full page index at
-https://docs.openinary.dev/llms.txt. This account is on Cloud, and that page
+https://openinary.dev/docs/cloud/api/index.md, with the full page index at
+https://openinary.dev/docs/llms.txt. This account is on Cloud, and that page
 ends with the endpoints self-hosted has and Cloud does not - do not wire
 those.
 

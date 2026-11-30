@@ -8,8 +8,10 @@
  * only ever sees the short-lived signature that `POST /upload/sign` returns.
  */
 
+import { DOCS_SITE_URL } from "./index";
+
 /** A docs page, so the agent setup steps change without a dashboard deploy. */
-const AGENT_SETUP_URL = "https://openinary.dev/docs/cloud/agent-setup/index.md";
+const AGENT_SETUP_URL = `${DOCS_SITE_URL}/cloud/agent-setup/index.md`;
 
 /**
  * Cloud Home's welcome prompt: the page it points to connects the MCP server
@@ -52,9 +54,9 @@ function sections(input: IntegrationPromptInput): Sections {
       values: `- API host:  ${apiBaseUrl}
 - Delivery:  ${deliveryBase}
 - Bucket id: ${input.bucketId}`,
-      uploaderDocs: `Read https://docs.openinary.dev/cloud/file-uploader.md - it has the props, the
-signing-route examples per framework, and the Cloud behaviour table. Two
-registry items:`,
+      uploaderDocs: `Read ${DOCS_SITE_URL}/cloud/file-uploader/index.md - it has the
+props, the signing-route examples per framework, and the Cloud behaviour
+table. Two registry items:`,
       routeThirdRule: `- Send a User-Agent if this runtime does not. Cloudflare Workers, Deno and Bun
   send none on outbound fetch, and a request without one comes back as an HTML
   block page instead of JSON. Add it to signUpload's fetch and to any call you
@@ -69,8 +71,8 @@ broken.`,
 already carries the tenant and the folder, send nothing else), then GET the
 returned path under /t/.`,
       beyond: `Transformations, deleting a file, video, quotas and error shapes:
-https://docs.openinary.dev/cloud/api.md, with the full page index at
-https://docs.openinary.dev/llms.txt. This account is on Cloud, and that page
+${DOCS_SITE_URL}/cloud/api/index.md, with the full page index at
+${DOCS_SITE_URL}/llms.txt. This account is on Cloud, and that page
 ends with the endpoints self-hosted has and Cloud does not - do not wire
 those.`,
     };
@@ -80,8 +82,8 @@ those.`,
 Openinary instance.`,
     values: `- API URL:   ${apiBaseUrl}
 - Delivery:  ${deliveryBase}/t/<path>`,
-    uploaderDocs: `Read https://docs.openinary.dev/guides/file-uploader.md - it has the props,
-the prerequisites on the instance (API_SECRET, CORS_ORIGIN) and the
+    uploaderDocs: `Read ${DOCS_SITE_URL}/guides/file-uploader/index.md - it has the
+props, the prerequisites on the instance (API_SECRET, CORS_ORIGIN) and the
 signing-route examples per framework. Two registry items:`,
     routeThirdRule: `- Add this app's origin to CORS_ORIGIN on the instance. The browser uploads
   to the instance directly, so an origin it does not list is refused before
@@ -96,8 +98,8 @@ shows something is the single thing that makes an integration look broken.`,
 ${apiBaseUrl}/upload, exactly as the signing call returned them, then GET
 the returned path under /t/.`,
     beyond: `Transformations, deleting a file, video and error shapes:
-https://docs.openinary.dev/api-reference/introduction.md, with the full page
-index at https://docs.openinary.dev/llms.txt. This is a self-hosted instance:
+${DOCS_SITE_URL}/api-reference/index.md, with the full page index at
+${DOCS_SITE_URL}/llms.txt. This is a self-hosted instance:
 skip the pages under /cloud, they describe Openinary Cloud.`,
   };
 }

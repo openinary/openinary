@@ -12,6 +12,8 @@
 // sees in their own dashboard. Keep the two files in step: a property renamed
 // here and not there produces a filter that silently matches nobody.
 
+import { DOCS_SITE_URL } from "@openinary/site";
+
 /** Who enters the sequence. */
 export type Trigger =
   /** Contact created in Loops, which worker/lib/auth.ts does on signup. */
@@ -89,7 +91,6 @@ export type Sequence = {
 };
 
 const APP = "https://app.openinary.dev";
-const DOCS = "https://docs.openinary.dev";
 
 const FROM_NAME = "Florian from Openinary";
 /** Username only - Loops appends the team's verified sending domain. */
@@ -257,7 +258,7 @@ const activationUpload: Sequence = {
 <Paragraph>The fastest way to see what Openinary does is to drop one image into the dashboard, then add a transformation to the <Code>/t/</Code> segment of the URL it hands back:</Paragraph>
 <CodeBlock>https://cdn.openinary.dev/b/your-bucket/t/w_400/photo.jpg</CodeBlock>
 <Paragraph>That resized version is generated on the first request and served from cache from then on.</Paragraph>
-<Paragraph><Link href="${DOCS}/cloud/quickstart">The quickstart</Link> walks the whole thing in about three minutes.</Paragraph>
+<Paragraph><Link href="${DOCS_SITE_URL}/cloud/quickstart">The quickstart</Link> walks the whole thing in about three minutes.</Paragraph>
 <Paragraph>Anything in the way? Reply to this email, it comes straight to me.</Paragraph>
 ${SIGNOFF}`,
       },
@@ -296,7 +297,7 @@ const activationApiKey: Sequence = {
         lmx: `${PLAIN_STYLE}
 <Paragraph>Hi {contact.firstName}, 👋</Paragraph>
 <Paragraph>You have not created an API key yet.</Paragraph>
-<Paragraph>That is the step that moves Openinary out of the dashboard and into your code: uploads from your backend, signed URLs, cache invalidation. You create one in your dashboard settings, and <Link href="${DOCS}/cloud/api">the Cloud API docs</Link> cover the calls you will want first.</Paragraph>
+<Paragraph>That is the step that moves Openinary out of the dashboard and into your code: uploads from your backend, signed URLs, cache invalidation. You create one in your dashboard settings, and <Link href="${DOCS_SITE_URL}/cloud/api">the Cloud API docs</Link> cover the calls you will want first.</Paragraph>
 <Paragraph>Stuck on something? Reply and I will unstick you.</Paragraph>
 ${SIGNOFF}`,
       },
@@ -347,7 +348,7 @@ const activationTransform: Sequence = {
 <Paragraph>You have files in Openinary but you have not transformed any of them yet, which means you have seen the storage and none of the interesting part.</Paragraph>
 <Paragraph>Take any image already in your bucket and put one parameter in the <Code>/t/</Code> segment of its URL:</Paragraph>
 <CodeBlock>https://cdn.openinary.dev/b/your-bucket/t/w_800/photo.jpg</CodeBlock>
-<Paragraph>Openinary resizes it, picks the best format for whoever asked, and serves that same URL from cache from then on. Parameters stack with commas, so <Code>t/w_800,q_80,f_auto</Code> does width, quality and format in one go. <Link href="${DOCS}/media-transformations/overview">Every option is here</Link>.</Paragraph>
+<Paragraph>Openinary resizes it, picks the best format for whoever asked, and serves that same URL from cache from then on. Parameters stack with commas, so <Code>t/w_800,q_80,f_auto</Code> does width, quality and format in one go. <Link href="${DOCS_SITE_URL}/media-transformations/overview">Every option is here</Link>.</Paragraph>
 <Paragraph>Send me a real URL from your project and I will send back the transformed version that fits it.</Paragraph>
 ${SIGNOFF}`,
       },
@@ -436,9 +437,9 @@ ${SIGNOFF}`,
 <Paragraph>Hi {contact.firstName},</Paragraph>
 <Paragraph>If you are not sure where you left off, these are the three places people usually stop:</Paragraph>
 <UnorderedList>
-  <ListItem><Link href="${DOCS}/cloud/quickstart">Getting your first files in</Link>, if your bucket is still empty</ListItem>
-  <ListItem><Link href="${DOCS}/media-transformations/image-transformations">Transforming an image from its URL</Link>, if you never got that far</ListItem>
-  <ListItem><Link href="${DOCS}/cloud/file-uploader">Wiring &lt;FileUploader /&gt; into your app</Link>, if you want client-side uploads</ListItem>
+  <ListItem><Link href="${DOCS_SITE_URL}/cloud/quickstart">Getting your first files in</Link>, if your bucket is still empty</ListItem>
+  <ListItem><Link href="${DOCS_SITE_URL}/media-transformations/image-transformations">Transforming an image from its URL</Link>, if you never got that far</ListItem>
+  <ListItem><Link href="${DOCS_SITE_URL}/cloud/file-uploader">Wiring &lt;FileUploader /&gt; into your app</Link>, if you want client-side uploads</ListItem>
 </UnorderedList>
 <Paragraph>Your account and your files are untouched.</Paragraph>
 ${SIGNOFF}`,

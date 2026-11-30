@@ -8,6 +8,8 @@ export const SITE_URL = "https://openinary.dev";
 export const APP_URL = "https://app.openinary.dev";
 /** The docs Worker answers openinary.dev/docs*, so from the site it is a path. */
 export const DOCS_URL = "/docs";
+/** The docs from anywhere else (dashboards, emails, prompts). */
+export const DOCS_SITE_URL = `${SITE_URL}${DOCS_URL}`;
 
 /** `next dev` port of apps/marketing, where the docs dev server sends site links. */
 export const MARKETING_DEV_URL = "http://localhost:3200";
