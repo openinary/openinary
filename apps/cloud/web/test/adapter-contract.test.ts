@@ -32,7 +32,7 @@ function readAdapter(role: Role) {
   const values: Record<string, unknown> = {};
   function Probe() {
     values.hasApiKey = adapter.useHasApiKey();
-    values.canManageApiKeys = adapter.useCanManageApiKeys?.();
+    values.canManageApiKeys = adapter.useCanManageApiKeys();
     const signals = adapter.useOnboardingSignals();
     values.hasUploaded = signals.hasUploaded;
     values.hasDelivered = signals.hasDelivered;

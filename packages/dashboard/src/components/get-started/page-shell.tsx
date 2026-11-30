@@ -4,7 +4,7 @@ import { useOpeninary } from "@openinary/ui";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Skeleton } from "skullet/react";
 
-import { useCanManageApiKeys, useDashboard } from "../../adapter";
+import { useDashboard } from "../../adapter";
 import { useDocumentTitle } from "../../hooks/use-document-title";
 import { AgentWelcome } from "./agent-welcome";
 import {
@@ -19,18 +19,19 @@ import { Checklist } from "./checklist";
 import { UploaderCard } from "./uploader-card";
 import { useOnboarding } from "./use-onboarding";
 
-const rootTitle = "Home";
-
 /** Every Get started route, in the shared page frame. */
 export function GetStartedPage({
   title,
   heading,
   description,
+  wide = false,
   children,
 }: {
   title: string;
   heading: React.ReactNode;
   description: string;
+  /** Home's tile grid takes the full width. */
+  wide?: boolean;
   children: React.ReactNode;
 }) {
   useDocumentTitle(title);
@@ -39,7 +40,7 @@ export function GetStartedPage({
       title={heading}
       description={description}
       // The playgrounds hold a preview and its controls side by side.
-      className={title === rootTitle ? undefined : "max-w-4xl"}
+      className={wide ? undefined : "max-w-4xl"}
     >
       {children}
     </Page>
@@ -48,7 +49,7 @@ export function GetStartedPage({
 
 /** Where people go next, one row each. */
 function Shortcuts() {
-  const { Link, docsUrl } = useDashboard();
+  const { Link, docsUrl, useCanManageApiKeys } = useDashboard();
   const canManageKeys = useCanManageApiKeys();
   const { readOnly } = useOpeninary();
   const rows = [
@@ -121,7 +122,8 @@ export function GetStartedHome({
   }
   return (
     <GetStartedPage
-      title={rootTitle}
+      title="Home"
+      wide
       // Who it greets depends on the session, so it waits for it under a
       // skeleton rather than swapping one heading for the other.
       heading={
