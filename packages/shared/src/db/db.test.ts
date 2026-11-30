@@ -19,6 +19,7 @@ import {
   kvSet,
   migrate,
   openDatabase,
+  refuseStrandedSqlite,
   resolveDatabaseConfig,
   resolveDbPath,
   SCHEMA_VERSION,
@@ -120,6 +121,35 @@ describe("redactUrl", () => {
   test("urlSecrets lists every secret, for scrubbing error messages", () => {
     assert.deepEqual(urlSecrets(`postgres://app:${secret}@${host}/db?password=${other}`), [secret, other]);
     assert.deepEqual(urlSecrets(`postgres://app@${host}/db?sslmode=require`), []);
+  });
+});
+
+describe("refuseStrandedSqlite", () => {
+  // A Postgres stand-in: hasAdmin only needs selectFrom(...).executeTakeFirst().
+  const fakePostgres = (hasUser: boolean) => {
+    const db = {
+      dialect: "postgres",
+      closed: false,
+      selectFrom: () => ({ select: () => ({ limit: () => ({ executeTakeFirst: async () => (hasUser ? { id: "u" } : undefined) }) }) }),
+      close: async () => { db.closed = true; },
+    };
+    return db as unknown as Database & { closed: boolean };
+  };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "stranded-"));
+  after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const sqliteFile = path.join(dir, "auth.db");
+  fs.writeFileSync(sqliteFile, "not empty");
+
+  test("an empty Postgres next to a SQLite file stops startup", async () => {
+    const db = fakePostgres(false);
+    await assert.rejects(refuseStrandedSqlite(db, { DB_PATH: sqliteFile }), /DATABASE_IGNORE_SQLITE=1/);
+    assert.ok(db.closed);
+  });
+
+  test("passes once Postgres has accounts, with no SQLite file, or when told to", async () => {
+    assert.ok(await refuseStrandedSqlite(fakePostgres(true), { DB_PATH: sqliteFile }));
+    assert.ok(await refuseStrandedSqlite(fakePostgres(false), { DB_PATH: path.join(dir, "missing.db") }));
+    assert.ok(await refuseStrandedSqlite(fakePostgres(false), { DB_PATH: sqliteFile, DATABASE_IGNORE_SQLITE: "1" }));
   });
 });
 

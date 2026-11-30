@@ -139,3 +139,16 @@ test("start() rejects, without polling, when the store's orphan reset rejects", 
   await assert.rejects(worker.start(), /database unavailable/);
   assert.equal((await worker.getStats()).isRunning, false);
 });
+
+test("releaseInFlight hands only this worker's running jobs back to pending", async () => {
+  const { store } = fakeStore(3, 0);
+  const updates: [string, string][] = [];
+  (store as unknown as { updateJobStatus: VideoJobStore["updateJobStatus"] }).updateJobStatus = async (id, status) => {
+    updates.push([id, status]);
+  };
+  const { worker, finish } = workerWith(store, 2);
+  await worker.fillAvailableSlots();
+  await finish("job-0"); // done before shutdown: not handed back
+  assert.equal(await worker.releaseInFlight(), 1);
+  assert.deepEqual(updates, [["job-1", "pending"]]);
+});

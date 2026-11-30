@@ -46,6 +46,7 @@ Every node runs its own video worker, all pulling from the one queue:
 | Variable | Default | Description |
 | --- | --- | --- |
 | `DATABASE_URL` | | `postgres://` or `postgresql://` URL. Unset or empty: SQLite at `DB_PATH`. Any other scheme stops startup with an error |
+| `DATABASE_IGNORE_SQLITE` | | Set to `1` to start on an empty Postgres even though a SQLite database exists at `DB_PATH`. Without it, that case stops startup, so a `DATABASE_URL` set for something else can't switch an existing instance to an empty database with setup open. Not needed once the data is copied |
 | `DATABASE_POOL_MAX` | `5` | Connections each process keeps open. The `full` image runs two processes (API and dashboard), so it opens up to twice this per node |
 | `BETTER_AUTH_SECRET` | **required** | Must be the **same on every node**. Sessions signed by one node are checked by the others, and startup fails if the secret differs from the one the database was first used with |
 

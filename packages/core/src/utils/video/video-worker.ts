@@ -43,6 +43,8 @@ export class VideoWorker extends EventEmitter {
    * hours), which must not use up this node's slots.
    */
   private inFlight = 0;
+  /** Ids of the jobs counted in inFlight, so shutdown can hand them back. */
+  private inFlightIds = new Set<string>();
   /** Set by start() before its first await, cleared by stop(). */
   private running = false;
   private timingSamples: VideoTimingSample[] = [];
@@ -166,6 +168,19 @@ export class VideoWorker extends EventEmitter {
   }
 
   /**
+   * Stops, then puts the jobs this worker is still running back to pending,
+   * for a process about to exit. On Postgres the boot reset only frees
+   * "processing" jobs hours old (they may be another node's), so without
+   * this a restart mid-encode would strand them that long.
+   */
+  async releaseInFlight(): Promise<number> {
+    this.stop();
+    const ids = [...this.inFlightIds];
+    await Promise.all(ids.map((id) => this.store.updateJobStatus(id, "pending", 0)));
+    return ids.length;
+  }
+
+  /**
    * Fill every free concurrency slot with pending jobs (runs on each poll tick)
    */
   async fillAvailableSlots(): Promise<void> {
@@ -207,6 +222,7 @@ export class VideoWorker extends EventEmitter {
         // taken before the next loop turn and freed once the job is done
         // with, whatever its outcome.
         this.inFlight++;
+        this.inFlightIds.add(job.id);
         this.processJob(job)
           .catch((error) => {
             logger.error(
@@ -216,6 +232,7 @@ export class VideoWorker extends EventEmitter {
           })
           .finally(() => {
             this.inFlight--;
+            this.inFlightIds.delete(job.id);
           });
       }
     } finally {
@@ -245,6 +262,9 @@ export class VideoWorker extends EventEmitter {
         settings: this.video.settings,
       }, (progress) => {
         outputSeconds = progress.outputSeconds;
+        // Stopped for shutdown: the job was handed back to pending, so a late
+        // progress write must not mark it processing again.
+        if (!this.running) return;
         // 100 is the store's "done" and only completion may write it
         const percent = Math.min(99, Math.floor(progress.fraction * 100));
         const now = Date.now();

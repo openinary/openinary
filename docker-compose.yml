@@ -28,6 +28,7 @@ services:
       # Empty = SQLite on the db-data volume. postgres://... = a shared
       # Postgres (see docs/configuration/database and docker-compose.postgres.yml).
       - DATABASE_URL=${DATABASE_URL:-}
+      - DATABASE_IGNORE_SQLITE=${DATABASE_IGNORE_SQLITE:-}
       - DATABASE_POOL_MAX=${DATABASE_POOL_MAX:-}
       # IMAGE_TAG automatically mapped from IMAGE_TAG (single source of truth)
       - IMAGE_TAG=${IMAGE_TAG:-latest}
@@ -142,6 +143,7 @@ services:
       # Empty = SQLite on the db-data volume. postgres://... = a shared
       # Postgres (see docs/configuration/database and docker-compose.postgres.yml).
       - DATABASE_URL=${DATABASE_URL:-}
+      - DATABASE_IGNORE_SQLITE=${DATABASE_IGNORE_SQLITE:-}
       - DATABASE_POOL_MAX=${DATABASE_POOL_MAX:-}
       # IMAGE_TAG automatically mapped from IMAGE_TAG (single source of truth)
       - IMAGE_TAG=${IMAGE_TAG:-latest}

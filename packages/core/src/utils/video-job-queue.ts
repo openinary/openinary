@@ -73,6 +73,7 @@ const FORWARDED_EVENTS = [
 export class VideoJobQueue extends EventEmitter {
   private worker: VideoWorker;
   private cleanupInterval: ReturnType<typeof setInterval> | null = null;
+  private stopped = false;
   private probedDurations = new Map<string, number | null>();
 
   private paths: EnginePaths;
@@ -102,7 +103,10 @@ export class VideoJobQueue extends EventEmitter {
    * instance's store: the database can't be opened).
    */
   async start(): Promise<void> {
+    this.stopped = false;
     await this.worker.start();
+    // stop() was called while the worker started: don't leave a timer behind
+    if (this.stopped) return;
     this.cleanupInterval ??= setInterval(() => {
       this.cleanup().catch((error) => {
         logger.error(
@@ -221,7 +225,14 @@ export class VideoJobQueue extends EventEmitter {
     return this.worker.getStats();
   }
 
+  /** Stops and puts this process's running jobs back to pending (shutdown). */
+  async shutdown(): Promise<void> {
+    this.stop();
+    await this.worker.releaseInFlight();
+  }
+
   stop(): void {
+    this.stopped = true;
     this.worker.stop();
     if (this.cleanupInterval) {
       clearInterval(this.cleanupInterval);

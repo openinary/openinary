@@ -167,14 +167,17 @@ void initializeAuth();
 
 // Graceful shutdown
 // Flushes buffered metrics and delivery logs first, within a few seconds.
-process.on("SIGTERM", () => {
-  logger.info("SIGTERM received, shutting down gracefully...");
-  stopBucketQueues();
-  void shutdownOtel().finally(() => process.exit(0));
-});
+// Running video jobs go back to pending so the next start (or another node)
+// picks them up instead of waiting out the orphan reset.
+function shutdown(signal: string) {
+  logger.info(`${signal} received, shutting down gracefully...`);
+  void stopBucketQueues()
+    .catch((error: unknown) => {
+      logger.error({ error: serializeError(error) }, "Failed to release running video jobs");
+    })
+    .then(() => shutdownOtel())
+    .finally(() => process.exit(0));
+}
 
-process.on("SIGINT", () => {
-  logger.info("SIGINT received, shutting down gracefully...");
-  stopBucketQueues();
-  void shutdownOtel().finally(() => process.exit(0));
-});
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));

@@ -290,8 +290,9 @@ export async function startBucketQueues(): Promise<void> {
   await Promise.all([...contexts.values()].map(({ queue }) => queue.start()));
 }
 
-export function stopBucketQueues(): void {
-  for (const { queue } of contexts.values()) queue.stop();
+/** For shutdown: stops every queue and hands its running jobs back to pending. */
+export async function stopBucketQueues(): Promise<void> {
+  await Promise.all([...contexts.values()].map(({ queue }) => queue.shutdown()));
 }
 
 type JobListener = Parameters<VideoJobQueue["on"]>[1];

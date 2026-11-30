@@ -1,4 +1,5 @@
 import type { BetterAuthOptions } from "better-auth";
+import { statSync } from "fs";
 import { type Kysely, sql } from "kysely";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -219,6 +220,30 @@ export function betterAuthDatabase(db: Database): BetterAuthOptions["database"] 
   return value as BetterAuthOptions["database"];
 }
 
+/**
+ * A DATABASE_URL the host already had for something else (Coolify, Railway
+ * and the like inject one) would otherwise switch an existing instance to an
+ * empty Postgres on upgrade, with /setup open to the first visitor. So an
+ * empty Postgres next to a SQLite file at DB_PATH is a startup error, unless
+ * DATABASE_IGNORE_SQLITE=1 says starting fresh is intended. Once the data is
+ * copied (db:copy-to-postgres) Postgres has accounts and this passes.
+ */
+export async function refuseStrandedSqlite(
+  db: Database,
+  env: Env = process.env,
+): Promise<Database> {
+  if (db.dialect !== "postgres" || env.DATABASE_IGNORE_SQLITE === "1") return db;
+  const sqlitePath = resolveDbPath(env);
+  const size = statSync(sqlitePath, { throwIfNoEntry: false })?.size ?? 0;
+  if (size === 0 || (await hasAdmin(db))) return db;
+  await db.close().catch(() => {});
+  throw new Error(
+    `DATABASE_URL points to an empty Postgres, but this instance has a SQLite database at ${sqlitePath}.\n` +
+      "Copy it first (db:copy-to-postgres), or unset DATABASE_URL to keep using SQLite.\n" +
+      "To start on an empty Postgres anyway, set DATABASE_IGNORE_SQLITE=1.",
+  );
+}
+
 let shared: Promise<Database> | undefined;
 
 /**
@@ -227,7 +252,7 @@ let shared: Promise<Database> | undefined;
  * by the next call.
  */
 export function getDatabase(): Promise<Database> {
-  shared ??= openDatabase().catch((error: unknown) => {
+  shared ??= openDatabase().then(refuseStrandedSqlite).catch((error: unknown) => {
     shared = undefined;
     throw error;
   });
