@@ -5,7 +5,7 @@ import type {
   VideoJobRecord,
   VideoJobStore,
 } from "@openinary/core";
-import { eq } from "drizzle-orm";
+import { and, eq, gte, isNotNull, isNull, lt, or } from "drizzle-orm";
 import type { db as Db } from "../shared/db/index.js";
 import { videoJob } from "../shared/db/schema/video-job.js";
 import { meterJob } from "../shared/video-metering.js";
@@ -65,14 +65,33 @@ function fromRow(row: typeof videoJob.$inferSelect): VideoJobRecord {
  * does not coordinate multiple concurrent server instances - each keeps
  * its own in-memory Map, so `getNextPendingJob` can't dedupe claims across
  * instances the way `FOR UPDATE SKIP LOCKED` would.
+ *
+ * Retention is two clocks. The Map drops finished jobs after core's
+ * cleanupHours (cleanupOldJobs), which keeps the container's memory bounded.
+ * Postgres keeps them PG_RETENTION_MS: the dashboard's activity tab and the
+ * 14-day speed stats (worker/processing-eta.ts) read them from there.
  */
+const PG_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
+// Core's default cleanupHours: what hydrate() loads back into the Map. The
+// first cleanupOldJobs afterwards trims to the configured value anyway.
+const HYDRATE_WINDOW_MS = 24 * 60 * 60 * 1000;
+
 export class PgVideoJobStore implements VideoJobStore {
   private jobs = new Map<string, VideoJobRecord>();
 
   constructor(private db: typeof Db) {}
 
+  /** Unfinished jobs, and the ones finished within HYDRATE_WINDOW_MS. */
   async hydrate(): Promise<void> {
-    const rows = await this.db.select().from(videoJob);
+    const rows = await this.db
+      .select()
+      .from(videoJob)
+      .where(
+        or(
+          isNull(videoJob.completedAt),
+          gte(videoJob.completedAt, Date.now() - HYDRATE_WINDOW_MS),
+        ),
+      );
     for (const row of rows) {
       this.jobs.set(row.id, fromRow(row));
     }
@@ -94,6 +113,21 @@ export class PgVideoJobStore implements VideoJobStore {
       .where(eq(videoJob.id, id))
       .catch((error: unknown) => {
         console.error("%s", `Failed to delete persisted video job ${id}`, error);
+      });
+  }
+
+  /** Finished rows past PG_RETENTION_MS. */
+  private persistRetention(): void {
+    this.db
+      .delete(videoJob)
+      .where(
+        and(
+          isNotNull(videoJob.completedAt),
+          lt(videoJob.completedAt, Date.now() - PG_RETENTION_MS),
+        ),
+      )
+      .catch((error: unknown) => {
+        console.error("Failed to delete expired video jobs", error);
       });
   }
 
@@ -274,10 +308,12 @@ export class PgVideoJobStore implements VideoJobStore {
         job.completed_at < cutoff
       ) {
         this.jobs.delete(job.id);
-        this.persistDelete(job.id);
         count++;
       }
     }
+    // Only after something finished: a query every cleanup tick would keep
+    // Neon's compute from ever suspending.
+    if (count > 0) this.persistRetention();
     return count;
   }
 
@@ -333,10 +369,12 @@ export class PgVideoJobStore implements VideoJobStore {
     for (const job of [...this.jobs.values()]) {
       if (job.file_path === filePath) {
         this.jobs.delete(job.id);
-        this.persistDelete(job.id);
         count++;
       }
     }
+    // Only after something finished: a query every cleanup tick would keep
+    // Neon's compute from ever suspending.
+    if (count > 0) this.persistRetention();
     return count;
   }
 }

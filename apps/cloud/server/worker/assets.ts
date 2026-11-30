@@ -1,8 +1,10 @@
 // What happens to everything derived from a stored original when the original
-// is deleted, renamed, moved or copied: its R2 object, its cached derivatives,
-// its video jobs and its media_duration row move together, so no caller can
-// leave one behind. Storage metering stays with the caller, which knows whose
-// account to credit.
+// is deleted, renamed, moved or copied: its R2 object, its cached derivatives
+// and its media_duration row go together, so no caller can leave one behind.
+// Video jobs are deleted with the file but not moved with it: a move purges
+// the derivatives they produced, so at the new path they would report a
+// "completed" video that no longer exists. Storage metering stays with the
+// caller, which knows whose account to credit.
 
 import { posix as path } from "node:path";
 import { getUniqueFilePath, stripUrlHostile } from "@openinary/core/url";
