@@ -1,5 +1,4 @@
 import { PageIntro, PageShell } from "@/components/site/page-shell";
-import { gutter } from "@/components/site/section";
 import { Section, H2, P, Ul, A } from "@/components/legal";
 import type { Metadata } from "next";
 
@@ -19,7 +18,7 @@ export default function LegalNoticePage() {
         lede="Publisher and hosting information for openinary.dev, published under article 6 of the French LCEN."
       />
       <div
-        className={`${gutter} border-t border-border py-14 [&_strong]:font-semibold md:py-20`}
+        className="border-t border-border py-14 [&_strong]:font-semibold md:py-20"
       >
         <div className="max-w-[65ch]">
           <Section>

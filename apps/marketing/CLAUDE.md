@@ -13,8 +13,8 @@ pnpm test       # pricing-check: the homepage cost comparison maths
 ```
 
 `prebuild` builds `@openinary/plans` (the Cloud plan catalog the pricing copy
-and calculator read) and syncs the registry uploader, so a plain `pnpm deploy`
-from this folder never ships a stale catalog.
+and calculator read) and the shadcn registry served from /r, so a plain
+`pnpm deploy` from this folder never ships a stale catalog.
 
 ### Known issues (resolved)
 

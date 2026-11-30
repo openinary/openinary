@@ -145,7 +145,7 @@ export function Calculator() {
 
   return (
     // Hairlines from the 1px gap over a border-coloured ground, matching the
-    // playground and the feature grid, so the split reads as part of the page's
+    // feature grid, so the split reads as part of the page's
     // box structure rather than two floating panels.
     //
     // Controls first in the markup, which puts them on the left here and above

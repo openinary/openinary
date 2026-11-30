@@ -6,11 +6,10 @@ on:
       - main
     paths:
       - 'apps/marketing/**'
-      # The app's prebuild builds these into the site: pricing from plans, the
-      # shadcn registry served from /r, and the synced file-uploader block.
+      # The app's prebuild builds these into the site: pricing from plans and
+      # the shadcn registry served from /r.
       - 'packages/plans/**'
       - 'packages/registry/**'
-      - 'scripts/sync-registry-block.mjs'
       - '.github/workflows/deploy-marketing.yml'
   workflow_dispatch: {}
 
