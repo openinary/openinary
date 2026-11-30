@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { API_BASE_URL } from "@/lib/api-base-url";
 
 /**
  * Demo signing endpoint for the Openinary file uploader.
@@ -16,8 +17,7 @@ import { NextResponse } from "next/server";
  * sent by the browser.
  */
 export async function POST(request: Request) {
-  const configuredApiUrl =
-    process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3000";
+  const configuredApiUrl = API_BASE_URL;
 
   // In the combined "fullstack" Docker image, NEXT_PUBLIC_API_BASE_URL is a
   // relative path ("/api", see docker/full.Dockerfile) meant for same-origin

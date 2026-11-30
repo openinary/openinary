@@ -19,6 +19,7 @@ import { useActiveBucket } from "@/components/active-bucket";
 import { rememberHasApiKey } from "@/components/dashboard-providers";
 import { authClient } from "@/lib/auth-client";
 import logger from "@/lib/logger";
+import { API_BASE_URL } from "@/lib/api-base-url";
 
 const DEFAULT_EXPIRES = "365";
 const DAY_SECONDS = 24 * 60 * 60;
@@ -94,8 +95,7 @@ export function ApiKeyManager() {
   useEffect(() => {
     loadKeys();
     // The root API: a key reaches its own bucket from there, whichever is browsed.
-    const base = process.env.NEXT_PUBLIC_API_BASE_URL || "/api";
-    setBaseUrl(new URL(base, window.location.origin).href.replace(/\/+$/, ""));
+    setBaseUrl(new URL(API_BASE_URL, window.location.origin).href.replace(/\/+$/, ""));
   }, []);
 
   const handleOpenChange = (open: boolean) => {

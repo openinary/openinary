@@ -108,7 +108,7 @@ export function PageHeader({
  * optional row with tabs or filters on the left and actions on the right,
  * then the page's tiles. Full width; no page builds its own head.
  */
-export function PageHead({
+function PageHead({
   title,
   badge,
   description,

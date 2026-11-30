@@ -28,6 +28,7 @@ const SAMPLE_JOBS: QueueJob[] = [0, 1, 2].map((i) => ({
   completed_at: 0,
 }));
 import { RefreshCw } from "lucide-react";
+import { API_BASE_URL } from "@/lib/api-base-url";
 
 export default function QueuePage() {
   useDocumentTitle("Queue");
@@ -45,7 +46,7 @@ export default function QueuePage() {
   // Use SSE for real-time updates
   const { isConnected } = useQueueEvents(true);
 
-  const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "";
+  const apiBaseUrl = API_BASE_URL;
 
   const fetchStats = useCallback(async () => {
     try {
