@@ -129,7 +129,7 @@ test("transforms count rendered images and finished video jobs, not cache hits",
   for (const outcome of ["transformed", "cache", "original", "queued"] as const) {
     recordDelivery({ route: "t", path: "w_1/a.png", method: "GET", status: 200, outcome, durationMs: 1, dashboard: false });
   }
-  recordVideoTranscode({ filePath: "clip.mp4" });
+  recordVideoTranscode({ file_path: "clip.mp4" });
 
   const points = await c.points();
   assert.deepEqual(

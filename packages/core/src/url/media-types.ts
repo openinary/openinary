@@ -239,9 +239,17 @@ export function stripUrlHostile(value: string): string {
 }
 
 /** Image formats a video can be asked for as a still frame. */
-export const IMAGE_FORMATS = new Set(["jpg", "jpeg", "png", "webp", "avif", "gif"]);
+/**
+ * Output formats an encoder can actually produce. Image sources: via sharp.
+ * Video sources: these, plus the image formats as thumbnails. psd is an
+ * accepted *upload* format but is never an output.
+ */
+export const IMAGE_OUTPUT_FORMATS = ["jpg", "jpeg", "png", "webp", "avif", "gif"] as const;
+export const VIDEO_OUTPUT_FORMATS = ["mp4", "mov", "webm"] as const;
 
-export const VIDEO_FORMATS = new Set(["mp4", "mov", "webm"]);
+export const IMAGE_FORMATS = new Set<string>(IMAGE_OUTPUT_FORMATS);
+
+export const VIDEO_FORMATS = new Set<string>(VIDEO_OUTPUT_FORMATS);
 
 /** Image sources the transform pipeline can decode (psd is decoded to png). */
 const TRANSFORMABLE_IMAGE_EXTS = new Set([...IMAGE_FORMATS, "psd"]);

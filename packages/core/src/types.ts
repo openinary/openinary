@@ -1,23 +1,11 @@
 import type { CacheKeyFn } from "./url/cache-key";
+import type { CROP_MODES, GRAVITIES } from "./url/grammar";
+import type { IMAGE_OUTPUT_FORMATS, VIDEO_OUTPUT_FORMATS } from "./url/media-types";
 
-export type CropMode = "fill" | "fit" | "scale" | "crop" | "pad";
-export type GravityMode =
-  | "center"
-  | "north"
-  | "south"
-  | "east"
-  | "west"
-  | "face"
-  | "auto";
-export type ImageFormat =
-  | "avif"
-  | "webp"
-  | "jpeg"
-  | "jpg"
-  | "png"
-  | "gif"
-  | "auto";
-export type VideoFormat = "mp4" | "mov" | "webm";
+export type CropMode = (typeof CROP_MODES)[number];
+export type GravityMode = (typeof GRAVITIES)[number];
+export type ImageFormat = (typeof IMAGE_OUTPUT_FORMATS)[number] | "auto";
+export type VideoFormat = (typeof VIDEO_OUTPUT_FORMATS)[number];
 export enum FullGravityMode {
   NORTH = "north",
   NORTHEAST = "northeast",

@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { tmpdir } from "node:os";
 import { VideoWorker } from "./video-worker";
 import { detectVideoSettings } from "./config";
-import type { VideoJob, VideoJobStore } from "./queue-store";
+import type { VideoJobRecord, VideoJobStore } from "./queue-store";
 import { enginePathsIn } from "../../config/paths";
 
 const paths = enginePathsIn(tmpdir());
 
-const job = (id: string): VideoJob => ({
+const job = (id: string): VideoJobRecord => ({
   id,
   file_path: `${id}.mp4`,
   params_json: "{}",
@@ -51,7 +51,7 @@ function workerWith(store: VideoJobStore, maxConcurrent: number) {
   const worker = new VideoWorker(null, store, paths, detectVideoSettings({ maxConcurrent, pollIntervalMs: 60_000 }));
   const running = new Map<string, () => void>();
   let peak = 0;
-  (worker as unknown as { processJob: (job: VideoJob) => Promise<void> }).processJob = (j) =>
+  (worker as unknown as { processJob: (job: VideoJobRecord) => Promise<void> }).processJob = (j) =>
     new Promise<void>((resolve) => {
       running.set(j.id, () => {
         running.delete(j.id);

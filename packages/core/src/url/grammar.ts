@@ -15,6 +15,99 @@ import {
   ImageFormat,
   VideoFormat,
 } from "../types";
+import { IMAGE_OUTPUT_FORMATS, VIDEO_OUTPUT_FORMATS } from "./media-types";
+
+/** The crop modes a c_ value resizes with. */
+export const CROP_MODES = ["fill", "fit", "scale", "crop", "pad"] as const;
+
+/** Every accepted c_ value and the crop mode it maps to. */
+export const CROP_VALUES: Readonly<Record<string, CropMode>> = {
+  fill: "fill",
+  lfill: "fill",
+  fill_pad: "fill",
+  fit: "fit",
+  limit: "fit",
+  mfit: "fit",
+  scale: "scale",
+  crop: "crop",
+  thumb: "crop",
+  pad: "pad",
+  lpad: "pad",
+  mpad: "pad",
+};
+
+/** The gravities a g_ value crops toward. */
+export const GRAVITIES = ["center", "north", "south", "east", "west", "face", "auto"] as const;
+
+/** Every accepted g_ value and the gravity it maps to. */
+export const GRAVITY_VALUES: Readonly<Record<string, GravityMode>> = {
+  center: "center",
+  c: "center",
+  north: "north",
+  north_center: "north",
+  n: "north",
+  south: "south",
+  south_center: "south",
+  s: "south",
+  east: "east",
+  e: "east",
+  west: "west",
+  w: "west",
+  face: "face",
+  faces: "face",
+  face_center: "face",
+  faces_center: "face",
+  auto: "auto",
+};
+
+/** Every accepted lg_ value (case-insensitive) and the overlay anchor it maps to. */
+export const OVERLAY_GRAVITY_VALUES: Readonly<Record<string, FullGravityMode>> = {
+  north_west: FullGravityMode.NORTHWEST,
+  northwest: FullGravityMode.NORTHWEST,
+  top_left: FullGravityMode.NORTHWEST,
+  nw: FullGravityMode.NORTHWEST,
+  north: FullGravityMode.NORTH,
+  north_center: FullGravityMode.NORTH,
+  top: FullGravityMode.NORTH,
+  top_center: FullGravityMode.NORTH,
+  n: FullGravityMode.NORTH,
+  north_east: FullGravityMode.NORTHEAST,
+  northeast: FullGravityMode.NORTHEAST,
+  top_right: FullGravityMode.NORTHEAST,
+  ne: FullGravityMode.NORTHEAST,
+  west: FullGravityMode.WEST,
+  west_center: FullGravityMode.WEST,
+  center_left: FullGravityMode.WEST,
+  w: FullGravityMode.WEST,
+  center: FullGravityMode.CENTER,
+  c: FullGravityMode.CENTER,
+  east: FullGravityMode.EAST,
+  east_center: FullGravityMode.EAST,
+  center_right: FullGravityMode.EAST,
+  e: FullGravityMode.EAST,
+  south_west: FullGravityMode.SOUTHWEST,
+  southwest: FullGravityMode.SOUTHWEST,
+  bottom_left: FullGravityMode.SOUTHWEST,
+  sw: FullGravityMode.SOUTHWEST,
+  south: FullGravityMode.SOUTH,
+  south_center: FullGravityMode.SOUTH,
+  bottom: FullGravityMode.SOUTH,
+  bottom_center: FullGravityMode.SOUTH,
+  s: FullGravityMode.SOUTH,
+  south_east: FullGravityMode.SOUTHEAST,
+  southeast: FullGravityMode.SOUTHEAST,
+  bottom_right: FullGravityMode.SOUTHEAST,
+  se: FullGravityMode.SOUTHEAST,
+};
+
+/** The anchors an overlay can be placed at. */
+export const OVERLAY_ANCHORS: readonly FullGravityMode[] = Object.values(FullGravityMode);
+
+const oneOf = (values: readonly string[], flags?: string) =>
+  new RegExp(`^(?:${values.join("|")})$`, flags);
+
+const lookup = <T>(table: Readonly<Record<string, T>>, value: string): T | undefined =>
+  Object.hasOwn(table, value) ? table[value] : undefined;
 
 /**
  * The request path as a storage key. Hono's c.req.path is only decodeURI'd,
@@ -87,13 +180,10 @@ const TRANSFORM_VALUE_PATTERNS: Readonly<
 > = {
   w: /^\d+$|^auto$/,
   h: /^\d+$|^auto$/,
-  c: /^(fill|lfill|fill_pad|fit|limit|mfit|scale|crop|thumb|pad|lpad|mpad)$/,
-  g: /^(center|c|north(?:_center)?|n|south(?:_center)?|s|east|e|west|w|faces?(?:_center)?|auto)$/,
+  c: oneOf(Object.keys(CROP_VALUES)),
+  g: oneOf(Object.keys(GRAVITY_VALUES)),
   q: /^\d+$|^auto$/,
-  // Only formats an encoder can actually produce. Image sources: webp/jpeg/png/
-  // avif/gif via sharp. Video sources: mp4/webm/mov, plus the image formats as
-  // thumbnails. psd is an accepted *upload* format but is never an output.
-  f: /^(webp|jpe?g|png|avif|gif|mp4|webm|mov|auto)$/,
+  f: oneOf([...IMAGE_OUTPUT_FORMATS, ...VIDEO_OUTPUT_FORMATS, "auto"]),
   // Degrees, auto, and Cloudinary's modes joined with "." (a_hflip.90).
   a: { test: (value: string) => parseAngle(value) !== undefined },
   dpr: { test: (value: string) => parseDpr(value) !== undefined },
@@ -120,7 +210,7 @@ const TRANSFORM_VALUE_PATTERNS: Readonly<
   // Overlay size is capped like an output dimension, 8192 px
   lw: /^([1-9]\d{0,2}|[1-7]\d{3}|80\d{2}|81[0-8]\d|819[0-2])$|^auto$/,
   lh: /^([1-9]\d{0,2}|[1-7]\d{3}|80\d{2}|81[0-8]\d|819[0-2])$|^auto$/,
-  lg: /^(north_west|northwest|top_left|nw|north|north_center|top|top_center|n|north_east|northeast|top_right|ne|west|west_center|center_left|w|center|c|east|east_center|center_right|e|south_west|southwest|bottom_left|sw|south|south_center|bottom|bottom_center|s|south_east|southeast|bottom_right|se)$/i,
+  lg: oneOf(Object.keys(OVERLAY_GRAVITY_VALUES), "i"),
   ls: /^\d+$/,
   // Effects carry their own argument grammar (e_blur:300, e_tint:40:blue:0p),
   // validated by the same table that applies them.
@@ -337,104 +427,12 @@ export const RESIZE_LIMITS: Readonly<Record<string, "down" | "up">> = {
   mpad: "up",
 };
 
-export const mapCropMode = (value: string): CropMode => {
-  switch (value) {
-    case "fit":
-    case "limit":
-    case "mfit":
-      return "fit";
-    case "scale":
-      return "scale";
-    case "crop":
-    case "thumb":
-      return "crop";
-    case "pad":
-    case "lpad":
-    case "mpad":
-      return "pad";
-    default:
-      return "fill";
-  }
-};
+export const mapCropMode = (value: string): CropMode => lookup(CROP_VALUES, value) ?? "fill";
 
-export const mapGravity = (value: string): GravityMode => {
-  switch (value) {
-    case "north":
-    case "north_center":
-    case "n":
-      return "north";
-    case "south":
-    case "south_center":
-    case "s":
-      return "south";
-    case "east":
-    case "e":
-      return "east";
-    case "west":
-    case "w":
-      return "west";
-    case "face":
-    case "faces":
-    case "face_center":
-      return "face";
-    case "auto":
-      return "auto";
-    default:
-      return "center";
-  }
-};
+export const mapGravity = (value: string): GravityMode => lookup(GRAVITY_VALUES, value) ?? "center";
 
-export const mapFullGravity = (value: string): FullGravityMode | undefined => {
-  switch (value.toLowerCase()) {
-    case "north_west":
-    case "northwest":
-    case "top_left":
-    case "nw":
-      return FullGravityMode.NORTHWEST;
-    case "north":
-    case "north_center":
-    case "top":
-    case "top_center":
-    case "n":
-      return FullGravityMode.NORTH;
-    case "north_east":
-    case "northeast":
-    case "top_right":
-    case "ne":
-      return FullGravityMode.NORTHEAST;
-    case "west":
-    case "west_center":
-    case "center_left":
-    case "w":
-      return FullGravityMode.WEST;
-    case "center":
-    case "c":
-      return FullGravityMode.CENTER;
-    case "east":
-    case "east_center":
-    case "center_right":
-    case "e":
-      return FullGravityMode.EAST;
-    case "south_west":
-    case "southwest":
-    case "bottom_left":
-    case "sw":
-      return FullGravityMode.SOUTHWEST;
-    case "south":
-    case "south_center":
-    case "bottom":
-    case "bottom_center":
-    case "s":
-      return FullGravityMode.SOUTH;
-    case "south_east":
-    case "southeast":
-    case "bottom_right":
-    case "se":
-      return FullGravityMode.SOUTHEAST;
-    default:
-      return undefined;
-  }
-};
+export const mapFullGravity = (value: string): FullGravityMode | undefined =>
+  lookup(OVERLAY_GRAVITY_VALUES, value.toLowerCase());
 
 // Validated by the b/bg pattern, so never undefined there.
 export const mapBackground = (value: string): string =>

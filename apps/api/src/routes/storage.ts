@@ -21,6 +21,7 @@ import {
   getUniqueFilePath,
   stripUrlHostile,
   FOLDER_PREVIEW_LIMIT,
+  FOLDER_SUMMARIES_MAX_PATHS,
   FOLDER_SUMMARY_MAX_KEYS,
   deriveFolderPaths,
   getMediaType,
@@ -205,8 +206,6 @@ export function createStorageRoute(deps: RouteDeps) {
       );
     }
   });
-
-  const FOLDER_SUMMARIES_MAX_PATHS = 200;
 
   /**
    * Bounded per-folder summaries (item count, truncation flag, preview

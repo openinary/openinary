@@ -6,6 +6,7 @@ import {
   logger,
   serializeError,
   pathBelowMount,
+  videoStatusBody,
 } from "@openinary/core";
 import { deliveryTarget } from "@openinary/core/url";
 
@@ -24,7 +25,7 @@ export function createVideoStatusRoute(deps: RouteDeps) {
 
     // Get job status first - if job is completed, we know the cache exists
     const job = await videoJobQueue.getJobByPath(filePath, params);
-    const cachePath = job?.cachePath ?? derivativeCachePath(paths.cache, filePath, params);
+    const cachePath = job?.cache_path ?? derivativeCachePath(paths.cache, filePath, params);
 
     logger.info(
       {
@@ -164,32 +165,11 @@ export function createVideoStatusRoute(deps: RouteDeps) {
       );
     }
 
-    // Return job status
-    // Only return error status if the job has actually failed (not just if error field exists)
-    const status = job.status === "error" && job.error ? "error" : job.status;
-
-    // Same estimate the transform URL's 202 carries, so a client following
-    // statusUrl learns when to look again too
     const estimate =
-      status === "pending" || status === "processing"
+      job.status === "pending" || job.status === "processing"
         ? await videoJobQueue.estimate(filePath, params)
         : null;
-
-    return c.json({
-      status,
-      progress: job.progress || 0,
-      startedAt: job.startedAt,
-      completedAt: job.completedAt,
-      error: job.error,
-      ...(estimate
-        ? {
-            phase: estimate.phase,
-            estimatedSeconds: estimate.estimatedSeconds,
-            estimatedRange: estimate.estimatedRange,
-            retryAfter: estimate.retryAfter,
-          }
-        : {}),
-    });
+    return c.json(videoStatusBody(job, estimate));
   });
 
   return videoStatus;

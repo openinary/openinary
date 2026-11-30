@@ -316,7 +316,7 @@ export class TransformService {
     if (job?.status === "completed") {
       // Where the worker wrote it: jobs from older versions carry a path
       // derived differently from derivativeCachePath.
-      const local = await checkLocalCache(job.cachePath);
+      const local = await checkLocalCache(job.cache_path);
       if (local) {
         return {
           kind: "media",
@@ -336,7 +336,7 @@ export class TransformService {
       // missed it; otherwise the output is gone and the job has to run again.
       if (!(this.storage && (await this.storage.exists(filePath, params)))) {
         logger.warn(
-          { jobId: job.id, filePath, cachePath: job.cachePath },
+          { jobId: job.id, filePath, cachePath: job.cache_path },
           "Job marked as completed but cache missing - resetting to pending",
         );
         await this.queue.resetJob(job.id);

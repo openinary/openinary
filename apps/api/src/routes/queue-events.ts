@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { type RouteDeps, logger, serializeError } from "@openinary/core";
+import { type RouteDeps, type VideoJobRecord, logger, serializeError } from "@openinary/core";
 import { stream } from "hono/streaming";
 
 interface SSEClient {
@@ -64,42 +64,42 @@ export function createQueueEventsRoute(deps: RouteDeps) {
       sendSSE(client, "connected", { clientId });
 
       // Setup event listeners for job updates
-      const onJobCreated = (job: any) => {
+      const onJobCreated = (job: VideoJobRecord) => {
         sendSSE(client, "job:created", {
           jobId: job.id,
-          filePath: job.filePath,
+          filePath: job.file_path,
           status: job.status,
-          priority: job.priority || 2,
+          priority: job.priority,
         });
       };
 
-      const onJobStarted = (job: any) => {
+      const onJobStarted = (job: VideoJobRecord) => {
         sendSSE(client, "job:started", {
           jobId: job.id,
-          filePath: job.filePath,
+          filePath: job.file_path,
           status: job.status,
         });
       };
 
-      const onJobProgress = (job: any, progress: number) => {
+      const onJobProgress = (job: VideoJobRecord, progress: number) => {
         sendSSE(client, "job:progress", {
           jobId: job.id,
           progress,
         });
       };
 
-      const onJobCompleted = (job: any) => {
+      const onJobCompleted = (job: VideoJobRecord) => {
         sendSSE(client, "job:completed", {
           jobId: job.id,
-          filePath: job.filePath,
+          filePath: job.file_path,
           status: job.status,
         });
       };
 
-      const onJobError = (job: any, error: Error) => {
+      const onJobError = (job: VideoJobRecord, error: Error) => {
         sendSSE(client, "job:error", {
           jobId: job.id,
-          filePath: job.filePath,
+          filePath: job.file_path,
           status: job.status,
           error: error.message,
         });
