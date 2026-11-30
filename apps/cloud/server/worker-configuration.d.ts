@@ -9,7 +9,6 @@ interface __BaseEnv_Env {
   ACCOUNT_RATE_LIMITER: RateLimit;
   POSTHOG_PROJECT_TOKEN: "phc_kSWX2q7bTDJPoqv5oLWAYzShJ5u7kaqjgzAzeosShVzc";
   DATABASE_URL: string;
-  DATABASE_URL_POOLER: string;
   CORS_ORIGIN: string;
   BETTER_AUTH_SECRET: string;
   BETTER_AUTH_URL: string;
@@ -51,7 +50,6 @@ declare namespace NodeJS {
         Cloudflare.Env,
         | "POSTHOG_PROJECT_TOKEN"
         | "DATABASE_URL"
-        | "DATABASE_URL_POOLER"
         | "CORS_ORIGIN"
         | "BETTER_AUTH_SECRET"
         | "BETTER_AUTH_URL"

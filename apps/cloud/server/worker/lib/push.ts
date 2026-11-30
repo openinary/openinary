@@ -6,6 +6,8 @@
  * Same bot as the marketing site's lead pings (see lib/push.ts there), so
  * every signup lands in the one chat that already gets watched.
  */
+import { TELEGRAM } from "../config.js";
+
 const API = "https://api.telegram.org";
 
 /** User data reaches Telegram's HTML parser, so `<` in a name must not open a tag. */
@@ -13,11 +15,10 @@ const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export async function notify(title: string, body: string, url?: string) {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  const chat = process.env.TELEGRAM_CHAT_ID;
   // The account already exists by the time we get here, so a missing credential
   // degrades to silence instead of throwing: a ping must never cost a signup.
-  if (!token || !chat) return;
+  if (!TELEGRAM) return;
+  const { token, chat } = TELEGRAM;
 
   const text = [
     `<b>${esc(title)}</b>`,

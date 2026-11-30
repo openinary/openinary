@@ -7,6 +7,8 @@
 // on the list yet, and inventing one from this side would be a schema change
 // made by a side effect.
 
+import { ATTIO_API_KEY } from "../config.js";
+
 const API = "https://api.attio.com/v2";
 
 /** The `people` list new cloud sign-ups land on. */
@@ -22,7 +24,7 @@ async function attio<T>(
   path: string,
   init?: { method?: string; body?: unknown },
 ): Promise<T | null> {
-  const key = process.env.ATTIO_API_KEY;
+  const key = ATTIO_API_KEY;
   if (!key) return null;
 
   const response = await fetch(`${API}${path}`, {

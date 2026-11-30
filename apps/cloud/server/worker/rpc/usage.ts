@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DASHBOARD_ORIGIN, planSettingsUrl } from "../config.js";
+import { DASHBOARD_ORIGIN, dashboardUrl, planSettingsUrl } from "../config.js";
 import { captureEvent } from "../lib/analytics.js";
 import {
   getPaymentMethod,
@@ -143,7 +143,7 @@ export const billingRouter = {
     .handler(async ({ context, input }) => {
       const paymentUrl = await startUpgradeCheckout(
         context.account.accountId,
-        input?.returnTo && DASHBOARD_ORIGIN ? `${DASHBOARD_ORIGIN}/get-started` : planSettingsUrl,
+        input?.returnTo && DASHBOARD_ORIGIN ? dashboardUrl.getStarted : planSettingsUrl,
       );
       return { paymentUrl };
     }),

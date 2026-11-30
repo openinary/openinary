@@ -1,4 +1,5 @@
 import { sealSecret } from "../../shared/bucket-secrets.js";
+import { AUTH_SECRET } from "../config.js";
 import {
   endpointOf,
   type ExternalConnection,
@@ -45,7 +46,7 @@ export function sealedConnection(kv: OwnerKv, bucketId: string): Promise<SealedC
 /** Opened, ready to build a client from; null for a managed bucket. */
 export async function externalConnection(kv: OwnerKv, bucketId: string): Promise<ExternalConnection | null> {
   const sealed = await sealedConnection(kv, bucketId);
-  return sealed ? openConnection(sealed, process.env.BETTER_AUTH_SECRET) : null;
+  return sealed ? openConnection(sealed, AUTH_SECRET) : null;
 }
 
 /** Makes a bucket's connection the one served (connect, reconnect). */
@@ -97,7 +98,7 @@ export async function probeConnection(input: ExternalInput): Promise<void> {
  * the secret sealed once to this bucket id for both.
  */
 export async function sealConnection(bucketId: string, input: ExternalInput) {
-  const secretEnc = await sealSecret(input.secretAccessKey, bucketId, process.env.BETTER_AUTH_SECRET);
+  const secretEnc = await sealSecret(input.secretAccessKey, bucketId, AUTH_SECRET);
   const columns = {
     storage: "external",
     provider: input.provider,

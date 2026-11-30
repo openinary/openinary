@@ -13,6 +13,7 @@
 // and cleanup for something that is worthless 5 minutes later anyway.
 
 import { sign, verify } from "@openinary/core/url";
+import { AUTH_SECRET } from "./config.js";
 
 type UploadTokenPayload = {
   /** Owning account - the `u` in tenantRoot. */
@@ -26,13 +27,11 @@ type UploadTokenPayload = {
 };
 
 function secretOrThrow(): string {
-  const secret = process.env.BETTER_AUTH_SECRET;
-  // Reusing the auth secret rather than introducing a second one: it is
-  // already required for the Worker to boot at all (lib/auth.ts), so
-  // there is no deployment where this is unset but uploads should work.
-  if (!secret)
+  // The auth secret is required for the Worker to boot at all, so there is
+  // no deployment where this is unset but uploads should work.
+  if (!AUTH_SECRET)
     throw new Error("BETTER_AUTH_SECRET is required to sign upload tokens");
-  return secret;
+  return AUTH_SECRET;
 }
 
 export function signUploadToken(p: UploadTokenPayload): string {
@@ -52,7 +51,7 @@ export function verifyUploadToken(
   if (dot <= 0) return null;
   const payload = token.slice(0, dot);
   // verify() refuses an unset secret
-  if (!verify(token.slice(dot + 1), payload, process.env.BETTER_AUTH_SECRET ?? "")) {
+  if (!verify(token.slice(dot + 1), payload, AUTH_SECRET ?? "")) {
     return null;
   }
 

@@ -361,7 +361,7 @@ export class UsageMeter extends DurableObject<Env> {
     // Shipped per persist window rather than per Autumn flush, so PostHog is
     // exactly as durable as the log: buffering these for a whole minute meant
     // an eviction dropped them, which is why the logs view stayed empty.
-    await sendDeliveryLogs(this.env.POSTHOG_PROJECT_TOKEN, userId, [
+    await sendDeliveryLogs(userId, [
       ...events,
       ...quiet,
     ]);

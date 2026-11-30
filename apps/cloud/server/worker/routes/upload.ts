@@ -8,6 +8,10 @@ import {
   validateUploadContent,
   validateUploadFileType,
 } from "@openinary/core/url";
+import {
+  UPLOAD_SIGN_DEFAULT_EXPIRES_IN,
+  UPLOAD_SIGN_MAX_EXPIRES_IN,
+} from "../config.js";
 import { captureEvent } from "../lib/analytics.js";
 import { checkFeature, megabytes, quotaError } from "../lib/billing.js";
 import { meterFor } from "../lib/meter.js";
@@ -39,9 +43,6 @@ function storedName(file: File): string {
   return stripUrlHostile(file.name.split(/[/\\]/).pop() || "").normalize("NFC");
 }
 
-const SIGN_MAX_EXPIRES_IN = 3600;
-const SIGN_DEFAULT_EXPIRES_IN = 300;
-
 export function uploadRoutes(app: App): void {
   /**
    * Mints a presigned upload token for @openinary/file-uploader. Called by the
@@ -60,10 +61,10 @@ export function uploadRoutes(app: App): void {
     const requested =
       typeof body.expiresIn === "number" && Number.isFinite(body.expiresIn)
         ? body.expiresIn
-        : SIGN_DEFAULT_EXPIRES_IN;
+        : UPLOAD_SIGN_DEFAULT_EXPIRES_IN;
     const expiresIn = Math.min(
       Math.max(Math.floor(requested), 1),
-      SIGN_MAX_EXPIRES_IN,
+      UPLOAD_SIGN_MAX_EXPIRES_IN,
     );
     const expires = Math.floor(Date.now() / 1000) + expiresIn;
     const signature = signUploadToken({

@@ -9,12 +9,16 @@
 
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { AUTH_URL, DASHBOARD_ORIGIN } from "../config.js";
+import {
+  AUTH_URL,
+  DOCS_URL,
+  dashboardUrl,
+  UPLOAD_SIGN_DEFAULT_EXPIRES_IN,
+  UPLOAD_SIGN_MAX_EXPIRES_IN,
+} from "../config.js";
 import { activeBucketFor, resolveAccount } from "../lib/account.js";
 import type { App, Ctx } from "../routes/tenant.js";
 import { verifyMcpRequest } from "./token.js";
-
-const DOCS = "https://openinary.dev/docs";
 
 type ToolResult = {
   content: { type: "text"; text: string }[];
@@ -87,7 +91,7 @@ export async function handleMcp(c: Ctx, app: App): Promise<Response> {
       {
         // Connecting is not a request to change the project: some people
         // only want somewhere to put files.
-        instructions: `Openinary is media storage and delivery: files in the user's bucket, served with on-the-fly transformations. Connecting this server is not a request to change the project. Unless the user already said what they want, ask them first: integrate Openinary into the project or one part of it, migrate from Cloudinary, or just store and manage files (list_files, create_upload_url, create_folder, move, rename, delete, get_file). Do only what they pick. For integrating or migrating, use the openinary skill if it is installed (npx skills add openinary/openinary --skill openinary), otherwise the docs at ${DOCS}/llms.txt, with this account's values from get_account.`,
+        instructions: `Openinary is media storage and delivery: files in the user's bucket, served with on-the-fly transformations. Connecting this server is not a request to change the project. Unless the user already said what they want, ask them first: integrate Openinary into the project or one part of it, migrate from Cloudinary, or just store and manage files (list_files, create_upload_url, create_folder, move, rename, delete, get_file). Do only what they pick. For integrating or migrating, use the openinary skill if it is installed (npx skills add openinary/openinary --skill openinary), otherwise the docs at ${DOCS_URL}/llms.txt, with this account's values from get_account.`,
       },
     );
 
@@ -106,7 +110,7 @@ export async function handleMcp(c: Ctx, app: App): Promise<Response> {
           deliveryBase,
           deliveryUrl: `${deliveryBase}/t/{transformations}/{path}`,
           originalUrl: `${deliveryBase}/t/{path}`,
-          apiKeys: `${DASHBOARD_ORIGIN}/settings/api-keys`,
+          apiKeys: dashboardUrl.apiKeys,
           note: "OPENINARY_API_KEY is created by the user in the dashboard and written into the backend environment by them. Never ask for it in chat.",
         }),
     );
@@ -168,9 +172,11 @@ export async function handleMcp(c: Ctx, app: App): Promise<Response> {
             .number()
             .int()
             .min(1)
-            .max(3600)
+            .max(UPLOAD_SIGN_MAX_EXPIRES_IN)
             .optional()
-            .describe("Seconds the signature stays valid (default 300)"),
+            .describe(
+              `Seconds the signature stays valid (default ${UPLOAD_SIGN_DEFAULT_EXPIRES_IN})`,
+            ),
         }),
       },
       async ({ folder, expiresIn }) => {
