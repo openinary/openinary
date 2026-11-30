@@ -240,17 +240,6 @@ export const numericArg = (effect: ParsedEffect, index: number): number => {
   return EFFECT_DEFAULTS[effect.name]?.[index] ?? 0;
 };
 
-/** b_auto modes. Gradient modes paint the pad area with a gradient. */
-export type AutoBackgroundMode =
-  | "border"
-  | "predominant"
-  | "border_contrast"
-  | "predominant_contrast"
-  | "border_gradient"
-  | "predominant_gradient"
-  | "border_gradient_contrast"
-  | "predominant_gradient_contrast";
-
 export interface AutoBackgroundSpec {
   /** Sample only the edge pixels (border) or the whole image (predominant). */
   source: "border" | "predominant";

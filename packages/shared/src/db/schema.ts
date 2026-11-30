@@ -17,7 +17,6 @@ import type { ColumnType, Generated } from "kysely";
  */
 
 /** Better Auth boolean: 0/1 on SQLite, boolean on Postgres. */
-export type DbBool = ColumnType<number | boolean, 0 | 1, 0 | 1>;
 export type NullableDbBool = ColumnType<number | boolean | null, 0 | 1 | null | undefined, 0 | 1 | null>;
 
 /** Better Auth timestamp: ISO text (or legacy epoch ms) on SQLite, Date on Postgres. */

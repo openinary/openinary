@@ -4,7 +4,7 @@ import { CloudStorage } from "./cloud-storage";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { StorageConfig } from "./types";
+import type { StorageConfig } from "../../types";
 import type { BucketStats } from "./stats-tracker";
 
 const storageWith = (exists: () => boolean) => {

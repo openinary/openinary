@@ -212,7 +212,7 @@ export class TransformService {
     cachePath: string,
     request: TransformRequest,
   ): Promise<TransformMedia> {
-    const { filePath, userAgent, acceptHeader, sourceUrl } = request;
+    const { filePath, sourceUrl } = request;
     // Video transformations (non-thumbnail) are processed by the background
     // job queue, which stages its own source copy when it picks the job up,
     // possibly minutes later and long after a signed sourceUrl would have
@@ -274,7 +274,7 @@ export class TransformService {
 
       let result: Awaited<ReturnType<typeof processImage>>;
       try {
-        result = await processImage(source.path, imageParams, userAgent, acceptHeader, this.compression, this.paths.temp);
+        result = await processImage(source.path, imageParams, this.compression, this.paths.temp);
       } catch (error) {
         // Do not make the uploaded original unreachable: serve it untouched,
         // without writing it into the transformed cache under a misleading key.

@@ -1,4 +1,4 @@
-import { CacheEntry } from './types';
+import { CacheEntry } from '../../types';
 
 export class StorageCache {
   private existsCache = new Map<string, CacheEntry>();
@@ -48,14 +48,6 @@ export class StorageCache {
    */
   delete(key: string): void {
     this.existsCache.delete(key);
-  }
-
-  /**
-   * Checks if cache hit is valid
-   */
-  isValidHit(key: string): boolean {
-    const cached = this.get(key);
-    return cached !== undefined;
   }
 
   /**

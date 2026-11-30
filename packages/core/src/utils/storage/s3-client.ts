@@ -9,7 +9,7 @@ import {
   CopyObjectCommand,
 } from "@aws-sdk/client-s3";
 import https from "https";
-import { StorageConfig, StorageClientOptions } from "./types";
+import { StorageConfig, StorageClientOptions } from "../../types";
 
 export class S3ClientWrapper {
   private s3Client: S3Client;

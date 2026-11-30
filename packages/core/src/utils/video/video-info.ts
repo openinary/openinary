@@ -47,14 +47,6 @@ export async function getVideoInfo(filePath: string): Promise<VideoInfo> {
 }
 
 /**
- * Check if video resolution is considered "large" (4K or higher)
- */
-export function isLargeResolution(info: VideoInfo): boolean {
-  // 4K is 3840x2160, we'll consider anything >= 3000 pixels wide as large
-  return info.width >= 3000 || info.height >= 2000;
-}
-
-/**
  * Get human-readable resolution label
  */
 export function getResolutionLabel(info: VideoInfo): string {

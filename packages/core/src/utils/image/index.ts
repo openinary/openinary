@@ -4,7 +4,6 @@ import Psd from "@webtoon/psd";
 import { applyAspectRatio } from "./aspect-ratio";
 import { applyRotation } from "./rotation";
 import { applyAutoOrient } from "./orientation";
-import { applyQuality } from "./quality";
 import { applyRoundCorners } from "./round-corners";
 import { applyOverlayImage } from "./overlay";
 import { applyResize } from "./resize";
@@ -18,9 +17,6 @@ import {
 } from "../../url/effect-spec";
 import { ImageTransformParams } from "../../types";
 import { SHARP_INPUT_OPTIONS } from "./sharp-options";
-
-// Re-export types for backward compatibility
-export * from "./types";
 
 /**
  * Decode a PSD file into a Sharp instance via raw RGBA pixel data.
@@ -193,11 +189,6 @@ export const transformImage = async (
     // applyRoundCorners always returns a pipeline backed by a PNG buffer
     // (alpha-capable), so the intermediate toBuffer() in processImage will
     // correctly preserve transparency or the filled background color.
-  }
-
-  // 7. Apply quality (if specified)
-  if (params.quality) {
-    image = applyQuality(image, params.quality);
   }
 
   return await image.toBuffer();

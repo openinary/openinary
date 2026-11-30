@@ -110,9 +110,6 @@ export type Database = Kysely<Schema> & {
   close(): Promise<void>;
 };
 
-/** Kept so `import type { Db }` call sites keep compiling. */
-export type Db = Database;
-
 /** What a dialect module hands back to openDatabase. Internal. */
 export interface DialectHandle {
   kysely: Kysely<Schema>;

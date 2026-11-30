@@ -12,20 +12,11 @@ export {
   type VideoJobStore,
 } from "./utils/video/queue-store";
 export { videoStatusBody } from "./eta";
-export {
-  THUMBNAIL_PRIORITY,
-  TRANSFORMATION_PRIORITY,
-  type VideoSettings,
-} from "./utils/video/config";
+export { THUMBNAIL_PRIORITY, TRANSFORMATION_PRIORITY } from "./utils/video/config";
 export { enginePathsIn, type EnginePaths } from "./config/paths";
 
 // Storage
-export {
-  CloudStorage,
-  createStorageClient,
-  type StorageConfig,
-  type CacheEntry,
-} from "./utils/storage/index";
+export { CloudStorage, createStorageClient, type StorageConfig } from "./utils/storage/index";
 export type { StorageClientOptions } from "./types";
 export { getCachedFullListing, invalidateListingCache } from "./utils/storage/listing-cache";
 export { originalChanged, type OriginalChangedResult } from "./utils/storage/original-changed";

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { StorageConfig, StorageClientOptions } from "./types";
+import { StorageConfig, StorageClientOptions } from "../../types";
 import { StorageCache } from "./cache";
 import { sortedKey, type CacheKeyFn } from "../../url/cache-key";
 import { S3ClientWrapper } from "./s3-client";
@@ -103,24 +103,6 @@ export class CloudStorage implements StatsBackend {
     prefix?: string,
   ): Promise<{ key: string; size?: number; lastModified?: Date }[]> {
     return await this.s3Client.listObjects(prefix);
-  }
-
-  async listDelimited(prefix: string): Promise<{
-    prefixes: string[];
-    objects: { key: string; size?: number; lastModified?: Date }[];
-  }> {
-    return await this.s3Client.listDelimited(prefix);
-  }
-
-  async listDelimitedPage(
-    prefix: string,
-    maxKeys?: number,
-  ): Promise<{
-    prefixes: string[];
-    objects: { key: string; size?: number; lastModified?: Date }[];
-    isTruncated: boolean;
-  }> {
-    return await this.s3Client.listDelimitedPage(prefix, maxKeys);
   }
 
   /**

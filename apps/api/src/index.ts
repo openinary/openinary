@@ -53,7 +53,6 @@ app.use(
     allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
     allowHeaders: ["Content-Type", "Authorization", "Cookie"],
     credentials: true,
-    exposeHeaders: ["Set-Cookie"],
   }),
 );
 

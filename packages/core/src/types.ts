@@ -87,7 +87,6 @@ export type CombindedTransformParams = ImageTransformParams &
   };
 
 export interface StorageConfig {
-  provider?: string; // Optional, for backward compatibility only
   region: string;
   accessKeyId: string;
   secretAccessKey: string;
@@ -127,23 +126,6 @@ export interface CacheEntry {
   exists: boolean;
   timestamp: number;
   etag?: string;
-}
-
-export interface CacheStats {
-  requests: Map<
-    string,
-    { count: number; lastAccess: number; totalSize: number }
-  >;
-  totalCacheSize: number;
-  maxCacheSize: number;
-}
-
-export interface ImageAnalysis {
-  hasText: boolean;
-  hasSharpEdges: boolean;
-  isPhotographic: boolean;
-  dominantColors: number;
-  complexity: number;
 }
 
 export interface OptimizationResult {
