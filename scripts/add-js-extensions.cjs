@@ -6,8 +6,9 @@ const path = require('path');
 function addJsExtensionsInFile(filePath) {
   const content = fs.readFileSync(filePath, 'utf8');
   
-  // Regex to find relative imports/exports without extension
-  const importRegex = /(import\s+.*?\s+from\s+['"])(\.[^'"]*?)(?<!\.js)(['"])/g;
+  // Regex to find relative imports/exports without extension, including
+  // dynamic import("./x"), which Node's ESM needs as much as static ones
+  const importRegex = /(import(?:\s+.*?\s+from\s+|\(\s*)['"])(\.[^'"]*?)(?<!\.js)(['"])/g;
   const exportRegex = /(export\s+.*?\s+from\s+['"])(\.[^'"]*?)(?<!\.js)(['"])/g;
   
   let hasChanges = false;
