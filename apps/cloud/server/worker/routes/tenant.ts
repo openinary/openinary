@@ -8,6 +8,7 @@ import { sealedConnection } from "../lib/external-bucket.js";
 import { mediaBucketFor } from "../lib/external-media.js";
 import { identify } from "../lib/identity.js";
 import { meterFor } from "../lib/meter.js";
+import type { MediaTenant } from "../media-ops.js";
 
 type TenantVars = {
   tenantRoot: string;
@@ -66,6 +67,18 @@ export function meterStorage(c: Ctx, bytes: number): void {
       );
     })(),
   );
+}
+
+/** The request's bucket, for media-ops.ts. */
+export function tenantOf(c: Ctx): MediaTenant {
+  return {
+    accountId: c.get("userId"),
+    bucketId: c.get("bucketId"),
+    tenantRoot: c.get("tenantRoot"),
+    media: () => mediaOf(c),
+    meterStorage: (bytes) => meterStorage(c, bytes),
+    defer: (promise) => c.executionCtx.waitUntil(promise),
+  };
 }
 
 /**

@@ -169,7 +169,7 @@ app.use("/.well-known/*", mcpCors);
 app.get("/.well-known/*", (c) => auth.handler(c.req.raw));
 app.all("/mcp", async (c) => {
   const { handleMcp } = await import("./mcp/server.js");
-  return handleMcp(c, app);
+  return handleMcp(c);
 });
 
 // oRPC answers a rejected input with "Input validation failed"; send the
