@@ -7,7 +7,8 @@
     "build": "node ../../packages/dashboard/scripts/copy-demo.mjs public/demo && next build",
     "start": "next start --port 3001",
     "lint": "next lint",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "test": "TSX_TSCONFIG_PATH=test/tsconfig.json node --import tsx --test test/*.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.0.0",
@@ -40,6 +41,7 @@
     "eslint": "^9",
     "eslint-config-next": "15.5.29",
     "tailwindcss": "^4",
+    "tsx": "^4.23.15",
     "tw-animate-css": "^1.3.6",
     "typescript": "^5"
   }
