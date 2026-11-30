@@ -1,6 +1,6 @@
 import { ORPCError, os } from "@orpc/server";
 import { isAdmin, teamsEnabledFor } from "../config.js";
-import { type Action, can } from "../lib/account.js";
+import { type Action, can } from "../../shared/permissions.js";
 import { identityOfSession } from "../lib/identity.js";
 import type { Context } from "./context.js";
 

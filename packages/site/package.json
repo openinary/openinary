@@ -2,11 +2,12 @@
   "name": "@openinary/site",
   "version": "0.1.0",
   "private": true,
-  "description": "Constants and link data shared by openinary.dev (marketing), its docs and the CLI.",
+  "description": "Constants, link data and copy shared by openinary.dev (marketing), its docs, the dashboards and the CLI.",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./changelog": "./src/changelog.ts"
+    "./changelog": "./src/changelog.ts",
+    "./integration-prompt": "./src/integration-prompt.ts"
   },
   "scripts": {
     "type-check": "tsc --noEmit",

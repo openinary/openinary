@@ -4,7 +4,7 @@
   "license": "SEE LICENSE IN ../LICENSE",
   "exports": {
     "./router": "./worker/rpc/index.ts",
-    "./ai-prompt": "./shared/ai-prompt.ts"
+    "./permissions": "./shared/permissions.ts"
   },
   "type": "module",
   "scripts": {
@@ -42,6 +42,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261116.1",
+    "@openinary/site": "workspace:*",
     "@types/node": "^22.13.11",
     "drizzle-kit": "^0.31.11",
     "tsx": "^4.23.15",

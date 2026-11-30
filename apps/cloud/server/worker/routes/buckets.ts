@@ -1,7 +1,7 @@
 // DELETE /buckets/:bucketId, the one piece of bucket CRUD still on REST
 // (apps/cloud/web calls it by URL). The teardown itself is lib/teardown.ts.
 
-import { can } from "../lib/account.js";
+import { can } from "../../shared/permissions.js";
 import { auth } from "../lib/auth.js";
 import { identityOfSession } from "../lib/identity.js";
 import { listBuckets } from "../lib/bucket.js";

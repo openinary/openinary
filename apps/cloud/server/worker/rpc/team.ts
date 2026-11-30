@@ -14,7 +14,8 @@ import {
   user,
 } from "../../shared/db/schema/auth.js";
 import { teamsEnabledFor } from "../config.js";
-import { can, findMembership, roleOnTeam } from "../lib/account.js";
+import { findMembership, roleOnTeam } from "../lib/account.js";
+import { can } from "../../shared/permissions.js";
 import { auth } from "../lib/auth.js";
 import { getPlan } from "../lib/billing.js";
 import { protectedProcedure, teamProcedure } from "./orpc.js";
