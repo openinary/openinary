@@ -1,7 +1,8 @@
 import path from "node:path";
 import { Command } from "commander";
 import fs from "fs-extra";
-import { compose, preflight, waitForHealthy } from "../lib/docker.js";
+import { REPO } from "@openinary/site";
+import { compose, preflight } from "../lib/docker.js";
 import {
   fetchChangelog,
   renderChangelog,
@@ -23,10 +24,11 @@ import {
 } from "../lib/project.js";
 import { refreshComposeFile } from "../lib/template.js";
 import { compareVersions, getLatestRelease } from "../lib/versions.js";
-import { GITHUB_API_TIMEOUT_MS, REPO } from "../utils/constants.js";
+import { GITHUB_API_TIMEOUT_MS } from "../utils/constants.js";
 import { CLIError } from "../utils/errors.js";
 import { hint, success, warn, withSpinner } from "../utils/logger.js";
 import { confirmPrompt, note } from "../utils/prompts.js";
+import { startDetached } from "./start.js";
 
 export interface UpgradeOptions {
   yes?: boolean;
@@ -157,14 +159,7 @@ export async function runUpgrade(options: UpgradeOptions): Promise<void> {
   await withSpinner(`Downloading ${target}`, () =>
     compose(project.dir, ["--profile", project.config.mode, "pull"]),
   );
-  await withSpinner("Restarting services", () =>
-    compose(project.dir, ["--profile", project.config.mode, "up", "-d"]),
-  );
-
-  const port = await getProjectPort(project);
-  await withSpinner("Waiting for services to become healthy", () =>
-    waitForHealthy(port),
-  );
+  await startDetached(project.dir, project.config.mode, await getProjectPort(project));
 
   success(`Upgraded to ${target}`);
 

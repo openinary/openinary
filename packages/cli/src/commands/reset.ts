@@ -1,7 +1,8 @@
 import { Command } from "commander";
-import { compose, preflight, waitForHealthy } from "../lib/docker.js";
+import { compose, preflight } from "../lib/docker.js";
 import { getProjectPort, requireProject } from "../lib/project.js";
 import { CLIError } from "../utils/errors.js";
+import { startDetached } from "./start.js";
 import { hint, pc, success, warn, withSpinner } from "../utils/logger.js";
 import {
   cancelAndExit,
@@ -50,17 +51,13 @@ export async function runReset(options: ResetOptions): Promise<void> {
   await withSpinner("Deleting data", () =>
     compose(project.dir, ["--profile", project.config.mode, "down", "-v"]),
   );
-  await withSpinner("Recreating services", () =>
-    compose(project.dir, ["--profile", project.config.mode, "up", "-d"]),
-  );
-
   const port = await getProjectPort(project);
-  await withSpinner("Waiting for services to become healthy", () =>
-    waitForHealthy(port),
-  );
+  await startDetached(project.dir, project.config.mode, port);
 
   success("Fresh instance ready");
-  hint(`Visit http://localhost:${port}/setup to recreate your admin account.`);
+  if (project.config.mode !== "api") {
+    hint(`Visit http://localhost:${port}/setup to recreate your admin account.`);
+  }
 }
 
 export function buildResetCommand(): Command {
