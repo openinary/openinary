@@ -10,7 +10,6 @@ import { Container, H1, H2, Lede, Sky, StartButtons, ButtonLink, focusRing, type
 import { REPO_URL } from "@openinary/site";
 import { cn } from "@/lib/utils";
 
-/** Header, page, footer: every public page goes through this. */
 export function SiteShell({ children }: { children: React.ReactNode }) {
   return (
     <>
@@ -42,7 +41,6 @@ export function PageHero({
   location: string;
   secondary?: { href: string; label: string; event?: string };
   note?: React.ReactNode;
-  /** A small line above the title. */
   eyebrow?: React.ReactNode;
   actions?: React.ReactNode;
 }) {
@@ -78,7 +76,6 @@ export function SkyStage({
   );
 }
 
-/** Heading on the left, a sentence and actions on the right. */
 export function SplitHeading({
   title,
   muted,

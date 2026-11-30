@@ -5,7 +5,6 @@ import { downloadTemplate } from "giget";
 import { getPackageRoot } from "../utils/pkg.js";
 import type { ProjectMode } from "./project.js";
 
-/** Locates the bundled `templates/` directory relative to the package root. */
 export function resolveTemplatesDir(): string {
   return path.join(getPackageRoot(import.meta.url), "templates");
 }

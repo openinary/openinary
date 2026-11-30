@@ -45,7 +45,6 @@ export async function writeProjectConfig(
   await fs.writeJson(projectConfigPath(dir), config, { spaces: 2 });
 }
 
-/** Walks up from `cwd` looking for an openinary.json marker. */
 export async function findProject(cwd: string): Promise<Project | null> {
   let dir = path.resolve(cwd);
 
@@ -121,7 +120,6 @@ export async function requireProject(cwd: string): Promise<Project> {
   });
 }
 
-/** Reads the configured host port from the project's .env, defaulting to DEFAULT_PORT. */
 export async function getProjectPort(project: Project): Promise<number> {
   const envPath = path.join(project.dir, ".env");
   if (!(await fs.pathExists(envPath))) return DEFAULT_PORT;

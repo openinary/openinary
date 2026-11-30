@@ -28,7 +28,7 @@ pnpm dlx shadcn@latest add @openinary/file-uploader
 pnpm dlx shadcn@latest add @openinary/upload-token
 ```
 
-Full guide: <https://docs.openinary.dev/guides/file-uploader>
+Full guide: <https://openinary.dev/docs/guides/file-uploader>
 
 ## Development
 
