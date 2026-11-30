@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { iconName } from "./src/lib/icons";
+import { planFigure, planTableMarkdown } from "./src/lib/plans";
 import { defineConfig, sessionDrivers } from "astro/config";
 import tailwindcss from "@tailwindcss/vite";
 import nimbus, {
@@ -7,6 +8,7 @@ import nimbus, {
 } from "@cloudflare/nimbus-docs";
 import { tableScroll } from "@cloudflare/nimbus-docs/markdown";
 import cloudflare from "@astrojs/cloudflare";
+import { DOCS_URL, REPO_URL, SITE_URL } from "@openinary/site";
 
 /** Where each collection is served, under the site's `/docs` base. */
 const PREFIX = { docs: "", reference: "/api-reference" } as const;
@@ -33,7 +35,7 @@ function group(label: string, icon: string, slugs: string[], collection: keyof t
 function absolute(href: string, base: string) {
   if (!href.startsWith("/")) return href;
   const root = base.replace(/\/$/, "");
-  return `https://openinary.dev${href.startsWith(`${root}/`) ? href : `${root}${href}`}`;
+  return `${SITE_URL}${href.startsWith(`${root}/`) ? href : `${root}${href}`}`;
 }
 
 const nimbusConfig = defineNimbusConfig({
@@ -46,11 +48,11 @@ const nimbusConfig = defineNimbusConfig({
     discovery: false,
   },
   // Canonical origin: drives canonical URLs, OG images, the sitemap and llms.txt.
-  site: "https://openinary.dev",
+  site: SITE_URL,
   title: "Openinary Docs",
   description: "Self-hosted image and video transformations, upload and storage. Docs for Openinary Cloud and self-hosting.",
   locale: "en",
-  github: "https://github.com/openinary/openinary",
+  github: REPO_URL,
   socialImageAlt: "Openinary documentation",
   // Same groups and order as the Mintlify site: Documentation, then the API
   // reference, its own collection. The rail shows the one the page is in
@@ -135,7 +137,7 @@ const nimbusConfig = defineNimbusConfig({
 });
 
 export default defineConfig({
-  base: "/docs",
+  base: DOCS_URL,
   // nimbus:adapter
   output: "server",
   // No page uses Astro sessions; without this the adapter binds a KV namespace for them.
@@ -169,6 +171,9 @@ export default defineConfig({
         // What a Mintlify-style card becomes in the Markdown versions agents
         // read: its link, not only its title.
         componentMap: {
+          // Plan figures from @openinary/plans, as plain text.
+          Plan: { revision: "plan-v1", render: ({ attrs }) => planFigure(String(attrs.f)) },
+          PlanTable: { revision: "plan-table-v1", render: () => planTableMarkdown() },
           Card: {
             revision: "card-v1",
             render: ({ attrs, children, base }) => {

@@ -66,7 +66,7 @@ assert.equal(
 
 // --- one job, billed once ---
 
-// The container bills a job the moment it closes and the hourly cron sweeps
+// The container bills a job the moment it closes and the six-hourly cron sweeps
 // whatever it missed. Both used to read the row as unbilled, and the cron
 // charged before marking it, so a job closing while the cron ran was billed
 // twice. Both now go through meterJob, whose claim lets exactly one through.

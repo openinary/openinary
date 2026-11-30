@@ -40,7 +40,7 @@ Pull requests are welcome! Here's how to get started:
 1. **Fork** the repository and create your branch from `main`
 2. **Set up your environment:**
    - Install dependencies: `pnpm install` (pnpm 10, Node 20+)
-   - Follow [Local Development](https://docs.openinary.dev/local-development) to
+   - Follow [Local Development](https://openinary.dev/docs/local-development) to
      run the stack from source. The README's quickstart uses
      `npx create-openinary`, which scaffolds a separate Docker project rather
      than a contributor setup
@@ -100,7 +100,7 @@ you only ever sign once. Read the full terms in [`CLA.md`](CLA.md).
 To keep Openinary sustainable while staying Open Source, we use an "Open Core" model:
 
 - **Open Source Core:** The main Openinary engine remains **free and open source** (GNU AGPLv3) for everyone to self-host
-- **Managed Cloud Version:** [Openinary Cloud](https://docs.openinary.dev/cloud/overview) is live, in open public alpha. Revenue from this service funds long-term maintenance and development of the open-source project
+- **Managed Cloud Version:** [Openinary Cloud](https://openinary.dev/docs/cloud/overview) is live, in open public alpha. Revenue from this service funds long-term maintenance and development of the open-source project
 - **Commercial Licenses:** Organizations that cannot comply with the AGPL can buy a commercial license, which also funds the project
 - **Your Rights:** You retain full ownership of your contributions. The CLA is a license, not a transfer of copyright
 - **License Grant:** You grant a non-exclusive, worldwide, royalty-free, perpetual, and irrevocable license to use, reproduce, modify, sublicense, and distribute your contributions under any license (including in commercial offerings)

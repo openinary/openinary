@@ -22,6 +22,7 @@ COPY packages/cli/package.json ./packages/cli/
 COPY packages/dashboard/package.json ./packages/dashboard/
 COPY packages/plans/package.json ./packages/plans/
 COPY packages/registry/package.json ./packages/registry/
+COPY packages/site/package.json ./packages/site/
 COPY packages/ui/package.json ./packages/ui/
 COPY scripts/ ./scripts/
 COPY apps/api/ ./apps/api/

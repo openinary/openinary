@@ -1,5 +1,5 @@
+import { REPO_URL } from "@openinary/site";
 import { PageIntro, PageShell } from "@/components/site/page-shell";
-import { gutter } from "@/components/site/section";
 import { Section, H2, P, Ul, A } from "@/components/legal";
 import type { Metadata } from "next";
 
@@ -19,7 +19,7 @@ export default function TermsPage() {
         lede="These terms govern your use of the Openinary Cloud service."
       />
       <div
-        className={`${gutter} border-t border-border py-14 [&_strong]:font-semibold md:py-20`}
+        className="border-t border-border py-14 [&_strong]:font-semibold md:py-20"
       >
         <div className="max-w-[65ch]">
           <Section>
@@ -34,7 +34,7 @@ export default function TermsPage() {
             <P>
               If you run Openinary on your own infrastructure, these terms do{" "}
               <strong>not</strong> apply to you. Self-hosting is governed solely by the{" "}
-              <A href="https://github.com/openinary/openinary/blob/main/LICENSE">
+              <A href={`${REPO_URL}/blob/main/LICENSE`}>
                 AGPL 3.0 license
               </A>{" "}
               and we provide no service, warranty or support obligation for it under this

@@ -7,7 +7,13 @@
  */
 "use client";
 
-import { CopyInput, formatFileSize, Spinner } from "@openinary/ui";
+import {
+  CopyInput,
+  formatFileSize,
+  Spinner,
+  Button,
+  CircularProgress,
+} from "@openinary/ui";
 import { ImagePlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -17,8 +23,6 @@ import {
 } from "./demo-assets";
 import { PATTERN_BASE, UrlPattern } from "./url-pattern";
 import { useOwnImage } from "./use-own-image";
-import { Button } from "../../ui/button";
-import { CircularProgress } from "../../ui/circular-progress";
 import { SkeletonBox } from "skullet/react";
 import { useDashboard } from "../../adapter";
 import { useDeliveryBase } from "../../hooks/use-delivery-base";

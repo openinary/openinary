@@ -2,14 +2,15 @@
 // The one-line prompt that has an AI agent set Openinary up, in a box that
 // wraps (code blocks scroll) with a copy button. Same pattern as ConnectMcp.
 import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
+import { setupPrompt } from "@openinary/site/integration-prompt";
 
 interface Props {
-  prompt: string;
+  prompt?: string;
   /** Sent with the copy event, e.g. "docs_home". */
   surface?: string;
 }
 
-const { prompt, surface = "docs" } = Astro.props;
+const { prompt = setupPrompt, surface = "docs" } = Astro.props;
 ---
 
 <div

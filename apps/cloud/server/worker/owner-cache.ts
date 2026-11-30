@@ -1,8 +1,9 @@
 // The BUCKET_OWNERS KV namespace: bucketId -> owning account, plus the two
 // flags that stop it being served. The CDN path reads it on every delivery;
-// this module is the only thing that writes it. Two writers own one field
-// each and must never clobber the other's: UsageMeter's flush owns `blocked`,
-// the admin panel owns `suspended`.
+// this module is the only thing that writes those `{bucketId}` keys (the same
+// namespace also holds lib/external-bucket.ts's `storage:{bucketId}` keys).
+// Two writers own one field each and must never clobber the other's:
+// UsageMeter's flush owns `blocked`, the admin panel owns `suspended`.
 //
 // Free of Worker globals and of the DB client: rpc/admin.ts imports it, and
 // the routers are also type-checked by the dashboards (see bindings.ts).

@@ -1,4 +1,4 @@
-import type { OpeninaryFetch } from "@openinary/ui";
+import { encodePath, type OpeninaryFetch } from "@openinary/ui";
 import { drawCover } from "./shapes";
 
 // Fetches the original from the tenant-scoped, cookie-authenticated
@@ -11,8 +11,7 @@ export async function generateImageThumbnail(
   apiBaseUrl: string,
   path: string,
 ): Promise<Blob | null> {
-  const encodedPath = path.split("/").map(encodeURIComponent).join("/");
-  const res = await fetchImpl(`${apiBaseUrl}/download/${encodedPath}`);
+  const res = await fetchImpl(`${apiBaseUrl}/download/${encodePath(path)}`);
   if (!res.ok) throw new Error(`Failed to fetch original: ${res.status}`);
   const bitmap = await createImageBitmap(await res.blob());
   try {

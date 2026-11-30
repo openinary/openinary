@@ -13,10 +13,11 @@ import {
   SettingsList,
   SettingsSection,
   Spinner,
+  DialogFooter,
+  Button,
+  Input,
+  initials,
 } from "@openinary/ui";
-import { initials } from "@openinary/dashboard";
-import { Button } from "@openinary/dashboard/ui/button";
-import { Input } from "@openinary/dashboard/ui/input";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, RotateCcw, Trash2, UserPlus } from "lucide-react";
 import { useRef, useState } from "react";
@@ -259,7 +260,7 @@ function AddUserDialog({
             }}
           />
         </SettingsField>
-        <div className="-mx-4 -mb-4 flex flex-row justify-end gap-2 rounded-b-lg border-t bg-muted/50 px-4 py-4">
+        <DialogFooter variant="bar">
           <Button
             type="button"
             variant="outline"
@@ -272,7 +273,7 @@ function AddUserDialog({
           <Button type="submit" size="sm" disabled={!valid || create.isPending}>
             {create.isPending ? <Spinner size={16} /> : "Add user"}
           </Button>
-        </div>
+        </DialogFooter>
       </form>
     </DefaultDialog>
   );
@@ -485,7 +486,7 @@ export function UsersTab() {
               keys stop working. Files they uploaded stay on this instance.
               To keep the account but block it, suspend it instead.
             </p>
-            <div className="-mx-4 -mb-4 flex flex-row justify-end gap-2 rounded-b-lg border-t bg-muted/50 px-4 py-4">
+            <DialogFooter variant="bar">
               <Button
                 variant="outline"
                 size="sm"
@@ -503,7 +504,7 @@ export function UsersTab() {
               >
                 {remove.isPending ? <Spinner size={16} /> : "Remove"}
               </Button>
-            </div>
+            </DialogFooter>
           </div>
         </DefaultDialog>
       )}

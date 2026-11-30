@@ -4,7 +4,7 @@ import { cn } from "@openinary/ui/server";
 import { Fragment } from "react";
 
 import { useDashboard } from "../adapter";
-import { SidebarTrigger } from "../ui/sidebar";
+import { SidebarTrigger } from "@openinary/ui";
 
 /**
  * The white sheet every route draws on. The shell around it is the sidebar's
@@ -108,7 +108,7 @@ export function PageHeader({
  * optional row with tabs or filters on the left and actions on the right,
  * then the page's tiles. Full width; no page builds its own head.
  */
-export function PageHead({
+function PageHead({
   title,
   badge,
   description,

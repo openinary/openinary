@@ -4,8 +4,8 @@
 // Autumn/Stripe, the account's UsageMeter durable object, and Attio.
 //
 // Everything here is behind `adminProcedure` (one account, named by
-// ADMIN_USER_ID). Anything needing the R2 binding lives in routes/admin.ts
-// instead, since the routers can't name it (see context.ts).
+// ADMIN_USER_ID). The file browser, takedowns and account deletion are REST
+// routes in routes/admin.ts, which apps/cloud/admin calls by URL.
 
 import { ORPCError } from "@orpc/server";
 import { eq, inArray } from "drizzle-orm";
@@ -30,6 +30,7 @@ import { teamOf } from "../lib/account.js";
 import { listAccountKeys } from "../lib/api-keys.js";
 import { listBuckets } from "../lib/bucket.js";
 import {
+  degrade,
   pendingCdnRequests,
   readDeliveries,
   withPendingCdn,
@@ -42,19 +43,9 @@ import { adminProcedure } from "./orpc.js";
 /**
  * The fiche has to render even when one upstream is down: an Autumn outage
  * must not hide the buckets, and no CRM configured must not hide the account.
- * Same policy readDeliveries already applies to an unreachable meter - log it,
- * return the empty answer, keep the page.
  */
-function settle<T>(
-  promise: Promise<T>,
-  fallback: T,
-  label: string,
-): Promise<T> {
-  return promise.catch((error) => {
-    console.error("%s", `admin: failed to read ${label}`, error);
-    return fallback;
-  });
-}
+const settle = <T>(promise: Promise<T>, fallback: T, label: string) =>
+  degrade(promise, fallback, `read ${label} for the admin panel`);
 
 /**
  * oRPC masks a plain thrown Error as a bare "Internal server error" - a sane
@@ -79,7 +70,7 @@ async function grantPlanOrExplain(
 }
 
 /**
- * `suspended` is one of better-auth's `additionalFields` (see lib/auth.ts): it
+ * `suspended` is one of better-auth's `additionalFields` (see lib/auth-instance.ts): it
  * comes back on every user the admin endpoints return, but the plugin types
  * their result as its own UserWithRole, which knows nothing about it.
  */
@@ -311,7 +302,7 @@ export const adminRouter = {
 
   /**
    * Opens an account for someone off the waitlist, on the free plan, and mails
-   * them a sign-in code.
+   * them a magic link.
    *
    * Deliberately does *not* put them on a paid plan. Every plan above free
    * prices overage, which Stripe will not open a subscription for without a
@@ -319,7 +310,7 @@ export const adminRouter = {
    * the admin's job stops at "the door is open"; choosing and paying for a plan
    * happens inside the app, by the person whose card it is.
    *
-   * No password either: sign-in is a mailed code (see emailOTP in lib/auth.ts),
+   * No password either: sign-in is a mailed code (see emailOTP in lib/auth-instance.ts),
    * and createUser without a password deliberately creates no credential
    * account. Creating the user here is also what makes the mail possible at
    * all - prod sets `disableSignUp`, so the OTP endpoint refuses to write to an
@@ -351,7 +342,7 @@ export const adminRouter = {
       // A magic link rather than a sign-in code: this email is unsolicited, so
       // it gets read whenever they next open their inbox. A code expires in ten
       // minutes and would be dead by then; the link lasts a day (see
-      // MAGIC_LINK_EXPIRY_HOURS in lib/auth.ts).
+      // MAGIC_LINK_EXPIRY_HOURS in lib/auth-instance.ts).
       //
       // Reported rather than thrown: the account exists either way, and they
       // can always ask for a code from the sign-in form now that their address
@@ -378,7 +369,7 @@ export const adminRouter = {
       return { userId: created.id, emailSent };
     }),
 
-  /** Moves an existing account onto a plan by hand. Free plans only. */
+  /** Moves an existing account onto a plan by hand, comped (see grantPlan). */
   setPlan: adminProcedure
     .input(z.object({ userId: z.string().min(1), planId: z.string().min(1) }))
     .handler(async ({ input }) => {

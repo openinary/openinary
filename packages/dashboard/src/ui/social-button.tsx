@@ -2,7 +2,7 @@
 
 import { KeyRound, Loader2 } from "lucide-react";
 
-import { Button } from "./button";
+import { Button } from "@openinary/ui";
 
 /**
  * The signed-out pages' single sign-on pieces, shared by self-hosted and
@@ -72,7 +72,7 @@ export function providerIcon(type: string): React.ReactNode {
 
 /**
  * Pill straddling the top-right edge of the method the visitor used last:
- * a sign-in button or the email field, both white, so it stays white too.
+ * a sign-in button or the email field, so it takes the card surface too.
  */
 export function LastUsedBadge({
   show,
@@ -85,7 +85,7 @@ export function LastUsedBadge({
   return (
     <div className="relative">
       {children}
-      <span className="-translate-y-1/2 pointer-events-none absolute top-0 right-3 z-10 rounded-full border border-ds-border bg-white px-1.5 font-medium text-[10px]/4 text-ds-muted shadow-xs">
+      <span className="-translate-y-1/2 pointer-events-none absolute top-0 right-3 z-10 rounded-full border border-ds-border bg-ds-card px-1.5 font-medium text-[10px]/4 text-ds-muted shadow-xs">
         Last used
       </span>
     </div>

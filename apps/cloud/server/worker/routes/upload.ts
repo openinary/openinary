@@ -14,17 +14,19 @@ import { meterFor } from "../lib/meter.js";
 import { cdnFilePath } from "../cdn/path.js";
 import { recordDuration } from "../media-duration.js";
 import * as r2 from "../r2-storage.js";
-import { signUploadToken, verifyUploadToken } from "../upload-token.js";
+import { createFolder, isRefusal, normalizeFolder, signUpload } from "../media-ops.js";
+import { verifyUploadToken } from "../upload-token.js";
 import { parseDuration } from "../video-duration.js";
-import { normalizeFolder } from "./params.js";
+import { apiKeyFrom } from "../lib/identity.js";
 import {
   type App,
-  apiKeyFrom,
+  type Ctx,
   applySessionTenant,
   isExternal,
   mediaOf,
   meterStorage,
   setTenant,
+  tenantOf,
 } from "./tenant.js";
 
 /**
@@ -39,9 +41,6 @@ function storedName(file: File): string {
   return stripUrlHostile(file.name.split(/[/\\]/).pop() || "").normalize("NFC");
 }
 
-const SIGN_MAX_EXPIRES_IN = 3600;
-const SIGN_DEFAULT_EXPIRES_IN = 300;
-
 export function uploadRoutes(app: App): void {
   /**
    * Mints a presigned upload token for @openinary/file-uploader. Called by the
@@ -53,28 +52,7 @@ export function uploadRoutes(app: App): void {
     const body = await c.req
       .json<{ folder?: unknown; expiresIn?: unknown }>()
       .catch(() => ({}) as Record<string, never>);
-    const folder = normalizeFolder(body.folder);
-    if (folder.split("/").some((s) => s === "." || s === "..")) {
-      return c.json({ success: false, error: "Invalid folder" }, 400);
-    }
-    const requested =
-      typeof body.expiresIn === "number" && Number.isFinite(body.expiresIn)
-        ? body.expiresIn
-        : SIGN_DEFAULT_EXPIRES_IN;
-    const expiresIn = Math.min(
-      Math.max(Math.floor(requested), 1),
-      SIGN_MAX_EXPIRES_IN,
-    );
-    const expires = Math.floor(Date.now() / 1000) + expiresIn;
-    const signature = signUploadToken({
-      userId: c.get("userId"),
-      bucketId: c.get("bucketId"),
-      folder,
-      expires,
-    });
-    // `success` isn't decoration: signUpload() treats a 200 without it as a
-    // failure and throws.
-    return c.json({ success: true, signature, expires, folder });
+    return answer(c, signUpload(tenantOf(c), body.folder, body.expiresIn));
   });
 
   app.post("/upload", async (c) => {
@@ -114,6 +92,8 @@ export function uploadRoutes(app: App): void {
     }
 
     const destFolder = normalizeFolder(token ? token.folder : formData.get("folder"));
+    if (destFolder === null)
+      return c.json({ success: false, error: "Invalid folder" }, 400);
     const files = formData
       .getAll("files")
       .filter((f): f is File => f instanceof File);
@@ -211,7 +191,7 @@ export function uploadRoutes(app: App): void {
         captureEvent("asset_uploaded", userId, {
           files: uploaded.length,
           total_mb: megabytes(totalBytes),
-          via: token ? "presigned" : apiKeyFrom(c) ? "api_key" : "dashboard",
+          via: token ? "presigned" : apiKeyFrom(c.req.raw.headers) ? "api_key" : "dashboard",
         }),
       );
       return c.json({ success: true, files: uploaded });
@@ -227,12 +207,9 @@ export function uploadRoutes(app: App): void {
   });
 
   app.post("/upload/createfolder", async (c) => {
-    const folderPath = normalizeFolder((await c.req.formData()).get("folder"));
-    if (!folderPath)
-      return c.json({ success: false, error: "Folder name is required" }, 400);
+    const folder = (await c.req.formData()).get("folder");
     try {
-      await r2.createFolder(await mediaOf(c), c.get("tenantRoot"), folderPath);
-      return c.json({ success: true, folder: folderPath });
+      return answer(c, await createFolder(tenantOf(c), folder));
     } catch (error) {
       return c.json(
         {
@@ -243,4 +220,10 @@ export function uploadRoutes(app: App): void {
       );
     }
   });
+}
+
+/** A media-ops outcome in the { success, error } shape the uploader reads. */
+function answer(c: Ctx, outcome: object): Response {
+  if (!isRefusal(outcome)) return c.json(outcome);
+  return c.json({ success: false, error: outcome.refused.message }, outcome.refused.status);
 }

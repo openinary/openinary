@@ -1,3 +1,5 @@
+import { AUTH_ERROR } from "shared/permissions";
+
 /**
  * Sign-in errors as sentences. The server sends a code as JSON `code`, or as
  * `?error=` on the page an OAuth callback sends the browser back to; Better
@@ -5,21 +7,21 @@
  * compared in one shape: SCREAMING_SNAKE.
  */
 const MESSAGES: Record<string, string> = {
-  DOMAIN_NOT_ALLOWED:
+  [AUTH_ERROR.DOMAIN_NOT_ALLOWED]:
     "Your email domain isn't allowed on this instance. Sign in with your work account, or ask an admin.",
-  EMAIL_NOT_VERIFIED:
+  [AUTH_ERROR.EMAIL_NOT_VERIFIED]:
     "Your identity provider didn't confirm your email address belongs to an allowed organisation.",
-  ACCESS_REVOKED:
+  [AUTH_ERROR.ACCESS_REVOKED]:
     "Your account no longer has access to this instance. Ask an admin if that's a mistake.",
-  BANNED_USER:
+  [AUTH_ERROR.BANNED_USER]:
     "Your account has been suspended on this instance. Ask an admin to restore it.",
-  SIGN_UP_CLOSED:
+  [AUTH_ERROR.SIGN_UP_CLOSED]:
     "You don't have an account here yet. Ask an admin to add you, or sign in with single sign-on.",
   SIGNUP_DISABLED:
     "You don't have an account here yet, and this sign-in method can't create one. Ask an admin to add you.",
-  PASSWORD_LOGIN_DISABLED:
+  [AUTH_ERROR.PASSWORD_LOGIN_DISABLED]:
     "Password sign-in is turned off on this instance. Use single sign-on.",
-  FORBIDDEN_ROLE: "Your role can't do that.",
+  [AUTH_ERROR.FORBIDDEN_ROLE]: "Your role can't do that.",
   ACCOUNT_NOT_LINKED:
     "An account with this email already exists, signed in another way. Use the method you signed up with.",
   UNABLE_TO_GET_USER_INFO:
@@ -38,22 +40,22 @@ const MESSAGES: Record<string, string> = {
  * here fall back to the sign-in sentences above.
  */
 const ADMIN_MESSAGES: Record<string, string> = {
-  DOMAIN_NOT_ALLOWED:
+  [AUTH_ERROR.DOMAIN_NOT_ALLOWED]:
     "That email's domain isn't allowed on this instance (AUTH_ALLOWED_EMAIL_DOMAINS).",
   USER_ALREADY_EXISTS: "Someone with that email already has an account here.",
   USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL:
     "Someone with that email already has an account here.",
-  USER_NOT_FOUND: "That account no longer exists. Refresh the list.",
+  [AUTH_ERROR.USER_NOT_FOUND]: "That account no longer exists. Refresh the list.",
   INVALID_EMAIL: "That doesn't look like an email address.",
   PASSWORD_TOO_SHORT: "That password is too short.",
   PASSWORD_TOO_LONG: "That password is too long.",
-  CANNOT_CHANGE_OWN_ROLE:
+  [AUTH_ERROR.CANNOT_CHANGE_OWN_ROLE]:
     "You can't change your own role. Another admin can change it for you.",
   YOU_CANNOT_BAN_YOURSELF: "You can't suspend yourself.",
   YOU_CANNOT_REMOVE_YOURSELF: "You can't remove yourself.",
   YOU_ARE_NOT_ALLOWED_TO_SET_NON_EXISTENT_VALUE: "That role doesn't exist.",
   FORBIDDEN: "Only admins can manage users.",
-  FORBIDDEN_ROLE: "Only admins can manage users.",
+  [AUTH_ERROR.FORBIDDEN_ROLE]: "Only admins can manage users.",
 };
 
 const normalize = (code: string) => code.trim().toUpperCase().replace(/[\s-]+/g, "_");

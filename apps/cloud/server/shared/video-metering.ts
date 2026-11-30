@@ -1,6 +1,6 @@
 // What a customer pays for a video transform, and the one path that charges
 // it. Both runtimes bill through meterJob: the container the moment a job
-// closes (container/video-job-store.ts), the Worker's hourly cron for whatever
+// closes (container/video-job-store.ts), the Worker's six-hourly cron for whatever
 // that missed (worker/cron.ts).
 //
 // Transcoding is billed on the container wall-clock a job consumed, not on

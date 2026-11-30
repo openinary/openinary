@@ -6,13 +6,13 @@ import Link from "next/link";
 import { Skeleton } from "skullet/react";
 
 import { useSettingsPage } from "@/components/settings/use-settings-page";
-import { Button } from "@openinary/dashboard/ui/button";
-import { CircularProgress } from "@openinary/dashboard/ui/circular-progress";
 import {
+  Button,
+  CircularProgress,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-} from "@openinary/dashboard/ui/sidebar";
+} from "@openinary/ui";
 import { useHydrated } from "@openinary/dashboard";
 import { FEATURES, isMeteredPlan } from "@/lib/usage";
 import { client, orpc } from "@/utils/orpc";

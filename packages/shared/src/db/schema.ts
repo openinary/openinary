@@ -1,3 +1,5 @@
+import type { JobStatus } from "@openinary/core/eta";
+import type { StorageProvider } from "@openinary/core/external-bucket";
 import type { ColumnType, Generated } from "kysely";
 
 /**
@@ -17,7 +19,6 @@ import type { ColumnType, Generated } from "kysely";
  */
 
 /** Better Auth boolean: 0/1 on SQLite, boolean on Postgres. */
-export type DbBool = ColumnType<number | boolean, 0 | 1, 0 | 1>;
 export type NullableDbBool = ColumnType<number | boolean | null, 0 | 1 | null | undefined, 0 | 1 | null>;
 
 /** Better Auth timestamp: ISO text (or legacy epoch ms) on SQLite, Date on Postgres. */
@@ -109,14 +110,12 @@ export interface ApiKeyTable {
   metadata: string | null;
 }
 
-export type VideoJobStatus = "pending" | "processing" | "completed" | "error" | "cancelled";
-
 export interface VideoJobsTable {
   id: string;
   file_path: string;
   params_json: string;
   cache_path: string;
-  status: VideoJobStatus;
+  status: JobStatus;
   priority: WithDefault<number>;
   progress: WithDefault<number>;
   error: string | null;
@@ -131,8 +130,6 @@ export interface VideoJobsTable {
   /** The bucket whose queue owns the job: a storage_bucket id, "" for the STORAGE_* or local default. */
   bucket_id: WithDefault<string>;
 }
-
-export type StorageProvider = "aws" | "r2" | "b2" | "hetzner" | "digitalocean" | "wasabi" | "other";
 
 /**
  * Buckets connected from the dashboard (the STORAGE_* one never lands here).
@@ -155,6 +152,17 @@ export interface StorageBucketTable {
   /** Epoch ms. */
   created_at: number;
 }
+
+/** app_state keys written by more than one module. */
+export const APP_STATE_KEYS = {
+  setupClaim: "setup_claim",
+  credentialEmailsVerified: "credential_emails_verified",
+  instanceId: "instance_id",
+  firstStartedAt: "first_started_at",
+  lastHeartbeatAt: "last_heartbeat_at",
+  apiUploadSeen: "api_upload_seen",
+  onboardingSince: "onboarding_since",
+} as const;
 
 /** Key/value settings and markers (secret_hash, instance_id, schema_version...). */
 export interface AppStateTable {

@@ -2,6 +2,8 @@
 
 import assert from "node:assert/strict";
 
+import { sign } from "@openinary/core/url";
+
 process.env.BETTER_AUTH_SECRET ??= "test-secret-not-used-anywhere-real";
 const { signUploadToken, verifyUploadToken } = await import(
   "./upload-token.js"
@@ -70,8 +72,9 @@ for (const bad of [
 }
 
 // A token signed under a different secret must not verify.
-const other = signUploadToken(base);
-process.env.BETTER_AUTH_SECRET = "a-completely-different-secret";
-assert.equal(verifyUploadToken(other), null);
+assert.equal(
+  verifyUploadToken(`${payload}.${sign(payload, "a-completely-different-secret")}`),
+  null,
+);
 
 console.log("upload-token: all checks passed");

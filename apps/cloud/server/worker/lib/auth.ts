@@ -8,6 +8,7 @@
 // What stays here is what must load without better-auth: the email sender
 // and templates (tests import them under plain tsx) and the session KV hook.
 
+import { EMAIL } from "../config.js";
 import type { authInstance } from "./auth-instance.js";
 
 type Auth = typeof authInstance;
@@ -80,6 +81,9 @@ export function invitationEmail(input: {
  *
  * The sending domain is onboarded once, out of band:
  *   wrangler email sending enable openinary.dev
+ *
+ * Without sending credentials (local dev) the mail goes to the wrangler
+ * console instead of an inbox, which is all local dev needs.
  */
 export async function sendEmail(message: {
   to: string;
@@ -87,12 +91,16 @@ export async function sendEmail(message: {
   text: string;
   html: string;
 }) {
+  if (!EMAIL) {
+    console.log(`[auth] email to ${message.to}: ${message.subject}\n${message.text}`);
+    return;
+  }
   const res = await fetch(
-    `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/email/sending/send`,
+    `https://api.cloudflare.com/client/v4/accounts/${EMAIL.accountId}/email/sending/send`,
     {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${process.env.CLOUDFLARE_EMAIL_TOKEN}`,
+        Authorization: `Bearer ${EMAIL.token}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({

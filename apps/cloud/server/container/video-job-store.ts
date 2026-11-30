@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
-import type {
-  JobStats,
-  JobStatus,
-  VideoJobRecord,
-  VideoJobStore,
+import {
+  type JobStats,
+  type JobStatus,
+  TRANSFORMATION_PRIORITY,
+  type VideoJobRecord,
+  type VideoJobStore,
 } from "@openinary/core";
-import { eq } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
 import type { db as Db } from "../shared/db/index.js";
 import { videoJob } from "../shared/db/schema/video-job.js";
 import { meterJob } from "../shared/video-metering.js";
@@ -34,7 +35,7 @@ function fromRow(row: typeof videoJob.$inferSelect): VideoJobRecord {
     file_path: row.filePath,
     params_json: row.paramsJson,
     cache_path: row.cachePath,
-    status: row.status as JobStatus,
+    status: row.status,
     priority: row.priority,
     progress: row.progress,
     error: row.error,
@@ -65,17 +66,42 @@ function fromRow(row: typeof videoJob.$inferSelect): VideoJobRecord {
  * does not coordinate multiple concurrent server instances - each keeps
  * its own in-memory Map, so `getNextPendingJob` can't dedupe claims across
  * instances the way `FOR UPDATE SKIP LOCKED` would.
+ *
+ * Retention is two clocks. The Map drops finished jobs after core's
+ * cleanupHours (cleanupOldJobs), which keeps the container's memory bounded.
+ * Postgres keeps them PG_RETENTION_MS: the dashboard's activity tab and the
+ * 14-day speed stats (worker/processing-eta.ts) read them from there.
  */
+const PG_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
+// Core's default cleanupHours: what hydrate() loads back into the Map. The
+// first cleanupOldJobs afterwards trims to the configured value anyway.
+const HYDRATE_WINDOW_MS = 24 * 60 * 60 * 1000;
+// At most this often: a query on every 10-minute cleanup tick would keep
+// Neon's compute from ever suspending while the container is awake.
+const PG_RETENTION_EVERY_MS = 60 * 60 * 1000;
+const PG_RETENTION_BATCH = 1000;
+
 export class PgVideoJobStore implements VideoJobStore {
   private jobs = new Map<string, VideoJobRecord>();
+  private retentionRanAt = 0;
 
   constructor(private db: typeof Db) {}
 
+  /** Unfinished jobs, and the ones finished within HYDRATE_WINDOW_MS. */
   async hydrate(): Promise<void> {
-    const rows = await this.db.select().from(videoJob);
+    const rows = await this.db
+      .select()
+      .from(videoJob)
+      .where(
+        or(
+          isNull(videoJob.completedAt),
+          gte(videoJob.completedAt, Date.now() - HYDRATE_WINDOW_MS),
+        ),
+      );
     for (const row of rows) {
       this.jobs.set(row.id, fromRow(row));
     }
+    this.persistRetention();
   }
 
   private persistUpsert(job: VideoJobRecord): void {
@@ -97,11 +123,32 @@ export class PgVideoJobStore implements VideoJobStore {
       });
   }
 
+  /**
+   * Finished rows past PG_RETENTION_MS, whether or not the Map still holds
+   * them: hydrate() loads only the last day. Throttled, and bounded to one
+   * batch per run.
+   */
+  private persistRetention(now = Date.now()): void {
+    if (now - this.retentionRanAt < PG_RETENTION_EVERY_MS) return;
+    this.retentionRanAt = now;
+    const expired = this.db
+      .select({ id: videoJob.id })
+      .from(videoJob)
+      .where(and(isNotNull(videoJob.completedAt), lt(videoJob.completedAt, now - PG_RETENTION_MS)))
+      .limit(PG_RETENTION_BATCH);
+    this.db
+      .delete(videoJob)
+      .where(inArray(videoJob.id, expired))
+      .catch((error: unknown) => {
+        console.error("Failed to delete expired video jobs", error);
+      });
+  }
+
   async createJob(
     filePath: string,
     params: Record<string, string>,
     cachePath: string,
-    priority = 2,
+    priority = TRANSFORMATION_PRIORITY,
   ): Promise<string> {
     // Verbatim JSON.stringify of core's params, in the parser's insertion
     // order: the Worker finds this row for /video-status and the 202 estimate
@@ -185,7 +232,7 @@ export class PgVideoJobStore implements VideoJobStore {
 
   /**
    * Bills the container time this job consumed now, instead of leaving it to
-   * the Worker's hourly cron. The cron still sweeps anything this misses (a
+   * the Worker's six-hourly cron. The cron still sweeps anything this misses (a
    * crash before the claim, a job closed by an older build); meterJob's claim
    * is what keeps the two from billing the same job twice.
    *
@@ -274,10 +321,10 @@ export class PgVideoJobStore implements VideoJobStore {
         job.completed_at < cutoff
       ) {
         this.jobs.delete(job.id);
-        this.persistDelete(job.id);
         count++;
       }
     }
+    this.persistRetention();
     return count;
   }
 
@@ -333,10 +380,16 @@ export class PgVideoJobStore implements VideoJobStore {
     for (const job of [...this.jobs.values()]) {
       if (job.file_path === filePath) {
         this.jobs.delete(job.id);
-        this.persistDelete(job.id);
         count++;
       }
     }
+    // Every row of the file, including those the Map no longer holds.
+    this.db
+      .delete(videoJob)
+      .where(eq(videoJob.filePath, filePath))
+      .catch((error: unknown) => {
+        console.error("%s", `Failed to delete persisted video jobs of ${filePath}`, error);
+      });
     return count;
   }
 }

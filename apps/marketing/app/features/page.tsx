@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { FinalCta, PageHero, SiteShell, SplitHeading } from "@/components/site/shell";
-import { Container, DOCS_URL, InfoTile, Sky, focusRing } from "@/components/site/ui";
+import { Container, InfoTile, Sky, focusRing } from "@/components/site/ui";
+import { DOCS_URL } from "@openinary/site";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {

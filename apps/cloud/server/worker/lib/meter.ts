@@ -7,7 +7,6 @@ import type { UsageSummary } from "./billing.js";
 import { type DeliveryEvent, MAX_EVENTS } from "./delivery-log.js";
 import type { Bindings } from "../bindings.js";
 
-/** One instance per account, named by its user id. */
 export function meterFor<Stub>(
   namespace: { idFromName(name: string): unknown; get(id: unknown): Stub },
   userId: string,
@@ -15,30 +14,34 @@ export function meterFor<Stub>(
   return namespace.get(namespace.idFromName(userId));
 }
 
-export async function readDeliveries(
-  env: Bindings,
-  userId: string,
-): Promise<DeliveryEvent[]> {
-  try {
-    const { events } = await meterFor(env.USAGE_METER, userId).recent();
-    // Newest first: the tab is a feed, and the meter stores append order.
-    return events.slice(-MAX_EVENTS).reverse();
-  } catch (error) {
-    console.error("%s", `Failed to read delivery log for ${userId}`, error);
-    return [];
-  }
+/**
+ * A read a page can live without: logged, and answered with `fallback`. Also
+ * what the admin fiche uses for every upstream it shows (rpc/admin.ts).
+ */
+export function degrade<T>(promise: Promise<T>, fallback: T, what: string): Promise<T> {
+  return promise.catch((error) => {
+    console.error("%s", `Failed to ${what}`, error);
+    return fallback;
+  });
 }
 
-export async function pendingCdnRequests(
-  env: Bindings,
-  userId: string,
-): Promise<number> {
-  try {
-    return await meterFor(env.USAGE_METER, userId).pending();
-  } catch (error) {
-    console.error("%s", `Failed to read pending usage for ${userId}`, error);
-    return 0;
-  }
+export function readDeliveries(env: Bindings, userId: string): Promise<DeliveryEvent[]> {
+  return degrade(
+    meterFor(env.USAGE_METER, userId)
+      .recent()
+      // Newest first: the tab is a feed, and the meter stores append order.
+      .then(({ events }) => events.slice(-MAX_EVENTS).reverse()),
+    [],
+    `read delivery log for ${userId}`,
+  );
+}
+
+export function pendingCdnRequests(env: Bindings, userId: string): Promise<number> {
+  return degrade(
+    meterFor(env.USAGE_METER, userId).pending(),
+    0,
+    `read pending usage for ${userId}`,
+  );
 }
 
 /**
@@ -65,30 +68,20 @@ export function withPendingCdn(summary: UsageSummary, pending: number): UsageSum
   };
 }
 
-export async function apiUploadSeen(
-  env: Bindings,
-  userId: string,
-): Promise<boolean> {
-  try {
-    return await meterFor(env.USAGE_METER, userId).apiUploadSeen();
-  } catch (error) {
-    // False leaves the step unticked, which is what it looked like before the
-    // upload happened.
-    console.error("%s", `Failed to read onboarding state for ${userId}`, error);
-    return false;
-  }
+/** False leaves the step unticked, which is what it looked like before the upload happened. */
+export function apiUploadSeen(env: Bindings, userId: string): Promise<boolean> {
+  return degrade(
+    meterFor(env.USAGE_METER, userId).apiUploadSeen(),
+    false,
+    `read onboarding state for ${userId}`,
+  );
 }
 
-export async function readOnboarded(
-  env: Bindings,
-  userId: string,
-): Promise<boolean> {
-  try {
-    return await meterFor(env.USAGE_METER, userId).onboarded();
-  } catch (error) {
-    // True: an unreachable meter must not lock anyone out of their dashboard
-    // behind the questionnaire.
-    console.error("%s", `Failed to read onboarded flag for ${userId}`, error);
-    return true;
-  }
+/** True: an unreachable meter must not lock anyone out of their dashboard behind the questionnaire. */
+export function readOnboarded(env: Bindings, userId: string): Promise<boolean> {
+  return degrade(
+    meterFor(env.USAGE_METER, userId).onboarded(),
+    true,
+    `read onboarded flag for ${userId}`,
+  );
 }

@@ -136,8 +136,8 @@ export class UsageMeter extends DurableObject<Env> {
    * was ever charged for an image transformation. This object outlives the
    * request, so it can wait.
    *
-   * `key` is the R2 key the derivative will land under (cdn/serve.ts's
-   * derivativeKey). Its presence at confirm time is the proof of success:
+   * `key` is the R2 key the derivative will land under (legacyCloudKey, as
+   * cdn/serve.ts computes it). Its presence at confirm time is the proof of success:
    * core writes the object before it answers, so an object under that key
    * means the work happened - no matter what became of the HTTP response.
    */
@@ -285,7 +285,6 @@ export class UsageMeter extends DurableObject<Env> {
     return true;
   }
 
-  /** Whether markApiUpload has ever been called for this account. */
   async apiUploadSeen(): Promise<boolean> {
     return this.#apiUpload;
   }
@@ -361,7 +360,7 @@ export class UsageMeter extends DurableObject<Env> {
     // Shipped per persist window rather than per Autumn flush, so PostHog is
     // exactly as durable as the log: buffering these for a whole minute meant
     // an eviction dropped them, which is why the logs view stayed empty.
-    await sendDeliveryLogs(this.env.POSTHOG_PROJECT_TOKEN, userId, [
+    await sendDeliveryLogs(userId, [
       ...events,
       ...quiet,
     ]);

@@ -4,7 +4,7 @@ import { ImageIcon, MousePointer2, UploadCloud, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { FILE_UPLOADER_DOCS } from "@/components/dashboard-providers";
-import { Button } from "@openinary/dashboard/ui/button";
+import { Button } from "@openinary/ui";
 
 
 const DISMISSED_KEY = "openinary:uploader-nudge-dismissed";

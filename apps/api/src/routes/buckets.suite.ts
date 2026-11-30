@@ -52,7 +52,7 @@ const SECRET = `test-secret-${randomUUID()}`;
 export function bucketsSuite(dialect: Dialect) {
   const { skip } = testDialects().find((d) => d.name === dialect)!;
   describe(`buckets (${dialect})`, { skip }, () => {
-    test("a dashboard bucket is checked, stored encrypted and served under /b/{id}", async () => {
+    test("a dashboard bucket is checked, stored encrypted and served under /b/{id}", async (t) => {
       await useTestDatabase(dialect);
       process.env.BETTER_AUTH_SECRET = "x".repeat(32);
       process.env.API_SECRET = "s".repeat(32);
@@ -60,6 +60,8 @@ export function bucketsSuite(dialect: Dialect) {
         delete process.env[name];
       }
       const s3 = await fakeS3();
+      // Closed however the test ends: an open server keeps node --test waiting.
+      t.after(s3.close);
       const { getAuth } = await import("shared/auth");
       const { getDatabase } = await import("shared");
       const { default: app } = await import("../index");
@@ -231,7 +233,6 @@ export function bucketsSuite(dialect: Dialect) {
       assert.ok(!left.some((k: { bucketId: string | null }) => k.bucketId === bucket.id));
       assert.ok(left.some((k: { bucketId: string | null }) => k.bucketId === "default"));
 
-      s3.close();
     });
   });
 }

@@ -1,17 +1,17 @@
 ---
 /**
- * The marketing site's header, 1:1 (apps/marketing/components/site/header.tsx),
- * so no search here: it sits at the top of the sidebar.
- * the same menus, links and buttons. Like the site, no menu item is marked
- * as the current one.
+ * The marketing site's header (apps/marketing/components/site/header.tsx),
+ * drawn from the same @openinary/site data: the same menus, links and
+ * buttons. No search here: it sits at the top of the sidebar. Like the site,
+ * no menu item is marked as the current one.
  */
 import type { SidebarSection } from "@cloudflare/nimbus-docs/types";
 import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
 import GitHubMark from "./GitHubMark.astro";
 import Mark from "./Mark.astro";
 import MenuLink from "./MenuLink.astro";
-import { productMenu, resourcesMenu, solutionsMenu } from "./nav";
-import { APP_URL, GITHUB_URL, buttonClass, focusRing, linkClass, site } from "./site";
+import { headerLinks, productMenu, resourcesMenu, solutionsMenu } from "./nav";
+import { APP_URL, REPO_URL, buttonClass, focusRing, linkClass, site } from "./site";
 
 interface Props {
   /** Astro collection id for the current page, forwarded from DocsLayout. */
@@ -68,22 +68,21 @@ const menus = [
             </div>
           </li>
         ))}
-        <li>
-          <a href={site("/pricing")} class={linkClass}>Pricing</a>
-        </li>
-        <li>
-          <a href={site("/transparency")} class={linkClass}>Transparency</a>
-        </li>
+        {headerLinks.map((link) => (
+          <li>
+            <a href={link.href} class={linkClass}>{link.label}</a>
+          </li>
+        ))}
       </ul>
     </div>
 
     <div class="flex items-center gap-2">
-      <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" class:list={[linkClass, "h-9 gap-1.5 max-lg:hidden"]}>
+      <a href={REPO_URL} target="_blank" rel="noopener noreferrer" class:list={[linkClass, "h-9 gap-1.5 max-lg:hidden"]}>
         <GitHubMark />
         Open source
         <span data-github-stars class="tabular-nums text-ink-10"></span>
       </a>
-      <a href={APP_URL} target="_blank" rel="noopener noreferrer" class:list={[buttonClass.secondary, "max-sm:hidden"]}>
+      <a href={APP_URL} target="_blank" rel="noopener noreferrer" data-sign-in class:list={[buttonClass.secondary, "max-sm:hidden"]}>
         Sign in
       </a>
       <a href={APP_URL} target="_blank" rel="noopener noreferrer" class={buttonClass.primary}>

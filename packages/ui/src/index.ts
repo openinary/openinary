@@ -1,9 +1,10 @@
 // Types & pure utilities (also available from "@openinary/ui/server" for RSC)
 // The "use client" directive on this bundle is stamped by tsup.config.ts's
-// banner, not written here — see the build tooling decision in the plan.
+// banner, not written here.
 export type { MediaType, MediaFile, StorageFolder, StorageFile, StorageLevel } from "./types";
 export { getMediaType } from "./media-type";
-export { cn, encodePath, isMac, toAbsoluteUrl } from "./lib/utils";
+export { cn, encodePath, encodePathList, initials, isMac, toAbsoluteUrl } from "./lib/utils";
+export { HttpError, assertOk } from "./lib/http-error";
 export { Spinner } from "./ui/spinner";
 export { Toaster } from "./ui/sonner";
 
@@ -21,6 +22,16 @@ export {
 export { Button, buttonVariants } from "./ui/button";
 export { Input } from "./ui/input";
 export { Label } from "./ui/label";
+export { Separator } from "./ui/separator";
+export { CircularProgress } from "./ui/circular-progress";
+export * from "./ui/dropdown-menu";
+export * from "./ui/tooltip";
+export * from "./ui/sheet";
+export * from "./ui/sidebar";
+export * from "./ui/resizable";
+export type { ImperativePanelHandle } from "react-resizable-panels";
+export * from "./ui/form";
+export { useIsMobile } from "./hooks/use-mobile";
 export { Badge, badgeVariants } from "./ui/badge";
 export { Switch } from "./ui/switch";
 export * from "./ui/dialog";
@@ -40,7 +51,6 @@ export {
 } from "./ui/select";
 export { DefaultDialog } from "./components/default-dialog";
 export { FieldErrors } from "./components/field-errors";
-export { celebrate } from "./lib/celebrate";
 export { BottomSheet } from "./components/bottom-sheet";
 export {
   openQuickActions,
@@ -48,10 +58,8 @@ export {
   type QuickAction,
 } from "./components/quick-actions";
 export { DeleteConfirmDialog } from "./components/delete-confirm-dialog";
-export { RenameSection } from "./components/rename-section";
-export { ColumnCountSlider, MIN_COLUMNS, MAX_COLUMNS } from "./components/column-count-slider";
+export { ColumnCountSlider } from "./components/column-count-slider";
 export { VideoThumbnail } from "./components/video-thumbnail";
-export { UserAvatar } from "./components/user-avatar";
 // Re-exported as-is (no wrapper) so consumers keep border-beam's full prop
 // surface — colorVariant, strength, brightness, duration, etc.
 export {
@@ -63,46 +71,37 @@ export {
 } from "border-beam";
 
 // Queue widgets
-export { JobStatusBadge, type JobStatus } from "./queue/job-status-badge";
-export { JobProgressBar } from "./queue/job-progress-bar";
 export { QueueStatsCards } from "./queue/queue-stats-cards";
 export { QueueTable, type QueueJob as QueueTableJob } from "./queue/queue-table";
 
 // Asset details tabs
-export { formatFileSize, formatDate, getFileType } from "./details-sidebar/utils";
+export { formatFileSize, formatDate } from "./details-sidebar/utils";
 export { AssetTransformationsTab } from "./details-sidebar/asset-transformations-tab";
 export { AssetPreview } from "./details-sidebar/asset-preview";
 export { AssetDetailsSidebar } from "./details-sidebar/asset-details-sidebar";
 export { useAssetDetails } from "./details-sidebar/use-asset-details";
 
 // Storage/upload components
-export { MoveToNavigator } from "./components/move-to-navigator";
-export { BulkActionBarContent } from "./components/bulk-action-bar";
 export { UploadSection } from "./components/upload-section";
-export { CreateFolderSection } from "./components/create-folder-section";
 export { DeleteFolderButton } from "./components/delete-folder-button";
 export { UploadButtonWithDialog, UploadDialog } from "./components/upload-button-with-dialog";
-export { CreateFolderButtonWithDialog } from "./components/create-folder-button-with-dialog";
 
 // Data hooks
-export { useStorageLevel, useStorageFolders, invalidateStorage } from "./hooks/use-storage-tree";
+export { useStorageLevel, invalidateStorage } from "./hooks/use-storage-tree";
 export { useStorageStats, useRecalculateStorageStats, useClearCache } from "./hooks/use-storage-stats";
 export { useFolderSummaries, type FolderSummary } from "./hooks/use-folder-summaries";
 export {
   useQueueEvents,
   type QueueJob,
-  type QueueJobStatus,
   type QueueEventData,
 } from "./hooks/use-queue-events";
-export { useVideoStatus, type VideoStatus } from "./hooks/use-video-status";
-export { usePreloadMedia, preloadMedia } from "./hooks/use-preload-media";
+export { usePreloadMedia } from "./hooks/use-preload-media";
 export { useHideThumbnails } from "./hooks/use-hide-thumbnails";
 
 // Media grid
 export { MediaGrid, type MediaGridProps } from "./media-grid";
 
-// Settings dialog (composable shell + portable tabs)
-export { SettingsDialog, type SettingsDialogProps, type SettingsNavItem } from "./settings/settings-dialog";
+// Settings tabs
 export { AppearanceTab } from "./settings/appearance-tab";
 export {
   SettingsActions,
@@ -128,7 +127,6 @@ export {
   ApiKeyScope,
   ApiKeysCard,
   CreateApiKeyDialog,
-  ApiTile,
   ApiAccessCard,
   ApiKeyField,
   type ApiKeyItem,
@@ -139,14 +137,8 @@ export {
   ImagePicker,
   Onboarding,
   OnboardingBackdrop,
-  toSquareDataUrl,
   rememberOnboarded,
   onboardingSteps,
-  ONBOARDING_JOINING_ROLE,
-  ONBOARDING_SOLO_ROLES,
-  ONBOARDING_SOURCES,
-  ONBOARDING_TEAM_SIZES,
-  ONBOARDING_USE_CASES,
   type OnboardingAnswers,
   type OnboardingInvite,
   type OnboardingInviteRole,

@@ -4,7 +4,6 @@ import Psd from "@webtoon/psd";
 import { applyAspectRatio } from "./aspect-ratio";
 import { applyRotation } from "./rotation";
 import { applyAutoOrient } from "./orientation";
-import { applyQuality } from "./quality";
 import { applyRoundCorners } from "./round-corners";
 import { applyOverlayImage } from "./overlay";
 import { applyResize } from "./resize";
@@ -18,9 +17,6 @@ import {
 } from "../../url/effect-spec";
 import { ImageTransformParams } from "../../types";
 import { SHARP_INPUT_OPTIONS } from "./sharp-options";
-
-// Re-export types for backward compatibility
-export * from "./types";
 
 /**
  * Decode a PSD file into a Sharp instance via raw RGBA pixel data.
@@ -40,9 +36,6 @@ async function decodePsd(inputPath: string): Promise<sharp.Sharp> {
   }).png();
 }
 
-/**
- * Transform an image with the specified parameters
- */
 export const transformImage = async (
   inputPath: string,
   inputParams: ImageTransformParams,
@@ -107,7 +100,6 @@ export const transformImage = async (
     image = applyRotation(image, params.rotate, params.background);
   }
 
-  // 2. Apply aspect ratio (if specified)
   if (params.aspect) {
     image = await applyAspectRatio(image, params.aspect, params.gravity);
     // Sharp only honors one resize() per pipeline, so a following resize would
@@ -117,7 +109,6 @@ export const transformImage = async (
     }
   }
 
-  // 3. Apply resize (if width or height specified)
   if (params.width || params.height) {
     const crop = params.crop || "fill";
     image = await applyResize(
@@ -162,7 +153,6 @@ export const transformImage = async (
     }
   }
 
-  // 5. Apply overlay image (if specified)
   if (params.overlayPath) {
     image = await applyOverlayImage(image, params);
   }
@@ -187,17 +177,11 @@ export const transformImage = async (
     );
   }
 
-  // 6. Apply rounded corners (if specified)
   if (params.radius) {
     image = await applyRoundCorners(image, params.radius, params.background);
     // applyRoundCorners always returns a pipeline backed by a PNG buffer
     // (alpha-capable), so the intermediate toBuffer() in processImage will
     // correctly preserve transparency or the filled background color.
-  }
-
-  // 7. Apply quality (if specified)
-  if (params.quality) {
-    image = applyQuality(image, params.quality);
   }
 
   return await image.toBuffer();

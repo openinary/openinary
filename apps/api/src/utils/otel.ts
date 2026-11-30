@@ -213,9 +213,9 @@ export function recordDelivery(delivery: Delivery): void {
 }
 
 /** Counts a video transcode the job queue finished. */
-export function recordVideoTranscode(job: { filePath: string }): void {
+export function recordVideoTranscode(job: { file_path: string }): void {
   if (!instruments) return;
-  const kind: DeliveryKind = deliveryKind(job.filePath);
+  const kind: DeliveryKind = deliveryKind(job.file_path);
   instruments.transforms.add(1, { "openinary.kind": kind, "openinary.trigger": "video_job" });
 }
 

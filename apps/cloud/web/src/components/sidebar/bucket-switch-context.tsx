@@ -1,6 +1,6 @@
 "use client";
 
-import { useHideThumbnails } from "@openinary/ui";
+import { invalidateStorage, useHideThumbnails } from "@openinary/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useMemo, useRef, useState } from "react";
@@ -62,18 +62,11 @@ export function BucketSwitchProvider({
           // state ourselves, and a mutation object would change identity every
           // render and defeat this memo.
           await client.bucket.select({ bucketId });
-          // Awaited (rather than @openinary/ui's fire-and-forget
-          // invalidateStorage helper) so thumbnails stay hidden until the new
-          // bucket's storage tree has actually finished refetching, not just
-          // until the "which bucket is active" call returns.
+          // Awaited so thumbnails stay hidden until the new bucket's storage
+          // tree has refetched, not just until the select call returns.
           await Promise.all([
             queryClient.invalidateQueries({ queryKey: orpc.bucket.list.key() }),
-            queryClient.invalidateQueries({
-              queryKey: ["openinary", "storage-tree"],
-            }),
-            queryClient.invalidateQueries({
-              queryKey: ["openinary", "storage-folders"],
-            }),
+            invalidateStorage(queryClient),
           ]);
           // The folder/asset URL state means nothing under the new bucket.
           router.push("/");

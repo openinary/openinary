@@ -6,16 +6,16 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { authClient } from "@/lib/auth-client";
-import { Button } from "@openinary/dashboard/ui/button";
-import { Input } from "@openinary/dashboard/ui/input";
 import {
+  Button,
+  Input,
   Form,
   FormControl,
   FormField,
   FormItem,
   FormLabel,
   FormMessage,
-} from "@/components/ui/form";
+} from "@openinary/ui";
 import { Skeleton } from "skullet/react";
 import logger from "@/lib/logger";
 import {

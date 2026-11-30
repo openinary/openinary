@@ -7,12 +7,11 @@ import {
   deleteBucket,
   envBucketConfigured,
   listBuckets,
-  PROVIDERS,
   setDefaultBucket,
   updateBucket,
   type BucketInput,
-  type Provider,
 } from "../config/buckets";
+import { parseBucketConnection } from "@openinary/core/external-bucket";
 
 /**
  * The buckets this instance serves. Anyone signed in may list them (to pick
@@ -40,37 +39,13 @@ function httpUrl(value: string): string | null {
 
 /** The connection in a request body, or why it is not valid. */
 function parseInput(body: Record<string, unknown>): BucketInput | { error: string } {
-  const name = str(body.name).slice(0, 60);
-  const provider = str(body.provider) as Provider;
-  const region = str(body.region) || "auto";
-  const bucketName = str(body.bucketName);
-  const prefix = str(body.prefix).replace(/^\/+|\/+$/g, "");
-  const accessKeyId = str(body.accessKeyId);
-  // Not trimmed: a secret is used exactly as given, but whitespace-only is empty.
-  const secretAccessKey = typeof body.secretAccessKey === "string" ? body.secretAccessKey : "";
-  const endpointRaw = str(body.endpoint);
+  // Self-hosted endpoints may be plain http: a MinIO inside the user's network.
+  const connection = parseBucketConnection(body, "any-http");
+  if ("error" in connection) return connection;
   const publicUrlRaw = str(body.publicUrl);
-
-  if (!name) return { error: "Give the bucket a name" };
-  if (!PROVIDERS.includes(provider)) return { error: "Unknown provider" };
-  if (!/^[a-z0-9-]{1,64}$/.test(region)) return { error: "Invalid region" };
-  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{1,62}$/.test(bucketName)) {
-    return { error: "Invalid bucket name" };
-  }
-  if (!/^[A-Za-z0-9._\-/]{0,200}$/.test(prefix) || prefix.split("/").some((s) => s === "..")) {
-    return { error: "Invalid folder" };
-  }
-  if (!/^[\x21-\x7e]{1,256}$/.test(accessKeyId)) return { error: "Invalid access key" };
-  if (!secretAccessKey.trim() || secretAccessKey.length > 256) {
-    return { error: "Invalid secret key" };
-  }
-  const endpoint = endpointRaw ? httpUrl(endpointRaw) : null;
-  if (endpointRaw && !endpoint) return { error: "The endpoint must be an http(s) URL" };
-  if (!endpoint && provider !== "aws") return { error: "This provider needs an endpoint" };
   const publicUrl = publicUrlRaw ? httpUrl(publicUrlRaw) : null;
   if (publicUrlRaw && !publicUrl) return { error: "The public URL must be an http(s) URL" };
-
-  return { name, provider, endpoint, region, bucketName, prefix, publicUrl, accessKeyId, secretAccessKey };
+  return { ...connection, publicUrl };
 }
 
 /** The provider's own message, which says what is wrong ("AccessDenied", "NoSuchBucket"). */

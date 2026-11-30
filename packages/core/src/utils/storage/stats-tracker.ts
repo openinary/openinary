@@ -23,9 +23,8 @@ export type StatsBackend = {
 
 const PERSIST_THROTTLE_MS = 5_000;
 
-// Module-level: storage.ts and upload.ts each create their own CloudStorage
-// instance, so the aggregate cannot live on the class. One per backend (one
-// storage client per bucket), since one process serves several buckets.
+// One per backend (one storage client per bucket), since one process serves
+// several buckets.
 type Tracked = {
   statsPromise: Promise<BucketStats> | null;
   persistTimer: NodeJS.Timeout | null;

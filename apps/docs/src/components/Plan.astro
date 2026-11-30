@@ -1,0 +1,10 @@
+---
+/** One plan figure from @openinary/plans, inline: `<Plan f="paidMinimum" />` (src/lib/plans.ts). */
+import { planFigure } from "@/lib/plans";
+
+interface Props {
+  f: string;
+}
+---
+
+{planFigure(Astro.props.f)}

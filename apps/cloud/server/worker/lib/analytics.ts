@@ -7,35 +7,25 @@
  * anonymous marketing-site journey into the same person. That is what makes
  * the visit -> signup -> first upload funnel readable end to end.
  *
- * Token comes from POSTHOG_PROJECT_TOKEN (a wrangler var, write-only phc_
- * key). Missing token or a failed send degrades to silence: analytics must
- * never cost a signup or an upload.
+ * Missing token or a failed send degrades to silence: analytics must never
+ * cost a signup or an upload.
  *
- * Local dev is deliberately muted. `wrangler dev` loads the same vars block
- * as production, so without this every test signup and test upload would
- * land in the real project and distort the conversion funnel. Same dev/prod
- * split as sendEmail in lib/auth.ts: the event goes to the console instead.
+ * Local dev is deliberately muted (the event goes to the console): `wrangler
+ * dev` has the production token too, and every test signup and upload would
+ * otherwise distort the real conversion funnel.
  */
-const ENDPOINT = "https://eu.i.posthog.com/i/v0/e/";
+import { isProduction, POSTHOG_HOST, POSTHOG_PROJECT_TOKEN } from "../config.js";
 
-function isProduction(): boolean {
-  try {
-    return new URL(
-      process.env.BETTER_AUTH_URL || "http://localhost",
-    ).hostname.endsWith(".openinary.dev");
-  } catch {
-    return false;
-  }
-}
+const ENDPOINT = `${POSTHOG_HOST}/i/v0/e/`;
 
 export async function captureEvent(
   event: string,
   distinctId: string,
   properties: Record<string, unknown> = {},
 ): Promise<void> {
-  const token = process.env.POSTHOG_PROJECT_TOKEN;
+  const token = POSTHOG_PROJECT_TOKEN;
   if (!token) return;
-  if (!isProduction()) {
+  if (!isProduction) {
     console.log("%s", `[analytics] ${event} for ${distinctId}`, properties);
     return;
   }

@@ -1,9 +1,7 @@
 import sharp from 'sharp';
-import { TransformParams, ImageFormat, ImageAnalysis, OptimizationResult } from './types';
-import logger, { serializeError } from '../logger';
+import type { ImageFormat, ImageTransformParams, OptimizationResult } from '../../types';
 import { SHARP_INPUT_OPTIONS } from './sharp-options';
 import { parseBackgroundColor } from './background';
-import { supportsFormat } from '../../url/negotiate';
 
 export class Compression {
   /** Formats applyFormat() can actually encode. Excludes "auto". */
@@ -11,187 +9,43 @@ export class Compression {
     'avif', 'webp', 'jpeg', 'jpg', 'png', 'gif'
   ]);
 
-  private static readonly FORMAT_PRIORITIES = {
-    avif: { quality: 0.9, savings: 0.7 },  // AVIF: Excellent compression, slightly lower quality acceptable
-    webp: { quality: 0.95, savings: 0.6 }, // WebP: Good compression, high quality
-    jpeg: { quality: 1.0, savings: 0.3 },  // JPEG: Standard compression, full quality
-    png: { quality: 1.0, savings: 0.1 }    // PNG: Lossless, minimal compression
-  };
-
   /**
-   * Optimizes an image with intelligent compression
-   * If format is not explicitly specified, encodes in all supported formats and returns the smallest one
+   * Encodes an image in the format its params name. The service settles the
+   * format before this runs; a video format asked of an image (f_mp4 on a
+   * .jpg) is encoded like a legacy client's image: PNG for a PNG, else JPEG.
    */
   async optimizeForDelivery(
-    inputPath: string, 
-    params: TransformParams,
-    userAgent?: string,
-    acceptHeader?: string
+    inputPath: string,
+    params: ImageTransformParams,
   ): Promise<OptimizationResult> {
-    
     const originalBuffer = await sharp(inputPath, SHARP_INPUT_OPTIONS).toBuffer();
     const originalSize = originalBuffer.length;
-    
-    // CONTENT ANALYSIS
-    const analysis = await this.analyzeImage(inputPath);
     const metadata = await sharp(inputPath, SHARP_INPUT_OPTIONS).metadata();
-    
-    // If format is explicitly specified, use it directly (no size comparison needed)
-    // "auto" is not an explicit format — it falls through to format size comparison below.
-    // A video format requested on an image source (f_mp4 on a .jpg) also falls
-    // through rather than being mislabelled as image/mp4 with PNG bytes.
-    if (params.format && Compression.ENCODABLE_FORMATS.has(params.format)) {
-      const explicitFormat = params.format === 'jpg' ? 'jpeg' : params.format;
-      const userQuality = params.quality ? parseInt(String(params.quality)) : undefined;
-      const optimalQuality = this.calculateOptimalQuality(
-        analysis,
-        originalSize,
-        explicitFormat,
-        userQuality
-      );
-      
-      let pipeline = this.preparePipeline(inputPath, analysis, metadata, originalSize);
-      
-      // Apply the explicit format
-      pipeline = this.applyFormat(pipeline, explicitFormat, optimalQuality, params.background);
-      
-      const optimizedBuffer = await pipeline.toBuffer();
-      const optimizedSize = optimizedBuffer.length;
-      const savings = ((originalSize - optimizedSize) / originalSize) * 100;
-      const compressionRatio = originalSize / optimizedSize;
-      
-      return {
-        buffer: optimizedBuffer,
-        format: explicitFormat,
-        originalSize,
-        optimizedSize,
-        savings,
-        compressionRatio
-      };
-    }
-    
-    // FORMAT SIZE COMPARISON: Encode in all supported formats and compare sizes
-    const supportsAVIF = supportsFormat('avif', userAgent, acceptHeader);
-    const supportsWebP = supportsFormat('webp', userAgent, acceptHeader);
-    
-    logger.debug({ 
-      userAgent, 
-      acceptHeader, 
-      supportsAVIF, 
-      supportsWebP 
-    }, 'Browser format support detection');
-    
-    const formatsToTest: ImageFormat[] = [];
-    const originalFormat = metadata.format;
-    const hasTransparency = metadata.hasAlpha;
-    
-    // Modern browsers: Test AVIF, WebP, and JPEG (plus PNG if original is PNG)
-    if (supportsAVIF) {
-      formatsToTest.push('avif', 'webp', 'jpeg');
-      // If original is PNG, also test PNG to compare sizes (AVIF/WebP support transparency too)
-      if (originalFormat === 'png') {
-        formatsToTest.push('png');
-        logger.debug('Testing formats: AVIF, WebP, JPEG, PNG (original is PNG)');
-      } else {
-        logger.debug('Testing formats: AVIF, WebP, JPEG');
-      }
-    }
-    // Browsers with WebP but not AVIF: Test WebP and JPEG (plus PNG if original is PNG)
-    else if (supportsWebP) {
-      formatsToTest.push('webp', 'jpeg');
-      // If original is PNG, also test PNG to compare sizes (WebP supports transparency)
-      if (originalFormat === 'png') {
-        formatsToTest.push('png');
-        logger.debug('Testing formats: WebP, JPEG, PNG (original is PNG)');
-      } else {
-        logger.debug('Testing formats: WebP, JPEG');
-      }
-    }
-    // Older browsers: Use JPEG/PNG (keep original format if PNG for transparency)
-    else {
-      // Preserve PNG for transparency, otherwise use JPEG
-      if (originalFormat === 'png' && hasTransparency) {
-        formatsToTest.push('png');
-        logger.debug('Testing format: PNG (preserving transparency, legacy browser)');
-      } else {
-        formatsToTest.push('jpeg');
-        logger.debug('Testing format: JPEG (legacy browser)');
-      }
-    }
-    
-    // Encode in all formats and compare sizes
-    const results: Array<{ format: ImageFormat; buffer: Buffer; size: number }> = [];
-    
+
+    const requested = params.format && Compression.ENCODABLE_FORMATS.has(params.format)
+      ? params.format
+      : metadata.format === 'png' ? 'png' : 'jpeg';
+    const format = requested === 'jpg' ? 'jpeg' : requested;
     const userQuality = params.quality ? parseInt(String(params.quality)) : undefined;
-    for (const format of formatsToTest) {
-      try {
-        const quality = this.calculateOptimalQuality(analysis, originalSize, format, userQuality);
-        let pipeline = this.preparePipeline(inputPath, analysis, metadata, originalSize);
-        pipeline = this.applyFormat(pipeline, format, quality, params.background);
-        
-        const buffer = await pipeline.toBuffer();
-        results.push({
-          format,
-          buffer,
-          size: buffer.length
-        });
-      } catch (error) {
-        // If encoding fails for a format, skip it
-        logger.debug({ error: serializeError(error), format }, `Failed to encode in ${format}, skipping`);
-      }
-    }
-    
-    // Find the smallest format
-    if (results.length === 0) {
-      // Fallback: use JPEG
-      const quality = this.calculateOptimalQuality(analysis, originalSize, 'jpeg', userQuality);
-      let pipeline = this.preparePipeline(inputPath, analysis, metadata, originalSize);
-      pipeline = this.applyFormat(pipeline, 'jpeg', quality, params.background);
-      const buffer = await pipeline.toBuffer();
-      
-      return {
-        buffer,
-        format: 'jpeg',
-        originalSize,
-        optimizedSize: buffer.length,
-        savings: ((originalSize - buffer.length) / originalSize) * 100,
-        compressionRatio: originalSize / buffer.length
-      };
-    }
-    
-    // Sort by size and pick the smallest
-    results.sort((a, b) => a.size - b.size);
-    const bestResult = results[0];
-    
-    // Normalize format (jpg -> jpeg)
-    const normalizedFormat = bestResult.format === 'jpg' ? 'jpeg' : bestResult.format;
-    
-    logger.debug({ 
-      testedFormats: results.map(r => ({ format: r.format, size: r.size })),
-      selectedFormat: normalizedFormat,
-      selectedSize: bestResult.size,
-      originalSize
-    }, 'Format size comparison results');
-    
-    const savings = ((originalSize - bestResult.size) / originalSize) * 100;
-    const compressionRatio = originalSize / bestResult.size;
-    
+    const quality = this.calculateOptimalQuality(originalSize, format, userQuality);
+
+    let pipeline = this.preparePipeline(inputPath, metadata, originalSize);
+    pipeline = this.applyFormat(pipeline, format, quality, params.background);
+
+    const optimizedBuffer = await pipeline.toBuffer();
+    const optimizedSize = optimizedBuffer.length;
     return {
-      buffer: bestResult.buffer,
-      format: normalizedFormat,
+      buffer: optimizedBuffer,
+      format,
       originalSize,
-      optimizedSize: bestResult.size,
-      savings,
-      compressionRatio
+      optimizedSize,
+      savings: ((originalSize - optimizedSize) / originalSize) * 100,
+      compressionRatio: originalSize / optimizedSize,
     };
   }
-  
-  /**
-   * Prepares the base pipeline with preliminary optimizations
-   */
+
   private preparePipeline(
     inputPath: string,
-    analysis: ImageAnalysis,
     metadata: sharp.Metadata,
     originalSize: number
   ): sharp.Sharp {
@@ -199,7 +53,7 @@ export class Compression {
     
     // Resolution reduction only for extremely large files
     if (originalSize > 5 * 1024 * 1024) { // > 5MB
-      const maxDimension = this.getMaxDimension(analysis);
+      const maxDimension = metadata.channels! >= 3 ? 1920 : 1600;
       if (metadata.width! > maxDimension || metadata.height! > maxDimension) {
         pipeline = pipeline.resize(maxDimension, maxDimension, {
           fit: 'inside',
@@ -208,15 +62,12 @@ export class Compression {
       }
     }
     
-    // Remove metadata to save space
+    // Keeps the metadata (orientation, ICC profile).
     pipeline = pipeline.withMetadata();
     
     return pipeline;
   }
   
-  /**
-   * Applies format encoding to the pipeline
-   */
   private applyFormat(
     pipeline: sharp.Sharp,
     format: ImageFormat,
@@ -271,68 +122,10 @@ export class Compression {
   }
 
   /**
-   * Analyzes image content to optimize compression (simplified for speed)
-   */
-  private async analyzeImage(inputPath: string): Promise<ImageAnalysis> {
-    const image = sharp(inputPath, SHARP_INPUT_OPTIONS);
-    const metadata = await image.metadata();
-    
-    // Simplified analysis based only on metadata (no expensive stats calculation)
-    const isPhotographic = metadata.channels! >= 3; // RGB or more channels
-    const hasText = false; 
-    const hasSharpEdges = false; // Skip expensive edge detection
-    const complexity = 0.5; // Default medium complexity
-    
-    return {
-      hasText,
-      hasSharpEdges,
-      isPhotographic,
-      dominantColors: metadata.channels || 3,
-      complexity
-    };
-  }
-
-  /**
-   * Determines optimal format based on content and browser support
-   */
-  private determineOptimalFormat(
-    analysis: ImageAnalysis,
-    fileSize: number,
-    userAgent?: string,
-    acceptHeader?: string,
-    explicitFormat?: ImageFormat
-  ): ImageFormat {
-    
-    // If format is explicitly specified, use it (TypeScript ensures it's valid)
-    if (explicitFormat) {
-      // Normalize jpg to jpeg
-      return explicitFormat === 'jpg' ? 'jpeg' : explicitFormat;
-    }
-    
-    // Check support for modern formats
-    const supportsAVIF = supportsFormat('avif', userAgent, acceptHeader);
-    const supportsWebP = supportsFormat('webp', userAgent, acceptHeader);
-    
-    // NEW DEFAULT: Prefer AVIF by default if supported
-    if (supportsAVIF) {
-      return 'avif';
-    }
-    
-    // Fallback to WebP if supported
-    if (supportsWebP) {
-      return 'webp';
-    }
-    
-    // JPEG fallback for compatibility
-    return 'jpeg';
-  }
-
-  /**
    * Calculates optimal quality based on content (simplified for speed).
    * If userQuality is provided, it takes precedence over automatic calculation.
    */
   private calculateOptimalQuality(
-    analysis: ImageAnalysis,
     fileSize: number,
     format: string,
     userQuality?: number
@@ -363,14 +156,5 @@ export class Compression {
     
     // Limits (higher minimum quality)
     return Math.max(70, Math.min(95, baseQuality));
-  }
-
-  /**
-   * Determines maximum dimension based on content type
-   */
-  private getMaxDimension(analysis: ImageAnalysis): number {
-    if (analysis.hasText) return 2560; // Text requires higher resolution
-    if (analysis.isPhotographic) return 1920; // Standard photos
-    return 1600; // Other content
   }
 }

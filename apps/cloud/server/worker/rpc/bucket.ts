@@ -1,6 +1,7 @@
+import { type BucketConnection, parseBucketConnection, STORAGE_PROVIDERS } from "@openinary/core/external-bucket";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
-import { getBucketLimit, getPlan } from "../lib/billing.js";
+import { getPlan } from "../lib/billing.js";
 import { bucketsFor, selectBucketFor } from "../lib/account.js";
 import {
   createBucket,
@@ -9,49 +10,35 @@ import {
   renameBucket,
   updateExternalBucket,
 } from "../lib/bucket.js";
-import { type ExternalInput, probeConnection, publishConnection } from "../lib/external-bucket.js";
-import { checkEndpoint } from "../../shared/external-endpoint.js";
+import { probeConnection, publishConnection } from "../lib/external-bucket.js";
 import { accountProcedure, protectedProcedure } from "./orpc.js";
-import { customerDataOf } from "./customer.js";
 
 const bucketName = z.string().trim().min(1).max(60);
 
-const PROVIDERS = ["aws", "r2", "b2", "hetzner", "digitalocean", "wasabi", "other"] as const;
-
-// The customer's own bucket. Every field is checked here, before anything is
-// sent to the provider: the endpoint can never point at our infrastructure
-// (checkEndpoint), and the secret key is used as given, never trimmed.
+// Wire types only: the rules are core's, applied in externalInput.
 const connection = z.object({
   name: bucketName,
-  provider: z.enum(PROVIDERS),
-  endpoint: z.string().trim().max(200).nullable(),
-  region: z.string().trim().regex(/^[a-z0-9-]{1,64}$/, "Invalid region"),
-  bucketName: z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{1,62}$/, "Invalid bucket name"),
-  prefix: z
-    .string()
-    .trim()
-    .max(200)
-    .transform((p) => p.replace(/^\/+|\/+$/g, ""))
-    .refine((p) => /^[A-Za-z0-9._\-/]*$/.test(p) && !p.split("/").includes(".."), "Invalid folder"),
-  accessKeyId: z.string().trim().regex(/^[\x21-\x7e]{1,256}$/, "Invalid access key"),
-  secretAccessKey: z.string().min(1).max(256),
+  provider: z.enum(STORAGE_PROVIDERS),
+  endpoint: z.string().nullable(),
+  region: z.string(),
+  bucketName: z.string(),
+  prefix: z.string(),
+  accessKeyId: z.string(),
+  secretAccessKey: z.string(),
 });
 
-/** Validated input with its endpoint checked, or the reason it is refused. */
-function externalInput(input: z.infer<typeof connection>): ExternalInput {
-  let endpoint: string | null = null;
-  if (input.endpoint) {
-    const checked = checkEndpoint(input.endpoint);
-    if ("error" in checked) throw new ORPCError("BAD_REQUEST", { message: checked.error });
-    endpoint = checked.endpoint;
-  } else if (input.provider !== "aws") {
-    throw new ORPCError("BAD_REQUEST", { message: "This provider needs an endpoint" });
-  }
-  return { ...input, endpoint };
+/**
+ * Validated input, or the reason it is refused. The endpoint can never point
+ * at our infrastructure, and the secret key is used as given, never trimmed.
+ */
+function externalInput(input: z.infer<typeof connection>): BucketConnection {
+  const parsed = parseBucketConnection(input, "public-https");
+  if ("error" in parsed) throw new ORPCError("BAD_REQUEST", { message: parsed.error });
+  return parsed;
 }
 
 /** The provider's own words ("AccessDenied", "NoSuchBucket"), shown in the form. */
-async function probe(input: ExternalInput): Promise<void> {
+async function probe(input: BucketConnection): Promise<void> {
   try {
     await probeConnection(input);
   } catch (error) {
@@ -72,7 +59,7 @@ export const bucketRouter = {
     const { accountId } = context.account;
     const [used, plan] = await Promise.all([
       listBuckets(accountId).then((b) => b.length),
-      getPlan(accountId, customerDataOf(context)),
+      getPlan(accountId, context.account.customerData),
     ]);
     // `external`: whether the plan lets buckets live in the customer's storage.
     return { used, limit: plan.buckets, external: plan.externalBuckets };
@@ -88,7 +75,7 @@ export const bucketRouter = {
       const userId = context.account.accountId;
       const [buckets, plan] = await Promise.all([
         listBuckets(userId),
-        getPlan(userId, customerDataOf(context)),
+        getPlan(userId, context.account.customerData),
       ]);
       if (!plan.externalBuckets) {
         throw new ORPCError("FORBIDDEN", {
@@ -123,11 +110,10 @@ export const bucketRouter = {
     .input(z.object({ name: bucketName }))
     .handler(async ({ context, input }) => {
       const userId = context.account.accountId;
-      const [buckets, limit] = await Promise.all([
+      const [buckets, { buckets: limit }] = await Promise.all([
         listBuckets(userId),
-        getBucketLimit(userId, customerDataOf(context)),
+        getPlan(userId, context.account.customerData),
       ]);
-      // Enforced here rather than as an Autumn balance - see getBucketLimit.
       if (buckets.length >= limit) {
         throw new ORPCError("FORBIDDEN", {
           message: `Your plan includes ${limit} bucket${limit === 1 ? "" : "s"}. Upgrade to add more.`,
@@ -150,7 +136,6 @@ export const bucketRouter = {
       return { success: true };
     }),
 
-  // No `delete` here: the sweep needs the R2 binding, which the routers can't
-  // name (see context.ts). Lives at DELETE /buckets/:bucketId in
-  // routes/buckets.ts instead.
+  // No `delete` here: apps/cloud/web calls DELETE /buckets/:bucketId
+  // (routes/buckets.ts). The sweep itself is lib/teardown.ts.
 };

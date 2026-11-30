@@ -1,11 +1,4 @@
-/**
- * Every field inside a control panel: same radius, same fill, same hairline.
- * Shared so the calculator's panel and the playground's theme editor read as
- * one component rather than two takes on the same idea.
- *
- * The explicit dark variant is there because the playground's panel forces a
- * theme on its own subtree.
- */
+/** Every field inside a control panel: same radius, same fill, same hairline. */
 export const fieldShell =
   "rounded-md border border-border bg-background dark:bg-background";
 

@@ -2,19 +2,33 @@
 // Codex...). Loaded on the first /mcp request only, like the auth instance, so
 // none of it counts against the Worker's startup budget.
 //
-// Every media tool is a thin call into the routes the dashboard and the API
-// already use, made in-process with the agent's own OAuth token: that token is
-// accepted by applySessionTenant (routes/tenant.ts), so permissions, metering
-// and cache purges are exactly the ones a dashboard session gets.
+// Every media tool calls the same media-ops.ts the dashboard's /storage and
+// /upload routes answer with, on the account the agent's token resolves to,
+// so metering and cache purges are exactly the ones a dashboard session gets.
+// The token is verified once per call, here.
 
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { AUTH_URL, DASHBOARD_ORIGIN } from "../config.js";
-import { activeBucketFor, resolveAccount } from "../lib/account.js";
-import type { App, Ctx } from "../routes/tenant.js";
+import { UPLOAD_SIGN_DEFAULT_EXPIRES_IN, UPLOAD_SIGN_MAX_EXPIRES_IN } from "@openinary/core/url";
+import { DOCS_SITE_URL } from "@openinary/site";
+import { AUTH_URL, dashboardUrl } from "../config.js";
+import { cdnFilePath } from "../cdn/path.js";
+import { activeBucketFor } from "../lib/account.js";
+import { identityOfMcp } from "../lib/identity.js";
+import {
+  createFolder,
+  deletePath,
+  fileMetadata,
+  isRefusal,
+  listFiles,
+  movePath,
+  type Outcome,
+  renamePath,
+  signUpload,
+  storageKey,
+} from "../media-ops.js";
+import { type Ctx, setTenant, tenantOf } from "../routes/tenant.js";
 import { verifyMcpRequest } from "./token.js";
-
-const DOCS = "https://openinary.dev/docs";
 
 type ToolResult = {
   content: { type: "text"; text: string }[];
@@ -31,55 +45,24 @@ const text = (value: unknown, isError = false): ToolResult => ({
   ...(isError && { isError }),
 });
 
-/** A storage path as URL segments, so names with spaces or # survive. */
-const encodePath = (path: string) =>
-  path
-    .replace(/^\/+|\/+$/g, "")
-    .split("/")
-    .map(encodeURIComponent)
-    .join("/");
+/** An outcome as the agent reads it: the value, or the refusal's reason. */
+const reply = (outcome: Outcome<unknown>): ToolResult =>
+  isRefusal(outcome) ? text(outcome.refused.message, true) : text(outcome);
 
 const pathArg = z
   .string()
   .min(1)
   .describe('Path inside the bucket, e.g. "products/shoe.jpg"');
 
-export async function handleMcp(c: Ctx, app: App): Promise<Response> {
+export async function handleMcp(c: Ctx): Promise<Response> {
   const verified = await verifyMcpRequest(c.req.raw);
   if ("challenge" in verified) return verified.challenge;
 
-  const account = await resolveAccount({
-    user: { id: verified.claims.sub },
-    session: { activeOrganizationId: verified.claims.org },
-  });
-  const bucketId = await activeBucketFor(account);
+  const identity = await identityOfMcp(verified.claims);
+  const bucketId = await activeBucketFor(identity);
+  setTenant(c, identity.accountId, bucketId, identity.customerData);
+  const tenant = tenantOf(c);
   const deliveryBase = `${AUTH_URL}/b/${bucketId}`;
-  const authorization = c.req.header("Authorization") ?? "";
-
-  /** One of this Worker's own routes, as this agent. */
-  const call = async (
-    path: string,
-    init: { method?: string; json?: unknown; form?: FormData } = {},
-  ): Promise<ToolResult> => {
-    const headers = new Headers({ Authorization: authorization });
-    let body: BodyInit | undefined;
-    if (init.form) body = init.form;
-    else if (init.json !== undefined) {
-      headers.set("Content-Type", "application/json");
-      body = JSON.stringify(init.json);
-    }
-    const response = await app.fetch(
-      new Request(new URL(path, AUTH_URL), {
-        method: init.method ?? "GET",
-        headers,
-        body,
-      }),
-      c.env,
-      c.executionCtx,
-    );
-    const payload = await response.json().catch(() => ({}));
-    return text(payload, !response.ok);
-  };
 
   const factory = () => {
     const server = new McpServer(
@@ -87,7 +70,7 @@ export async function handleMcp(c: Ctx, app: App): Promise<Response> {
       {
         // Connecting is not a request to change the project: some people
         // only want somewhere to put files.
-        instructions: `Openinary is media storage and delivery: files in the user's bucket, served with on-the-fly transformations. Connecting this server is not a request to change the project. Unless the user already said what they want, ask them first: integrate Openinary into the project or one part of it, migrate from Cloudinary, or just store and manage files (list_files, create_upload_url, create_folder, move, rename, delete, get_file). Do only what they pick. For integrating or migrating, use the openinary skill if it is installed (npx skills add openinary/openinary --skill openinary), otherwise the docs at ${DOCS}/llms.txt, with this account's values from get_account.`,
+        instructions: `Openinary is media storage and delivery: files in the user's bucket, served with on-the-fly transformations. Connecting this server is not a request to change the project. Unless the user already said what they want, ask them first: integrate Openinary into the project or one part of it, migrate from Cloudinary, or just store and manage files (list_files, create_upload_url, create_folder, move, rename, delete, get_file). Do only what they pick. For integrating or migrating, use the openinary skill if it is installed (npx skills add openinary/openinary --skill openinary), otherwise the docs at ${DOCS_SITE_URL}/llms.txt, with this account's values from get_account.`,
       },
     );
 
@@ -106,7 +89,7 @@ export async function handleMcp(c: Ctx, app: App): Promise<Response> {
           deliveryBase,
           deliveryUrl: `${deliveryBase}/t/{transformations}/{path}`,
           originalUrl: `${deliveryBase}/t/{path}`,
-          apiKeys: `${DASHBOARD_ORIGIN}/settings/api-keys`,
+          apiKeys: dashboardUrl.apiKeys,
           note: "OPENINARY_API_KEY is created by the user in the dashboard and written into the backend environment by them. Never ask for it in chat.",
         }),
     );
@@ -125,8 +108,7 @@ export async function handleMcp(c: Ctx, app: App): Promise<Response> {
         }),
         annotations: { readOnlyHint: true },
       },
-      async ({ path }) =>
-        call(`/storage?path=${encodeURIComponent(path ?? "")}`),
+      async ({ path }) => reply(await listFiles(tenant, path ?? "")),
     );
 
     server.registerTool(
@@ -145,11 +127,13 @@ export async function handleMcp(c: Ctx, app: App): Promise<Response> {
         annotations: { readOnlyHint: true },
       },
       async ({ path, transformations }) => {
-        const meta = await call(`/storage/${encodePath(path)}/metadata`);
-        if (meta.isError) return meta;
-        const t = transformations?.replace(/^\/+|\/+$/g, "");
-        const url = `${deliveryBase}/t/${t ? `${t}/` : ""}${encodePath(path)}`;
-        return text({ url, metadata: JSON.parse(meta.content[0].text) });
+        const filePath = storageKey(path);
+        if (isRefusal(filePath)) return reply(filePath);
+        const metadata = await fileMetadata(tenant, filePath);
+        if (isRefusal(metadata)) return reply(metadata);
+        const transform = (transformations ?? "").replace(/^\/+|\/+$/g, "");
+        const url = `${AUTH_URL}${cdnFilePath(bucketId, filePath, transform)}`;
+        return text({ url, metadata });
       },
     );
 
@@ -168,21 +152,17 @@ export async function handleMcp(c: Ctx, app: App): Promise<Response> {
             .number()
             .int()
             .min(1)
-            .max(3600)
+            .max(UPLOAD_SIGN_MAX_EXPIRES_IN)
             .optional()
-            .describe("Seconds the signature stays valid (default 300)"),
+            .describe(
+              `Seconds the signature stays valid (default ${UPLOAD_SIGN_DEFAULT_EXPIRES_IN})`,
+            ),
         }),
       },
       async ({ folder, expiresIn }) => {
-        const signed = await call("/upload/sign", {
-          method: "POST",
-          json: { folder, expiresIn },
-        });
-        if (signed.isError) return signed;
-        return text({
-          uploadUrl: `${AUTH_URL}/upload`,
-          ...JSON.parse(signed.content[0].text),
-        });
+        const signed = signUpload(tenant, folder, expiresIn);
+        if (isRefusal(signed)) return reply(signed);
+        return text({ uploadUrl: `${AUTH_URL}/upload`, ...signed });
       },
     );
 
@@ -193,11 +173,7 @@ export async function handleMcp(c: Ctx, app: App): Promise<Response> {
         description: "Creates an empty folder in the bucket.",
         inputSchema: z.object({ path: pathArg }),
       },
-      async ({ path }) => {
-        const form = new FormData();
-        form.set("folder", path);
-        return call("/upload/createfolder", { method: "POST", form });
-      },
+      async ({ path }) => reply(await createFolder(tenant, path)),
     );
 
     server.registerTool(
@@ -212,10 +188,7 @@ export async function handleMcp(c: Ctx, app: App): Promise<Response> {
         }),
       },
       async ({ path, destination }) =>
-        call(`/storage/${encodePath(path)}/move`, {
-          method: "POST",
-          json: { destination: destination ?? "" },
-        }),
+        reply(await movePath(tenant, path, destination ?? "")),
     );
 
     server.registerTool(
@@ -228,11 +201,7 @@ export async function handleMcp(c: Ctx, app: App): Promise<Response> {
           name: z.string().min(1).describe("New name, without slashes"),
         }),
       },
-      async ({ path, name }) =>
-        call(`/storage/${encodePath(path)}`, {
-          method: "PATCH",
-          json: { name },
-        }),
+      async ({ path, name }) => reply(await renamePath(tenant, path, name)),
     );
 
     server.registerTool(
@@ -244,8 +213,7 @@ export async function handleMcp(c: Ctx, app: App): Promise<Response> {
         inputSchema: z.object({ path: pathArg }),
         annotations: { destructiveHint: true, idempotentHint: true },
       },
-      async ({ path }) =>
-        call(`/storage/${encodePath(path)}`, { method: "DELETE" }),
+      async ({ path }) => reply(await deletePath(tenant, path)),
     );
 
     return server;

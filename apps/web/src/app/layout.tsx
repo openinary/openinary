@@ -6,6 +6,7 @@ import { ThemeProvider } from "next-themes";
 import { QueryProvider } from "@/components/query-provider";
 import { WebOpeninaryProvider } from "@/components/web-openinary-provider";
 import "./globals.css";
+import { API_BASE_URL } from "@/lib/api-base-url";
 
 const monaSans = Mona_Sans({
   variable: "--font-mona-sans",
@@ -43,7 +44,7 @@ export default function RootLayout({
             disableTransitionOnChange
           >
             <WebOpeninaryProvider
-              apiBaseUrl={process.env.NEXT_PUBLIC_API_BASE_URL || ""}
+              apiBaseUrl={API_BASE_URL}
               transformBaseUrl={process.env.NEXT_PUBLIC_TRANSFORM_BASE_URL}
             >
               <NuqsAdapter>{children}</NuqsAdapter>

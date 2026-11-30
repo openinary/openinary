@@ -8,7 +8,7 @@ import { Skeleton } from "skullet/react";
 
 import { useDashboard } from "../../adapter";
 import { useHydrated } from "../../hooks/use-hydrated";
-import { CircularProgress } from "../../ui/circular-progress";
+import { CircularProgress } from "@openinary/ui";
 
 import { useOnboarding } from "./use-onboarding";
 

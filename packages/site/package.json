@@ -1,0 +1,21 @@
+{
+  "name": "@openinary/site",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Constants, link data and copy shared by openinary.dev (marketing), its docs, the dashboards and the CLI.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./changelog": "./src/changelog.ts",
+    "./integration-prompt": "./src/integration-prompt.ts"
+  },
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "test": "node --import tsx --test src/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.11",
+    "tsx": "^4.23.15",
+    "typescript": "^5.8.2"
+  }
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { Dialog as DialogPrimitive } from "radix-ui";
 import { XIcon } from "lucide-react";
 
 import { cn } from "../lib/utils";
@@ -69,11 +69,17 @@ DialogHeader.displayName = "DialogHeader";
 
 const DialogFooter = ({
   className,
+  variant = "default",
   ...props
-}: React.HTMLAttributes<HTMLDivElement>) => (
+}: React.HTMLAttributes<HTMLDivElement> & {
+  /** "bar": a full-width muted strip along the dialog's bottom edge. */
+  variant?: "default" | "bar";
+}) => (
   <div
     className={cn(
       "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+      variant === "bar" &&
+        "-mx-4 -mb-4 flex-row justify-end rounded-b-lg border-t bg-muted/50 px-4 py-4",
       className,
     )}
     {...props}

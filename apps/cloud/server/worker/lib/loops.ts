@@ -16,6 +16,7 @@ import { db } from "../../shared/db/index.js";
 import { apikey, session, user } from "../../shared/db/schema/auth.js";
 import { bucket } from "../../shared/db/schema/bucket.js";
 import { usageRatio } from "@openinary/plans";
+import { LOOPS_API_KEY } from "../config.js";
 import { getUsage } from "./billing.js";
 import {
   APPROACHING_LIMIT,
@@ -42,7 +43,7 @@ async function loops(
   body: unknown,
   method: "POST" | "PUT" = "POST",
 ): Promise<unknown | null> {
-  const key = process.env.LOOPS_API_KEY;
+  const key = LOOPS_API_KEY;
   if (!key) return null;
 
   try {
@@ -151,7 +152,7 @@ export async function trackContact(
  * an Autumn webhook to identifyContact if that turns out to matter.
  */
 export async function syncLifecycle(): Promise<void> {
-  if (!process.env.LOOPS_API_KEY) return;
+  if (!LOOPS_API_KEY) return;
 
   const accounts = await db
     .select({

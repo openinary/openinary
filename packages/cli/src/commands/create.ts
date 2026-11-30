@@ -1,13 +1,7 @@
 import path from "node:path";
 import { Command } from "commander";
 import fs from "fs-extra";
-import {
-  compose,
-  findApiKeyInLogs,
-  composeLogs,
-  preflight,
-  waitForHealthy,
-} from "../lib/docker.js";
+import { compose, preflight } from "../lib/docker.js";
 import type { ProjectMode } from "../lib/project.js";
 import { writeProjectConfig } from "../lib/project.js";
 import { generateSecret } from "../lib/env.js";
@@ -20,7 +14,7 @@ import { getLatestRelease } from "../lib/versions.js";
 import { showBanner } from "../utils/banner.js";
 import { DEFAULT_PORT } from "../utils/constants.js";
 import { CLIError } from "../utils/errors.js";
-import { fail, hint, pc, success, warn, withSpinner } from "../utils/logger.js";
+import { fail, hint, pc, warn, withSpinner } from "../utils/logger.js";
 import {
   confirmPrompt,
   introMessage,
@@ -31,6 +25,7 @@ import {
   textPrompt,
 } from "../utils/prompts.js";
 import { getCliVersion } from "../utils/pkg.js";
+import { startDetached } from "./start.js";
 
 export interface CreateOptions {
   apiOnly?: boolean;
@@ -166,34 +161,14 @@ export async function runCreate(
     await withSpinner(`Downloading Openinary ${release.version}`, () =>
       compose(targetDir, ["--profile", mode, "pull"]),
     );
-    await withSpinner("Starting services", () =>
-      compose(targetDir, ["--profile", mode, "up", "-d"]),
-    );
-
     try {
-      await withSpinner("Waiting for services to become healthy", () =>
-        waitForHealthy(port),
-      );
+      await startDetached(targetDir, mode, port);
     } catch (err) {
-      const logs = await composeLogs(targetDir, { tail: 50 });
       fail(err instanceof Error ? err.message : String(err));
-      if (logs) note(logs, "docker compose logs --tail 50");
       throw new CLIError("Services did not start correctly.", {
         hint: `Run "cd ${projectDir} && openinary start --verbose" to retry.`,
       });
     }
-
-    if (mode === "api") {
-      const logs = await composeLogs(targetDir, { tail: 100 });
-      const apiKey = findApiKeyInLogs(logs);
-      if (apiKey)
-        note(
-          `API Key: ${pc.bold(apiKey)}\n\nSave this now, it will not be shown again.`,
-          "Initial API key",
-        );
-    }
-
-    success(`Openinary is running at http://localhost:${port}`);
   } else if (!dockerAvailable) {
     warn(
       `Files created, start Docker, then run "cd ${projectDir} && openinary start".`,

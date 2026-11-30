@@ -94,7 +94,7 @@ export const verification = pgTable("verification", {
  */
 export const apikey = pgTable("apikey", {
   id: text("id").primaryKey(),
-  // Which apiKey({...}) config in lib/auth.ts a key was minted under; we only
+  // Which apiKey({...}) config in worker/lib/auth-instance.ts a key was minted under; we only
   // declare one, so every row carries the plugin's "default".
   configId: text("config_id").notNull().default("default"),
   name: text("name"),

@@ -3,7 +3,13 @@ import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import type { Context as HonoContext, Hono } from "hono";
-import { getDatabase, sql, type Selectable, type StorageBucketTable } from "shared";
+import {
+  getDatabase,
+  sql,
+  type Selectable,
+  type StorageBucketTable,
+} from "shared";
+import type { BucketConnection, StorageProvider } from "@openinary/core/external-bucket";
 import {
   CloudStorage,
   createStorageClient,
@@ -18,6 +24,9 @@ import { decryptSecret, encryptSecret } from "./bucket-secrets";
 import { getSharedStorage, getStorageConfigFromEnv } from "./storage";
 import { DbVideoJobStore } from "./video-job-store";
 
+// One per instance, whichever bucket a URL names.
+const API_SECRET = process.env.API_SECRET;
+
 // Every bucket this instance serves, each with its own storage client, video
 // queue and media routes:
 //   - the STORAGE_* bucket, when the environment configures one. It is never
@@ -31,17 +40,6 @@ import { DbVideoJobStore } from "./video-job-store";
 // dashboard bucket also answers under /b/{id}, so its URLs survive a change
 // of default.
 
-export const PROVIDERS = [
-  "aws",
-  "r2",
-  "b2",
-  "hetzner",
-  "digitalocean",
-  "wasabi",
-  "other",
-] as const;
-export type Provider = (typeof PROVIDERS)[number];
-
 type Row = Selectable<StorageBucketTable>;
 
 /** What the API shows of a bucket. Never the secret key. */
@@ -49,7 +47,7 @@ export type BucketView = {
   id: string;
   name: string;
   source: "env" | "dashboard";
-  provider: Provider | null;
+  provider: StorageProvider | null;
   endpoint: string | null;
   region: string;
   bucketName: string;
@@ -61,17 +59,7 @@ export type BucketView = {
   createdAt: string | null;
 };
 
-export type BucketInput = {
-  name: string;
-  provider: Provider;
-  endpoint: string | null;
-  region: string;
-  bucketName: string;
-  prefix: string;
-  publicUrl: string | null;
-  accessKeyId: string;
-  secretAccessKey: string;
-};
+export type BucketInput = BucketConnection & { publicUrl: string | null };
 
 type Context = {
   storage: CloudStorage | null;
@@ -124,7 +112,7 @@ function buildContext(
       storage,
       queue,
       paths,
-      apiSecret: process.env.API_SECRET,
+      apiSecret: API_SECRET,
       allowRemoteSource: process.env.ALLOW_REMOTE_SOURCE === "true",
     },
     urlPrefix,

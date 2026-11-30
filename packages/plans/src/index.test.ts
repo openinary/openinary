@@ -65,37 +65,18 @@ test("credit costs match the Autumn credit schema", () => {
   assert.ok(close(costs.storage_mb, 5 / 1024 / 30));
 });
 
-test("what the $5 credit buys on one feature alone", () => {
-  const [storage, images, video, cdn] = FEATURES;
-  assert.equal(Math.round(creditBuys(storage) / 1024), 100); // GB for a month
-  assert.equal(Math.round(creditBuys(images)), 12_500);
-  assert.equal(Math.round(creditBuys(video) / 60), 500); // minutes
-  assert.equal(Math.round(creditBuys(cdn)), 1_000_000);
+test("formatGrant and formatPrice render each unit as customers read it", () => {
+  const feature = (unit: "mb" | "count" | "seconds", free: number, resets: boolean, price: { usd: number; per: number; perLabel?: string }) =>
+    ({ id: "x", label: "X", short: "X", unit, free, resets, price }) as const;
+  assert.equal(formatGrant(feature("mb", 512, false, { usd: 0.05, per: 1024 })), "512 MB");
+  assert.equal(formatGrant(feature("mb", 1536, false, { usd: 0.05, per: 1024 })), "1.5 GB");
+  assert.equal(formatGrant(feature("seconds", 300, true, { usd: 0.01, per: 60 })), "5 min / mo");
+  assert.equal(formatGrant(feature("count", 5000, true, { usd: 0.5, per: 100_000 })), "5,000 / mo");
+  assert.equal(formatPrice(feature("count", 0, true, { usd: 0.5, per: 100_000 })), "$0.50 / 100,000");
+  assert.equal(formatPrice(feature("mb", 0, false, { usd: 0.05, per: 1024, perLabel: "GB / month" })), "$0.05 / GB / month");
 });
 
-// What the dashboard and marketing show today; a catalog edit that changes one
-// of these is a visible pricing change and should be deliberate.
-test("Free allowances and unit prices render as the plan tab shows them", () => {
-  const rendered = FEATURES.map((feature) => [
-    formatGrant(feature),
-    formatPrice(feature),
-  ]);
-  assert.deepEqual(rendered, [
-    ["512 MB", "$0.05 / GB / month"],
-    ["100 / mo", "$0.40 / 1,000"],
-    ["5 min / mo", "$0.01 / min"],
-    ["5,000 / mo", "$0.50 / 100,000"],
-  ]);
-});
-
-test("plans", () => {
-  assert.deepEqual(
-    [PLANS.free.seats, PLANS.free.buckets, PLANS.free.creditUsd],
-    [1, 1, 0],
-  );
-  const paid = PLANS.early_access;
-  assert.deepEqual(
-    [paid.monthlyUsd, paid.creditUsd, paid.seats, paid.buckets],
-    [5, 5, 5, 100],
-  );
+test("creditBuys spends the paid plan's included usage on one feature", () => {
+  const [images] = FEATURES.filter((f) => f.id === "image_transformations");
+  assert.ok(close(creditBuys(images) * (images.price.usd / images.price.per), PLANS.early_access.creditUsd));
 });

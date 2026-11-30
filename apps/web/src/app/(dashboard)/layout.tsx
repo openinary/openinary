@@ -1,4 +1,5 @@
-import { SidebarProvider } from "@openinary/dashboard/ui/sidebar";
+import { SidebarProvider } from "@openinary/ui";
+import { ONBOARDED_COOKIE, SIDEBAR_COOKIE } from "@openinary/ui/server";
 import { cookies } from "next/headers";
 
 import { ChatbotButton } from "@/components/chatbot-button";
@@ -12,9 +13,9 @@ export default async function DashboardLayout({
   children: React.ReactNode;
 }>) {
   const cookieStore = await cookies();
-  const sidebarOpen = cookieStore.get("sidebar_state")?.value !== "false";
+  const sidebarOpen = cookieStore.get(SIDEBAR_COOKIE)?.value !== "false";
   // Written by OnboardingGate once an account here is known to be onboarded.
-  const onboarded = cookieStore.get("onboarded")?.value === "1";
+  const onboarded = cookieStore.get(ONBOARDED_COOKIE)?.value === "1";
 
   return (
     <WebDashboardProvider>

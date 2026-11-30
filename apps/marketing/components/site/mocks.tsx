@@ -2,7 +2,6 @@ import {
   SolarCheckCircle,
   SolarKey,
   SolarLink,
-  SolarLock,
   SolarPlay,
   SolarGallery,
   SolarUpload,
@@ -584,28 +583,6 @@ export function CostMock({
           <li key={u}>{u}</li>
         ))}
       </ul>
-    </Window>
-  );
-}
-
-/** A private file, behind a key. */
-export function PrivateMock({ className }: { className?: string }) {
-  return (
-    <Window className={className}>
-      <PanelTitle right={<SolarLock className="size-3" />}>invoices/0142.png</PanelTitle>
-      <div className="grid grid-cols-2 gap-px bg-rule text-[11px]">
-        {[
-          ["Visibility", "Signed only"],
-          ["Bucket", "acme-private"],
-          ["Served", "nosniff, exact type"],
-          ["Checked", "by its bytes"],
-        ].map(([k, v]) => (
-          <div key={k} className="bg-frame px-3.5 py-2.5">
-            <p className="text-[10px] text-ink-10">{k}</p>
-            <p className="text-ink-12">{v}</p>
-          </div>
-        ))}
-      </div>
     </Window>
   );
 }

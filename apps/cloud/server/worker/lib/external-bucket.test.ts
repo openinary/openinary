@@ -3,15 +3,15 @@
 // isolate, ever; an external one is opened with BETTER_AUTH_SECRET.
 
 import assert from "node:assert/strict";
-import {
+
+process.env.BETTER_AUTH_SECRET = "z".repeat(32);
+const {
   externalConnection,
   publishConnection,
   sealConnection,
   sealedConnection,
   unpublishConnection,
-} from "./external-bucket.js";
-
-process.env.BETTER_AUTH_SECRET = "z".repeat(32);
+} = await import("./external-bucket.js");
 
 const store = new Map<string, string>();
 let reads = 0;

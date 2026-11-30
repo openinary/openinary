@@ -11,7 +11,8 @@ import {
   VideoJobsMock,
   createLines,
 } from "@/components/site/mocks";
-import { DOCS_URL, GITHUB_URL, type SkyTone } from "@/components/site/ui";
+import { type SkyTone } from "@/components/site/ui";
+import { DOCS_URL, REPO_URL } from "@openinary/site";
 import { cloudinaryCost, openinaryCloudCost, usageForPlan } from "@/lib/pricing";
 
 /**
@@ -141,7 +142,7 @@ export const solutions: Solution[] = [
       body: "A Hono API on Node.js, libvips through sharp for images, FFmpeg for video and SQLite for auth and jobs. Point it at a bucket and it runs.",
       links: [
         { href: `${DOCS_URL}/project-structure`, label: "How the project is laid out" },
-        { href: GITHUB_URL, label: "Read the source" },
+        { href: REPO_URL, label: "Read the source" },
       ],
       terminal: { lines: createLines },
     },

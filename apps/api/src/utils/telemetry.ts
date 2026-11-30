@@ -1,13 +1,6 @@
 import os from "os";
-import {
-  bucketCount,
-  getDatabase,
-  kvGet,
-  kvInit,
-  kvSet,
-  readVersion,
-  type TelemetryEvent,
-} from "shared";
+import { bucketCount, type TelemetryEvent, telemetryPayload } from "@openinary/telemetry-schema";
+import { APP_STATE_KEYS, getDatabase, kvGet, kvInit, kvSet, readVersion, resolveSecret } from "shared";
 import { logger } from "@openinary/core";
 import { getStorageConfigFromEnv } from "../config/storage";
 import { deploymentMode } from "../config/mode";
@@ -38,14 +31,14 @@ const SEND_TIMEOUT_MS = 3000;
 
 async function getOrCreateInstanceId(): Promise<string> {
   const db = await getDatabase();
-  const existing = await kvGet(db, "instance_id");
+  const existing = await kvGet(db, APP_STATE_KEYS.instanceId);
   if (existing) return existing;
   // Derived from BETTER_AUTH_SECRET when possible: the secret lives in the
   // deployment env, so the id survives DB wipes and volume-less redeploys.
-  const secret = process.env.BETTER_AUTH_SECRET;
+  const secret = resolveSecret();
   const id = canDeriveFrom(secret) ? deriveInstanceId(secret) : crypto.randomUUID();
   // Nodes sharing a Postgres may race here: the first id stored wins.
-  return kvInit(db, "instance_id", id);
+  return kvInit(db, APP_STATE_KEYS.instanceId, id);
 }
 
 async function getVideoJobCount(): Promise<number> {
@@ -70,12 +63,7 @@ async function send(instanceId: string, payload: TelemetryEvent) {
     await fetch(TELEMETRY_ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        instance_id: instanceId,
-        event: payload.event,
-        properties: payload.properties,
-        timestamp: new Date().toISOString(),
-      }),
+      body: JSON.stringify(telemetryPayload(instanceId, payload)),
       signal: controller.signal,
     });
   } catch (error) {
@@ -104,7 +92,7 @@ async function sendHeartbeat(instanceId: string) {
       video_jobs_bucket: bucketCount(await getVideoJobCount()),
     },
   });
-  await kvSet(await getDatabase(), "last_heartbeat_at", Date.now().toString());
+  await kvSet(await getDatabase(), APP_STATE_KEYS.lastHeartbeatAt, Date.now().toString());
 }
 
 /**
@@ -145,7 +133,7 @@ export async function initTelemetry(): Promise<void> {
     // Stored only if absent, so of several nodes booting on one Postgres
     // only the one whose value stuck reports the first start.
     const startedAt = Date.now().toString();
-    if ((await kvInit(db, "first_started_at", startedAt)) === startedAt) {
+    if ((await kvInit(db, APP_STATE_KEYS.firstStartedAt, startedAt)) === startedAt) {
       void send(instanceId, {
         event: "instance_started",
         properties: {
@@ -159,7 +147,7 @@ export async function initTelemetry(): Promise<void> {
 
     // Only the first send is jittered; the steady-state period stays exact so
     // a live instance never drifts out of a rolling 24h "active" window.
-    const lastHeartbeatAt = Number((await kvGet(db, "last_heartbeat_at")) || 0);
+    const lastHeartbeatAt = Number((await kvGet(db, APP_STATE_KEYS.lastHeartbeatAt)) || 0);
     const dueIn = Math.max(
       0,
       HEARTBEAT_INTERVAL_MS - (Date.now() - lastHeartbeatAt),

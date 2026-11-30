@@ -15,7 +15,7 @@ npm install @openinary/ui
 > the monorepo, so 0.8.1 is the last version published and no new ones ship.
 > For current code, install the components through the shadcn registry
 > (`packages/registry`), which is built from this source on every release. See
-> the [File Uploader guide](https://docs.openinary.dev/guides/file-uploader).
+> the [File Uploader guide](https://openinary.dev/docs/guides/file-uploader).
 
 Peer dependencies (install alongside, matching versions your app already uses):
 
@@ -89,10 +89,10 @@ package's components render identically to your own.
   Carries a `"use client"` boundary; safe to import from Server Components,
   but the imported bindings are client references.
 - `@openinary/ui/server`, pure stateless exports only: the types, `cn`,
-  `isMac`, `toAbsoluteUrl`, `getMediaType` and `Spinner`. RSC Server Components
-  can import from here directly without crossing a client boundary at all.
-  `formatFileSize`, `formatDate` and `getFileType` live on the main entry point
-  only.
+  `initials`, `isMac`, `toAbsoluteUrl`, `getMediaType`, the cookie names and
+  `Spinner`. RSC Server Components can import from here directly without
+  crossing a client boundary at all. `formatFileSize` and `formatDate` live on
+  the main entry point only.
 
 ## What's included
 
@@ -101,7 +101,7 @@ navigation, context menus, bulk selection, drag-free move/copy/rename/delete)
 plus its building blocks (dialogs, rename, upload, folder management, asset
 details sidebar with transform-URL previews), the video processing queue UI,
 the presigned-upload `FileUploader`, and the data hooks that back all of it
-(`useStorageLevel`, `useQueueEvents`, `useVideoStatus`, …). All data hooks
+(`useStorageLevel`, `useQueueEvents`, …). All data hooks
 read their API base URL from `OpeninaryProvider` context, nothing reads
 `process.env` directly.
 
@@ -111,11 +111,8 @@ keeps the package router-agnostic; wire it to your own URL state (nuqs,
 React Router, etc.) the same way you already do for `AssetDetailsSidebar`'s
 `assetId`/`onAssetIdChange`.
 
-Also included: a composable `SettingsDialog` shell (nav sidebar + content
-pane layout, no tab state or tab content of its own, you pass `nav`,
-`tab`/`onTabChange`, and `children`) plus two ready-made tabs, `AppearanceTab`
-(theme switcher, hide-thumbnails toggle) and `StorageTab` (usage stats, clear
-cache). `AppearanceTab` needs a `next-themes` `ThemeProvider` above it in the
+Also included: two ready-made settings tabs, `AppearanceTab` (theme switcher,
+hide-thumbnails toggle) and `StorageTab` (usage stats, clear cache). `AppearanceTab` needs a `next-themes` `ThemeProvider` above it in the
 tree (`next-themes` is a peer dependency, same reasoning as `react-query`).
 
 `Toaster` is Openinary's themed `sonner` wrapper (dark, pill-shaped toasts,

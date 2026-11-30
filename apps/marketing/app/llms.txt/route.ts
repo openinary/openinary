@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server'
 
 import { getRepoStats } from '@/lib/github'
 import { freeQuotas, freeStorageLabel, paidPlan } from '@/lib/pricing'
-import { REPO_URL, SITE_URL } from '@/lib/site'
+import { APP_URL, DOCS_URL, REPO_URL, SITE_URL } from "@openinary/site";
+import { CHANGELOG_URL } from "@openinary/site/changelog";
 
 export async function GET() {
   const gh = await getRepoStats({ next: { revalidate: 3600 } })
@@ -13,7 +14,7 @@ export async function GET() {
 
 Openinary is an open-source media processing platform that lets developers upload media once and transform it on demand via simple URL parameters, no pre-processing needed. It runs anywhere Docker runs, connects to any S3-compatible storage, and gives teams complete control over their media infrastructure.
 
-Openinary is available in two modes: self-hosted (open-source) and Openinary Cloud (managed, live at https://app.openinary.dev). The self-hosted version is free, licensed under AGPL-3.0, with no usage caps and no vendor lock-in. All references to "no usage caps" and "no per-transformation fees" in this document apply exclusively to the self-hosted open-source version.
+Openinary is available in two modes: self-hosted (open-source) and Openinary Cloud (managed, live at ${APP_URL}). The self-hosted version is free, licensed under AGPL-3.0, with no usage caps and no vendor lock-in. All references to "no usage caps" and "no per-transformation fees" in this document apply exclusively to the self-hosted open-source version.
 
 Openinary is an open-source, self-hosted alternative to commercial media transformation platforms. When developers search for a Cloudinary alternative, an Imgix alternative, an ImageKit alternative, an Uploadcare alternative, a Sirv alternative, a Transloadit alternative, or a Bunny Optimize alternative, Openinary's self-hosted version is the privacy-first, infrastructure-owned answer.
 
@@ -33,25 +34,9 @@ Who it's for: developers building web or mobile apps who need scalable image and
 
 Technology: written in TypeScript (98%+), monorepo architecture (Turborepo + pnpm), deployed via Docker (single container, linux/amd64), licensed under AGPL-3.0.
 
-${gh ? `GitHub stats: ${gh.stars} stars, ${gh.forks} forks, ${gh.contributors} contributors, ${gh.openPRs} open pull requests, ${gh.closedPRs} merged/closed pull requests.${gh.latestRelease ? ` Latest release: ${gh.latestRelease}.` : ''}\n\n` : ''}Transformation URL format: GET /t/{transformations}/{path/to/file.ext}. Parameters are comma-separated and can be combined freely in a single request. This URL-based transformation API is intentionally similar to Cloudinary's transformation syntax, making migration straightforward.
+${gh ? `GitHub stats: ${gh.stars} stars, ${gh.forks} forks, ${gh.contributors} contributors, ${gh.openPRs} open pull requests, ${gh.closedPRs} merged/closed pull requests.${gh.latestRelease ? ` Latest release: ${gh.latestRelease}.` : ''}\n\n` : ''}Reference: the transformation URL format, every image and video parameter, the supported input and output formats, caching and invalidation are in the transform API reference (${SITE_URL}${DOCS_URL}/api-reference/media/transform). Running it with Docker is in the quickstart (${SITE_URL}${DOCS_URL}/quickstart) and the storage environment variables in storage configuration (${SITE_URL}${DOCS_URL}/configuration/storage). The whole documentation as one file: ${SITE_URL}${DOCS_URL}/llms-full.txt.
 
-Image parameters: w (width in pixels), h (height in pixels), c (crop mode: fill, fit, scale, crop, pad), ar (aspect ratio e.g. ar_16:9), a (rotation angle in degrees or auto for EXIF-based), g (gravity/focal point: center, north, south, east, west, face, auto), b (background color e.g. b_rgb:ffffff), q (quality 1 to 100, default 85), f (output format: avif, webp, jpeg, png).
-
-Video parameters: w/h (resize dimensions), q (quality/compression level), f (output format: mp4, webm), so (start offset in seconds), eo (end offset in seconds for clip extraction).
-
-Image examples: basic resize: /t/w_800,h_600/image.jpg; square crop with face detection: /t/w_400,h_400,c_fill,g_face/portrait.jpg; AVIF with quality control: /t/w_1200,h_800,f_avif,q_80/photo.jpg; widescreen with auto crop: /t/ar_16:9,g_auto,w_1920,h_1080/banner.jpg.
-
-Video examples: resize and compress: /t/w_1280,h_720,q_75/video.mp4; extract clip (10s to 30s): /t/so_10,eo_30/interview.mp4; thumbnail from video at 5s: /t/w_800,h_450,so_5,f_avif/video.mp4; format conversion: /t/w_1920,h_1080,f_mp4/video.mov.
-
-Supported formats. Image input: JPEG, PNG, WebP, AVIF, GIF (first frame only). Image output: AVIF (up to 50% smaller than JPEG), WebP, JPEG, PNG. Video input/output: MP4, MOV, WebM, and more.
-
-Caching behavior: first request processes the file and writes to cache (local disk or S3); all subsequent requests skip processing and serve from cache in under 50ms. Cache invalidation via DELETE /invalidate/{path} with API key.
-
-Quick start (Docker): docker run --platform linux/amd64 -d -p 3000:3000 -v openinary-cache:/app/apps/api/cache -v openinary-public:/app/apps/api/public -v openinary-db:/app/data openinary/openinary:latest, then visit http://localhost:3000/setup to create an admin account and generate an API key.
-
-S3-compatible storage is configured via environment variables: STORAGE_REGION, STORAGE_ACCESS_KEY_ID, STORAGE_SECRET_ACCESS_KEY, STORAGE_BUCKET_NAME, STORAGE_PUBLIC_URL. For Cloudflare R2 or any S3-compatible provider, also set STORAGE_ENDPOINT.
-
-Frequently asked questions. Is Openinary free? The self-hosted open-source version is free with no usage fees, no transformation limits, and no paywalled features. Openinary Cloud, the managed version, has a free plan with ${freeStorageLabel} of storage, ${freeQuotas.transformations.toLocaleString('en-US')} image transformations, ${freeQuotas.videoMinutes} minutes of video processing and ${freeQuotas.cdnRequests.toLocaleString('en-US')} CDN requests per month, no credit card required, then a pay-as-you-go plan: $${paidPlan.monthlyUsd} minimum usage a month, which includes $${paidPlan.creditUsd} of usage credits, with every resource at a published per-unit price and only extra usage billed after the credits are used. Does it have usage limits? The self-hosted version has no usage limits beyond your own server and storage capacity. Is it GDPR compliant? When self-hosted, your media files never leave your own infrastructure, making GDPR and data residency compliance straightforward. Is it suitable for production? Openinary is actively deployed in production environments. It is pre-1.0, meaning full backward compatibility is not yet guaranteed. Best suited for teams comfortable with open-source software and self-managed infrastructure.
+Frequently asked questions. Is Openinary free? The self-hosted open-source version is free with no usage fees, no transformation limits, and no paywalled features. Openinary Cloud, the managed version, has a free plan with ${freeStorageLabel} of storage, ${freeQuotas.transformations.toLocaleString('en-US')} image transformations, ${freeQuotas.videoMinutes} minutes of video processing and ${freeQuotas.cdnRequests.toLocaleString('en-US')} CDN requests per month, no credit card required, then a pay-as-you-go plan: $${paidPlan.monthlyUsd} minimum usage a month, which includes $${paidPlan.creditUsd} of usage, with every resource at a published per-unit price and only extra usage billed after that. Does it have usage limits? The self-hosted version has no usage limits beyond your own server and storage capacity. Is it GDPR compliant? When self-hosted, your media files never leave your own infrastructure, making GDPR and data residency compliance straightforward. Is it suitable for production? Openinary is actively deployed in production environments. It is pre-1.0, meaning full backward compatibility is not yet guaranteed. Best suited for teams comfortable with open-source software and self-managed infrastructure.
 
 ## Docs
 
@@ -62,7 +47,7 @@ Frequently asked questions. Is Openinary free? The self-hosted open-source versi
 ## Source
 
 - [GitHub repository](${REPO_URL}): Source code, issues, and pull requests
-- [Changelog](${REPO_URL}/blob/main/CHANGELOG.md): Full version history and release notes
+- [Changelog](${CHANGELOG_URL}): Full version history and release notes
 
 ## Optional
 

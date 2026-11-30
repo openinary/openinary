@@ -1,4 +1,4 @@
-// The hourly sign-in canary pages a human, so both directions matter: a blip
+// The six-hourly sign-in canary pages a human, so both directions matter: a blip
 // must not alert, and an outage must.
 
 import assert from "node:assert/strict";

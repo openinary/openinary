@@ -1,7 +1,6 @@
+import type { JobStatus } from "@openinary/core/eta";
 import { Badge } from "../ui/badge";
 import { cn } from "../lib/utils";
-
-export type JobStatus = "pending" | "processing" | "completed" | "error" | "cancelled";
 
 interface JobStatusBadgeProps {
   status: JobStatus;

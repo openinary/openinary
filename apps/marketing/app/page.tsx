@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 
 import { AgentPrompt } from "@/components/site/agent-prompt";
 import { homeFaqs } from "@/components/site/faqs";
-import { SITE_URL } from "@/lib/site";
+import { APP_URL, DOCS_URL, REPO_URL, SITE_URL } from "@openinary/site";
 import {
   ApiKeysMock,
   CodeFile,
@@ -18,20 +18,10 @@ import {
 import { PlanCard, PlanStrip, plans } from "@/components/site/plans";
 import { FaqBlock, FinalCta, PageHero, SiteShell, SplitHeading } from "@/components/site/shell";
 import { StorageStrip } from "@/components/site/storage-strip";
-import {
-  ButtonLink,
-  Container,
-  DOCS_URL,
-  GITHUB_URL,
-  H2,
-  ShotTile,
-  Sky,
-  StartButtons,
-  TextLink,
-} from "@/components/site/ui";
+import { ButtonLink, Container, H2, ShotTile, Sky, StartButtons, TextLink } from "@/components/site/ui";
 import { ProductFilm } from "@/components/site/film";
 import { GitHubMark } from "@/components/site/header";
-import { freeLines } from "@/components/site/plans";
+import { freeLines, paidPlan } from "@/lib/pricing";
 import pricing from "@/data/pricing.json";
 
 const cld = Object.fromEntries(pricing.cloudinary.plans.map((p) => [p.id, p]));
@@ -80,7 +70,7 @@ const jsonLd = {
         name: "Openinary Cloud free plan",
         price: "0",
         priceCurrency: "USD",
-        url: "https://app.openinary.dev",
+        url: APP_URL,
         description: `${freeLines.join(", ")}, no credit card required.`,
       },
     },
@@ -183,7 +173,7 @@ export default function Home() {
       <Container className="grid items-center gap-10 py-16 md:grid-cols-[1.25fr_1fr] md:py-24">
         <CodeFile
           name="docker-compose.yml"
-          href={`${GITHUB_URL}/blob/main/docker-compose.yml`}
+          href={`${REPO_URL}/blob/main/docker-compose.yml`}
           code={compose}
         />
         <div>
@@ -193,7 +183,7 @@ export default function Home() {
             hosted version. Read it before you trust it with your media.
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
-            <ButtonLink href={GITHUB_URL} variant="secondary" data-track-event="github_clicked" data-track-prop-location="trust">
+            <ButtonLink href={REPO_URL} variant="secondary" data-track-event="github_clicked" data-track-prop-location="trust">
               <GitHubMark /> View the code
             </ButtonLink>
             <ButtonLink href="/security" variant="secondary">
@@ -209,7 +199,7 @@ export default function Home() {
             {/* On the sky, so white in both themes, like the line under it. */}
             <H2 className="mx-auto">No credits. No ${cld.plus.monthlyUsd} jump.</H2>
             <p className="mx-auto mt-3 max-w-[460px] text-[15px] leading-6 text-ink-11">
-              Free plan, no card required. Then $5 minimum usage, every resource at its own
+              Free plan, no card required. Then ${paidPlan.monthlyUsd} minimum usage, every resource at its own
               published price, or run the same engine yourself for nothing.
             </p>
           </div>

@@ -26,6 +26,11 @@
       "import": "./dist/eta.js",
       "default": "./dist/eta.js"
     },
+    "./external-bucket": {
+      "types": "./dist/external-bucket.d.ts",
+      "import": "./dist/external-bucket.js",
+      "default": "./dist/external-bucket.js"
+    },
     "./url": {
       "types": "./dist/url/index.d.ts",
       "import": "./dist/url/index.js",
@@ -50,7 +55,6 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.855.0",
     "@webtoon/psd": "^0.4.0",
-    "fflate": "^0.8.3",
     "fluent-ffmpeg": "^2.1.2",
     "hono": "^4.12.30",
     "pino": "^10.1.0",

@@ -1,0 +1,15 @@
+---
+/** The plans table from @openinary/plans (src/lib/plans.ts), in the Markdown tables' wrapper. */
+import { planTable } from "@/lib/plans";
+---
+
+<div class="nb-table-scroll" tabindex="0">
+  <table>
+    <thead>
+      <tr>{planTable.head.map((cell) => <th>{cell}</th>)}</tr>
+    </thead>
+    <tbody>
+      {planTable.rows.map((row) => <tr>{row.map((cell) => <td>{cell}</td>)}</tr>)}
+    </tbody>
+  </table>
+</div>

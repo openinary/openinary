@@ -4,7 +4,7 @@ import { saveToCache } from "../cache";
 import { stageSource, type StagedSource } from "../stage-source";
 import type { CloudStorage } from "../storage/index";
 import logger, { serializeError } from "../logger";
-import type { VideoJob, VideoJobStore } from "./queue-store";
+import type { VideoJobRecord, VideoJobStore } from "./queue-store";
 import type { detectVideoSettings } from "./config";
 import type { EnginePaths } from "../../config/paths";
 import { contentTypeForFormat, determineOutputFormat } from "../../url/media-types";
@@ -24,11 +24,11 @@ const PROGRESS_WRITE_INTERVAL_MS = 2000;
 const MAX_TIMING_SAMPLES = 50;
 
 export interface WorkerEvents {
-  "job:created": (job: VideoJob) => void;
-  "job:started": (job: VideoJob) => void;
-  "job:progress": (job: VideoJob, progress: number) => void;
-  "job:completed": (job: VideoJob) => void;
-  "job:error": (job: VideoJob, error: Error) => void;
+  "job:created": (job: VideoJobRecord) => void;
+  "job:started": (job: VideoJobRecord) => void;
+  "job:progress": (job: VideoJobRecord, progress: number) => void;
+  "job:completed": (job: VideoJobRecord) => void;
+  "job:error": (job: VideoJobRecord, error: Error) => void;
 }
 
 export class VideoWorker extends EventEmitter {
@@ -49,11 +49,13 @@ export class VideoWorker extends EventEmitter {
   private running = false;
   private timingSamples: VideoTimingSample[] = [];
 
+  /** `transcode` runs the encode itself (ffmpeg unless a test swaps it). */
   constructor(
     private storage: CloudStorage | null,
     private store: VideoJobStore,
     private paths: EnginePaths,
     private video: ReturnType<typeof detectVideoSettings>,
+    private transcode: typeof transformVideo = transformVideo,
   ) {
     super();
     this.maxConcurrent = video.settings.maxConcurrent;
@@ -240,7 +242,7 @@ export class VideoWorker extends EventEmitter {
     }
   }
 
-  private async processJob(job: VideoJob): Promise<void> {
+  private async processJob(job: VideoJobRecord): Promise<void> {
     this.emit("job:started", job);
 
     let source: StagedSource | undefined;
@@ -256,7 +258,7 @@ export class VideoWorker extends EventEmitter {
       let outputSeconds: number | null = null;
       let lastPercent = 0;
       let lastWriteAt = 0;
-      const buffer = await transformVideo(source.path, params, {
+      const buffer = await this.transcode(source.path, params, {
         storage: this.storage,
         paths: this.paths,
         settings: this.video.settings,
@@ -345,7 +347,7 @@ export class VideoWorker extends EventEmitter {
           "Scheduling job for retry",
         );
 
-        // IMPORTANT: Mark as error first, then retry will reset it to pending
+        // retryFailedJob only takes a job already in "error".
         await this.store.updateJobStatus(job.id, "error", job.progress, errorMessage);
         await this.store.retryFailedJob(job.id);
       } else {

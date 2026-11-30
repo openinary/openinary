@@ -6,11 +6,14 @@ on:
       - main
     paths:
       - 'apps/marketing/**'
-      # The app's prebuild builds these into the site: pricing from plans, the
-      # shadcn registry served from /r, and the synced file-uploader block.
+      # The app's prebuild builds these into the site: pricing from plans,
+      # the shadcn registry served from /r, and (scripts/inline-sources.mjs)
+      # the changelog and the compose file the homepage quotes.
       - 'packages/plans/**'
       - 'packages/registry/**'
-      - 'scripts/sync-registry-block.mjs'
+      - 'packages/site/**'
+      - 'apps/docs/changelog.mdx'
+      - 'docker-compose.yml'
       - '.github/workflows/deploy-marketing.yml'
   workflow_dispatch: {}
 

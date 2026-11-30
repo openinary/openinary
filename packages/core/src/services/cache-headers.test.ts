@@ -4,6 +4,7 @@ import { mkdtemp, mkdir, rm } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
 import sharp from "sharp";
+import { splitTransformPath } from "../url/grammar";
 import { TransformService } from "./transform.service";
 import { enginePathsIn } from "../config/paths";
 import { derivativeEtag, sniffImageContentType } from "../utils/delivery-headers";
@@ -46,7 +47,7 @@ for (const [accept, expected] of [
   test(`a cached derivative keeps its real type and ETag (${expected}) (#102)`, async () => {
     await withService(async (service) => {
       // A non-browser agent, so only Accept decides the format.
-      const request = { path: "/t/w_32/photo.jpg", userAgent: "test-client", acceptHeader: accept };
+      const request = { ...splitTransformPath("w_32/photo.jpg"), userAgent: "test-client", acceptHeader: accept };
 
       // The local cache keeps a derivative from its second request on.
       const fresh = await service.transform(request);
@@ -65,8 +66,8 @@ for (const [accept, expected] of [
 
 test("a different output gets a different ETag", async () => {
   await withService(async (service) => {
-    const a = await service.transform({ path: "/t/w_32/photo.jpg", userAgent: "" });
-    const b = await service.transform({ path: "/t/w_16/photo.jpg", userAgent: "" });
+    const a = await service.transform({ ...splitTransformPath("w_32/photo.jpg"), userAgent: "" });
+    const b = await service.transform({ ...splitTransformPath("w_16/photo.jpg"), userAgent: "" });
     assert.notEqual(a.headers.ETag, b.headers.ETag);
   });
 });

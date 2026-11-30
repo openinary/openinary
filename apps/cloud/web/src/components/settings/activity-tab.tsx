@@ -7,16 +7,16 @@ import {
   type UsageEvent,
   UsageTable,
   UsageTime,
-} from "@openinary/ui";
-import { useQuery } from "@tanstack/react-query";
-import { Info } from "lucide-react";
-
-import { formatSeconds, splitDelivery } from "@openinary/dashboard";
-import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@openinary/dashboard/ui/tooltip";
+} from "@openinary/ui";
+import type { InferRouterOutputs } from "@orpc/server";
+import { useQuery } from "@tanstack/react-query";
+import type { AppRouter } from "cloud-server/router";
+import { Info } from "lucide-react";
+
+import { formatSeconds, splitDelivery } from "@openinary/dashboard";
 import { FEATURES, formatUsd, isMeteredPlan } from "@/lib/usage";
 import { cn } from "@/lib/utils";
 import { orpc } from "@/utils/orpc";
@@ -26,30 +26,11 @@ const RATES = Object.fromEntries(FEATURES.map((f) => [f.id, f.rate])) as Record<
   number
 >;
 
-// Wire format is single-letter keys (see apps/cloud/server/worker/lib/delivery-log.ts -
-// up to MAX_EVENTS of these per account are stored and shipped, so the names
-// are paid for by the byte). Expanded once, here.
-type Delivery = {
-  t: number;
-  b: string;
-  p: string;
-  k: "image" | "video" | "other";
-  c: "HIT" | "MISS" | "ORIGINAL" | "NONE";
-  s: number;
-  cdn: 0 | 1;
-  img: 0 | 1;
-};
-
-type VideoJob = {
-  id: string;
-  bucket: string;
-  path: string;
-  params: string;
-  status: string;
-  createdAt: number;
-  seconds: number | null;
-  metered: boolean;
-};
+// Single-letter keys on the wire (see apps/cloud/server/worker/lib/delivery-log.ts:
+// up to MAX_EVENTS of these per account are stored and shipped).
+type Activity = InferRouterOutputs<AppRouter>["usage"]["activity"];
+type Delivery = Activity["deliveries"][number];
+type VideoJob = Activity["videoJobs"][number];
 
 /** What this one delivery added to the metered balances, in plain units. */
 function deliveryUsage(delivery: Delivery): string {
@@ -81,8 +62,8 @@ export function ActivityTab() {
   const { data: plan } = useQuery(orpc.usage.get.queryOptions());
   const showCost = isMeteredPlan(plan?.planId);
 
-  const deliveries = (data?.deliveries ?? []) as Delivery[];
-  const videoJobs = (data?.videoJobs ?? []) as VideoJob[];
+  const deliveries = data?.deliveries ?? [];
+  const videoJobs = data?.videoJobs ?? [];
 
   const events: UsageEvent[] = deliveries.map((delivery, index) => {
     const cost = deliveryCost(delivery);
@@ -108,7 +89,7 @@ export function ActivityTab() {
       cell: (job) => (
         <span
           className={cn(
-            job.status === "failed" && "text-destructive",
+            job.status === "error" && "text-destructive",
             job.status === "processing" && "text-shimmer",
           )}
         >

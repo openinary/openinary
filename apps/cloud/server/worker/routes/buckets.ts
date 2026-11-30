@@ -1,16 +1,12 @@
-// DELETE /buckets/:bucketId. Not an oRPC procedure like the rest of bucket
-// CRUD because the sweep needs the R2 binding, which the routers can't name
-// (see bindings.ts).
+// DELETE /buckets/:bucketId, the one piece of bucket CRUD still on REST
+// (apps/cloud/web calls it by URL). The teardown itself is lib/teardown.ts.
 
-import { tenantRootFor } from "../../shared/tenant.js";
-import { deleteTenant } from "../assets.js";
-import { can, resolveAccount } from "../lib/account.js";
-import { deleteBucketKeys } from "../lib/api-keys.js";
+import { can } from "../../shared/permissions.js";
 import { auth } from "../lib/auth.js";
-import { deleteBucket, listBuckets } from "../lib/bucket.js";
-import { unpublishConnection } from "../lib/external-bucket.js";
+import { identityOfSession } from "../lib/identity.js";
+import { listBuckets } from "../lib/bucket.js";
 import { meterFor } from "../lib/meter.js";
-import { forgetBuckets } from "../owner-cache.js";
+import { deleteBucketEverywhere } from "../lib/teardown.js";
 import type { App } from "./tenant.js";
 
 export function bucketRoutes(app: App): void {
@@ -24,7 +20,7 @@ export function bucketRoutes(app: App): void {
   app.delete("/buckets/:bucketId", async (c) => {
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
     if (!session?.user) return c.json({ error: "Unauthorized" }, 401);
-    const account = await resolveAccount(session);
+    const account = await identityOfSession(session);
     if (!can(account.role, "bucket.manage"))
       return c.json({ error: "Forbidden" }, 403);
     const userId = account.accountId;
@@ -39,34 +35,9 @@ export function bucketRoutes(app: App): void {
         400,
       );
 
-    // The R2 binding itself, never the bucket's routed storage: an external
-    // bucket's originals are the customer's and stay where they are. Only our
-    // copies go (derivatives, durations, jobs), which is what disconnecting
-    // one means.
-    const bytes = await deleteTenant(
-      c.env.MEDIA_BUCKET,
-      tenantRootFor(userId, bucketId),
-    );
-    await unpublishConnection(c.env.BUCKET_OWNERS, bucketId);
-
-    // Keys pinned to this bucket would otherwise keep authenticating while
-    // writing into a prefix nothing can read back. Every key on the account,
-    // whoever on the team minted it.
-    await deleteBucketKeys(userId, bucketId);
-
-    await deleteBucket(userId, bucketId);
-    const meter = meterFor(c.env.USAGE_METER, userId);
-    // The meter first, so its next flush can't write the bucket back into
-    // the owner cache right after it was dropped.
-    await meter.forgetBucket(bucketId);
-    await forgetBuckets(c.env.BUCKET_OWNERS, [bucketId]);
+    const bytes = await deleteBucketEverywhere(c.env, userId, bucketId);
     c.executionCtx.waitUntil(
-      meter.trackStorage(
-        -bytes,
-        account.memberId
-          ? {}
-          : { name: session.user.name, email: session.user.email },
-      ),
+      meterFor(c.env.USAGE_METER, userId).trackStorage(-bytes, account.customerData),
     );
     return c.body(null, 204);
   });

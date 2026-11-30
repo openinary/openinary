@@ -4,54 +4,68 @@
 // polling and the dashboard's SSE connection never wake or keep the
 // container alive.
 
+import {
+  type JobStatus,
+  type ProcessingEstimate,
+  VIDEO_SIZE_NOT_FOUND,
+  VIDEO_STATUS_CACHED,
+  VIDEO_STATUS_NO_JOB,
+  videoStatusBody,
+} from "@openinary/core/eta";
 import { legacyCloudKey } from "@openinary/core/url";
+import type { videoJob } from "../../shared/db/schema/video-job.js";
 import { resolveStatusTarget } from "../cdn/overlay.js";
 import { videoProcessingEstimate } from "../processing-eta.js";
 import { findVideoJob, tenantVideoJobs } from "../video-jobs.js";
 import { decodeSegment } from "../cdn/path.js";
 import { type App, requireTenant } from "./tenant.js";
 
-// Same answers as core's video status route: job status if a job exists,
-// else "completed" if a cached transform already exists in R2, else 404.
-// Without core's local-disk cache fallback: the Worker has no disk.
+// Same answers as the self-hosted video status route: job status if a job
+// exists, else "completed" if a cached transform already exists in R2, else
+// 404. Without its local-disk cache fallback: the Worker has no disk.
 async function videoStatusResponse(
   env: Env,
   tenantRoot: string,
   clientPath: string,
 ): Promise<Response> {
-  const { filePath, params, jobParams } = resolveStatusTarget(tenantRoot, clientPath);
+  const { filePath, params, jobParams } = resolveStatusTarget(
+    tenantRoot,
+    clientPath,
+  );
   const job = await findVideoJob(filePath, jobParams);
 
   if (!job) {
     const cached = await env.MEDIA_BUCKET.head(
       legacyCloudKey(filePath, params),
     );
-    if (cached) return Response.json({ status: "completed", progress: 100 });
-    return Response.json(
-      {
-        status: "not_found",
-        message: "No processing job found for this video",
-      },
-      { status: 404 },
-    );
+    if (cached) return Response.json(VIDEO_STATUS_CACHED);
+    return Response.json(VIDEO_STATUS_NO_JOB, { status: 404 });
   }
 
-  const status = job.status === "error" && job.error ? "error" : job.status;
-  const body: Record<string, unknown> = { status, progress: job.progress || 0 };
-  if (job.startedAt != null)
-    body.startedAt = new Date(job.startedAt).toISOString();
-  if (job.completedAt != null)
-    body.completedAt = new Date(job.completedAt).toISOString();
-  if (job.error) body.error = job.error;
-  // Same estimate the transform URL's 202 carries.
-  if (status === "pending" || status === "processing") {
-    const estimate = await videoProcessingEstimate(env, filePath, jobParams);
-    body.phase = estimate.phase;
-    body.estimatedSeconds = estimate.estimatedSeconds;
-    body.estimatedRange = estimate.estimatedRange;
-    body.retryAfter = estimate.retryAfter;
-  }
-  return Response.json(body);
+  const estimate =
+    job.status === "pending" || job.status === "processing"
+      ? await videoProcessingEstimate(env, filePath, jobParams)
+      : null;
+  return Response.json(jobStatusBody(job, estimate));
+}
+
+export function jobStatusBody(
+  job: Pick<
+    typeof videoJob.$inferSelect,
+    "status" | "progress" | "error" | "startedAt" | "completedAt"
+  >,
+  estimate: ProcessingEstimate | null,
+): Record<string, unknown> {
+  return videoStatusBody(
+    {
+      status: job.status,
+      progress: job.progress,
+      error: job.error,
+      started_at: job.startedAt,
+      completed_at: job.completedAt,
+    },
+    estimate,
+  );
 }
 
 // The optimized (post-compression) file size, read straight from R2 metadata:
@@ -64,10 +78,7 @@ async function videoSizeResponse(
   const { filePath, params } = resolveStatusTarget(tenantRoot, clientPath);
   const cached = await env.MEDIA_BUCKET.head(legacyCloudKey(filePath, params));
   if (cached) return Response.json({ size: cached.size, status: "ready" });
-  return Response.json(
-    { status: "not_found", message: "Optimized video not found" },
-    { status: 404 },
-  );
+  return Response.json(VIDEO_SIZE_NOT_FOUND, { status: 404 });
 }
 
 const HEARTBEAT_MS = 30_000;
@@ -77,9 +88,7 @@ const IDLE_POLL_MS = 15_000;
 // EventSource auto-reconnects, so the client just opens a fresh stream.
 const MAX_STREAM_MS = 5 * 60_000;
 
-type JobStatus = "pending" | "processing" | "completed" | "error" | "cancelled";
-
-// Same event names and shapes as core's queue events stream, which
+// Same event names and shapes as the self-hosted queue events stream, which
 // @openinary/ui's useQueueEvents hook expects, but sourced by polling Postgres
 // for this tenant's jobs: the container's in-memory EventEmitter is out of
 // the Worker's reach.
@@ -138,7 +147,7 @@ function queueEventsStream(tenantRoot: string): Response {
 
           let hasActive = false;
           for (const job of rows) {
-            const status = job.status as JobStatus;
+            const status = job.status;
             if (status === "pending" || status === "processing")
               hasActive = true;
             const prev = known.get(job.id);

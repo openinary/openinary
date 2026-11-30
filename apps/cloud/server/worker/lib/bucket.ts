@@ -3,7 +3,8 @@ import { ORPCError } from "@orpc/server";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "../../shared/db/index.js";
 import { bucket } from "../../shared/db/schema/bucket.js";
-import { type ExternalInput, sealConnection } from "./external-bucket.js";
+import type { BucketConnection } from "@openinary/core/external-bucket";
+import { sealConnection } from "./external-bucket.js";
 import type { SealedConnection } from "../../shared/external-connection.js";
 
 export type Bucket = {
@@ -121,7 +122,7 @@ async function insertBucket(
   userId: string,
   name: string,
   active: boolean,
-  external?: ExternalInput,
+  external?: BucketConnection,
 ): Promise<Bucket & { sealed?: SealedConnection }> {
   const id = randomUUID();
   const sealed = external && (await sealConnection(id, external));
@@ -138,7 +139,7 @@ async function insertBucket(
  */
 export async function createExternalBucket(
   userId: string,
-  input: ExternalInput,
+  input: BucketConnection,
 ): Promise<{ bucket: Bucket; sealed: SealedConnection }> {
   const { sealed, ...bucket } = await insertBucket(userId, input.name, false, input);
   if (!sealed) throw new Error("External bucket created without a connection");
@@ -149,7 +150,7 @@ export async function createExternalBucket(
 export async function updateExternalBucket(
   userId: string,
   bucketId: string,
-  input: ExternalInput,
+  input: BucketConnection,
 ): Promise<SealedConnection> {
   const [row] = await db
     .select({ storage: bucket.storage })
@@ -237,6 +238,11 @@ export async function deleteBucket(
   }
 }
 
+/** Every bucket row of an account (account deletion; the sweep comes first). */
+export async function deleteAccountBuckets(userId: string): Promise<void> {
+  await db.delete(bucket).where(eq(bucket.userId, userId));
+}
+
 /** The bucket the account is currently viewing - falls back to the oldest bucket if none is marked active. */
 export async function getActiveBucketId(userId: string): Promise<string> {
   const buckets = await listBuckets(userId);
@@ -294,12 +300,16 @@ export async function getStorageStats(
   };
 }
 
-/** Persists a freshly recomputed footprint, returning the new updatedAt. */
+/**
+ * Persists a freshly recomputed footprint, returning the new updatedAt.
+ * Without `cache` (the admin panel's refresh, which has no cheap way to scan
+ * it) the cache columns keep their last value.
+ */
 export async function setStorageStats(
   bucketId: string,
   stats: {
     storage: { size: number; fileCount: number };
-    cache: { size: number; fileCount: number };
+    cache?: { size: number; fileCount: number };
   },
 ): Promise<string> {
   const updatedAt = new Date();
@@ -308,8 +318,10 @@ export async function setStorageStats(
     .set({
       storageBytes: stats.storage.size,
       storageFileCount: stats.storage.fileCount,
-      cacheBytes: stats.cache.size,
-      cacheFileCount: stats.cache.fileCount,
+      ...(stats.cache && {
+        cacheBytes: stats.cache.size,
+        cacheFileCount: stats.cache.fileCount,
+      }),
       statsUpdatedAt: updatedAt,
     })
     .where(eq(bucket.id, bucketId));

@@ -1,5 +1,6 @@
 import type BetterSqlite3 from "better-sqlite3";
 
+import { APP_STATE_KEYS } from "./schema";
 import { SCHEMA_VERSION, SCHEMA_VERSION_KEY } from "./version";
 
 /**
@@ -38,7 +39,7 @@ const API_KEY_COLUMNS = `
 const HOUR_MS = 3_600_000;
 
 /** app_state marker: the one-time backfill of verified password emails ran. */
-const CREDENTIAL_EMAILS_VERIFIED = "credential_emails_verified";
+const CREDENTIAL_EMAILS_VERIFIED = APP_STATE_KEYS.credentialEmailsVerified;
 
 const tableExists = (db: RawDb, name: string) =>
   !!db

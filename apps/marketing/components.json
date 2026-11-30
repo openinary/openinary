@@ -27,7 +27,7 @@
     "@tailark-pro": {
       "url": "https://pro.tailark.com/registry/{name}",
       "headers": {
-        "Authorization": "Bearer tlk_ABluOGkoaDpVhHXIgbhdvVIftgFrwqKG"
+        "Authorization": "Bearer ${TAILARK_PRO_TOKEN}"
       }
     },
     "@spell": "https://spell.sh/r/{name}.json",

@@ -194,7 +194,7 @@ export const creditCostOf = (feature: Feature) =>
   (feature.unit === "mb" ? DAYS_PER_MONTH : 1);
 
 /** How many units the included credit buys if spent on this feature alone. */
-export const creditBuys = (feature: Feature, planId: PlanId = "early_access") =>
+export const creditBuys = (feature: Feature, planId: PlanId = UPGRADE_PLAN.id) =>
   PLANS[planId].creditUsd / rateOf(feature);
 
 export function formatUsd(n: number) {

@@ -1,4 +1,6 @@
+import type { BucketConnection } from "@openinary/core/external-bucket";
 import { sealSecret } from "../../shared/bucket-secrets.js";
+import { AUTH_SECRET } from "../config.js";
 import {
   endpointOf,
   type ExternalConnection,
@@ -45,7 +47,7 @@ export function sealedConnection(kv: OwnerKv, bucketId: string): Promise<SealedC
 /** Opened, ready to build a client from; null for a managed bucket. */
 export async function externalConnection(kv: OwnerKv, bucketId: string): Promise<ExternalConnection | null> {
   const sealed = await sealedConnection(kv, bucketId);
-  return sealed ? openConnection(sealed, process.env.BETTER_AUTH_SECRET) : null;
+  return sealed ? openConnection(sealed, AUTH_SECRET) : null;
 }
 
 /** Makes a bucket's connection the one served (connect, reconnect). */
@@ -60,24 +62,11 @@ export async function unpublishConnection(kv: OwnerKv, bucketId: string): Promis
   resolved.delete(bucketId);
 }
 
-/** What connecting (or reconnecting) an external bucket takes, already validated. */
-export type ExternalInput = {
-  name: string;
-  provider: string;
-  /** Null for AWS: its regional endpoint. */
-  endpoint: string | null;
-  region: string;
-  bucketName: string;
-  prefix: string;
-  accessKeyId: string;
-  secretAccessKey: string;
-};
-
 /**
  * Writes, lists and deletes a probe object with these credentials, through
  * the same client the Worker serves with. Throws the provider's answer.
  */
-export async function probeConnection(input: ExternalInput): Promise<void> {
+export async function probeConnection(input: BucketConnection): Promise<void> {
   const s3 = new S3Bucket({
     endpoint: endpointOf(input),
     region: input.region,
@@ -96,8 +85,8 @@ export async function probeConnection(input: ExternalInput): Promise<void> {
  * The bucket columns for a connection, and the sealed connection to publish,
  * the secret sealed once to this bucket id for both.
  */
-export async function sealConnection(bucketId: string, input: ExternalInput) {
-  const secretEnc = await sealSecret(input.secretAccessKey, bucketId, process.env.BETTER_AUTH_SECRET);
+export async function sealConnection(bucketId: string, input: BucketConnection) {
+  const secretEnc = await sealSecret(input.secretAccessKey, bucketId, AUTH_SECRET);
   const columns = {
     storage: "external",
     provider: input.provider,

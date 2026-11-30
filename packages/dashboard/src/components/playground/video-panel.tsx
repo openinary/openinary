@@ -11,6 +11,7 @@ import {
   invalidateStorage,
   Spinner,
   useOpeninary,
+  Button,
 } from "@openinary/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { FilePlus2 } from "lucide-react";
@@ -23,7 +24,6 @@ import {
   savingPercent,
 } from "./demo-assets";
 import { PATTERN_BASE, UrlPattern } from "./url-pattern";
-import { Button } from "../../ui/button";
 import { SkeletonBox } from "skullet/react";
 import { useDashboard } from "../../adapter";
 import { useDeliveryBase } from "../../hooks/use-delivery-base";

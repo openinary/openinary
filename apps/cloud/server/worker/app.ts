@@ -26,7 +26,7 @@ import { videoRoutes } from "./routes/video.js";
 
 export const app = new Hono<AppEnv>();
 
-// A route that throws answers with the one 500 body the media routes share.
+// A route that throws and doesn't answer its own error gets this 500.
 app.onError((error, c) => {
   console.error("%s", `${c.req.method} ${new URL(c.req.url).pathname} failed`, error);
   return c.json(
@@ -39,7 +39,7 @@ app.onError((error, c) => {
 });
 
 // First, so every route that reaches auth reads sessions from KV (see
-// secondaryStorage in lib/auth.ts). Same binding on every request of an
+// secondaryStorage in lib/auth-instance.ts). Same binding on every request of an
 // isolate, so the module-level slot it fills is never wrong.
 app.use(async (c, next) => {
   // `?.`: the route tests call app.request() with no env at all.
@@ -169,7 +169,7 @@ app.use("/.well-known/*", mcpCors);
 app.get("/.well-known/*", (c) => auth.handler(c.req.raw));
 app.all("/mcp", async (c) => {
   const { handleMcp } = await import("./mcp/server.js");
-  return handleMcp(c, app);
+  return handleMcp(c);
 });
 
 // oRPC answers a rejected input with "Input validation failed"; send the

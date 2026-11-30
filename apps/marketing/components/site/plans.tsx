@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
 
-import { PLANS } from "@openinary/plans";
-
-import { APP_URL, DOCS_URL, Pill, buttonClass } from "@/components/site/ui";
-import { freeQuotas, freeStorageLabel, paidPitch, paidPlan, rateLines } from "@/lib/pricing";
+import { Pill, buttonClass } from "@/components/site/ui";
+import { APP_URL, DOCS_URL, PAYG_PLAN_PARAM, PAYG_SIGNUP_URL } from "@openinary/site";
+import { freeLines, freePlan, paidLines, paidPlan } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 
 /**
@@ -12,26 +11,6 @@ import { cn } from "@/lib/utils";
  * comes from @openinary/plans, the same catalog the calculator and the
  * dashboard read, so none of them can quote different numbers.
  */
-
-export { rateLines };
-const n = (v: number) => v.toLocaleString("en-US");
-const people = (k: number) => (k === 1 ? "1 team member" : `${k} team members`);
-const buckets = (k: number) => (k === 1 ? "1 bucket" : `${k} buckets`);
-
-export const freeLines = [
-  `${freeStorageLabel} of storage`,
-  `${n(freeQuotas.transformations)} image transformations a month`,
-  `${freeQuotas.videoMinutes} minutes of video processing a month`,
-  `${n(freeQuotas.cdnRequests)} CDN requests a month`,
-  `${buckets(PLANS.free.buckets)}, ${people(PLANS.free.seats)}`,
-];
-
-/** Pay as you go: Railway's three lines, then what each unit costs. */
-export const paidLines = [
-  ...paidPitch,
-  ...rateLines.map((r) => `${r.label}: ${r.value}`),
-  `${buckets(paidPlan.buckets)}, ${people(paidPlan.seats)}`,
-];
 
 export type Plan = {
   name: string;
@@ -62,9 +41,9 @@ export const plans: Plan[] = [
     ],
   },
   {
-    name: "Free",
+    name: freePlan.name,
     badge: "No card required",
-    price: "$0",
+    price: `$${freePlan.monthlyUsd}`,
     unit: "/month",
     sub: "Openinary Cloud",
     blurb: "We run it for you: storage, transforms, video queue and CDN.",
@@ -79,13 +58,13 @@ export const plans: Plan[] = [
     unit: "minimum usage / month",
     sub: "Openinary Cloud",
     blurb: `Your $${paidPlan.monthlyUsd} covers the first $${paidPlan.creditUsd} of usage. Past it, each unit at the price below, and nothing stops.`,
-    // ?plan=payg: the app keeps it through sign-up and opens the onboarding's
+    // The app keeps the plan param through sign-up and opens the onboarding's
     // plan step on Pay as you go, one click from the checkout.
     cta: {
       label: "Start with pay as you go",
-      href: `${APP_URL}/?plan=payg`,
+      href: PAYG_SIGNUP_URL,
       event: "cloud_cta_clicked",
-      plan: "payg",
+      plan: PAYG_PLAN_PARAM,
     },
     lines: paidLines,
   },

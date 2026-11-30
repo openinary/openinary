@@ -1,16 +1,15 @@
 import type { MetadataRoute } from "next";
 
+import { solutions } from "@/components/site/solutions-data";
 import competitorsData from "@/data/competitors.json";
-import { SITE_URL } from "@/lib/site";
-
-const base = SITE_URL;
+import { SITE_URL } from "@openinary/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
     "/",
     "/features",
     "/pricing",
-    ...["developers", "startups", "agencies", "ecommerce"].map((s) => `/solutions/${s}`),
+    ...solutions.map((s) => `/solutions/${s.slug}`),
     "/changelog",
     "/security",
     "/open-source",
@@ -21,5 +20,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/legal",
     "/terms",
     "/privacy",
-  ].map((path) => ({ url: `${base}${path}` }));
+  ].map((path) => ({ url: `${SITE_URL}${path}` }));
 }

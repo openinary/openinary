@@ -1,8 +1,8 @@
 "use client";
 
 import { ShellInset } from "@openinary/dashboard";
-import { Button } from "@openinary/dashboard/ui/button";
-import { SidebarProvider } from "@openinary/dashboard/ui/sidebar";
+import { APP_URL, SIGNED_IN_COOKIE } from "@openinary/site";
+import { Button, SidebarProvider } from "@openinary/ui";
 import posthog from "posthog-js";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -14,6 +14,7 @@ import { BucketSwitchProvider } from "@/components/sidebar/bucket-switch-context
 import SignInForm from "@/components/sign-in-form";
 import { SupportWidget } from "@/components/support";
 import { authClient } from "@/lib/auth-client";
+import { SIGNED_IN_HINT_COOKIE } from "@/lib/cookies";
 import { capturePlanIntent } from "@/lib/plan-intent";
 
 const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL;
@@ -113,11 +114,11 @@ export function AppShell({
   const signedIn = Boolean(session);
   useEffect(() => {
     if (isPending && !sessionKnown.current) return;
-    document.cookie = `signed_in=${signedIn ? 1 : 0}; path=/; max-age=31536000; samesite=lax`;
+    document.cookie = `${SIGNED_IN_HINT_COOKIE}=${signedIn ? 1 : 0}; path=/; max-age=31536000; samesite=lax`;
     // Same hint for the marketing site (openinary.dev), which swaps "Sign in"
     // for "Dashboard". Prod only: preprod would overwrite it.
-    if (location.hostname === "app.openinary.dev") {
-      document.cookie = `openinary_signed_in=${signedIn ? 1 : 0}; domain=.openinary.dev; path=/; max-age=31536000; samesite=lax; secure`;
+    if (location.origin === APP_URL) {
+      document.cookie = `${SIGNED_IN_COOKIE}=${signedIn ? 1 : 0}; domain=.openinary.dev; path=/; max-age=31536000; samesite=lax; secure`;
     }
   }, [signedIn, isPending]);
 

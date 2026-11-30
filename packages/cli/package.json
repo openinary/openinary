@@ -28,6 +28,7 @@
     "picocolors": "^1.1.1"
   },
   "devDependencies": {
+    "@openinary/site": "workspace:*",
     "@eslint/eslintrc": "^3",
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^24.2.0",

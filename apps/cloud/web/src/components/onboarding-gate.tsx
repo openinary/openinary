@@ -93,6 +93,9 @@ function planCard(id: PlanId, paid: boolean): OnboardingPlan {
 
 const PLAN_CARDS = [planCard("free", false), planCard(UPGRADE_PLAN.id, true)];
 
+const PAID = PLANS[UPGRADE_PLAN.id];
+const PLAN_NOTE = `${PLANS.free.name} costs nothing and stops at its limits. ${PAID.name} is $${PAID.monthlyUsd} minimum usage, $${PAID.creditUsd} of usage included every month, and you only pay for extra usage.`;
+
 /**
  * Covers the dashboard with the first-run questionnaire until the account has
  * answered it (the flag lives in its UsageMeter, see usage.onboarding).
@@ -217,6 +220,7 @@ export function OnboardingGate({ onboardedHint }: { onboardedHint: boolean }) {
         }
       }
       plans={onFreePlan && !joining ? PLAN_CARDS : undefined}
+      planNote={PLAN_NOTE}
       preferredPlan={wantsPaidPlan() ? UPGRADE_PLAN.id : undefined}
       seatLimit={planOf(planId).seats}
       onMoreSeats={openSupport}

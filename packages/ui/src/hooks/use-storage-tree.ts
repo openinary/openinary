@@ -2,6 +2,7 @@
 
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { useOpeninary } from "../provider/openinary-provider";
+import { assertOk } from "../lib/http-error";
 import { getMediaType } from "../media-type";
 import type { StorageFolder, StorageFile, StorageLevel } from "../types";
 
@@ -13,22 +14,23 @@ type ApiLevelResponse = {
   files: { name: string; path: string; size?: number; mtime?: string }[];
 };
 
-/**
- * One directory level of storage, loaded lazily per folder.
- * The "storage-tree" key prefix is shared by every level so blanket
- * invalidation refreshes all mounted levels.
- */
+export const storageKeys = {
+  all: ["openinary", "storage-tree"] as const,
+  level: (apiBaseUrl: string, path: string) =>
+    [...storageKeys.all, apiBaseUrl, path] as const,
+  stats: (apiBaseUrl: string) => ["openinary", "storage-stats", apiBaseUrl] as const,
+};
+
+/** One directory level of storage, loaded lazily per folder. */
 export function useStorageLevel(path: string) {
   const { apiBaseUrl, fetch } = useOpeninary();
 
   return useQuery({
-    queryKey: ["openinary", "storage-tree", apiBaseUrl, path],
+    queryKey: storageKeys.level(apiBaseUrl, path),
     queryFn: async (): Promise<StorageLevel> => {
       const res = await fetch(`${apiBaseUrl}/storage?path=${encodeURIComponent(path)}`);
 
-      if (!res.ok) {
-        throw new Error(`Request failed with status ${res.status}`);
-      }
+      assertOk(res);
 
       const json: ApiLevelResponse = await res.json();
 
@@ -44,34 +46,7 @@ export function useStorageLevel(path: string) {
   });
 }
 
-/**
- * Every folder path in storage (for "Move to" pickers)
- */
-export function useStorageFolders(options?: { enabled?: boolean }) {
-  const { apiBaseUrl, fetch } = useOpeninary();
-
-  return useQuery({
-    queryKey: ["openinary", "storage-folders", apiBaseUrl],
-    queryFn: async (): Promise<string[]> => {
-      const res = await fetch(`${apiBaseUrl}/storage/folders`);
-
-      if (!res.ok) {
-        throw new Error(`Request failed with status ${res.status}`);
-      }
-
-      const json: { folders: string[] } = await res.json();
-      return json.folders;
-    },
-    staleTime: 30_000,
-    ...options,
-  });
-}
-
-/**
- * Invalidates every storage-derived query after a mutation
- * (all mounted levels + the folders list)
- */
-export function invalidateStorage(queryClient: QueryClient) {
-  queryClient.invalidateQueries({ queryKey: ["openinary", "storage-tree"] });
-  queryClient.invalidateQueries({ queryKey: ["openinary", "storage-folders"] });
+/** Refetches every mounted storage level; await it to know the new listing is in. */
+export function invalidateStorage(queryClient: QueryClient): Promise<void> {
+  return queryClient.invalidateQueries({ queryKey: storageKeys.all });
 }

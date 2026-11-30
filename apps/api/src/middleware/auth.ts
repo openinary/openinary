@@ -1,5 +1,5 @@
 import { Context, Next } from "hono";
-import { type Action, can, getUserAccess, isRole, mayAccess, type Role } from "shared";
+import { type Action, AUTH_ERROR, can, getUserAccess, isRole, mayAccess, type Role } from "shared";
 import { getAuth, getAuthPolicy } from "shared/auth";
 import { logger, serializeError } from "@openinary/core";
 import { clientIp } from "../utils/client-ip";
@@ -84,14 +84,14 @@ async function admitUser(
     // Belt and braces against a key or session outliving its user.
     auditLog(c, `auth.${via}.rejected`, { reason: "user_not_found_in_db", userId });
     return c.json(
-      { error: "Authentication required", code: "USER_NOT_FOUND", message: "This account no longer exists" },
+      { error: "Authentication required", code: AUTH_ERROR.USER_NOT_FOUND, message: "This account no longer exists" },
       401,
     );
   }
   if (access.banned) {
     auditLog(c, `auth.${via}.rejected`, { reason: "banned", userId });
     return c.json(
-      { error: "Forbidden", code: "BANNED_USER", message: "This account has been banned from this instance" },
+      { error: "Forbidden", code: AUTH_ERROR.BANNED_USER, message: "This account has been banned from this instance" },
       403,
     );
   }
@@ -100,7 +100,7 @@ async function admitUser(
     return c.json(
       {
         error: "Forbidden",
-        code: "ACCESS_REVOKED",
+        code: AUTH_ERROR.ACCESS_REVOKED,
         message: "This account's email domain is no longer allowed on this instance",
       },
       403,
@@ -111,7 +111,7 @@ async function admitUser(
   if (via === "api_key" && !can(access.role, "apiKeys:manage")) {
     auditLog(c, "auth.api_key.rejected", { reason: "role_without_api_keys", userId });
     return c.json(
-      { error: "Forbidden", code: "FORBIDDEN_ROLE", message: "This account's role can't use API keys" },
+      { error: "Forbidden", code: AUTH_ERROR.FORBIDDEN_ROLE, message: "This account's role can't use API keys" },
       403,
     );
   }
@@ -256,7 +256,7 @@ export const requirePermission =
       return c.json(
         {
           error: "Forbidden",
-          code: "FORBIDDEN_ROLE",
+          code: AUTH_ERROR.FORBIDDEN_ROLE,
           action: needed,
           message: `Your role (${user.role ?? "none"}) can't do this: it needs ${needed}.`,
         },

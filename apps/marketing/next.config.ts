@@ -3,6 +3,8 @@ import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Workspace package shipped as TypeScript source, no build step.
+  transpilePackages: ["@openinary/site"],
   images: {
     // Optimized images (/_next/image) had no Cache-Control header on Cloudflare
     minimumCacheTTL: 31536000,

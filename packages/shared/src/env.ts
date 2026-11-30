@@ -1,4 +1,7 @@
 import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+import { parseEnv } from "util";
 
 /**
  * Origins trusted for cookie-carrying requests: the dev servers and the
@@ -10,13 +13,28 @@ export function allowedOrigins(): string[] {
   return [...new Set(origins.filter((o): o is string => !!o))];
 }
 
+/** The BETTER_AUTH_SECRET the Docker build bakes in, replaced at deploy. */
+export const BUILD_TIME_SECRET = "build-time-secret-will-be-replaced";
+
 // Values shipped in templates and docs. Every copy-paste deployment shares
 // them, so they sign nothing private and identify no one instance.
 const PLACEHOLDER_SECRETS = new Set([
   "your-secret-here-min-32-chars",
   "your-custom-secret-key-here",
-  "build-time-secret-will-be-replaced",
+  BUILD_TIME_SECRET,
 ]);
+
+const rootEnvPath = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../../../.env",
+);
+
+/** BETTER_AUTH_SECRET from the environment, else from the repo root .env (dev). */
+export function resolveSecret(): string | undefined {
+  if (process.env.BETTER_AUTH_SECRET) return process.env.BETTER_AUTH_SECRET;
+  if (!fs.existsSync(rootEnvPath)) return undefined;
+  return parseEnv(fs.readFileSync(rootEnvPath, "utf-8")).BETTER_AUTH_SECRET?.trim() || undefined;
+}
 
 export function isPlaceholderSecret(secret: string): boolean {
   return PLACEHOLDER_SECRETS.has(secret);

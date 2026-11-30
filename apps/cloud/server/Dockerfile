@@ -26,6 +26,7 @@ COPY patches ./patches
 COPY apps/cloud/server/package.json ./apps/cloud/server/
 COPY packages/core/package.json ./packages/core/
 COPY packages/plans/package.json ./packages/plans/
+COPY packages/site/package.json ./packages/site/
 # Never imported here, but --frozen-lockfile compares the lockfile against
 # every workspace project, and a missing one reads as "lockfile out of date".
 COPY apps/api/package.json ./apps/api/
@@ -49,6 +50,8 @@ COPY scripts/add-js-extensions.cjs ./scripts/
 COPY packages/core ./packages/core
 COPY packages/plans ./packages/plans
 RUN pnpm --filter @openinary/core --filter @openinary/plans build
+# Ships as TypeScript source (no build step); shared/ needs its types.
+COPY packages/site ./packages/site
 
 COPY apps/cloud/server ./apps/cloud/server
 RUN pnpm --filter cloud-server run build

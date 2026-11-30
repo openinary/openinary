@@ -13,8 +13,8 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // Workspace-linked packages: Next must run its own transform pipeline over
   // them (not treat them as opaque node_modules code) to respect "use client",
-  // and @openinary/dashboard ships TypeScript source only.
-  transpilePackages: ["@openinary/ui", "@openinary/dashboard"],
+  // and @openinary/dashboard and @openinary/site ship TypeScript source only.
+  transpilePackages: ["@openinary/ui", "@openinary/dashboard", "@openinary/site"],
   env: {
     NEXT_PUBLIC_API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3000",
     NEXT_PUBLIC_IMAGE_TAG: process.env.IMAGE_TAG || "latest",

@@ -8,6 +8,15 @@ import {
   SettingsList,
   SettingsSection,
   Spinner,
+  DialogFooter,
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  Input,
+  invalidateStorage,
 } from "@openinary/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MoreHorizontal, Plus } from "lucide-react";
@@ -18,15 +27,6 @@ import { BucketAvatar } from "@/components/bucket-avatar";
 import { useSettingsPage } from "@/components/settings/use-settings-page";
 import { useBucketSwitch } from "@/components/sidebar/bucket-switch-context";
 import { useAccount } from "@/hooks/use-account";
-import { Button } from "@openinary/dashboard/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@openinary/dashboard/ui/dropdown-menu";
-import { Input } from "@openinary/dashboard/ui/input";
 import { Skeleton } from "skullet/react";
 import { orpc } from "@/utils/orpc";
 
@@ -164,8 +164,7 @@ export function BucketsTab() {
       await Promise.all([
         refresh(),
         queryClient.invalidateQueries({ queryKey: orpc.apiKey.list.key() }),
-        queryClient.invalidateQueries({ queryKey: ["openinary", "storage-tree"] }),
-        queryClient.invalidateQueries({ queryKey: ["openinary", "storage-folders"] }),
+        invalidateStorage(queryClient),
       ]);
       toast.success(
         toDelete.connection ? `Disconnected “${toDelete.name}”` : `Deleted “${toDelete.name}”`,
@@ -378,7 +377,7 @@ export function BucketsTab() {
                 disabled={isDeleting}
               />
             </label>
-            <div className="-mx-4 -mb-4 flex flex-row justify-end gap-2 rounded-b-lg border-t bg-muted/50 px-4 py-4">
+            <DialogFooter variant="bar">
               <Button
                 variant="outline"
                 size="sm"
@@ -399,7 +398,7 @@ export function BucketsTab() {
               >
                 {isDeleting ? <Spinner size={16} /> : "Delete"}
               </Button>
-            </div>
+            </DialogFooter>
           </div>
         </DefaultDialog>
       )}

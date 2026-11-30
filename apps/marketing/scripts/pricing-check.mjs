@@ -8,6 +8,8 @@
 // code the page actually runs.
 import assert from "node:assert/strict";
 
+import { FEATURES, rateOf } from "@openinary/plans";
+
 import {
   cloudinaryCost,
   freeQuotas,
@@ -48,10 +50,11 @@ for (const key of Object.keys(atQuota)) {
 
 // Railway's rule, max(minimum, usage): once usage passes the included credit,
 // the bill is the usage itself, on each resource independently.
-// 50,000 transformations at $0.40 / 1,000 = $20.
-const busy = { storageGb: 0, transformations: 50_000, videoMinutes: 0, cdnRequests: 0 };
+const images = FEATURES.find((f) => f.id === "image_transformations");
+const transformations = Math.ceil((paidPlan.creditUsd * 4) / rateOf(images));
+const busy = { storageGb: 0, transformations, videoMinutes: 0, cdnRequests: 0 };
 assert.ok(
-  Math.abs(openinaryCloudCost(busy).monthlyUsd - 20) < 1e-9,
+  Math.abs(openinaryCloudCost(busy).monthlyUsd - transformations * rateOf(images)) < 1e-9,
   "usage past the credit is billed at the unit price",
 );
 for (const [key, value] of [
@@ -155,7 +158,7 @@ for (const [key, busy] of [
 }
 
 // Monotonic: more usage never costs less. Catches sign errors in the overage maths.
-let previous = -1;
+let previous = [-1, -1, -1];
 for (const factor of [1, 2, 10, 100, 1000, 10000]) {
   const usage = {
     storageGb: factor,
@@ -173,9 +176,9 @@ for (const factor of [1, 2, 10, 100, 1000, 10000]) {
       `${name} cost must be a non-negative number (factor ${factor})`,
     );
   }
-  const cost = cloudinaryCost(usage).monthlyUsd;
-  assert.ok(cost >= previous, `cost must not fall as usage rises (factor ${factor})`);
-  previous = cost;
+  const costs = [cloudinaryCost, openinaryCloudCost, selfHostedCost].map((f) => f(usage).monthlyUsd);
+  costs.forEach((cost, i) => assert.ok(cost >= previous[i], `cost ${i} must not fall as usage rises (factor ${factor})`));
+  previous = costs;
 }
 
 console.log("pricing-check: ok");

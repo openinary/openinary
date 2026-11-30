@@ -18,6 +18,7 @@ import { SearchDialog } from "@/components/ui/search";
 import NimbusHead from "@cloudflare/nimbus-docs/components/NimbusHead.astro";
 import WebMCP from "@/components/WebMCP.astro";
 import Analytics from "@/components/Analytics.astro";
+import { THEME_STORAGE_KEY } from "@openinary/site";
 import type { BasePageProps } from "@cloudflare/nimbus-docs/types";
 
 type Props = BasePageProps;
@@ -73,10 +74,8 @@ const resolvedMarkdownUrl =
     <link rel="preload" href={monaLatin} as="font" type="font/woff2" crossorigin />
     <WebMCP />
 
-    <script is:inline>
+    <script is:inline define:vars={{ KEY: THEME_STORAGE_KEY }}>
       (() => {
-        // next-themes' key on the marketing site: same origin, so one choice themes both.
-        const KEY = "theme";
         const media = window.matchMedia("(prefers-color-scheme: dark)");
         // A choice storage refused, kept until the page unloads.
         let unsaved = null;

@@ -1,24 +1,24 @@
 "use client";
 
 import { type DashboardAdapter, DashboardProvider } from "@openinary/dashboard";
+import { DOCS_SITE_URL } from "@openinary/site";
+import {
+  agentSetupPrompt,
+  integrationPrompt,
+} from "@openinary/site/integration-prompt";
 import { OpeninaryProvider } from "@openinary/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { notFound, usePathname, useRouter } from "next/navigation";
 import { useQueryState } from "nuqs";
 
-import {
-  agentSetupPrompt,
-  aiPrompt,
-} from "@/components/get-started/integration-snippets";
 import { useAccount } from "@/hooks/use-account";
 import { useActiveBucket } from "@/hooks/use-active-bucket";
 import { dashboardAnalytics } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
 import { client, orpc } from "@/utils/orpc";
 
-export const FILE_UPLOADER_DOCS =
-  "https://docs.openinary.dev/cloud/file-uploader";
+export const FILE_UPLOADER_DOCS = `${DOCS_SITE_URL}/cloud/file-uploader`;
 
 const SERVER_URL = process.env.NEXT_PUBLIC_SERVER_URL!;
 const deliveryBaseOf = (bucketId: string) => `${SERVER_URL}/b/${bucketId}`;
@@ -59,12 +59,14 @@ function useCanManageApiKeys() {
 
 /** Nothing but a customer creating one makes an API key exist. */
 function useHasApiKey() {
-  // Members can't list keys (the server would answer 403); the step stays open.
+  // Members can't list keys (the server would answer 403); the step stays open
+  // for them (false, not undefined, or the checklist waits on it forever).
   const canListKeys = useAccount().can("apiKey.manage");
   const apiKeys = useQuery({
     ...orpc.apiKey.list.queryOptions(),
     enabled: canListKeys,
   });
+  if (!canListKeys) return false;
   return apiKeys.data && apiKeys.data.length > 0;
 }
 
@@ -122,7 +124,8 @@ function useConnectedAgents() {
 function useAiPrompt() {
   const { bucket } = useActiveBucket();
   return bucket
-    ? aiPrompt({
+    ? integrationPrompt({
+        product: "cloud",
         apiBaseUrl: SERVER_URL,
         deliveryBase: deliveryBaseOf(bucket.id),
         bucketId: bucket.id,
@@ -130,7 +133,7 @@ function useAiPrompt() {
     : null;
 }
 
-const adapter: DashboardAdapter = {
+export const adapter: DashboardAdapter = {
   Link,
   useRouter,
   usePathname,
@@ -138,12 +141,13 @@ const adapter: DashboardAdapter = {
   notFound,
   useWorkspaceName: () => useActiveBucket().bucket?.name ?? null,
   storageNoun: "bucket",
-  docsUrl: "https://docs.openinary.dev/cloud/overview",
+  docsUrl: `${DOCS_SITE_URL}/cloud/overview`,
   useHasApiKey,
   useCanManageApiKeys,
   useOnboardingSignals,
   useAiPrompt,
-  aiPromptSample: aiPrompt({
+  aiPromptSample: integrationPrompt({
+    product: "cloud",
     apiBaseUrl: "https://api.openinary.dev",
     deliveryBase: "https://api.openinary.dev/b/bucket",
     bucketId: "bucket",

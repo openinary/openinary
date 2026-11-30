@@ -1,6 +1,3 @@
-export const REPO = "openinary/openinary";
-export const REPO_URL = `https://github.com/${REPO}`;
-
 export const DEFAULT_PORT = 3000;
 
 // Used when GitHub is unreachable during scaffolding, so `create` still works offline.

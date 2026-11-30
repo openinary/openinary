@@ -1,9 +1,12 @@
+import { parseChangelog } from "@openinary/site/changelog";
+
 import { CHANGELOG_MDX } from "@/lib/generated/sources";
 import type { Metadata } from "next";
 
 import { ChangelogList, type Entry } from "@/app/changelog/changelog-list";
 import { PageHero, SiteShell } from "@/components/site/shell";
-import { ButtonLink, Container, GITHUB_URL } from "@/components/site/ui";
+import { ButtonLink, Container } from "@/components/site/ui";
+import { APP_URL, REPO_URL } from "@openinary/site";
 
 export const metadata: Metadata = {
   title: "Changelog | Openinary",
@@ -11,23 +14,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/changelog" },
 };
 
-/**
- * The docs' changelog is the source: each <Update> block there becomes an
- * entry here, read at build time, so the two can never disagree.
- */
-function readEntries(): Entry[] {
-  const src = CHANGELOG_MDX;
-  const re = /<Update label="([^"]+)" description="([^"]+)" tags=\{\[([^\]]*)\]\}>([\s\S]*?)<\/Update>/g;
-  return [...src.matchAll(re)].map(([, date, version, tags, body]) => ({
-    date,
-    version,
-    tags: [...tags.matchAll(/"([^"]+)"/g)].map((m) => m[1]),
-    body: body.trim(),
-  }));
-}
-
 export default function ChangelogPage() {
-  const entries = readEntries();
+  const entries: Entry[] = parseChangelog(CHANGELOG_MDX);
   return (
     <SiteShell>
       <PageHero
@@ -36,10 +24,10 @@ export default function ChangelogPage() {
         location="changelog_hero"
         actions={
           <div className="mt-7 flex flex-wrap gap-2">
-            <ButtonLink href={`${GITHUB_URL}/releases`} variant="secondary">
+            <ButtonLink href={`${REPO_URL}/releases`} variant="secondary">
               GitHub releases
             </ButtonLink>
-            <ButtonLink href="https://app.openinary.dev" data-track-event="cloud_cta_clicked" data-track-prop-location="changelog_hero">
+            <ButtonLink href={APP_URL} data-track-event="cloud_cta_clicked" data-track-prop-location="changelog_hero">
               Start free
             </ButtonLink>
           </div>

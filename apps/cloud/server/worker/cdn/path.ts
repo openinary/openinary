@@ -91,9 +91,9 @@ export function statusPath(path: CdnPath): string {
   return `/video-status/${join(path.transform, path.fileSegments.join("/"))}`;
 }
 
-/** The public URL of a stored original. */
-export function cdnFilePath(bucketId: string, filePath: string): string {
-  return `/b/${bucketId}/t/${filePath.split("/").map(encodeURIComponent).join("/")}`;
+/** The public URL of a stored original, optionally through a transform segment. */
+export function cdnFilePath(bucketId: string, filePath: string, transform = ""): string {
+  return `/b/${bucketId}/t/${join(transform, filePath.split("/").map(encodeURIComponent).join("/"))}`;
 }
 
 /**

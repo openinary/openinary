@@ -2,7 +2,6 @@
 
 import {
   AppSidebar as DashboardSidebar,
-  initials,
   SidebarAccount,
   SolarAccount,
   SolarAssets,
@@ -20,12 +19,14 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
-} from "@openinary/dashboard/ui/dropdown-menu";
+  initials,
+} from "@openinary/ui";
 import { ArrowUpRight, Building2, LogOut, Settings, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+import { REPO_URL } from "@openinary/site";
 import { can } from "shared/permissions";
 
 import { useActiveBucket } from "@/components/active-bucket";
@@ -34,7 +35,6 @@ import { useVersion } from "@/components/sidebar/version-display";
 import { useCanManageApiKeys } from "@/components/dashboard-providers";
 import { signOut, useRole, useSession } from "@/lib/auth-client";
 
-const GITHUB_URL = "https://github.com/openinary/openinary";
 
 const mainItems = [
   { title: "Assets", icon: SolarAssets, url: "/" },
@@ -117,13 +117,13 @@ function Account() {
             </>
           )}
           <DropdownMenuItem asChild>
-            <a href={`${GITHUB_URL}/releases`} target="_blank" rel="noreferrer">
+            <a href={`${REPO_URL}/releases`} target="_blank" rel="noreferrer">
               <ArrowUpRight />
               What's new
             </a>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <a href={GITHUB_URL} target="_blank" rel="noreferrer">
+            <a href={REPO_URL} target="_blank" rel="noreferrer">
               <ArrowUpRight />
               Star on GitHub
             </a>

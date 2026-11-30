@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ALLOWED_UPLOAD_TYPES,
   allowedUploadExtensions,
   contentTypeForExt,
   stripUrlHostile,
@@ -86,18 +85,6 @@ test("accepts audio and 3D uploads with the MIME variants browsers send", () => 
 test("still rejects disallowed types and ext/MIME mismatches", () => {
   assert.ok(!validateUploadFileType("evil.svg", "image/svg+xml"));
   assert.ok(!validateUploadFileType("clip.wav", "video/mp4"));
-});
-
-test("the existing image/video whitelist is preserved", () => {
-  assert.deepEqual(ALLOWED_UPLOAD_TYPES["image/jpeg"], [".jpg", ".jpeg"]);
-  assert.deepEqual(ALLOWED_UPLOAD_TYPES["image/heic"], [".heic", ".heif"]);
-  assert.deepEqual(ALLOWED_UPLOAD_TYPES["video/mp4"], [".mp4"]);
-  // octet-stream now covers psd + the new 3D types
-  assert.deepEqual(ALLOWED_UPLOAD_TYPES["application/octet-stream"], [
-    ".psd",
-    ".glb",
-    ".gltf",
-  ]);
 });
 
 test("allowedUploadExtensions lists the accepted types for error messages", () => {

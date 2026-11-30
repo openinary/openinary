@@ -4,10 +4,8 @@ const LISTING_CACHE_TTL = 60 * 1000;
 
 type Entry = { promise: Promise<ListedObject[]>; timestamp: number };
 
-// Module-level: storage.ts and upload.ts each create their own CloudStorage
-// instance, so the cache cannot live on the class. Keyed by `owner` (the
-// storage client) since one process serves several buckets; invalidation
-// clears every bucket's entry, which only ever costs a refetch.
+// Keyed by `owner`, the bucket's storage client: one process serves several
+// buckets.
 const entries = new Map<object, Entry>();
 const SHARED = {};
 
@@ -35,6 +33,8 @@ export function getCachedFullListing(
   return current.promise;
 }
 
-export function invalidateListingCache(): void {
-  entries.clear();
+/** Drops `owner`'s listing, or every bucket's when no owner is given. */
+export function invalidateListingCache(owner?: object): void {
+  if (owner) entries.delete(owner);
+  else entries.clear();
 }

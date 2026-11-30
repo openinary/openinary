@@ -6,16 +6,16 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { authClient } from "@/lib/auth-client";
-import { Button } from "@openinary/dashboard/ui/button";
-import { Input } from "@openinary/dashboard/ui/input";
 import {
+  Button,
+  Input,
   Form,
   FormControl,
   FormField,
   FormItem,
   FormLabel,
   FormMessage,
-} from "@/components/ui/form";
+} from "@openinary/ui";
 import { Skeleton } from "skullet/react";
 import logger from "@/lib/logger";
 import {
@@ -77,13 +77,11 @@ export default function LoginPage() {
     },
   });
 
-  // Check if user is already authenticated and if setup is required on mount
   useEffect(() => {
     let isMounted = true;
 
     const checkAuthAndSetup = async () => {
       try {
-        // First, validate authentication configuration
         const configValidation = await validateAuthConfig();
         
         if (!isMounted) return;
@@ -93,35 +91,25 @@ export default function LoginPage() {
         }
         
         if (!configValidation.isValid) {
-          // Show configuration error and block access
           setConfigError(configValidation.error || "Configuration error");
           setCheckingSetup(false);
           return;
         }
         
-        // Next, check if user is already authenticated
-        // Add timeout to prevent infinite loading
-        const sessionPromise = authClient.getSession();
-        // Promise<never>: it only ever rejects, so the race keeps the session's
-        // own type instead of widening to unknown.
-        const timeoutPromise = new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("Session check timeout")), 3000)
-        );
-
-        const session = await Promise.race([sessionPromise, timeoutPromise]);
+        const session = await authClient.getSession({
+          fetchOptions: { signal: AbortSignal.timeout(3000) },
+        });
         
         if (!isMounted) return;
         
         if (session?.data?.session) {
           confirmPendingLoginMethod();
-          // User is already signed in, redirect to home
           router.push("/");
           return;
         }
 
-        // If not authenticated, check if setup is required
         const response = await fetch("/api/check-setup", {
-          signal: AbortSignal.timeout(3000), // 3 second timeout
+          signal: AbortSignal.timeout(3000),
         });
         const data = await response.json();
         
@@ -159,13 +147,12 @@ export default function LoginPage() {
       }
     };
 
-    // Add a fallback timeout to ensure we never stay stuck
     const timeoutId = setTimeout(() => {
       if (isMounted) {
         logger.warn("Auth check timeout - unblocking UI");
         setCheckingSetup(false);
       }
-    }, 5000); // 5 second absolute timeout
+    }, 5000);
 
     checkAuthAndSetup().finally(() => {
       if (isMounted) {
@@ -188,17 +175,12 @@ export default function LoginPage() {
         password: values.password,
       });
 
-      // Verify the sign-in was successful
       if (result && result.data) {
         // An SSO click this tab abandoned earlier mustn't win once we land.
         forgetPendingLoginMethod();
         rememberLoginMethod("email");
-        // Wait a bit for cookie to be set, then redirect
-        // This ensures the cookie is available when middleware checks
-        await new Promise(resolve => setTimeout(resolve, 200));
-        
-        // Use window.location for a full page reload to ensure cookies are synced
-        // This prevents issues with cookie synchronization after login
+        // The session cookie is stored before signIn resolves; a full load
+        // makes the middleware see it on the first request.
         window.location.href = "/";
       } else {
         logger.error("[Login] Sign in failed - no data in result", { result });

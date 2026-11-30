@@ -5,7 +5,7 @@ import { execFileSync } from "child_process";
 import { tmpdir } from "os";
 import { join } from "path";
 import sharp from "sharp";
-import { parseParams, isTransformSegment } from "../url/grammar";
+import { parseParams, isTransformSegment, splitTransformPath } from "../url/grammar";
 import { ValidationError } from "./errors";
 import { transformImage } from "./image";
 import { overlayOffset, overlaySize } from "./image/overlay";
@@ -72,11 +72,11 @@ test("folder names with dots are still not mistaken for transforms", () => {
 test("an invalid overlay offset answers 400, not 500", async () => {
   const service = serviceIn(tmpdir());
   const result = await service.transform({
-    path: "/t/l_wm.png,lx_10/a.jpg",
+    ...splitTransformPath("l_wm.png,lx_10/a.jpg"),
     userAgent: "",
   });
-  assert.equal(result.status, 400);
-  assert.match(result.buffer!.toString(), /lx_ and ly_/);
+  assert.equal(result.kind === "error" && result.status, 400);
+  assert.match(result.kind === "error" ? result.message : "", /lx_ and ly_/);
 });
 
 // --- rendering --------------------------------------------------------------
@@ -265,7 +265,7 @@ test("a video thumbnail with an overlay stages the overlay once", { skip: !hasFf
       "color=c=blue:size=320x240:rate=25", "-t", "1", "-pix_fmt", "yuv420p", join(dir, "public", "clip.mp4")]);
     const service = serviceIn(dir);
     const result = await service.transform({
-      path: "/t/t_1,f_jpg,l_wm.png,lo_100,lg_northwest/clip.mp4",
+      ...splitTransformPath("t_1,f_jpg,l_wm.png,lo_100,lg_northwest/clip.mp4"),
       userAgent: "",
     });
     assert.equal(result.status, undefined, result.buffer?.toString());
@@ -287,7 +287,7 @@ test("a local overlay original survives a request served from a remote source", 
     try {
       const service = serviceIn(dir);
       await service.transform({
-        path: "/t/l_wm.png/remote.png",
+        ...splitTransformPath("l_wm.png/remote.png"),
         sourceUrl: "https://example.test/remote.png",
         userAgent: "",
       } as any);

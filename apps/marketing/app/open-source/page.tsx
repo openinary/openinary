@@ -1,10 +1,13 @@
+import { parseChangelog } from "@openinary/site/changelog";
+
 import { CHANGELOG_MDX, GITHUB_CONTRIBUTORS } from "@/lib/generated/sources";
 import type { Metadata } from "next";
 import { SolarFolder } from "@/components/site/solar";
 
 import { GitHubMark } from "@/components/site/header";
 import { FinalCta, PageHero, SiteShell, SkyStage, SplitHeading } from "@/components/site/shell";
-import { ButtonLink, Container, DOCS_URL, GITHUB_URL, H2, InfoTile, Window } from "@/components/site/ui";
+import { ButtonLink, Container, H2, InfoTile, Window } from "@/components/site/ui";
+import { DOCS_URL, REPO_URL } from "@openinary/site";
 
 export const metadata: Metadata = {
   title: "Open source | Openinary",
@@ -28,7 +31,9 @@ const CORE_TEAM = new Set(["openinary", "florianheysen"]);
 
 /** People with commits on GitHub (fetched at build), plus anyone thanked in the changelog. */
 function contributors(): string[] {
-  const thanked = [...CHANGELOG_MDX.matchAll(/\]\(https:\/\/github\.com\/([A-Za-z0-9-]+)\)/g)].map((m) => m[1]);
+  const thanked = parseChangelog(CHANGELOG_MDX).flatMap((entry) =>
+    [...entry.body.matchAll(/\]\(https:\/\/github\.com\/([A-Za-z0-9-]+)\)/g)].map((m) => m[1]),
+  );
   const seen = new Set<string>();
   return [...GITHUB_CONTRIBUTORS, ...thanked].filter((u) => {
     const key = u.toLowerCase();
@@ -53,10 +58,10 @@ export default function OpenSourcePage() {
         location="open_source_hero"
         actions={
           <div className="mt-7 flex flex-wrap gap-2">
-            <ButtonLink href={`${GITHUB_URL}/blob/main/CONTRIBUTING.md`} variant="secondary">
+            <ButtonLink href={`${REPO_URL}/blob/main/CONTRIBUTING.md`} variant="secondary">
               How to contribute
             </ButtonLink>
-            <ButtonLink href={GITHUB_URL} data-track-event="github_star_clicked" data-track-prop-location="open_source_hero">
+            <ButtonLink href={REPO_URL} data-track-event="github_star_clicked" data-track-prop-location="open_source_hero">
               <GitHubMark /> Star on GitHub
             </ButtonLink>
           </div>
@@ -89,8 +94,8 @@ export default function OpenSourcePage() {
           aside="The AGPL-3.0 lets you run, read, change and share Openinary. If you offer a modified version as a service, you share your changes too."
         />
         <div className="mt-8 grid gap-3 md:grid-cols-3">
-          <InfoTile title="Read the licence" body="The full AGPL-3.0 text, at the root of the repository." href={`${GITHUB_URL}/blob/main/LICENSE`} />
-          <InfoTile title="Contributor agreement" body="Every pull request is signed off under the project's CLA, once per contributor." href={`${GITHUB_URL}/blob/main/CLA.md`} />
+          <InfoTile title="Read the licence" body="The full AGPL-3.0 text, at the root of the repository." href={`${REPO_URL}/blob/main/LICENSE`} />
+          <InfoTile title="Contributor agreement" body="Every pull request is signed off under the project's CLA, once per contributor." href={`${REPO_URL}/blob/main/CLA.md`} />
           <InfoTile title="Run it locally" body="Clone, install and start the whole stack on your machine." href={`${DOCS_URL}/local-development`} />
         </div>
       </Container>
@@ -122,9 +127,9 @@ export default function OpenSourcePage() {
       <Container className="pt-20 md:pt-28">
         <H2 muted="Pick one.">Ways to help.</H2>
         <div className="mt-8 grid gap-3 md:grid-cols-3">
-          <InfoTile title="Report a bug" body="Steps to reproduce and what you expected. That's most of the fix." href={`${GITHUB_URL}/issues/new/choose`} />
-          <InfoTile title="Ask or suggest" body="Questions, ideas and show and tell, in GitHub Discussions." href={`${GITHUB_URL}/discussions`} />
-          <InfoTile title="Send a pull request" body="Small and focused is easiest to merge. The guide covers setup." href={`${GITHUB_URL}/blob/main/CONTRIBUTING.md`} />
+          <InfoTile title="Report a bug" body="Steps to reproduce and what you expected. That's most of the fix." href={`${REPO_URL}/issues/new/choose`} />
+          <InfoTile title="Ask or suggest" body="Questions, ideas and show and tell, in GitHub Discussions." href={`${REPO_URL}/discussions`} />
+          <InfoTile title="Send a pull request" body="Small and focused is easiest to merge. The guide covers setup." href={`${REPO_URL}/blob/main/CONTRIBUTING.md`} />
         </div>
       </Container>
 

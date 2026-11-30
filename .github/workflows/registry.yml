@@ -7,14 +7,12 @@ on:
     paths:
       - 'packages/registry/**'
       - 'packages/ui/src/file-uploader/**'
-      - 'apps/marketing/components/openinary/**'
       - 'scripts/sync-registry-block.mjs'
       - '.github/workflows/registry.yml'
   pull_request:
     paths:
       - 'packages/registry/**'
       - 'packages/ui/src/file-uploader/**'
-      - 'apps/marketing/components/openinary/**'
       - 'scripts/sync-registry-block.mjs'
       - '.github/workflows/registry.yml'
   workflow_dispatch: {}
@@ -43,7 +41,7 @@ jobs:
 
       - name: Fail if a generated file-uploader copy was edited by hand
         run: |
-          if ! git diff --exit-code -- packages/ui/src/file-uploader/ apps/marketing/components/openinary/; then
+          if ! git diff --exit-code -- packages/ui/src/file-uploader/; then
             echo "::error::packages/registry/src/file-uploader is the source. Edit it, run 'node scripts/sync-registry-block.mjs' and commit the result."
             exit 1
           fi

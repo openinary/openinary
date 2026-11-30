@@ -150,7 +150,6 @@ async function initializeAuth() {
 
 const port = Number(process.env.PORT) || 3000;
 
-// Start server immediately so healthcheck can respond quickly
 serve({
   fetch: app.fetch,
   port,
@@ -158,14 +157,10 @@ serve({
 
 logger.info({ port }, "Server running");
 
-// Anonymous usage telemetry (non-blocking, opt-out via OPENINARY_TELEMETRY=false)
+// Not awaited, so the healthcheck answers while these run.
 void initTelemetry();
-
-// Initialize auth in background (non-blocking)
-// This allows the server to respond to healthchecks immediately
 void initializeAuth();
 
-// Graceful shutdown
 // Flushes buffered metrics and delivery logs first, within a few seconds.
 // Running video jobs go back to pending so the next start (or another node)
 // picks them up instead of waiting out the orphan reset.

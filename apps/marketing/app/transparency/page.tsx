@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 
 import { GitHubMark } from "@/components/site/header";
 import { FinalCta, PageHero, SiteShell, SplitHeading } from "@/components/site/shell";
-import { APP_URL, ButtonLink, Container, GITHUB_URL, TextLink } from "@/components/site/ui";
+import { ButtonLink, Container, TextLink } from "@/components/site/ui";
+import { APP_URL, REPO_URL } from "@openinary/site";
 import { cn } from "@/lib/utils";
 import { getTransparency, type Month } from "@/lib/transparency";
 
@@ -41,7 +42,7 @@ export default async function TransparencyPage() {
         location="transparency_hero"
         actions={
           <div className="mt-7 flex flex-wrap gap-2">
-            <ButtonLink href={GITHUB_URL} variant="secondary" data-track-event="github_star_clicked" data-track-prop-location="transparency_hero">
+            <ButtonLink href={REPO_URL} variant="secondary" data-track-event="github_star_clicked" data-track-prop-location="transparency_hero">
               <GitHubMark /> Star on GitHub
             </ButtonLink>
           </div>

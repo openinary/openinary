@@ -1,8 +1,5 @@
-import { BackgroundColor } from './types';
+import { BackgroundColor } from '../../types';
 
-/**
- * Parse background color from hex format or "transparent" keyword
- */
 export const parseBackgroundColor = (background?: string): BackgroundColor => {
   if (!background) {
     return { r: 255, g: 255, b: 255, alpha: 1 }; // Default white

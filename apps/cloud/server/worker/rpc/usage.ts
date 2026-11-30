@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DASHBOARD_ORIGIN, planSettingsUrl } from "../config.js";
+import { DASHBOARD_ORIGIN, dashboardUrl, planSettingsUrl } from "../config.js";
 import { captureEvent } from "../lib/analytics.js";
 import {
   getPaymentMethod,
@@ -18,7 +18,6 @@ import {
 } from "../lib/meter.js";
 import { MAX_EVENTS } from "../lib/delivery-log.js";
 import { recentVideoJobs } from "../video-jobs.js";
-import { customerDataOf } from "./customer.js";
 import { accountProcedure, protectedProcedure } from "./orpc.js";
 
 /** Option ids from the onboarding form, never free text. */
@@ -35,7 +34,7 @@ export const usageRouter = {
   get: protectedProcedure.handler(async ({ context }) => {
     const userId = context.account.accountId;
     const [summary, pendingCdn] = await Promise.all([
-      getUsage(userId, customerDataOf(context)),
+      getUsage(userId, context.account.customerData),
       pendingCdnRequests(context.env, userId),
     ]);
     return withPendingCdn(summary, pendingCdn);
@@ -68,13 +67,17 @@ export const usageRouter = {
    * app ever uploaded, as opposed to the customer dropping a file into our
    * dashboard? One Durable Object read and no Autumn call - the checklist's
    * other signal, cdn_requests, comes off the usage.get it already runs.
+   *
+   * "Uploaded" belongs to the account (POST /upload marks the account's
+   * meter); "onboarded" to the person, whose questionnaire it is, so it stays
+   * on their own meter.
    */
   onboarding: protectedProcedure.handler(async ({ context }) => {
     const { id: userId, createdAt } = context.session.user;
     const predatesOnboarding =
       new Date(createdAt).getTime() < ONBOARDING_SHIPPED_AT;
     const [uploaded, onboarded] = await Promise.all([
-      apiUploadSeen(context.env, userId),
+      apiUploadSeen(context.env, context.account.accountId),
       predatesOnboarding || readOnboarded(context.env, userId),
     ]);
     return { uploaded, onboarded };
@@ -143,7 +146,7 @@ export const billingRouter = {
     .handler(async ({ context, input }) => {
       const paymentUrl = await startUpgradeCheckout(
         context.account.accountId,
-        input?.returnTo && DASHBOARD_ORIGIN ? `${DASHBOARD_ORIGIN}/get-started` : planSettingsUrl,
+        input?.returnTo && DASHBOARD_ORIGIN ? dashboardUrl.getStarted : planSettingsUrl,
       );
       return { paymentUrl };
     }),

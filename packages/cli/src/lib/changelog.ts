@@ -1,10 +1,12 @@
-import { GITHUB_API_TIMEOUT_MS, REPO } from "../utils/constants.js";
+import { CHANGELOG_PATH, CHANGELOG_URL, parseChangelog } from "@openinary/site/changelog";
+import { REPO } from "@openinary/site";
+import { GITHUB_API_TIMEOUT_MS } from "../utils/constants.js";
 import { compareVersions } from "./versions.js";
 
 export async function fetchChangelog(tag: string): Promise<string | null> {
   try {
     const res = await fetch(
-      `https://raw.githubusercontent.com/${REPO}/${tag}/CHANGELOG.md`,
+      `https://raw.githubusercontent.com/${REPO}/${tag}/${CHANGELOG_PATH}`,
       {
         signal: AbortSignal.timeout(GITHUB_API_TIMEOUT_MS),
       },
@@ -21,38 +23,20 @@ export interface ChangelogSection {
   body: string;
 }
 
-const SECTION_HEADER = /^## \[([^\]]+)\](?:\s*-\s*.*)?$/gm;
-
-export function parseChangelogSections(content: string): ChangelogSection[] {
-  const sections: ChangelogSection[] = [];
-  const matches = [...content.matchAll(SECTION_HEADER)];
-
-  for (let i = 0; i < matches.length; i++) {
-    const match = matches[i];
-    const start = (match.index ?? 0) + match[0].length;
-    const end = matches[i + 1]?.index ?? content.length;
-    sections.push({
-      version: match[1],
-      body: content.slice(start, end).trim(),
-    });
-  }
-
-  return sections;
-}
-
-/** Sections for versions strictly greater than `from` and up to and including `to`. */
+/** Releases strictly after `from`, up to and including `to`; "Unreleased" is skipped. */
 export function sectionsBetween(
   content: string,
   from: string,
   to: string,
 ): ChangelogSection[] {
-  return parseChangelogSections(content).filter((section) => {
-    if (!/^\d/.test(section.version)) return false; // skip "Unreleased" etc.
-    return (
-      compareVersions(section.version, from) > 0 &&
-      compareVersions(section.version, to) <= 0
+  return parseChangelog(content)
+    .map((entry) => ({ version: entry.version.replace(/^v/, ""), body: entry.body }))
+    .filter(
+      (section) =>
+        /^\d/.test(section.version) &&
+        compareVersions(section.version, from) > 0 &&
+        compareVersions(section.version, to) <= 0,
     );
-  });
 }
 
 export function renderChangelog(
@@ -70,5 +54,5 @@ export function renderChangelog(
   const allLines = joined.split("\n");
   if (allLines.length <= maxLines) return joined;
 
-  return `${allLines.slice(0, maxLines).join("\n")}\n… (truncated, full changelog: https://github.com/${REPO}/blob/main/CHANGELOG.md)`;
+  return `${allLines.slice(0, maxLines).join("\n")}\n… (truncated, full changelog: ${CHANGELOG_URL})`;
 }

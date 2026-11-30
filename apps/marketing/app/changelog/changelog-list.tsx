@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 
-import { DOCS_URL, Pill, focusRing } from "@/components/site/ui";
+import { Pill, focusRing } from "@/components/site/ui";
+import { DOCS_URL } from "@openinary/site";
 import { cn } from "@/lib/utils";
 
 export type Entry = { date: string; version: string; tags: string[]; body: string };

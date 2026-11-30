@@ -25,7 +25,6 @@ export function serializeEnv(lines: EnvLine[]): string {
   return lines.map((line) => line.raw).join("\n");
 }
 
-/** Keys of active (uncommented) variables. */
 export function getActiveKeys(lines: EnvLine[]): Set<string> {
   const keys = new Set<string>();
   for (const line of lines) {

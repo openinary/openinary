@@ -6,6 +6,11 @@ import {
   QueueTable,
   type QueueTableJob as QueueJob,
   useQueueEvents,
+  Button,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
 } from "@openinary/ui";
 import { Skeleton } from "skullet/react";
 import { useDocumentTitle } from "@openinary/dashboard";
@@ -22,9 +27,8 @@ const SAMPLE_JOBS: QueueJob[] = [0, 1, 2].map((i) => ({
   started_at: 0,
   completed_at: 0,
 }));
-import { Button } from "@openinary/dashboard/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RefreshCw } from "lucide-react";
+import { API_BASE_URL } from "@/lib/api-base-url";
 
 export default function QueuePage() {
   useDocumentTitle("Queue");
@@ -42,7 +46,7 @@ export default function QueuePage() {
   // Use SSE for real-time updates
   const { isConnected } = useQueueEvents(true);
 
-  const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "";
+  const apiBaseUrl = API_BASE_URL;
 
   const fetchStats = useCallback(async () => {
     try {

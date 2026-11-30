@@ -5,15 +5,16 @@ import {
   DashboardProvider,
   useDeliveryBase,
 } from "@openinary/dashboard";
-import { useOpeninary } from "@openinary/ui";
-import { useQuery } from "@tanstack/react-query";
+import { DOCS_SITE_URL } from "@openinary/site";
+import { integrationPrompt } from "@openinary/site/integration-prompt";
+import { assertOk, useOpeninary } from "@openinary/ui";
+import { type QueryClient, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { notFound, usePathname, useRouter } from "next/navigation";
 import { useQueryState } from "nuqs";
 import { useEffect } from "react";
 import { can } from "shared/permissions";
 
-import { aiPrompt } from "@/components/get-started/integration-snippets";
 import { useOnboardingState } from "@/components/onboarding-gate";
 import { confirmPendingLoginMethod } from "@/components/sso-buttons";
 import { authClient, useRole, useSession } from "@/lib/auth-client";
@@ -28,13 +29,20 @@ export function useCanManageApiKeys() {
   return role === undefined || can(role, "apiKeys:manage");
 }
 
+const HAS_API_KEY = ["openinary", "api-keys", "any"] as const;
+
+/** The API keys page calls this whenever it loads the list, so the checklist ticks at once. */
+export function rememberHasApiKey(queryClient: QueryClient, count: number) {
+  queryClient.setQueryData(HAS_API_KEY, count > 0);
+}
+
 /** Nothing but someone creating one makes an API key exist. */
 function useHasApiKey() {
   // A viewer's list would only 403; the step stays open for them (false, not
   // undefined, or the checklist waits on it forever).
   const canListKeys = useCanManageApiKeys();
   const hasKey = useQuery({
-    queryKey: ["openinary", "api-keys", "any"],
+    queryKey: HAS_API_KEY,
     queryFn: async () => {
       const result = await authClient.apiKey.list();
       if (result.error) throw new Error(result.error.message);
@@ -61,7 +69,7 @@ function useOnboardingSignals() {
     queryKey: ["openinary", "onboarding", apiBaseUrl],
     queryFn: async (): Promise<{ uploaded: boolean; delivered: boolean }> => {
       const res = await fetch(`${apiBaseUrl}/activity/onboarding`);
-      if (!res.ok) throw new Error(`Request failed with status ${res.status}`);
+      assertOk(res);
       return res.json();
     },
     // The checklist is waiting on the user's own app: look again every few
@@ -80,11 +88,15 @@ function useAiPrompt() {
   const { apiBaseUrl } = useOpeninary();
   const deliveryBase = useDeliveryBase();
   return deliveryBase
-    ? aiPrompt({ apiBaseUrl: toAbsoluteUrl(apiBaseUrl), deliveryBase })
+    ? integrationPrompt({
+        product: "self-hosted",
+        apiBaseUrl: toAbsoluteUrl(apiBaseUrl),
+        deliveryBase,
+      })
     : null;
 }
 
-const adapter: DashboardAdapter = {
+export const adapter: DashboardAdapter = {
   Link,
   useRouter,
   usePathname,
@@ -96,12 +108,13 @@ const adapter: DashboardAdapter = {
     return data ? (data.workspace?.name ?? "Openinary") : null;
   },
   storageNoun: "storage",
-  docsUrl: "https://docs.openinary.dev/",
+  docsUrl: DOCS_SITE_URL,
   useHasApiKey,
   useCanManageApiKeys,
   useOnboardingSignals,
   useAiPrompt,
-  aiPromptSample: aiPrompt({
+  aiPromptSample: integrationPrompt({
+    product: "self-hosted",
     apiBaseUrl: "https://media.example.com/api",
     deliveryBase: "https://media.example.com",
   }),

@@ -1,8 +1,7 @@
-// The admin panel's REST routes: the ones that need the R2 binding, which the
-// oRPC routers can't name (see bindings.ts). Everything else the admin
-// panel does is in rpc/admin.ts. Gated by requireAdmin in app.ts.
+// The admin panel's REST routes: the ones that read R2 objects or tear an
+// account down. Everything else the admin panel does is in rpc/admin.ts.
+// Gated by requireAdmin in app.ts.
 
-import { mediaForRoot } from "../lib/external-media.js";
 import { eq, inArray } from "drizzle-orm";
 import {
   extOf,
@@ -13,23 +12,20 @@ import {
 import { db } from "../../shared/db/index.js";
 import { user } from "../../shared/db/schema/auth.js";
 import { bucket } from "../../shared/db/schema/bucket.js";
-import { accountRootFor, tenantRootFor } from "../../shared/tenant.js";
-import { deleteFile, deleteTenant } from "../assets.js";
+import { tenantRootFor } from "../../shared/tenant.js";
+import { deleteFile } from "../assets.js";
+import { thumbnailCacheKey } from "../cdn/dashboard-thumbs.js";
 import { decodeSegment, parseAssetRef } from "../cdn/path.js";
 import { isAdmin } from "../config.js";
-import { deletePerson, findPersonByEmail } from "../lib/attio.js";
 import { auth } from "../lib/auth.js";
-import { deleteCustomer } from "../lib/billing.js";
-import { getBucketOwner, listBuckets, ownsBucket } from "../lib/bucket.js";
-import { forgetContact } from "../lib/loops.js";
+import { getBucketOwner, ownsBucket, setStorageStats } from "../lib/bucket.js";
+import { sealedConnection } from "../lib/external-bucket.js";
+import { mediaForRoot } from "../lib/external-media.js";
 import { meterFor } from "../lib/meter.js";
-import { deleteDurationsUnder } from "../media-duration.js";
-import { forgetBuckets } from "../owner-cache.js";
+import { deleteAccountEverywhere } from "../lib/teardown.js";
 import * as r2 from "../r2-storage.js";
 import { objectResponse, servedRange } from "../responses.js";
-import { deleteVideoJobsUnder } from "../video-jobs.js";
 import { parseList } from "./params.js";
-import { thumbnailCacheKey } from "../cdn/dashboard-thumbs.js";
 import type { App, Ctx } from "./tenant.js";
 
 /**
@@ -97,16 +93,13 @@ export function adminRoutes(app: App): void {
             row.statsUpdatedAt &&
             now - row.statsUpdatedAt.getTime() < FOOTPRINT_MAX_AGE_MS;
           if (!fresh) {
-            const originals = await r2.listOriginals(
-              await mediaForRoot(c.env, tenantRootFor(row.userId, row.id)),
-              tenantRootFor(row.userId, row.id),
+            const tenantRoot = tenantRootFor(row.userId, row.id);
+            const storage = await r2.footprint(
+              await r2.listOriginals(await mediaForRoot(c.env, tenantRoot), tenantRoot),
             );
-            storageBytes = originals.reduce((sum, o) => sum + o.size, 0);
-            storageFileCount = originals.length;
-            await db
-              .update(bucket)
-              .set({ storageBytes, storageFileCount, statsUpdatedAt: new Date() })
-              .where(eq(bucket.id, row.id));
+            await setStorageStats(row.id, { storage });
+            storageBytes = storage.size;
+            storageFileCount = storage.fileCount;
           }
           const total = footprint[row.userId];
           total.bytes += storageBytes;
@@ -226,7 +219,7 @@ export function adminRoutes(app: App): void {
     // A bucket in the customer's own storage: the file is theirs, not ours to
     // delete. The answer is suspending the account, which stops every
     // delivery at once (the admin page links there from this error).
-    if ((await mediaForRoot(c.env, tenantRootFor(userId, parsed.bucketId))) !== c.env.MEDIA_BUCKET) {
+    if (await sealedConnection(c.env.BUCKET_OWNERS, parsed.bucketId)) {
       return c.json(
         {
           error: "Conflict",
@@ -258,15 +251,9 @@ export function adminRoutes(app: App): void {
   });
 
   /**
-   * DELETE /admin/users/:userId - erases the account from every system it
-   * exists in: R2, Postgres, the KV owner cache, its UsageMeter instance,
-   * Autumn (and Stripe), Attio, and Loops.
-   *
-   * R2 before Postgres, because nothing but a `bucket` row maps a tenant root
-   * back to an account: dropping the rows first would orphan every object
-   * permanently, while a half-finished sweep just leaves an account that can
-   * be deleted again. removeUser is last for the same reason, and takes
-   * `session`, `account` and `apikey` with it through their foreign keys.
+   * DELETE /admin/users/:userId - erases the account everywhere (see
+   * lib/teardown.ts), then the user row itself, last for the same reason R2
+   * goes before Postgres there.
    */
   app.delete("/admin/users/:userId", async (c) => {
     const userId = c.req.param("userId");
@@ -283,37 +270,7 @@ export function adminRoutes(app: App): void {
     if (account.length === 0)
       return c.json({ error: "Not found", message: "User not found" }, 404);
 
-    const buckets = await listBuckets(userId);
-    for (const { id } of buckets) {
-      await deleteTenant(c.env.MEDIA_BUCKET, tenantRootFor(userId, id));
-    }
-    // Rows of buckets that no longer exist, if any were left behind.
-    await deleteDurationsUnder(accountRootFor(userId));
-    await deleteVideoJobsUnder(accountRootFor(userId));
-
-    // The meter first, so its next flush can't write the buckets back into
-    // the owner cache right after they were dropped.
-    await meterFor(c.env.USAGE_METER, userId).wipe();
-    await forgetBuckets(
-      c.env.BUCKET_OWNERS,
-      buckets.map(({ id }) => id),
-    );
-    await db.delete(bucket).where(eq(bucket.userId, userId));
-
-    // Third parties last among the fallible steps: each logs and continues, so
-    // a CRM outage can't leave the account half-deleted in our own systems.
-    await deleteCustomer(userId).catch((error) =>
-      console.error("%s", `Failed to delete Autumn customer ${userId}`, error),
-    );
-    const person = await findPersonByEmail(account[0].email).catch(() => null);
-    if (person)
-      await deletePerson(person.recordId).catch((error) =>
-        console.error("%s", `Failed to delete Attio record for ${userId}`, error),
-      );
-    // Deleting the contact is also what pulls them out of any lifecycle
-    // sequence they are part-way through - see forgetContact.
-    await forgetContact(userId);
-
+    await deleteAccountEverywhere(c.env, userId, account[0].email);
     await auth.api.removeUser({
       headers: c.req.raw.headers,
       body: { userId },

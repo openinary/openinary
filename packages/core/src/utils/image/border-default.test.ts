@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, writeFile, rm } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
 import sharp from "sharp";
-import { isTransformSegment, parseParams } from "../../url/grammar";
+import { isTransformSegment, parseParams, splitTransformPath } from "../../url/grammar";
 import { parseBlurredBackground, parseBorder } from "../../url/effect-spec";
 import { transformImage } from "./index";
 import { enginePathsIn } from "../../config/paths";
@@ -105,7 +105,7 @@ test("d_ serves the default image, transformed, when the file is missing", async
     await solid(join(dir, "public", "real.png"), 200, 200, "#00ffff");
     const service = new TransformService(null, {} as any, enginePathsIn(dir));
     const request = (path: string) =>
-      service.transform({ path, userAgent: "", acceptHeader: "image/png"});
+      service.transform({ ...splitTransformPath(path.replace(/^\/t\//, "")), userAgent: "", acceptHeader: "image/png"});
 
     const missing = await request("/t/w_50,f_png,d_placeholders:avatar.png/nope.png");
     assert.equal(missing.headers["X-Default-Image"], "placeholders/avatar.png");
@@ -120,7 +120,7 @@ test("d_ serves the default image, transformed, when the file is missing", async
 
     // A missing default image is still a plain "not found".
     const neither = await request("/t/w_50,d_placeholders:gone.png/nope.png");
-    assert.match(neither.buffer!.toString(), /not found/i);
+    assert.equal(neither.kind === "error" && neither.status, 404);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

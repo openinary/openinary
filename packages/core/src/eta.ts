@@ -11,6 +11,10 @@
 // pair (roughly p50 and p90) rather than a single number: the client is told
 // the first through Retry-After and can show the second as an upper bound.
 
+import type { VideoJobRecord } from "./utils/video/queue-store";
+
+export { JOB_STATUSES, type JobStatus, type VideoJobRecord } from "./utils/video/queue-store";
+
 export type ProcessingPhase = "waking" | "queued" | "processing";
 
 /** [typical, pessimistic] duration, in seconds */
@@ -250,6 +254,42 @@ export function processingBody(
     ...(extra.statusUrl ? { statusUrl: extra.statusUrl } : {}),
   };
 }
+
+/**
+ * GET /video-status body for an existing job, identical across deployments.
+ * `estimate` is the one the transform URL's 202 carries, for a job still
+ * pending or processing.
+ */
+export function videoStatusBody(
+  job: Pick<VideoJobRecord, "status" | "progress" | "error" | "started_at" | "completed_at">,
+  estimate: ProcessingEstimate | null,
+): Record<string, unknown> {
+  return {
+    status: job.status,
+    progress: job.progress || 0,
+    ...(job.started_at != null ? { startedAt: new Date(job.started_at).toISOString() } : {}),
+    ...(job.completed_at != null ? { completedAt: new Date(job.completed_at).toISOString() } : {}),
+    ...(job.error ? { error: job.error } : {}),
+    ...(estimate
+      ? {
+          phase: estimate.phase,
+          estimatedSeconds: estimate.estimatedSeconds,
+          estimatedRange: estimate.estimatedRange,
+          retryAfter: estimate.retryAfter,
+        }
+      : {}),
+  };
+}
+
+/** GET /video-status when no job exists but the transform is already cached. */
+export const VIDEO_STATUS_CACHED = { status: "completed", progress: 100 } as const;
+/** GET /video-status 404: no job and nothing cached. */
+export const VIDEO_STATUS_NO_JOB = {
+  status: "not_found",
+  message: "No processing job found for this video",
+} as const;
+/** GET /video-status/{path}/size 404. */
+export const VIDEO_SIZE_NOT_FOUND = { status: "not_found", message: "Optimized video not found" } as const;
 
 /** Headers of a 202, for clients that never read the body */
 export function processingHeaders(estimate: ProcessingEstimate): Record<string, string> {

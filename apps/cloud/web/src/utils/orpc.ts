@@ -2,6 +2,7 @@ import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import type { RouterClient } from "@orpc/server";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
+import { HttpError } from "@openinary/ui";
 import { QueryCache, QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { AppRouter } from "cloud-server/router";
@@ -15,11 +16,10 @@ export const queryClient = new QueryClient({
       // before the new one is known. Actions (mutations) still say it.
       if ((error as { code?: unknown }).code === "FORBIDDEN") return;
       // No session (signed out, or not known yet on a first paint): the shell
-      // shows the sign-in form, and a retry could only 401 again. oRPC says
-      // UNAUTHORIZED; the plain fetchers say "Request failed with status 401".
+      // shows the sign-in form, and a retry could only 401 again.
       if (
         (error as { code?: unknown }).code === "UNAUTHORIZED" ||
-        error.message.endsWith("status 401")
+        (error instanceof HttpError && error.status === 401)
       )
         return;
       toast.error(`Error: ${error.message}`, {
