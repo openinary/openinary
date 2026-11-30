@@ -1,3 +1,4 @@
+import { REPO_URL } from "@openinary/site";
 import { PageIntro, PageShell } from "@/components/site/page-shell";
 import { Section, H2, P, Ul, A } from "@/components/legal";
 import type { Metadata } from "next";
@@ -67,7 +68,7 @@ export default function LegalNoticePage() {
             <H2>5. Intellectual property</H2>
             <P>
               The Openinary software is open source and distributed under the{" "}
-              <A href="https://github.com/openinary/openinary/blob/main/LICENSE">AGPL 3.0 license</A>
+              <A href={`${REPO_URL}/blob/main/LICENSE`}>AGPL 3.0 license</A>
               . The content of this website, including its texts, illustrations and layout, and the
               Openinary name and logo, remain the property of their respective owners and are not
               covered by that license.

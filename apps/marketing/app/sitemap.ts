@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 import competitorsData from "@/data/competitors.json";
-import { SITE_URL } from "@/lib/site";
+import { SITE_URL } from "@openinary/site";
 
 const base = SITE_URL;
 

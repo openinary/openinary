@@ -3,16 +3,8 @@ import type { Metadata } from "next";
 import { GitHubMark } from "@/components/site/header";
 import { TerminalMock } from "@/components/site/mocks";
 import { FinalCta, PageHero, SiteShell, SkyStage, SplitHeading } from "@/components/site/shell";
-import {
-  ButtonLink,
-  Container,
-  DOCS_URL,
-  GITHUB_URL,
-  H2,
-  InfoTile,
-  Pill,
-  TextLink,
-} from "@/components/site/ui";
+import { ButtonLink, Container, H2, InfoTile, Pill, TextLink } from "@/components/site/ui";
+import { DOCS_URL, REPO_URL } from "@openinary/site";
 
 export const metadata: Metadata = {
   title: "Security | Openinary",
@@ -157,7 +149,7 @@ export default function SecurityPage() {
             <ButtonLink href={`${DOCS_URL}/security`} variant="secondary">
               The full detail in the docs
             </ButtonLink>
-            <ButtonLink href={GITHUB_URL} data-track-event="github_clicked" data-track-prop-location="security_hero">
+            <ButtonLink href={REPO_URL} data-track-event="github_clicked" data-track-prop-location="security_hero">
               Read the source
             </ButtonLink>
           </div>
@@ -221,7 +213,7 @@ export default function SecurityPage() {
               The engine, the dashboard and the hosted version are open source under the AGPL-3.0. You don&apos;t have
               to take this page&apos;s word for anything.
             </p>
-            <ButtonLink href={GITHUB_URL} variant="secondary" className="mt-6">
+            <ButtonLink href={REPO_URL} variant="secondary" className="mt-6">
               <GitHubMark /> openinary/openinary
             </ButtonLink>
           </div>

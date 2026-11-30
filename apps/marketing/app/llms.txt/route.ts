@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 
 import { getRepoStats } from '@/lib/github'
 import { freeQuotas, freeStorageLabel, paidPlan } from '@/lib/pricing'
-import { REPO_URL, SITE_URL } from '@/lib/site'
+import { REPO_URL, SITE_URL } from "@openinary/site";
 
 export async function GET() {
   const gh = await getRepoStats({ next: { revalidate: 3600 } })

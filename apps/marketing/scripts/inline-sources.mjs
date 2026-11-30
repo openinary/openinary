@@ -1,7 +1,9 @@
 // The site runs as a Cloudflare Worker, which has no filesystem: pages that
 // read repo files must get them at build time. This writes them into a
-// module the pages import (prebuild and predev run it).
+// module the pages import (prebuild and predev run it, under tsx for
+// @openinary/site's TypeScript source).
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { REPO } from "@openinary/site";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 
@@ -10,7 +12,7 @@ const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 // Offline or rate-limited, the page falls back to the changelog's thanks.
 async function contributorLogins() {
   try {
-    const res = await fetch("https://api.github.com/repos/openinary/openinary/contributors?per_page=100", {
+    const res = await fetch(`https://api.github.com/repos/${REPO}/contributors?per_page=100`, {
       headers: { Accept: "application/vnd.github+json" },
       signal: AbortSignal.timeout(10_000),
     });

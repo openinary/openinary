@@ -7,6 +7,7 @@ import nimbus, {
 } from "@cloudflare/nimbus-docs";
 import { tableScroll } from "@cloudflare/nimbus-docs/markdown";
 import cloudflare from "@astrojs/cloudflare";
+import { REPO_URL } from "@openinary/site";
 
 /** Where each collection is served, under the site's `/docs` base. */
 const PREFIX = { docs: "", reference: "/api-reference" } as const;
@@ -50,7 +51,7 @@ const nimbusConfig = defineNimbusConfig({
   title: "Openinary Docs",
   description: "Self-hosted image and video transformations, upload and storage. Docs for Openinary Cloud and self-hosting.",
   locale: "en",
-  github: "https://github.com/openinary/openinary",
+  github: REPO_URL,
   socialImageAlt: "Openinary documentation",
   // Same groups and order as the Mintlify site: Documentation, then the API
   // reference, its own collection. The rail shows the one the page is in

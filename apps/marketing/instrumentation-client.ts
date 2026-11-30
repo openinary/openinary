@@ -1,10 +1,10 @@
+import { POSTHOG } from "@openinary/site";
 import posthog from "posthog-js";
 
-// phc_ key is public by design — it ships in the client bundle either way
-posthog.init("phc_kSWX2q7bTDJPoqv5oLWAYzShJ5u7kaqjgzAzeosShVzc", {
-  api_host: "/ingest",
-  ui_host: "https://eu.posthog.com",
-  defaults: "2025-05-24",
+posthog.init(POSTHOG.key, {
+  api_host: POSTHOG.apiHost,
+  ui_host: POSTHOG.uiHost,
+  defaults: POSTHOG.defaults,
 });
 
 // Forward data-track-event="name" (+ data-track-prop-*) clicks as named events

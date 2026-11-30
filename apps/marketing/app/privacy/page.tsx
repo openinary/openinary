@@ -1,3 +1,4 @@
+import { REPO_URL } from "@openinary/site";
 import { PageIntro, PageShell } from "@/components/site/page-shell";
 import { Section, H2, P, Ul, A } from "@/components/legal";
 import type { Metadata } from "next";
@@ -27,7 +28,7 @@ export default function PrivacyPage() {
               individual based in France, who is the data controller responsible for your personal
               data. The software is developed in the open with the help of a community of
               contributors - you can see everyone who has contributed on{" "}
-              <A href="https://github.com/openinary/openinary/graphs/contributors?all=1">
+              <A href={`${REPO_URL}/graphs/contributors?all=1`}>
                 GitHub
               </A>. For any privacy-related inquiry, contact us at{" "}
               <A href="mailto:privacy@openinary.dev">privacy@openinary.dev</A>.

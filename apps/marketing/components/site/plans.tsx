@@ -3,7 +3,8 @@ import { Check } from "lucide-react";
 
 import { PLANS } from "@openinary/plans";
 
-import { APP_URL, DOCS_URL, Pill, buttonClass } from "@/components/site/ui";
+import { Pill, buttonClass } from "@/components/site/ui";
+import { APP_URL, DOCS_URL, PAYG_PLAN_PARAM, PAYG_SIGNUP_URL } from "@openinary/site";
 import { freeQuotas, freeStorageLabel, paidPitch, paidPlan, rateLines } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 
@@ -79,13 +80,13 @@ export const plans: Plan[] = [
     unit: "minimum usage / month",
     sub: "Openinary Cloud",
     blurb: `Your $${paidPlan.monthlyUsd} covers the first $${paidPlan.creditUsd} of usage. Past it, each unit at the price below, and nothing stops.`,
-    // ?plan=payg: the app keeps it through sign-up and opens the onboarding's
+    // The app keeps the plan param through sign-up and opens the onboarding's
     // plan step on Pay as you go, one click from the checkout.
     cta: {
       label: "Start with pay as you go",
-      href: `${APP_URL}/?plan=payg`,
+      href: PAYG_SIGNUP_URL,
       event: "cloud_cta_clicked",
-      plan: "payg",
+      plan: PAYG_PLAN_PARAM,
     },
     lines: paidLines,
   },

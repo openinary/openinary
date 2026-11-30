@@ -11,7 +11,7 @@ pnpm --filter docs serve # production build on :3335, what the marketing dev ser
 ```
 
 To click between the marketing site and the docs on one origin, as in
-production, run the marketing dev server (:3211) and `serve`: in dev, the
+production, run the marketing dev server (:3200) and `serve`: in dev, the
 marketing app forwards /docs to :3335 (app/docs/[[...path]]/route.ts there).
 
 ## Layout

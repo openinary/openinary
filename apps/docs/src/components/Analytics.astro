@@ -10,15 +10,15 @@
 
 {import.meta.env.PROD && (
   <script>
+    import { POSTHOG } from "@openinary/site";
     import posthog from "posthog-js";
 
-    // phc_ key is public by design, it ships in the client bundle either way.
     if (!["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
-      posthog.init("phc_kSWX2q7bTDJPoqv5oLWAYzShJ5u7kaqjgzAzeosShVzc", {
-        api_host: "/ingest",
-        ui_host: "https://eu.posthog.com",
+      posthog.init(POSTHOG.key, {
+        api_host: POSTHOG.apiHost,
+        ui_host: POSTHOG.uiHost,
         // Counts the ClientRouter's page swaps as page views.
-        defaults: "2025-05-24",
+        defaults: POSTHOG.defaults,
       });
     }
   </script>

@@ -1,5 +1,8 @@
 /** The marketing site's control classes (apps/marketing/components/site/ui.tsx and header.tsx). */
 import { withBase } from "@cloudflare/nimbus-docs/runtime";
+import { APP_URL as CLOUD_APP_URL, DOCS_URL, MARKETING_DEV_URL } from "@openinary/site";
+
+export { REPO_URL } from "@openinary/site";
 
 /**
  * Where the marketing pages are. In production the docs share openinary.dev
@@ -8,7 +11,7 @@ import { withBase } from "@cloudflare/nimbus-docs/runtime";
  * PUBLIC_MARKETING_URL to point them elsewhere.
  */
 const MARKETING: string =
-  import.meta.env.PUBLIC_MARKETING_URL ?? (import.meta.env.DEV ? "http://localhost:3211" : "");
+  import.meta.env.PUBLIC_MARKETING_URL ?? (import.meta.env.DEV ? MARKETING_DEV_URL : "");
 
 /** A marketing page: `site("/pricing")`. */
 export const site = (path: string) => `${MARKETING}${path}`;
@@ -16,9 +19,16 @@ export const site = (path: string) => `${MARKETING}${path}`;
 /** A docs page, under the /docs base: `docs("/api-reference")`. */
 export const docs = (path: string) => withBase(path, import.meta.env.BASE_URL);
 
+/** A shared link (@openinary/site): docs paths stay in the docs, the rest go to `site()`. */
+export const href = (path: string) =>
+  path === DOCS_URL || path.startsWith(`${DOCS_URL}/`)
+    ? docs(path.slice(DOCS_URL.length) || "/")
+    : path.startsWith("/")
+      ? site(path)
+      : path;
+
 /** The Cloud dashboard; PUBLIC_APP_URL points it at a local one. */
-export const APP_URL: string = import.meta.env.PUBLIC_APP_URL ?? "https://app.openinary.dev";
-export const GITHUB_URL = "https://github.com/openinary/openinary";
+export const APP_URL: string = import.meta.env.PUBLIC_APP_URL ?? CLOUD_APP_URL;
 
 export const focusRing =
   "outline-none focus-visible:ring-2 focus-visible:ring-[var(--nb-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-page";

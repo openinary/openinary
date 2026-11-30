@@ -15,9 +15,9 @@
  *                             kickbacks and deploys (it can do more, keep it secret)
  */
 
+import { REPO } from "@openinary/site";
 import { after } from "next/server";
 
-const REPO = "openinary/openinary";
 const HOUR = 3600;
 
 export type Month = { month: string; value: number };

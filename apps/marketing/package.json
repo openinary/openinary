@@ -3,10 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "predev": "node scripts/inline-sources.mjs",
+    "predev": "node --import tsx scripts/inline-sources.mjs",
     "dev": "next dev --turbopack --port 3200",
     "lint": "eslint .",
-    "prebuild": "node scripts/inline-sources.mjs && pnpm --filter @openinary/plans build && pnpm --filter registry run registry:build",
+    "prebuild": "node --import tsx scripts/inline-sources.mjs && pnpm --filter @openinary/plans build && pnpm --filter registry run registry:build",
     "build": "next build --webpack",
     "start": "next start",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@openinary/plans": "workspace:*",
+    "@openinary/site": "workspace:*",
     "@opennextjs/cloudflare": "^1.20.17",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

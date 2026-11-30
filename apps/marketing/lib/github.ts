@@ -1,4 +1,4 @@
-import { REPO } from "@/lib/site";
+import { REPO } from "@openinary/site";
 
 const API = "https://api.github.com";
 type Init = RequestInit & { next?: { revalidate?: number } };

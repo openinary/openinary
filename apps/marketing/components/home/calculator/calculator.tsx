@@ -26,7 +26,7 @@ import {
   type Cost,
   type Usage,
 } from "@/lib/pricing";
-import { APP_URL } from "@/lib/site";
+import { APP_URL } from "@openinary/site";
 
 /**
  * Slider ranges. The maximum also clamps what can be typed, so it is set well

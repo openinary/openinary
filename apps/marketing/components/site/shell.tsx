@@ -6,18 +6,8 @@ import { Mark } from "@/components/site/mark";
 import { footerColumns, legalLinks } from "@/components/site/nav";
 import { StatusPill } from "@/components/site/status-pill";
 import { ThemeToggle } from "@/components/site/theme-toggle";
-import {
-  Container,
-  GITHUB_URL,
-  H1,
-  H2,
-  Lede,
-  Sky,
-  StartButtons,
-  ButtonLink,
-  focusRing,
-  type SkyTone,
-} from "@/components/site/ui";
+import { Container, H1, H2, Lede, Sky, StartButtons, ButtonLink, focusRing, type SkyTone } from "@/components/site/ui";
+import { REPO_URL } from "@openinary/site";
 import { cn } from "@/lib/utils";
 
 /** Header, page, footer: every public page goes through this. */
@@ -133,7 +123,7 @@ export function FaqBlock({
         <H2>{title}</H2>
         <p className="mt-4 max-w-[340px] text-[13px] leading-5 text-ink-11">{intro}</p>
         <ButtonLink
-          href={`${GITHUB_URL}/discussions`}
+          href={`${REPO_URL}/discussions`}
           variant="secondary"
           className="mt-6"
           data-track-event="github_discussions_clicked"
@@ -238,7 +228,7 @@ export function SiteFooter() {
         </div>
         <div className="flex items-center gap-4">
           <ThemeToggle />
-          <Link href={GITHUB_URL} target="_blank" rel="noopener noreferrer" aria-label="Openinary on GitHub" className="w-fit transition-colors hover:text-ink-12">
+          <Link href={REPO_URL} target="_blank" rel="noopener noreferrer" aria-label="Openinary on GitHub" className="w-fit transition-colors hover:text-ink-12">
             <GitHubMark />
           </Link>
         </div>

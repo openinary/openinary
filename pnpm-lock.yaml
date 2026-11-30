@@ -429,6 +429,9 @@ importers:
       '@modelcontextprotocol/server':
         specifier: ^2.4.0
         version: 2.4.0
+      '@openinary/site':
+        specifier: workspace:*
+        version: link:../../packages/site
       '@resvg/resvg-js':
         specifier: ^2.6.2
         version: 2.6.2
@@ -478,6 +481,9 @@ importers:
       '@openinary/plans':
         specifier: workspace:*
         version: link:../../packages/plans
+      '@openinary/site':
+        specifier: workspace:*
+        version: link:../../packages/site
       '@opennextjs/cloudflare':
         specifier: ^1.20.17
         version: 1.20.17(diff@9.0.0)(next@16.4.6(@opentelemetry/api@1.9.1)(@types/node@20.19.9)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(wrangler@4.162.0(@cloudflare/workers-types@5.20261116.1)(@types/node@20.19.9))
@@ -695,6 +701,9 @@ importers:
       '@eslint/eslintrc':
         specifier: ^3
         version: 3.3.1
+      '@openinary/site':
+        specifier: workspace:*
+        version: link:../site
       '@types/fs-extra':
         specifier: ^11.0.4
         version: 11.0.4
@@ -890,6 +899,18 @@ importers:
       typescript:
         specifier: ^5.0.0
         version: 5.9.2
+
+  packages/site:
+    devDependencies:
+      '@types/node':
+        specifier: ^22.13.11
+        version: 22.20.1
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+      typescript:
+        specifier: ^5.8.2
+        version: 5.9.3
 
   packages/telemetry-schema:
     devDependencies:

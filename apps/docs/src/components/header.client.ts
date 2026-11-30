@@ -1,8 +1,12 @@
 /**
  * The header's menus, as on the marketing site: open on hover or click,
  * close on leaving the bar, Escape or a click elsewhere. Also shows the bar's
- * bottom hairline once the page scrolls, and fills in the GitHub star count.
+ * bottom hairline once the page scrolls, fills in the GitHub star count and,
+ * like the site, says "Dashboard" instead of "Sign in" to someone signed in
+ * to Cloud.
  */
+import { REPO, isSignedIn } from "@openinary/site";
+
 let stars: Promise<number | null> | undefined;
 
 const menus = () => [...document.querySelectorAll<HTMLElement>("[data-site-menu]")];
@@ -27,6 +31,12 @@ function wire() {
   }
   nav.addEventListener("mouseleave", () => setOpen(null));
   showStars();
+  showDashboard();
+}
+
+function showDashboard() {
+  if (!isSignedIn(document.cookie)) return;
+  document.querySelectorAll("[data-sign-in]").forEach((el) => (el.textContent = "Dashboard"));
 }
 
 document.addEventListener("keydown", (e) => e.key === "Escape" && setOpen(null));
@@ -45,7 +55,7 @@ document.addEventListener("astro:page-load", wire);
 wire();
 
 function showStars() {
-  stars ??= fetch("https://api.github.com/repos/openinary/openinary", {
+  stars ??= fetch(`https://api.github.com/repos/${REPO}`, {
     headers: { Accept: "application/vnd.github.v3+json" },
   })
     .then((r) => (r.ok ? r.json() : null))

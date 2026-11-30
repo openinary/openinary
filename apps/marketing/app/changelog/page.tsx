@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 
 import { ChangelogList, type Entry } from "@/app/changelog/changelog-list";
 import { PageHero, SiteShell } from "@/components/site/shell";
-import { ButtonLink, Container, GITHUB_URL } from "@/components/site/ui";
+import { ButtonLink, Container } from "@/components/site/ui";
+import { APP_URL, REPO_URL } from "@openinary/site";
 
 export const metadata: Metadata = {
   title: "Changelog | Openinary",
@@ -36,10 +37,10 @@ export default function ChangelogPage() {
         location="changelog_hero"
         actions={
           <div className="mt-7 flex flex-wrap gap-2">
-            <ButtonLink href={`${GITHUB_URL}/releases`} variant="secondary">
+            <ButtonLink href={`${REPO_URL}/releases`} variant="secondary">
               GitHub releases
             </ButtonLink>
-            <ButtonLink href="https://app.openinary.dev" data-track-event="cloud_cta_clicked" data-track-prop-location="changelog_hero">
+            <ButtonLink href={APP_URL} data-track-event="cloud_cta_clicked" data-track-prop-location="changelog_hero">
               Start free
             </ButtonLink>
           </div>

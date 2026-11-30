@@ -6,7 +6,7 @@ import "lenis/dist/lenis.css";
 import "../styles/index.css";
 import { ThemeProvider } from "next-themes";
 import Script from "next/script";
-import { SITE_URL } from "@/lib/site";
+import { SITE_URL, THEME_STORAGE_KEY } from "@openinary/site";
 
 const monaSans = Mona_Sans({
   variable: "--font-mona",
@@ -65,6 +65,7 @@ export default function RootLayout({
       >
         <ThemeProvider
           attribute="class"
+          storageKey={THEME_STORAGE_KEY}
           defaultTheme="system"
           enableSystem
           disableTransitionOnChange

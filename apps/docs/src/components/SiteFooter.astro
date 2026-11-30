@@ -4,13 +4,8 @@
  * (apps/marketing/components/site/shell.tsx), under every docs page.
  */
 import GitHubMark from "./GitHubMark.astro";
-import { GITHUB_URL, focusRing, site } from "./site";
-
-const legal = [
-  { href: site("/terms"), label: "Terms" },
-  { href: site("/privacy"), label: "Privacy" },
-  { href: site("/legal"), label: "Legal" },
-];
+import { legalLinks as legal } from "./nav";
+import { REPO_URL, focusRing } from "./site";
 ---
 
 <footer class="mt-16 flex flex-col gap-4 border-t-[0.5px] border-ink-4 py-5 text-[12px] text-ink-10 sm:flex-row sm:items-center sm:justify-between" data-pagefind-ignore>
@@ -25,13 +20,15 @@ const legal = [
     <button type="button" data-site-theme class:list={["w-fit cursor-pointer rounded-sm transition-colors hover:text-ink-12", focusRing]}>
       Theme: <span data-site-theme-label>System</span>
     </button>
-    <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" aria-label="Openinary on GitHub" class="text-ink-10 transition-colors hover:text-ink-12">
+    <a href={REPO_URL} target="_blank" rel="noopener noreferrer" aria-label="Openinary on GitHub" class="text-ink-10 transition-colors hover:text-ink-12">
       <GitHubMark />
     </a>
   </div>
 </footer>
 
 <script>
+  import { THEME_STORAGE_KEY } from "@openinary/site";
+
   // "Theme: System", like the marketing footer: each click moves to the next.
   // Same localStorage key as the marketing site, so the choice follows you.
   const order = ["system", "light", "dark"] as const;
@@ -40,7 +37,7 @@ const legal = [
 
   const read = (): Theme => {
     try {
-      const v = localStorage.getItem("theme");
+      const v = localStorage.getItem(THEME_STORAGE_KEY);
       return v === "light" || v === "dark" ? v : "system";
     } catch {
       return "system";
@@ -60,7 +57,7 @@ const legal = [
     if (!(e.target as Element).closest?.("[data-site-theme]")) return;
     const next = order[(order.indexOf(read()) + 1) % order.length];
     try {
-      localStorage.setItem("theme", next);
+      localStorage.setItem(THEME_STORAGE_KEY, next);
     } catch {
       // Storage blocked: the change lasts for this page only.
     }

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
 
+import { APP_URL, DOCS_URL } from "@openinary/site";
+
 import { cn } from "@/lib/utils";
 
 /**
@@ -8,10 +10,6 @@ import { cn } from "@/lib/utils";
  * controls with a hairline ring, light display type at -0.04em, and 20px
  * tiles that hold a product shot over a sky.
  */
-
-import { APP_URL, DOCS_URL, REPO_URL as GITHUB_URL } from "@/lib/site";
-
-export { APP_URL, DOCS_URL, GITHUB_URL };
 
 export const focusRing =
   "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-page";

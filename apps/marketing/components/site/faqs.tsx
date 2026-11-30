@@ -1,5 +1,5 @@
 import { freeLines } from "@/components/site/plans";
-import { APP_URL, DOCS_URL } from "@/components/site/ui";
+import { APP_URL, DOCS_URL } from "@openinary/site";
 
 /**
  * FAQ content. `text` is the plain answer for FAQPage JSON-LD, so a rich

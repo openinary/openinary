@@ -7,7 +7,8 @@ import { Check } from "lucide-react";
 import { ComparisonTable, Value, Who, type FeatureCategory } from "./comparison-table";
 import { compareCopy } from "./copy";
 import { FaqBlock, FinalCta, PageHero, SiteShell } from "@/components/site/shell";
-import { Container, DOCS_URL, H2, Lede } from "@/components/site/ui";
+import { Container, H2, Lede } from "@/components/site/ui";
+import { DOCS_URL } from "@openinary/site";
 
 type Params = { slug: string };
 type Slug = keyof typeof competitorsData.competitors;

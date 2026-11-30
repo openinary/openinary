@@ -23,6 +23,7 @@
     "@iconify-json/lucide": "^1.2.154",
     "@iconify-json/solar": "1.2.4",
     "@modelcontextprotocol/server": "^2.4.0",
+    "@openinary/site": "workspace:*",
     "@resvg/resvg-js": "^2.6.2",
     "astro": "7.3.3",
     "clsx": "^2.1.1",

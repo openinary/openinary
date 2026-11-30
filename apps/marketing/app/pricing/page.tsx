@@ -7,7 +7,8 @@ import { PLANS } from "@openinary/plans";
 import { EveryPlan, PlanCard, PlanStrip, plans, rateLines } from "@/components/site/plans";
 import { creditBuysLines, freeQuotas, freeStorageLabel, paidPlan } from "@/lib/pricing";
 import { FaqBlock, FinalCta, PageHero, SiteShell, SplitHeading } from "@/components/site/shell";
-import { Container, DOCS_URL, Sky, StartButtons, buttonClass } from "@/components/site/ui";
+import { Container, Sky, StartButtons, buttonClass } from "@/components/site/ui";
+import { DOCS_URL } from "@openinary/site";
 
 export const metadata: Metadata = {
   title: "Pricing | Openinary",
