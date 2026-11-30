@@ -3,8 +3,9 @@
 // has used it. localStorage rather than the URL: a GitHub or Google sign-in
 // comes back to the bare origin, and the code-by-email step reloads nothing.
 
+import { PAYG_PLAN_PARAM, PLAN_PARAM } from "@openinary/site";
+
 const KEY = "openinary:plan-intent";
-const PAID = "payg";
 
 function storage(): Storage | undefined {
   try {
@@ -16,12 +17,12 @@ function storage(): Storage | undefined {
 
 /** Reads ?plan=payg off the current URL and keeps it. */
 export function capturePlanIntent() {
-  if (new URLSearchParams(window.location.search).get("plan") === PAID) {
-    storage()?.setItem(KEY, PAID);
+  if (new URLSearchParams(window.location.search).get(PLAN_PARAM) === PAYG_PLAN_PARAM) {
+    storage()?.setItem(KEY, PAYG_PLAN_PARAM);
   }
 }
 
 /** True when this visitor came from the site's Pay as you go button. */
-export const wantsPaidPlan = () => storage()?.getItem(KEY) === PAID;
+export const wantsPaidPlan = () => storage()?.getItem(KEY) === PAYG_PLAN_PARAM;
 
 export const clearPlanIntent = () => storage()?.removeItem(KEY);

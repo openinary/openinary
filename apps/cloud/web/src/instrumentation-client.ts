@@ -1,8 +1,6 @@
+import { POSTHOG } from "@openinary/site";
 import posthog from "posthog-js";
 
-// Same PostHog project as the marketing site; the phc_ key is public by
-// design, it ships in the client bundle either way.
-//
 // Identity continuity: posthog-js keeps the anonymous distinct_id in a cookie
 // on .openinary.dev (cross-subdomain by default), so a visitor who clicked
 // through from openinary.dev arrives here as the same person. After sign-in,
@@ -29,10 +27,10 @@ import posthog from "posthog-js";
 // $pageview and ten to one on playground_opened. opt_out rather than skipping
 // init, so the capture() calls in lib/analytics.ts stay no-ops instead of
 // warning on every click. Preview deploys (*.workers.dev) are muted with it.
-posthog.init("phc_kSWX2q7bTDJPoqv5oLWAYzShJ5u7kaqjgzAzeosShVzc", {
-  api_host: "/ingest",
-  ui_host: "https://eu.posthog.com",
-  defaults: "2025-05-24",
+posthog.init(POSTHOG.key, {
+  api_host: POSTHOG.apiHost,
+  ui_host: POSTHOG.uiHost,
+  defaults: POSTHOG.defaults,
   capture_exceptions: true,
   // preprod-app.openinary.dev runs on a copy of prod data: muted as well.
   opt_out_capturing_by_default:
