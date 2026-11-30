@@ -15,6 +15,7 @@
   "dependencies": {
     "@better-auth/oauth-provider": "1.7.28",
     "@cossistant/next": "^0.2.0",
+    "@openinary/core": "workspace:*",
     "@openinary/dashboard": "workspace:*",
     "@openinary/plans": "workspace:*",
     "@openinary/site": "workspace:*",

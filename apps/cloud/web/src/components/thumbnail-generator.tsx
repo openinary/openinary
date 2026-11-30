@@ -1,13 +1,12 @@
 "use client";
 
+import { THUMBNAILS_MISSING_MAX_PATHS } from "@openinary/core/url";
 import { useOpeninary, useStorageLevel } from "@openinary/ui";
 import { useEffect, useRef } from "react";
 import { fetchMissingThumbnails, uploadThumbnail } from "@/lib/thumbnails/api";
 import { generateImageThumbnail } from "@/lib/thumbnails/generate-image-thumbnail";
 import { generateVideoThumbnail } from "@/lib/thumbnails/generate-video-thumbnail";
 
-// Matches the server's THUMBNAILS_MISSING_MAX_PATHS (worker/app.ts).
-const MISSING_CHECK_BATCH_SIZE = 100;
 const GENERATION_CONCURRENCY = 4;
 
 // Two document-wide DOM hacks used to live here: one hiding any /t/ image that
@@ -82,7 +81,7 @@ export function ThumbnailGenerator({
     let cancelled = false;
     (async () => {
       const missing = new Set<string>();
-      for (const batch of chunk(candidates, MISSING_CHECK_BATCH_SIZE)) {
+      for (const batch of chunk(candidates, THUMBNAILS_MISSING_MAX_PATHS)) {
         if (cancelled) return;
         try {
           for (const path of await fetchMissingThumbnails(
