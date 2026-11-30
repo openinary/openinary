@@ -237,6 +237,11 @@ export async function deleteBucket(
   }
 }
 
+/** Every bucket row of an account (account deletion; the sweep comes first). */
+export async function deleteAccountBuckets(userId: string): Promise<void> {
+  await db.delete(bucket).where(eq(bucket.userId, userId));
+}
+
 /** The bucket the account is currently viewing - falls back to the oldest bucket if none is marked active. */
 export async function getActiveBucketId(userId: string): Promise<string> {
   const buckets = await listBuckets(userId);
@@ -294,12 +299,16 @@ export async function getStorageStats(
   };
 }
 
-/** Persists a freshly recomputed footprint, returning the new updatedAt. */
+/**
+ * Persists a freshly recomputed footprint, returning the new updatedAt.
+ * Without `cache` (the admin panel's refresh, which has no cheap way to scan
+ * it) the cache columns keep their last value.
+ */
 export async function setStorageStats(
   bucketId: string,
   stats: {
     storage: { size: number; fileCount: number };
-    cache: { size: number; fileCount: number };
+    cache?: { size: number; fileCount: number };
   },
 ): Promise<string> {
   const updatedAt = new Date();
@@ -308,8 +317,10 @@ export async function setStorageStats(
     .set({
       storageBytes: stats.storage.size,
       storageFileCount: stats.storage.fileCount,
-      cacheBytes: stats.cache.size,
-      cacheFileCount: stats.cache.fileCount,
+      ...(stats.cache && {
+        cacheBytes: stats.cache.size,
+        cacheFileCount: stats.cache.fileCount,
+      }),
       statsUpdatedAt: updatedAt,
     })
     .where(eq(bucket.id, bucketId));

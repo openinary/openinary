@@ -1,9 +1,10 @@
 // The 402 quota copy, and the storage rounding behind storage_mb.
 
 import assert from "node:assert/strict";
+import { UPGRADE_PLAN } from "@openinary/plans";
 
 process.env.CORS_ORIGIN ??= "https://app.openinary.dev";
-const { quotaErrorBody, storageMbDelta, UPGRADE_PLAN } = await import(
+const { quotaErrorBody, storageMbDelta } = await import(
   "./billing.js"
 );
 

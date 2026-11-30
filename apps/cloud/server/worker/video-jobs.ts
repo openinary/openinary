@@ -69,7 +69,6 @@ export function tenantVideoJobs(tenantRoot: string) {
     .limit(200);
 }
 
-/** Every job for one file, returning how many there were. */
 export async function deleteVideoJobs(fullPath: string): Promise<number> {
   const deleted = await db
     .delete(videoJob)
@@ -83,8 +82,9 @@ export async function deleteVideoJobsUnder(prefix: string): Promise<void> {
   await db.delete(videoJob).where(like(videoJob.filePath, `${prefix}/%`));
 }
 
-// Video jobs are far rarer than deliveries and stored permanently, so the tab
-// shows a fixed recent slice rather than interleaving a month of them.
+// Video jobs are far rarer than deliveries and kept 14 days
+// (container/video-job-store.ts), so the tab shows a fixed recent slice
+// rather than interleaving all of them.
 const MAX_VIDEO_JOBS = 100;
 
 /**

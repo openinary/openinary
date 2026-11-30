@@ -20,34 +20,25 @@ import * as schema from "../../shared/db/schema/auth.js";
 import {
   ADMIN_ORIGIN,
   ADMIN_USER_ID,
+  AUTH_COOKIE_PREFIX,
+  AUTH_SECRET,
+  AUTH_URL,
   DASHBOARD_ORIGIN,
   DASHBOARD_ORIGINS,
+  DOCS_URL,
+  dashboardUrl,
+  GITHUB_OAUTH,
+  GOOGLE_OAUTH,
+  isProduction,
   MCP_RESOURCE,
   MCP_SCOPE,
+  signUpClosed,
+  TURNSTILE_SECRET_KEY,
 } from "../config.js";
 import { captureEvent, signupAttribution } from "./analytics.js";
 import { currentSessionKv, invitationEmail, sendEmail } from "./auth.js";
 import { identifyContact } from "./loops.js";
 import { notify } from "./push.js";
-
-// The ".openinary.dev" cookie domain is only valid when actually serving on
-// that domain (cdn.openinary.dev in prod). Applying it to a local
-// http://localhost:3100 origin makes the browser silently reject the
-// session cookie - sign-in looks like it succeeds (the API call returns
-// 200) but no cookie is ever stored, so every subsequent request is
-// unauthenticated. Scope it to the real BETTER_AUTH_URL host instead.
-const authHost = new URL(process.env.BETTER_AUTH_URL || "http://localhost")
-  .hostname;
-const isOpeninaryDomain = authHost.endsWith(".openinary.dev");
-
-/**
- * Public alpha switch. Prod ships closed to unknown emails unless
- * ALLOW_PUBLIC_SIGNUP=true (a var in wrangler.jsonc), so opening or
- * re-closing signups is a deploy, not a code change. Local dev is always
- * open, exactly as before.
- */
-const signUpClosed =
-  isOpeninaryDomain && process.env.ALLOW_PUBLIC_SIGNUP !== "true";
 
 // Stated in the email, so it lives next to the value it describes.
 const OTP_EXPIRY_MINUTES = 10;
@@ -65,7 +56,7 @@ const MAGIC_LINK_EXPIRY_HOURS = 24;
 // whenever there is no session, so CORS_ORIGIN needs no path appended.
 const signInUrl = DASHBOARD_ORIGIN;
 
-const DOCS_OVERVIEW_URL = "https://docs.openinary.dev/cloud/overview";
+const DOCS_OVERVIEW_URL = `${DOCS_URL}/cloud/overview`;
 
 
 /** People on a team account right now. */
@@ -91,8 +82,8 @@ async function seatLimitOf(organizationId: string): Promise<number> {
   if (!owner) return 0;
   // Imported lazily: billing pulls in the Autumn client, which tests that
   // only exercise sign-in emails never need.
-  const { getSeatLimit } = await import("./billing.js");
-  return getSeatLimit(owner);
+  const { getPlan } = await import("./billing.js");
+  return (await getPlan(owner)).seats;
 }
 
 
@@ -231,25 +222,17 @@ export const authInstance = betterAuth({
   // are closed, an unknown Google or GitHub account is rejected instead of
   // silently creating one.
   socialProviders: {
-    ...(process.env.GOOGLE_CLIENT_ID && {
-      google: {
-        clientId: process.env.GOOGLE_CLIENT_ID,
-        clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
-        disableSignUp: signUpClosed,
-      },
+    ...(GOOGLE_OAUTH && {
+      google: { ...GOOGLE_OAUTH, disableSignUp: signUpClosed },
     }),
-    ...(process.env.GITHUB_CLIENT_ID && {
-      github: {
-        clientId: process.env.GITHUB_CLIENT_ID,
-        clientSecret: process.env.GITHUB_CLIENT_SECRET || "",
-        disableSignUp: signUpClosed,
-      },
+    ...(GITHUB_OAUTH && {
+      github: { ...GITHUB_OAUTH, disableSignUp: signUpClosed },
     }),
   },
   plugins: [
     // Passwords are gone: signing in means receiving a 6-digit code. The same
     // endpoint registers a first-time visitor, so there is no separate
-    // sign-up flow - `signUpClosed` (see ALLOW_PUBLIC_SIGNUP above) decides
+    // sign-up flow - `signUpClosed` (config.ts) decides
     // whether prod accepts unknown emails. While closed, the plugin doesn't
     // even send a code to an address it doesn't know, so it can't be used to
     // mail strangers; while open, Turnstile (below) still gates the send.
@@ -259,12 +242,6 @@ export const authInstance = betterAuth({
       // Default is "plain" - a leaked DB read would hand over live codes.
       storeOTP: "hashed",
       async sendVerificationOTP({ email, otp }) {
-        // No sending credentials outside prod: the code goes to the wrangler
-        // console instead of an inbox, which is all local dev needs.
-        if (!process.env.CLOUDFLARE_EMAIL_TOKEN) {
-          console.log(`[auth] sign-in code for ${email}: ${otp}`);
-          return;
-        }
         await sendEmail({
           to: email,
           // Code in the subject too: it shows up in the notification, so the
@@ -308,10 +285,6 @@ export const authInstance = betterAuth({
       // over live sign-in links, and these live for a day.
       storeToken: "hashed",
       async sendMagicLink({ email, url }) {
-        if (!process.env.CLOUDFLARE_EMAIL_TOKEN) {
-          console.log(`[auth] magic link for ${email}: ${url}`);
-          return;
-        }
         await sendEmail({
           to: email,
           subject: "Your Openinary account is ready",
@@ -370,11 +343,7 @@ export const authInstance = betterAuth({
       // Inviting the same email again replaces the old link instead of stacking.
       cancelPendingInvitationsOnReInvite: true,
       async sendInvitationEmail({ id, email, role, organization: org, inviter }) {
-        const url = `${DASHBOARD_ORIGIN}/invite/${id}`;
-        if (!process.env.CLOUDFLARE_EMAIL_TOKEN) {
-          console.log(`[auth] team invitation for ${email}: ${url}`);
-          return;
-        }
+        const url = dashboardUrl.invitation(id);
         await sendEmail({
           to: email,
           ...invitationEmail({
@@ -416,7 +385,7 @@ export const authInstance = betterAuth({
     mcp({
       resource: MCP_RESOURCE,
       loginPage: DASHBOARD_ORIGIN,
-      consentPage: `${DASHBOARD_ORIGIN}/oauth/consent`,
+      consentPage: dashboardUrl.oauthConsent,
       scopes: ["openid", "profile", "email", "offline_access", MCP_SCOPE],
       allowDynamicClientRegistration: true,
       allowUnauthenticatedClientRegistration: true,
@@ -432,7 +401,7 @@ export const authInstance = betterAuth({
         MCP_SCOPE,
       ],
       postLogin: {
-        page: `${DASHBOARD_ORIGIN}/oauth/consent`,
+        page: dashboardUrl.oauthConsent,
         shouldRedirect: () => false,
         consentReferenceId: ({ session }) =>
           (session.activeOrganizationId as string | null | undefined) ??
@@ -463,11 +432,11 @@ export const authInstance = betterAuth({
     // known customer's address to it and mail them. This does not affect the
     // admin panel's own use of it - captcha hooks on `onRequest`, which only
     // fires for a real inbound request, never for a server-side auth.api call.
-    ...(process.env.TURNSTILE_SECRET_KEY
+    ...(TURNSTILE_SECRET_KEY
       ? [
           captcha({
             provider: "cloudflare-turnstile",
-            secretKey: process.env.TURNSTILE_SECRET_KEY,
+            secretKey: TURNSTILE_SECRET_KEY,
             endpoints: [
               "/email-otp/send-verification-otp",
               "/sign-in/magic-link",
@@ -476,12 +445,15 @@ export const authInstance = betterAuth({
         ]
       : []),
   ],
-  secret: process.env.BETTER_AUTH_SECRET,
-  baseURL: process.env.BETTER_AUTH_URL,
+  secret: AUTH_SECRET,
+  baseURL: AUTH_URL || undefined,
   // The jwt plugin's session-to-JWT endpoint: nothing here uses it, and its
   // tokens are signed with the access-token key.
   disabledPaths: ["/token"],
-  advanced: isOpeninaryDomain
+  // The ".openinary.dev" cookie domain only on a deploy: on a local
+  // http://localhost:3100 the browser silently rejects such a cookie, so
+  // sign-in "succeeds" and every later request is unauthenticated.
+  advanced: isProduction
     ? {
         crossSubDomainCookies: {
           enabled: true,
@@ -490,7 +462,7 @@ export const authInstance = betterAuth({
         // Preprod (preprod-cdn.openinary.dev) shares the .openinary.dev cookie
         // domain with prod: without its own prefix, signing in there would
         // overwrite the prod session cookie, and the reverse.
-        cookiePrefix: process.env.AUTH_COOKIE_PREFIX || undefined,
+        cookiePrefix: AUTH_COOKIE_PREFIX,
       }
     : undefined,
 });

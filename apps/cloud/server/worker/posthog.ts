@@ -1,9 +1,10 @@
+import { isProduction, POSTHOG_HOST, POSTHOG_PROJECT_TOKEN } from "./config.js";
 import { type DeliveryEvent, otlpLogsBody } from "./lib/delivery-log.js";
 
 // PostHog Logs is a generic OTLP receiver, so this is a plain POST rather
 // than an OpenTelemetry SDK - nothing in the Worker needs the SDK's batching
-// or its bundle. EU region to match the project the logs are read in.
-const ENDPOINT = "https://eu.i.posthog.com/i/v1/logs";
+// or its bundle.
+const ENDPOINT = `${POSTHOG_HOST}/i/v1/logs`;
 
 /**
  * Ships one account's window of deliveries to PostHog Logs. Called from
@@ -13,6 +14,7 @@ const ENDPOINT = "https://eu.i.posthog.com/i/v1/logs";
  *
  * Failures are swallowed after logging: this is observability, and losing a
  * window of it must never take down the Autumn flush that shares the alarm.
+ * Muted outside production, like the product events in lib/analytics.ts.
  *
  * ponytail: every delivery is shipped, including cache hits. At roughly 450
  * bytes a record that stays inside PostHog's 50 GB/month free tier until
@@ -21,11 +23,11 @@ const ENDPOINT = "https://eu.i.posthog.com/i/v1/logs";
  * lines.
  */
 export async function sendDeliveryLogs(
-  token: string | undefined,
   userId: string,
   events: DeliveryEvent[],
 ): Promise<void> {
-  if (!token || events.length === 0) return;
+  const token = POSTHOG_PROJECT_TOKEN;
+  if (!isProduction || !token || events.length === 0) return;
   try {
     const response = await fetch(ENDPOINT, {
       method: "POST",

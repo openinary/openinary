@@ -18,8 +18,6 @@ import {
 } from "../../shared/autumn.js";
 import { planSettingsUrl } from "../config.js";
 
-export { UPGRADE_PLAN };
-
 /** True if the account has at least `requiredBalance` left on `featureId`. */
 export async function checkFeature(
   userId: string,
@@ -199,15 +197,9 @@ async function usedSince(
   start: number,
 ): Promise<Partial<Record<string, number>>> {
   try {
-    const { list } = await autumn.events.aggregate({
-      customerId: userId,
-      featureId: CREDIT_METERED,
-      customRange: { start, end: Date.now() },
-      binSize: "day",
-    });
     const totals: Record<string, number> = {};
-    for (const bin of list) {
-      for (const [id, value] of Object.entries(bin.values)) {
+    for (const { values } of await getUsageHistory(userId, start)) {
+      for (const [id, value] of Object.entries(values)) {
         totals[id] = (totals[id] ?? 0) + (value ?? 0);
       }
     }
@@ -298,28 +290,13 @@ export async function quotaError(
   return quotaErrorBody(featureId, planId, planName);
 }
 
-/** The account's plan, for the caps enforced from Postgres (buckets, seats). */
+/**
+ * The account's plan, for the caps enforced from Postgres rather than as an
+ * Autumn balance (buckets, seats owner included): see PLANS in @openinary/plans.
+ */
 export async function getPlan(userId: string, data?: CustomerData) {
   const { planId } = await getUsage(userId, data);
   return planOf(planId);
-}
-
-/** Enforced here rather than as an Autumn balance: see PLANS in @openinary/plans. */
-export async function getBucketLimit(
-  userId: string,
-  data?: CustomerData,
-): Promise<number> {
-  const { planId } = await getUsage(userId, data);
-  return planOf(planId).buckets;
-}
-
-/** People allowed on the account, owner included: see PLANS in @openinary/plans. */
-export async function getSeatLimit(
-  userId: string,
-  data?: CustomerData,
-): Promise<number> {
-  const { planId } = await getUsage(userId, data);
-  return planOf(planId).seats;
 }
 
 /**

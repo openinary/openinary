@@ -1,8 +1,10 @@
 // What happens to everything derived from a stored original when the original
-// is deleted, renamed, moved or copied: its R2 object, its cached derivatives,
-// its video jobs and its media_duration row move together, so no caller can
-// leave one behind. Storage metering stays with the caller, which knows whose
-// account to credit.
+// is deleted, renamed, moved or copied: its R2 object, its cached derivatives
+// and its media_duration row go together, so no caller can leave one behind.
+// Video jobs are deleted with the file but not moved with it: a move purges
+// the derivatives they produced, so at the new path they would report a
+// "completed" video that no longer exists. Storage metering stays with the
+// caller, which knows whose account to credit.
 
 import { posix as path } from "node:path";
 import { getUniqueFilePath, stripUrlHostile } from "@openinary/core/url";
@@ -12,6 +14,7 @@ import {
   deleteDurationsUnder,
   moveDuration,
 } from "./media-duration.js";
+import type { MediaSweep } from "./bindings.js";
 import * as r2 from "./r2-storage.js";
 import { deleteVideoJobs, deleteVideoJobsUnder } from "./video-jobs.js";
 
@@ -68,7 +71,7 @@ export async function deleteFile(
   return { bytes: meta.size, jobsDeleted, cloudCacheFilesDeleted };
 }
 
-/** A folder, recursively. Returns the bytes freed. */
+/** Returns the bytes freed. */
 export async function deleteFolder(
   bucket: R2Bucket,
   tenantRoot: string,
@@ -94,7 +97,7 @@ export async function deleteFolder(
  * Queue if a tenant ever outgrows that.
  */
 export async function deleteTenant(
-  bucket: R2Bucket,
+  bucket: MediaSweep,
   tenantRoot: string,
 ): Promise<number> {
   const { bytes } = await r2.deleteFolder(bucket, tenantRoot, "");

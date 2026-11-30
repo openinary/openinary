@@ -38,7 +38,7 @@ function formatKey(format: string): string {
 export class MediaContainer extends Container<Env> {
   defaultPort = 3000;
   // 2m, not the old 10m: every stray request that reaches the container
-  // buys it this much standard-2 runtime, so keep the window short. Raise
+  // buys it this much runtime, so keep the window short. Raise
   // only if legitimate traffic shows cold-start pain between requests.
   sleepAfter = "2m";
   enableInternet = true;

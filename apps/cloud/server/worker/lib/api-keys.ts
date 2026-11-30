@@ -1,5 +1,5 @@
 // API keys belong to the account, not to whoever minted them: referenceId is
-// the account id (the owner's user id), so routes/tenant.ts resolves every
+// the account id (the owner's user id), so lib/identity.ts resolves every
 // key to the owner's storage and a key keeps working after its creator leaves
 // the team. Read and changed straight off the table, since better-auth's own
 // list/update/delete endpoints only reach the caller's personal keys.

@@ -8,7 +8,8 @@
 // their files, under the folder they picked.
 
 import { isReservedMediaPath } from "@openinary/core/url";
-import { type ExternalConnection, S3Bucket } from "./s3-bucket.js";
+import type { ExternalConnection } from "../shared/external-connection.js";
+import { S3Bucket } from "./s3-bucket.js";
 
 /**
  * One tenant's view of storage: keys under `public/{tenantRoot}/` live in the
