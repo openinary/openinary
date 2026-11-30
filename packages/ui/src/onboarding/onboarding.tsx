@@ -1,6 +1,6 @@
 "use client";
 
-import { MARK } from "@openinary/site";
+import { DOCS_SITE_URL, MARK } from "@openinary/site";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -94,6 +94,8 @@ export interface OnboardingProps {
   joining?: { name: string; logo?: string | null; detail: string };
   /** Cloud: the plan step's cards. Without them there is no plan step. */
   plans?: OnboardingPlan[];
+  /** Cloud: the plan step's subtitle, built by the caller from @openinary/plans. */
+  planNote?: string;
   /** Cloud: the plan to put forward on the plan step (picked on the site). */
   preferredPlan?: string;
   /** Cloud: people the current plan allows, owner included. */
@@ -174,7 +176,7 @@ export const ONBOARDING_SOURCES = [
 /** The role an invited person's answers are filed under. */
 export const ONBOARDING_JOINING_ROLE = "invited";
 
-const AUTH_DOCS_URL = "https://openinary.dev/docs/configuration/authentication";
+const AUTH_DOCS_URL = `${DOCS_SITE_URL}/configuration/authentication`;
 
 const COPY = {
   cloud: {
@@ -755,6 +757,7 @@ export function Onboarding({
   workspace,
   joining,
   plans,
+  planNote,
   preferredPlan,
   seatLimit,
   onMoreSeats,
@@ -1013,7 +1016,7 @@ export function Onboarding({
       ],
       plan: [
         answers.team ? `Pick a plan for ${teamLabel}` : "Pick a plan",
-        "Free costs nothing and stops at its limits. Pay as you go is $5 minimum usage, $5 of usage included every month, and you only pay for extra usage.",
+        planNote ?? "",
       ],
       invite: [
         `Invite your team to ${teamLabel}`,

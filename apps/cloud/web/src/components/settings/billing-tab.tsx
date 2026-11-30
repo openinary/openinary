@@ -85,7 +85,6 @@ const inSentence = (label: string) =>
 const capitalize = (value: string) =>
   value.charAt(0).toUpperCase() + value.slice(1).replaceAll("_", " ");
 
-/** "512 MB of storage", "100 image transformations", "5 min of video processing". */
 const amountOf = (feature: Feature, n: number) =>
   feature.id === "image_transformations" || feature.id === "cdn_requests"
     ? `${feature.format(n)} ${inSentence(feature.label)}`

@@ -1,4 +1,4 @@
-// The marketing site and the docs read every plan figure from this catalog.
+// The marketing site, the docs and the dashboards read every plan figure from this catalog.
 // A figure typed into their sources by hand drifts the day the catalog
 // changes (docs cloud/overview once said 5 buckets on Pay as you go while
 // this file said 100), so this fails on any.
@@ -15,6 +15,9 @@ const SOURCES = [
   { dir: "apps/marketing/lib", ext: /\.ts$/, skip: /\/generated\// },
   { dir: "apps/marketing/data", ext: /competitors\.json$/ },
   { dir: "apps/docs/src/content", ext: /\.mdx?$/ },
+  { dir: "apps/cloud/web/src", ext: /\.tsx?$/ },
+  { dir: "packages/ui/src", ext: /\.tsx?$/ },
+  { dir: "packages/dashboard/src", ext: /\.tsx?$/ },
 ];
 
 const paid = PLANS[UPGRADE_PLAN.id];
@@ -62,7 +65,7 @@ function* files(dir: string): Generator<string> {
   }
 }
 
-test("marketing and docs sources type no plan figure by hand", () => {
+test("sources type no plan figure by hand", () => {
   const found: string[] = [];
   for (const { dir, ext, skip } of SOURCES) {
     for (const path of files(join(root, dir))) {
