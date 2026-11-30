@@ -1,5 +1,6 @@
 // The two destructive paths, step by step: DELETE /buckets/:id and the admin
-// panel's account deletion. They used to be written twice and had drifted, so
+// panel's account deletion. They used to be written twice and had drifted
+// (account deletion never unpublished an external bucket's sealed secret), so
 // this pins every system each one touches, in order. Postgres, Autumn, Attio
 // and Loops are all plain fetches, so one fetch stub records them.
 
@@ -134,9 +135,11 @@ assert.deepEqual(steps, [
   "r2 delete public/ugc/acct/b1/a.jpg",
   "sql delete media_duration",
   "sql delete video_job",
+  "kv delete storage:b1",
   "r2 delete public/ugc/acct/b2/b.jpg",
   "sql delete media_duration",
   "sql delete video_job",
+  "kv delete storage:b2",
   "sql delete media_duration",
   "sql delete video_job",
   "meter acct wipe",

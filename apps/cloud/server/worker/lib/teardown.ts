@@ -1,5 +1,7 @@
 // Destroying a bucket, or a whole account, in every system that holds a piece
-// of it. One module so the two paths can't drift apart.
+// of it. One module so the two paths can't drift apart again: account
+// deletion used to skip unpublishConnection and leave external buckets'
+// sealed secrets in BUCKET_OWNERS for good.
 //
 // R2 before Postgres: nothing but a `bucket` row maps a tenant root back to an
 // account, so dropping the rows first would orphan every object, while a
@@ -59,6 +61,7 @@ export async function deleteAccountEverywhere(
   const buckets = await listBuckets(userId);
   for (const { id } of buckets) {
     await deleteTenant(env.MEDIA_BUCKET, tenantRootFor(userId, id));
+    await unpublishConnection(env.BUCKET_OWNERS, id);
   }
   // Rows of buckets that no longer exist, if any were left behind.
   await deleteDurationsUnder(accountRootFor(userId));
