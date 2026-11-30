@@ -35,7 +35,7 @@ function fromRow(row: typeof videoJob.$inferSelect): VideoJobRecord {
     file_path: row.filePath,
     params_json: row.paramsJson,
     cache_path: row.cachePath,
-    status: row.status as JobStatus,
+    status: row.status,
     priority: row.priority,
     progress: row.progress,
     error: row.error,

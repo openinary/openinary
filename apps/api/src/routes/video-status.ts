@@ -6,8 +6,14 @@ import {
   logger,
   serializeError,
   pathBelowMount,
-  videoStatusBody,
 } from "@openinary/core";
+import {
+  VIDEO_SIZE_NOT_FOUND,
+  VIDEO_STATUS_CACHED,
+  VIDEO_STATUS_NO_JOB,
+  videoStatusBody,
+} from "@openinary/core/eta";
+import { stat } from "fs/promises";
 import { deliveryTarget } from "@openinary/core/url";
 
 export function createVideoStatusRoute(deps: RouteDeps) {
@@ -22,7 +28,7 @@ export function createVideoStatusRoute(deps: RouteDeps) {
     const job = await videoJobQueue.getJobByPath(filePath, params);
     const cachePath = job?.cache_path ?? derivativeCachePath(paths.cache, filePath, params);
 
-    logger.info(
+    logger.debug(
       {
         requestPath: path,
         filePath,
@@ -39,7 +45,7 @@ export function createVideoStatusRoute(deps: RouteDeps) {
         if (existsInCloud) {
           const metadata = await storage.getOptimizedMetadata(filePath, params);
           if (metadata) {
-            logger.info(
+            logger.debug(
               {
                 filePath,
                 size: metadata.size,
@@ -68,7 +74,7 @@ export function createVideoStatusRoute(deps: RouteDeps) {
 
     const existsLocally = await existsInCache(cachePath);
 
-    logger.info(
+    logger.debug(
       {
         cachePath,
         existsLocally,
@@ -81,8 +87,7 @@ export function createVideoStatusRoute(deps: RouteDeps) {
     // saveToCache writes atomically, so a cache file that exists is complete.
     if (existsLocally || job?.status === "completed") {
       try {
-        const fs = await import("fs/promises");
-        const stats = await fs.stat(cachePath);
+        const stats = await stat(cachePath);
         return c.json({ size: stats.size, status: "ready" });
       } catch (error) {
         logger.error(
@@ -101,13 +106,7 @@ export function createVideoStatusRoute(deps: RouteDeps) {
       }
     }
 
-    return c.json(
-      {
-        status: "not_found",
-        message: "Optimized video not found",
-      },
-      404,
-    );
+    return c.json(VIDEO_SIZE_NOT_FOUND, 404);
   });
 
   /** GET /video-status/{path}: where the transform's job stands. */
@@ -118,17 +117,14 @@ export function createVideoStatusRoute(deps: RouteDeps) {
 
     if (!job) {
       if (await existsInCache(derivativeCachePath(paths.cache, filePath, params))) {
-        return c.json({ status: "completed", progress: 100 });
+        return c.json(VIDEO_STATUS_CACHED);
       }
 
       if (storage) {
         try {
           const existsInCloud = await storage.exists(filePath, params);
           if (existsInCloud) {
-            return c.json({
-              status: "completed",
-              progress: 100,
-            });
+            return c.json(VIDEO_STATUS_CACHED);
           }
         } catch (error) {
           logger.warn(
@@ -138,13 +134,7 @@ export function createVideoStatusRoute(deps: RouteDeps) {
         }
       }
 
-      return c.json(
-        {
-          status: "not_found",
-          message: "No processing job found for this video",
-        },
-        404,
-      );
+      return c.json(VIDEO_STATUS_NO_JOB, 404);
     }
 
     const estimate =

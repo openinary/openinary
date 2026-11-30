@@ -3,7 +3,8 @@ import { ORPCError } from "@orpc/server";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "../../shared/db/index.js";
 import { bucket } from "../../shared/db/schema/bucket.js";
-import { type ExternalInput, sealConnection } from "./external-bucket.js";
+import type { BucketConnection } from "@openinary/core/external-bucket";
+import { sealConnection } from "./external-bucket.js";
 import type { SealedConnection } from "../../shared/external-connection.js";
 
 export type Bucket = {
@@ -121,7 +122,7 @@ async function insertBucket(
   userId: string,
   name: string,
   active: boolean,
-  external?: ExternalInput,
+  external?: BucketConnection,
 ): Promise<Bucket & { sealed?: SealedConnection }> {
   const id = randomUUID();
   const sealed = external && (await sealConnection(id, external));
@@ -138,7 +139,7 @@ async function insertBucket(
  */
 export async function createExternalBucket(
   userId: string,
-  input: ExternalInput,
+  input: BucketConnection,
 ): Promise<{ bucket: Bucket; sealed: SealedConnection }> {
   const { sealed, ...bucket } = await insertBucket(userId, input.name, false, input);
   if (!sealed) throw new Error("External bucket created without a connection");
@@ -149,7 +150,7 @@ export async function createExternalBucket(
 export async function updateExternalBucket(
   userId: string,
   bucketId: string,
-  input: ExternalInput,
+  input: BucketConnection,
 ): Promise<SealedConnection> {
   const [row] = await db
     .select({ storage: bucket.storage })
