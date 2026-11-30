@@ -8,6 +8,7 @@ import { accessControl, roles } from "./access-control";
 import {
   type AuthPolicy,
   domainClaimMatches,
+  envPrefix,
   isEmailDomainAllowed,
   mayAccess,
   type ProviderConfig,
@@ -456,6 +457,16 @@ export function openSignUpProviders(policy: AuthPolicy): ProviderConfig[] {
   return policy.allowedDomains.length > 0 ? [] : policy.providers.filter((p) => p.allowSignUp);
 }
 
+/** One warning per provider open to anyone, naming the variables that close it. */
+export function openSignUpWarnings(policy: AuthPolicy): string[] {
+  return openSignUpProviders(policy).map(
+    (p) =>
+      `WARNING: anyone who can sign in to ${p.name} gets an account here as "${policy.defaultRole}", ` +
+      "with read access to the whole library at least. Set AUTH_ALLOWED_EMAIL_DOMAINS, " +
+      `or ${envPrefix(p.id)}ALLOW_SIGNUP=false and add people in Settings > Users.`,
+  );
+}
+
 let sharedPolicy: AuthPolicy | undefined;
 
 /** The instance's sign-in policy from AUTH_*, read once. Throws on a bad config. */
@@ -501,13 +512,7 @@ async function buildAuth(): Promise<Auth> {
   console.log(`  - Internal URL: ${process.env.BETTER_AUTH_INTERNAL_URL || "(not set)"}`);
   console.log(`  - Trusted origins: ${allowedOrigins().join(", ")}`);
   console.log(`  - Database: ${db.dialect} ${db.location}`);
-  for (const p of openSignUpProviders(policy)) {
-    console.warn(
-      `WARNING: anyone who can sign in to ${p.name} gets an account here as "${policy.defaultRole}", ` +
-        "with read access to the whole library at least. Set AUTH_ALLOWED_EMAIL_DOMAINS, " +
-        `or AUTH_${p.id.toUpperCase()}_ALLOW_SIGNUP=false and add people in Settings > Users.`,
-    );
-  }
+  for (const warning of openSignUpWarnings(policy)) console.warn(warning);
   if (process.env.NODE_ENV === "production" && !process.env.BETTER_AUTH_URL) {
     console.warn(
       "WARNING: BETTER_AUTH_URL is not set in production. Set it to your app's URL or sign-in and CORS may fail.",
