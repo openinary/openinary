@@ -11,10 +11,12 @@ import {
   Input,
 } from "@openinary/ui";
 import { useBuckets } from "@openinary/dashboard";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { useActiveBucket } from "@/components/active-bucket";
+import { rememberHasApiKey } from "@/components/dashboard-providers";
 import { authClient } from "@/lib/auth-client";
 import logger from "@/lib/logger";
 
@@ -53,6 +55,7 @@ function bucketOfKey(metadata: unknown): KeyBucket {
 }
 
 export function ApiKeyManager() {
+  const queryClient = useQueryClient();
   const [keys, setKeys] = useState<ApiKey[]>();
   const [error, setError] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -81,6 +84,7 @@ export function ApiKeyManager() {
       const result = await authClient.apiKey.list();
       if (result.error) throw new Error(result.error.message);
       setKeys(result.data.apiKeys);
+      rememberHasApiKey(queryClient, result.data.apiKeys.length);
     } catch (err) {
       logger.error("Error loading API keys", { error: err });
       setError("Failed to load API keys.");
