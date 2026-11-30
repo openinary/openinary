@@ -1,20 +1,17 @@
 import { Hono } from "hono";
 import { compress } from "hono/compress";
 import { mediaActionFor } from "shared";
-import {
-  createTransformRoute,
-  createAuthenticatedRoute,
-  createStorageRoute,
-  createDownloadRoute,
-  createDownloadFolderRoute,
-  createDownloadZipRoute,
-  createVideoStatusRoute,
-  createQueueEventsRoute,
-  createQueueRoute,
-  createInvalidateRoute,
-  type RouteDeps,
-} from "@openinary/core";
+import { createTransformRoute, type RouteDeps } from "@openinary/core";
+import { createAuthenticatedRoute } from "./routes/authenticated";
+import { createDownloadRoute } from "./routes/download";
+import { createDownloadFolderRoute } from "./routes/download-folder";
+import { createDownloadZipRoute } from "./routes/download-zip";
+import { createInvalidateRoute } from "./routes/invalidate";
+import { createQueueRoute } from "./routes/queue";
+import { createQueueEventsRoute } from "./routes/queue-events";
+import { createStorageRoute } from "./routes/storage";
 import { createUploadRoute } from "./routes/upload";
+import { createVideoStatusRoute } from "./routes/video-status";
 import type { ForwardPresigned } from "./middleware/presigned-upload-auth";
 import { logDelivery, noteApiUpload } from "./middleware/activity";
 import { measureDelivery } from "./middleware/metrics";

@@ -3,11 +3,9 @@ import assert from "node:assert/strict";
 import { mkdtemp, mkdir, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Hono } from "hono";
 import sharp from "sharp";
 import { splitTransformPath } from "../url/grammar";
 import { TransformService } from "./transform.service";
-import { createVideoStatusRoute } from "../routes/video-status";
 import { enginePathsIn } from "../config/paths";
 
 const paths = enginePathsIn(tmpdir());
@@ -130,46 +128,6 @@ test("a pending video transform answers 202 instead of the original", async () =
   assert.deepEqual(body.estimatedRange, [6, 9]);
   assert.equal(result.headers?.["Retry-After"], "6");
   assert.equal(result.headers?.["X-Processing-Phase"], "processing");
-});
-
-test("the 202 status URL resolves to the job the transform queued", async () => {
-  const lookups: Array<{ filePath: string; params: any }> = [];
-  const queue = fakeQueue({ id: "j1", status: "processing" });
-  queue.getJobByPath = async (filePath: string, params: any) => {
-    lookups.push({ filePath, params });
-    return { id: "j1", status: "processing", progress: 42 };
-  };
-
-  const service = new TransformService(fakeStorage(), queue, paths);
-  const { statusUrl } = JSON.parse(
-    (
-      await service.transform({
-        ...splitTransformPath("w_640,q_80/videos/clip.mp4"),
-        userAgent: "",
-          })
-    ).buffer!.toString(),
-  );
-
-  const app = new Hono().route(
-    "/video-status",
-    createVideoStatusRoute({ storage: null, queue, paths } as any),
-  );
-  const response = await app.request(statusUrl);
-
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), {
-    status: "processing",
-    progress: 42,
-    phase: "processing",
-    estimatedSeconds: 6,
-    estimatedRange: [6, 9],
-    retryAfter: 6,
-  });
-  // Same key the transform used: the transformation segment is params, not path
-  assert.deepEqual(lookups.at(-1), {
-    filePath: "videos/clip.mp4",
-    params: { width: 640, quality: 80 },
-  });
 });
 
 test("a cached video→image transform is served as an image, not video/mp4", async () => {

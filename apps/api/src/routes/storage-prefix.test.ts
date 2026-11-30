@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Hono } from "hono";
 import { createStorageRoute } from "./storage";
-import { invalidateListingCache } from "../utils/storage/listing-cache";
+import { invalidateListingCache } from "@openinary/core";
 
 // Listings return keys relative to the media prefix, so the prefix has to be
 // stripped by its own length. Stripping a fixed number of characters happens to

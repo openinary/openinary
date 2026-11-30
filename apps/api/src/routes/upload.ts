@@ -7,7 +7,6 @@ import {
   THUMBNAIL_PRIORITY,
   TRANSFORMATION_PRIORITY,
   TransformService,
-  generateUploadSignature,
   stripUrlHostile,
   validateUploadFileType,
   validateUploadContent,
@@ -25,6 +24,7 @@ import {
   signedScope,
 } from "../middleware/presigned-upload-auth";
 import { requirePermission } from "../middleware/auth";
+import { generateUploadSignature } from "../utils/signature";
 import heicConvert from "heic-convert";
 
 const MAX_FILE_SIZE =

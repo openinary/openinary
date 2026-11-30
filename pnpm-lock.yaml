@@ -89,6 +89,9 @@ importers:
       dotenv:
         specifier: ^17.2.1
         version: 17.2.1
+      fflate:
+        specifier: ^0.8.3
+        version: 0.8.3
       heic-convert:
         specifier: ^2.1.0
         version: 2.1.0
@@ -737,9 +740,6 @@ importers:
       '@webtoon/psd':
         specifier: ^0.4.0
         version: 0.4.0
-      fflate:
-        specifier: ^0.8.3
-        version: 0.8.3
       fluent-ffmpeg:
         specifier: ^2.1.2
         version: 2.1.3

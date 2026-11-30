@@ -1,7 +1,6 @@
 import { Hono } from "hono";
-import type { RouteDeps } from "../config/deps";
+import { type RouteDeps, logger, serializeError } from "@openinary/core";
 import { stream } from "hono/streaming";
-import logger, { serializeError } from "../utils/logger";
 
 interface SSEClient {
   id: string;

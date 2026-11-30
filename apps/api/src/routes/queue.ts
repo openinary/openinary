@@ -1,7 +1,5 @@
 import { Hono } from "hono";
-import type { RouteDeps } from "../config/deps";
-import type { JobStatus } from "../utils/video/queue-store";
-import logger, { serializeError } from "../utils/logger";
+import { type RouteDeps, type JobStatus, logger, serializeError } from "@openinary/core";
 
 export function createQueueRoute(deps: RouteDeps) {
   const { queue: videoJobQueue } = deps;

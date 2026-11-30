@@ -1,6 +1,7 @@
 import { Context, Next } from "hono";
 import { AuthVariables, authenticateRequest } from "./auth";
-import { verifyUploadSignature, logger, serializeError } from "@openinary/core";
+import { logger, serializeError } from "@openinary/core";
+import { verifyUploadSignature } from "../utils/signature";
 
 /**
  * What a presigned upload signs besides its expiry: the folder, and for a
