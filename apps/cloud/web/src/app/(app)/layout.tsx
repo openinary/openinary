@@ -2,6 +2,7 @@ import { ONBOARDED_COOKIE, SIDEBAR_COOKIE } from "@openinary/ui/server";
 import { cookies } from "next/headers";
 
 import { AppShell } from "@/components/app-shell";
+import { SIGNED_IN_HINT_COOKIE } from "@/lib/cookies";
 
 // The route group adds no URL segment: (app)/page.tsx is still "/". It exists
 // so every signed-in route shares one shell (session gate, providers, sidebar)
@@ -16,7 +17,7 @@ export default async function AppLayout({
 
   // Hint written by AppShell once the session is known, so the first paint
   // can guess which screen is coming (shell skeleton or sign-in form).
-  const signedIn = cookieStore.get("signed_in")?.value === "1";
+  const signedIn = cookieStore.get(SIGNED_IN_HINT_COOKIE)?.value === "1";
   // Written by OnboardingGate once an account here is known to be onboarded.
   const onboarded = cookieStore.get(ONBOARDED_COOKIE)?.value === "1";
   // Better Auth's own last-used cookie, so the sign-in form greets a

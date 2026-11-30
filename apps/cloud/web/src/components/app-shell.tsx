@@ -14,6 +14,7 @@ import { BucketSwitchProvider } from "@/components/sidebar/bucket-switch-context
 import SignInForm from "@/components/sign-in-form";
 import { SupportWidget } from "@/components/support";
 import { authClient } from "@/lib/auth-client";
+import { SIGNED_IN_HINT_COOKIE } from "@/lib/cookies";
 import { capturePlanIntent } from "@/lib/plan-intent";
 
 const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL;
@@ -113,7 +114,7 @@ export function AppShell({
   const signedIn = Boolean(session);
   useEffect(() => {
     if (isPending && !sessionKnown.current) return;
-    document.cookie = `signed_in=${signedIn ? 1 : 0}; path=/; max-age=31536000; samesite=lax`;
+    document.cookie = `${SIGNED_IN_HINT_COOKIE}=${signedIn ? 1 : 0}; path=/; max-age=31536000; samesite=lax`;
     // Same hint for the marketing site (openinary.dev), which swaps "Sign in"
     // for "Dashboard". Prod only: preprod would overwrite it.
     if (location.origin === APP_URL) {
