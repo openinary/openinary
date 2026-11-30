@@ -89,7 +89,7 @@ export function ActivityTab() {
       cell: (job) => (
         <span
           className={cn(
-            job.status === "failed" && "text-destructive",
+            job.status === "error" && "text-destructive",
             job.status === "processing" && "text-shimmer",
           )}
         >
