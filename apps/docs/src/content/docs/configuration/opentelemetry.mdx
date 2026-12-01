@@ -17,11 +17,11 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
 
 The endpoint is anything that accepts OTLP over HTTP: an [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/), Grafana Alloy, or a vendor's OTLP intake. The log line `OpenTelemetry export enabled` confirms it started.
 
-All the [SDK's standard variables](https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/) apply. The ones you are most likely to want:
+All the [SDK's standard variables](https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/) apply. The repository's `docker-compose.yml` only forwards the endpoint, headers, temporality and delivery-logs variables: add the others under `environment:` or in a `docker-compose.override.yml`. The ones you are most likely to want:
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | unset (export off) | Base URL; `/v1/metrics` and `/v1/logs` are appended |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | unset (export off unless a per-signal `..._METRICS_ENDPOINT` or `..._LOGS_ENDPOINT` is set) | Base URL; `/v1/metrics` and `/v1/logs` are appended |
 | `OTEL_EXPORTER_OTLP_HEADERS` | unset | Auth headers for a hosted backend, e.g. `Authorization=Bearer xyz` |
 | `OTEL_SERVICE_NAME` | `openinary` | Tells several instances apart |
 | `OTEL_RESOURCE_ATTRIBUTES` | unset | Extra labels on everything, e.g. `deployment.environment=prod` |
@@ -102,9 +102,9 @@ service:
     metrics: { receivers: [otlp], processors: [batch], exporters: [clickhouse] }
 ```
 
-Next to Openinary in `docker-compose.yml`:
+Add the Collector in a `docker-compose.override.yml` next to `docker-compose.yml`:
 
-```yaml
+```yaml title="docker-compose.override.yml"
 services:
   otel-collector:
     image: otel/opentelemetry-collector-contrib:0.164.0
@@ -116,11 +116,13 @@ services:
       CLICKHOUSE_USER: ${CLICKHOUSE_USER}
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
     restart: unless-stopped
+```
 
-  openinary:
-    environment:
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
-      OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE: delta
+Then point Openinary at it in `.env` (both variables are already forwarded to the `openinary` and `api` services):
+
+```bash title=".env"
+OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE=delta
 ```
 
 Then, for example, the most requested transformations of the last day:

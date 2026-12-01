@@ -14,14 +14,14 @@ A self-hosted instance can have as many users as you like. Each one has a role, 
 | Invalidate and clear the cache | | ✓ | ✓ |
 | Retry, cancel and delete video jobs | | ✓ | ✓ |
 | Create and manage their own API keys | | ✓ | ✓ |
-| Change workspace settings, such as the name and logo | | | ✓ |
-| Manage users: add, change roles, ban, remove | | | ✓ |
+| Change workspace settings (name, logo) and connect or manage buckets | | | ✓ |
+| Manage users: add, change roles, suspend, remove | | | ✓ |
 
-An API key acts with its owner's **current** role. Demote a member to viewer and their keys stop working, since viewers can't manage keys; they work again if the role comes back. Ban or remove them and their keys stop working.
+An API key acts with its owner's **current** role. Demote a member to viewer and their keys stop working, since viewers can't manage keys; they work again if the role comes back. Suspend or remove them and their keys stop working.
 
 ### The workspace
 
-An instance has one workspace: the name and logo everyone sees in the sidebar. Only admins set it, during their first-run setup or later in **Settings › Workspace**. Members and viewers see it, read-only, when they first sign in. Until an admin names it, it shows as "Openinary".
+An instance has one workspace: the name and logo everyone sees in the sidebar. Only admins set it, during their first-run setup or later in **Settings → Workspace**. Members and viewers see it, read-only, when they first sign in. Until an admin names it, it shows as "Openinary".
 
 ## The first admin
 
@@ -31,16 +31,16 @@ The first account on an instance is always made admin, however it is created:
 - from `OPENINARY_ADMIN_EMAIL` and `OPENINARY_ADMIN_PASSWORD` on first boot (see [admin bootstrap](/configuration/server#admin-bootstrap)),
 - or by the first person who signs in with SSO.
 
-A first account created through `/setup` or `OPENINARY_ADMIN_*` skips the email domain allowlist, so setting one up front can't lock you out of setup. A first account created through SSO does not: it must pass the allowlist like everyone else, so a stranger can't claim admin on a fresh instance with an account from another domain. If you plan to let the first SSO sign-in create the admin, sign in yourself straight after deploying, or set `AUTH_ADMIN_EMAILS` so the right person gets admin whatever the order.
+A first account created through `/setup` or `OPENINARY_ADMIN_*` skips the email domain allowlist, so setting one up front can't lock you out of setup. A first account created through SSO does not: it must pass the allowlist like everyone else, so a stranger can't claim admin on a fresh instance with an account from another domain. If you plan to let the first SSO sign-in create the admin, sign in yourself straight after deploying, or set `AUTH_ADMIN_EMAILS` so the right person gets admin whatever the order (over SSO, only once the provider marks the email verified).
 
 ## Adding people
 
 Once the first account exists, nobody can sign up with a password. New people get in one of two ways:
 
 - **Through SSO.** The first time someone signs in with a configured provider, an account is created with `AUTH_DEFAULT_ROLE` (`viewer` unless you change it), or admin if their address is in `AUTH_ADMIN_EMAILS`. The [email domain allowlist](#limit-sign-in-to-your-domains) decides who may.
-- **By an admin.** Go to **Settings › Users** to add someone, change their role, ban them or remove them.
+- **By an admin.** Go to **Settings → Users** to add someone (**Add user**), change their role, suspend them or remove them.
 
-Promote people in **Settings › Users** after their first sign-in, or set `AUTH_DEFAULT_ROLE=member` if everyone who can sign in should be able to upload.
+Promote people in **Settings → Users** after their first sign-in, or set `AUTH_DEFAULT_ROLE=member` if everyone who can sign in should be able to upload.
 
 <Warning>
   With a provider whose sign-up is open to anyone, such as a Google OAuth app
@@ -55,7 +55,7 @@ Promote people in **Settings › Users** after their first sign-in, or set `AUTH
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `AUTH_PROVIDERS` | | Provider ids to offer on the sign-in page, comma-separated, such as `google,corp`. Lowercase letters, digits and dashes. Each id is configured with the `AUTH_<ID>_*` variables below |
+| `AUTH_PROVIDERS` | | Provider ids to offer on the sign-in page, comma-separated, such as `google,corp`. Lowercase letters, digits and dashes, starting with a letter or digit, up to 32 characters. Each id is configured with the `AUTH_<ID>_*` variables below |
 | `AUTH_ALLOWED_EMAIL_DOMAINS` | | Only these email domains may sign in or be added, comma-separated, such as `acme.com,acme.io`. Empty: any domain. See [limit sign-in to your domains](#limit-sign-in-to-your-domains) |
 | `AUTH_DEFAULT_ROLE` | `viewer` | Role for new accounts: `viewer`, `member` or `admin` |
 | `AUTH_ADMIN_EMAILS` | | Addresses made admin when their account is created, comma-separated. They also skip the domain allowlist |
@@ -95,7 +95,7 @@ For an instance at `https://media.acme.com` with a provider called `google`, tha
 
 ### Docker Compose
 
-`docker-compose.yml` only passes the variables it lists to the container, and provider variable names depend on the ids you pick. It forwards:
+Projects made with `create-openinary` load the whole `.env` into the container, so every `AUTH_<ID>_*` variable reaches it and nothing below is needed. The repository's `docker-compose.yml` only passes the variables it lists, and provider variable names depend on the ids you pick. It forwards:
 
 - all the [general variables](#general),
 - `AUTH_GOOGLE_CLIENT_ID` and `AUTH_GOOGLE_CLIENT_SECRET`, for a provider with id `google`,
@@ -114,7 +114,7 @@ services:
       - AUTH_SSO_ALLOW_SIGNUP=${AUTH_SSO_ALLOW_SIGNUP:-}
 ```
 
-In the `full` image, both the dashboard (which serves `/api/auth`, sign-in and the callbacks) and the API (which checks roles on every request) receive the container's environment, so set each variable once. Running from source, put the same `AUTH_*` values in both `apps/web/.env` and `apps/api/.env`. On Coolify, Dokploy, Railway and similar platforms, add the variables in the platform's environment settings.
+In the `full` image, both the dashboard (which serves `/api/auth`, sign-in and the callbacks) and the API (which checks roles on every request) receive the container's environment, so set each variable once. Running from source, put the same `AUTH_*` values in both `apps/web/.env` and `apps/api/.env`. In development the redirect URI is the web app's: `http://localhost:3001/api/auth/callback/<id>`. On Coolify, Dokploy, Railway and similar platforms, add the variables in the platform's environment settings.
 
 ## Limit sign-in to your domains
 
@@ -131,10 +131,10 @@ This lets everyone in your Google Workspace sign in with their work account, and
 
 <Steps>
   <Step title="Create the consent screen">
-    In the [Google Cloud console](https://console.cloud.google.com/), pick or create a project, then open **Google Auth Platform** (formerly **APIs & Services › OAuth consent screen**). Set the app name and support email, and under **Audience** choose **Internal**. Internal apps only accept accounts from your Workspace organisation, and need no verification by Google.
+    In the [Google Cloud console](https://console.cloud.google.com/), pick or create a project, then open **Google Auth Platform** (formerly **APIs & Services → OAuth consent screen**). Set the app name and support email, and under **Audience** choose **Internal**. Internal apps only accept accounts from your Workspace organisation, and need no verification by Google.
   </Step>
   <Step title="Create the OAuth client">
-    Go to **Clients** (or **Credentials › Create credentials › OAuth client ID**) and choose application type **Web application**. Under **Authorized redirect URIs**, add:
+    Go to **Clients** (or **Credentials → Create credentials → OAuth client ID**) and choose application type **Web application**. Under **Authorized redirect URIs**, add:
 
     ```
     https://media.acme.com/api/auth/callback/google
@@ -170,7 +170,7 @@ Each recipe uses its own provider id. Register `${BETTER_AUTH_URL}/api/auth/call
 
 ### Microsoft Entra ID
 
-Register an app in **Entra admin center › App registrations**, with a **Web** redirect URI of `.../api/auth/callback/microsoft`. Create a secret under **Certificates & secrets**. The tenant id is on the app's overview page.
+Register an app in **Entra admin center → App registrations**, with a **Web** redirect URI of `.../api/auth/callback/microsoft`. Create a secret under **Certificates & secrets**. The tenant id is on the app's overview page.
 
 ```bash
 AUTH_PROVIDERS=microsoft
@@ -231,7 +231,7 @@ AUTH_AUTHENTIK_CLIENT_SECRET=...
 
 ### GitLab
 
-Create an application under **User settings › Applications**, or **Admin › Applications** on a self-managed instance, with the redirect URI `.../api/auth/callback/gitlab` and the scopes `openid`, `profile` and `email`.
+Create an application under **User settings → Applications**, or **Admin → Applications** on a self-managed instance, with the redirect URI `.../api/auth/callback/gitlab` and the scopes `openid`, `profile` and `email`.
 
 ```bash
 AUTH_PROVIDERS=gitlab
@@ -274,11 +274,11 @@ If the account has no avatar, it takes the picture the provider sends on the nex
 
 ## Upgrading an existing instance
 
-Before this release an instance allowed exactly one account. On upgrade, that account becomes the admin, and nothing else changes: password sign-in works as before, and no SSO is offered until you set `AUTH_PROVIDERS`. Existing API keys keep working, with their owner's admin role.
+Before v0.10.0 an instance allowed exactly one account. On upgrade, that account becomes the admin, and nothing else changes: password sign-in works as before, and no SSO is offered until you set `AUTH_PROVIDERS`. Existing API keys keep working, with their owner's admin role.
 
-An admin from before the upgrade doesn't see the first-run setup, so if your workspace was never named, set its name and logo in **Settings › Workspace**.
+An admin from before the upgrade doesn't see the first-run setup, so if your workspace was never named, set its name and logo in **Settings → Workspace**.
 
-To bring your team in, either add them from **Settings › Users** or configure a provider. If you sign in with SSO using the same verified email as your existing account, it is linked to that account rather than creating a new one.
+To bring your team in, either add them from **Settings → Users** or configure a provider. If you sign in with SSO using the same verified email as your existing account, it is linked to that account rather than creating a new one.
 
 ## Troubleshooting
 
@@ -288,11 +288,13 @@ To bring your team in, either add them from **Settings › Users** or configure 
 
 **"Your email domain isn't allowed on this instance."** The address isn't in `AUTH_ALLOWED_EMAIL_DOMAINS`. Add the domain, or add the address to `AUTH_ADMIN_EMAILS` if it should be an admin.
 
-**"Your identity provider didn't confirm this email address belongs to an allowed organisation."** With an allowlist, the provider didn't mark the email as verified, or, for Google, the account is a personal one without a matching Workspace `hd`. Sign in with the work account. For a provider that never sends `email_verified` but owns all its addresses, set `AUTH_<ID>_TRUST_EMAIL=true`.
+**"Your identity provider didn't confirm your email address belongs to an allowed organisation."** With an allowlist, the provider didn't mark the email as verified, or, for Google, the account is a personal one without a matching Workspace `hd`. Sign in with the work account. For a provider that never sends `email_verified` but owns all its addresses, set `AUTH_<ID>_TRUST_EMAIL=true`.
 
-**"Your account doesn't have access to this instance."** The account exists but is banned, or its domain is no longer allowed. An admin can lift a ban in **Settings › Users**.
+**"Your account has been suspended on this instance."** An admin can restore it in **Settings → Users**.
 
-**"Setup is already completed."** Password sign-up is closed once the first account exists. Ask an admin to add you, or sign in with SSO.
+**"Your account no longer has access to this instance."** The account exists, but its email domain is no longer in `AUTH_ALLOWED_EMAIL_DOMAINS`.
+
+**"You don't have an account here yet."** Password sign-up is closed once the first account exists. Ask an admin to add you, or sign in with SSO.
 
 **The server doesn't start: `Invalid sign-in configuration: …`.** The message names the variable to fix. Under Docker Compose, also check the variable actually reaches the container (`docker compose config` shows what is passed): ids other than `google` and `sso` need a [`docker-compose.override.yml`](#docker-compose).
 
@@ -308,3 +310,14 @@ To bring your team in, either add them from **Settings › Users** or configure 
     Sessions, API keys and the auth database.
   </Card>
 </CardGroup>
+
+<ForAgents />
+
+## For the agent
+
+- Redirect URI to register at the provider: `${BETTER_AUTH_URL}/api/auth/callback/<id>`. In development: `http://localhost:3001/api/auth/callback/<id>`.
+- After a change, check the startup log: `docker compose logs openinary | grep -A8 "Better Auth configuration"` prints the sign-in methods, allowed domains, default role and public URL.
+- `docker compose config` shows which variables reach the container. With the repository's compose file only the ids `google` and `sso` are forwarded, and the advanced options need a `docker-compose.override.yml`. A `create-openinary` project loads the whole `.env`.
+- Booleans accept `true`/`false`, `1`/`0`, `yes`/`no`, `on`/`off`.
+- Sign-in error codes, as the API returns them: `DOMAIN_NOT_ALLOWED`, `EMAIL_NOT_VERIFIED`, `ACCESS_REVOKED`, `BANNED_USER`, `SIGN_UP_CLOSED`, `PASSWORD_LOGIN_DISABLED`.
+- Client secrets are the user's: have them paste them into `.env` or the platform settings themselves.

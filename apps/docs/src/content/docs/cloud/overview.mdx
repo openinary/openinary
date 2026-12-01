@@ -33,11 +33,11 @@ Cloud is in public alpha, and sign-up is open to everyone. It is early, so tell 
   <Step title="Enter the code">
     You receive a **6-digit code** by email (valid 10 minutes). Enter it and
     you're in, on the [Free plan](#plans-and-limits). You can also sign in
-    with **Google**.
+    with **Google** or **GitHub**.
   </Step>
 </Steps>
 
-There are no passwords. Every sign-in is a fresh emailed code, or Google. If you joined during the invite-only phase and your link expired, request a code from the sign-in page, your account already exists.
+There are no passwords. Every sign-in is a fresh emailed code, Google or GitHub. If you joined during the invite-only phase and your link expired, request a code from the sign-in page, your account already exists.
 
 ## Buckets
 
@@ -50,9 +50,9 @@ in your delivery URLs, so a staging bucket can't serve a production asset.
 - **API keys are pinned to a single bucket** when you create them, and can't be
   re-scoped afterwards. What an integration writes to therefore never depends on
   what's selected in the dashboard.
-- Deleting a bucket deletes its files and every API key pinned to it.
+- Deleting a bucket deletes its files and every API key pinned to it. Your last bucket can't be deleted, and a bucket in [your own storage](/cloud/buckets) is disconnected instead, its files left in place.
 
-Manage them in the dashboard under **Settings → Buckets**.
+Manage them in the dashboard under **Settings → Buckets**. See [Buckets](/cloud/buckets).
 
 ## Plans and limits
 
@@ -64,7 +64,7 @@ this:
 - After that, you only pay for extra usage.
 
 Every resource is charged at its price below, in dollars, from the first unit.
-Upgrade from **Settings → Plan**.
+Upgrade from **Settings → Usage & billing**, with **Enable pay as you go**.
 
 <PlanTable />
 
@@ -74,8 +74,9 @@ requests. Storage is charged by the day it is held.
 
 Hitting a limit on Free returns [`402`](/cloud/api#errors) until the monthly allowance resets. Storage is cumulative and does not reset. Video is metered on how long the transform ran, not on the video's length, and cached deliveries never count as transformations.
 
-Live usage, the deliveries behind each number, and your video jobs are in
-**Settings → Usage** and **Settings → Plan**.
+Live usage and your plan are in **Settings → Usage & billing**. The deliveries
+and video jobs behind each number are in **Settings → Logs**. Both are also in
+the sidebar, as **Usage** and **Logs**.
 
 ## What's different from self-hosted
 

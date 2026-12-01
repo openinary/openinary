@@ -3,11 +3,11 @@ title: "Database"
 description: "SQLite by default with nothing to set up, or Postgres through DATABASE_URL when several nodes share one instance."
 ---
 
-Openinary keeps accounts, API keys, sessions, settings, the video queue and the delivery log in one database. By default that's a SQLite file on the data volume, and there's nothing to configure. Postgres is an opt-in for running several nodes against one shared database.
+Openinary keeps accounts, API keys, sessions, settings, connected buckets, the video queue and the delivery log in one database. By default that's a SQLite file on the data volume, and there's nothing to configure. Postgres is an opt-in for running several nodes against one shared database.
 
 ## SQLite, the default
 
-With no `DATABASE_URL`, Openinary uses a single SQLite file at `DB_PATH` (`/app/data/auth.db` in the Docker images). It's created and kept up to date at startup. Back it up by copying the file while the instance is stopped, or with `sqlite3 /app/data/auth.db ".backup /app/data/backup.db"` while it runs.
+With no `DATABASE_URL`, Openinary uses a single SQLite file at `DB_PATH` (`/app/data/auth.db` in the Docker images). It's created and kept up to date at startup. Back it up by copying the file while the instance is stopped, or while it runs with `docker compose --profile full exec openinary sqlite3 /app/data/auth.db ".backup /app/data/backup.db"` (both images ship `sqlite3`).
 
 This is the right choice for a single container, which is most installs. Existing instances keep using it unchanged.
 
@@ -20,7 +20,7 @@ Pick Postgres when:
 
 If neither applies, stay on SQLite.
 
-Several nodes on one Postgres database share accounts, API keys, sessions, settings, the video queue and the delivery log.
+Several nodes on one Postgres database share accounts, API keys, sessions, settings, connected buckets, the video queue and the delivery log.
 
 ### Video processing across nodes
 
@@ -84,11 +84,11 @@ For libpq's meaning of `require` (encrypt, don't verify), add `uselibpqcompat=tr
 The repository has a Compose overlay that adds a Postgres container next to the `full` profile:
 
 ```bash
-POSTGRES_PASSWORD=$(openssl rand -hex 24) \
-  docker compose -f docker-compose.yml -f docker-compose.postgres.yml --profile full up -d
+echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" >> .env
+docker compose -f docker-compose.yml -f docker-compose.postgres.yml --profile full up -d
 ```
 
-Keep `POSTGRES_PASSWORD` in your `.env` afterwards, since the overlay needs it on every start. For production, a managed Postgres or an operator such as CloudNativePG gives you backups and failover that a single container doesn't.
+The overlay reads `POSTGRES_PASSWORD` from `.env` on every start. For production, a managed Postgres or an operator such as CloudNativePG gives you backups and failover that a single container doesn't.
 
 ## Move an existing instance from SQLite
 
@@ -152,7 +152,7 @@ A copy script moves everything (accounts, roles, passwords, SSO links, sessions,
   </Step>
 </Steps>
 
-With the `api` profile, use `--profile api` and the `api` service in these commands instead of `openinary`. From a source checkout instead of Docker, run `pnpm --filter shared db:copy-to-postgres -- --from data/auth.db --to "$DATABASE_URL" --dry-run`.
+With the `api` profile, use `--profile api` and the `api` service in these commands instead of `openinary`. Moving into the overlay's own Postgres? Add `-f docker-compose.yml -f docker-compose.postgres.yml` to every command (the overlay sets `DATABASE_URL` and `PGPASSWORD`), and start the database alone first with `... up -d postgres`. From a source checkout instead of Docker, run `pnpm --filter shared db:copy-to-postgres -- --from data/auth.db --to "$DATABASE_URL" --dry-run`.
 
 ### What the copy does, exactly
 
@@ -187,3 +187,13 @@ Remove `DATABASE_URL` and restart. The SQLite file was never modified, so the in
     S3-compatible storage, which every node must share.
   </Card>
 </CardGroup>
+
+<ForAgents />
+
+## For the agent
+
+- Decision rule: stay on SQLite unless the user runs several nodes against one instance.
+- Postgres env: `DATABASE_URL`, `PGPASSWORD` (not forwarded by the base `docker-compose.yml`), optionally `DATABASE_POOL_MAX`, and the same `BETTER_AUTH_SECRET` on every node.
+- Verify: `docker compose logs openinary | grep "Database:"` names `postgres`.
+- Copy: always run `--dry-run` first. The script exits non-zero when the target isn't empty or the counts don't match, and keeps nothing.
+- Gotchas: platforms such as Coolify or Railway can inject their own `DATABASE_URL`, which stops startup next to an existing SQLite file (`DATABASE_IGNORE_SQLITE=1` only if the user confirms they want an empty database). `sslmode=require` behaves like `verify-full` unless `uselibpqcompat=true`.

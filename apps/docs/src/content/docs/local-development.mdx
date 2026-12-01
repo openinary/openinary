@@ -9,10 +9,11 @@ Clone, install, run:
 git clone https://github.com/openinary/openinary.git
 cd openinary
 pnpm install
+pnpm init-env
 pnpm dev
 ```
 
-`pnpm dev` starts both services in parallel.
+`pnpm init-env` writes `apps/api/.env` with a generated `BETTER_AUTH_SECRET`, and `apps/web/.env` from its template. The API won't start without that secret. `pnpm dev` starts both services in parallel.
 
 | Service       | URL                   |
 | ------------- | --------------------- |
@@ -23,14 +24,14 @@ Run them one at a time with `pnpm dev:api` (:3000) or `pnpm dev:web` (:3001).
 
 ## First run
 
-Visit **http://localhost:3001** and you are redirected to `/setup` to create your admin account. Once logged in, open **API Keys** from the bottom-left profile menu to generate your first key.
+Visit **http://localhost:3001** and you are redirected to `/setup` to create your admin account. Once logged in, open **API keys** in the sidebar and click **New API key**.
 
 ## Prerequisites
 
 | Tool    | Version    | Notes                            |
 | ------- | ---------- | -------------------------------- |
-| Node.js | ≥ 20.0.0   | `node --version` to check        |
-| pnpm    | ≥ 9.0.0    | `npm install -g pnpm` to install |
+| Node.js | ≥ 20.12.0  | `node --version` to check        |
+| pnpm    | ≥ 10       | `corepack enable` installs the pinned version |
 | FFmpeg  | any recent | Required for video processing    |
 
 <Tabs>
@@ -95,3 +96,18 @@ Uploaded files land in `apps/api/public/` by default. For cloud storage, set the
     Understand how the monorepo is organized before contributing.
   </Card>
 </CardGroup>
+
+<ForAgents />
+
+## For the agent
+
+```bash
+pnpm install
+pnpm init-env
+pnpm dev
+curl -s http://localhost:3000/health
+```
+
+- Node 20.12+ and pnpm 10 (`corepack enable`). FFmpeg on the `PATH` for video.
+- The API reads `BETTER_AUTH_SECRET` from the environment, then `apps/api/.env`. Changing it after the first run stops startup with `BETTER_AUTH_SECRET mismatch`.
+- In development the API answers at the root (`http://localhost:3000/upload`), without `/api`.

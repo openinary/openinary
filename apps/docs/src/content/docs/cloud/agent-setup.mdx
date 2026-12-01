@@ -19,7 +19,7 @@ Connect Openinary, then stop and ask the user what they want. Connecting is not 
 
 It sets up two things:
 
-- **The Openinary MCP server**, `https://cdn.openinary.dev/mcp`. Tools that act on the user's bucket: list, upload, move, rename, delete, get delivery URLs. Streamable HTTP, OAuth 2.0 with dynamic client registration and PKCE. The user signs in and approves the agent in their browser; there is no API key to handle.
+- **The Openinary MCP server**, `https://cdn.openinary.dev/mcp`. Tools that act on the bucket active in the user's dashboard (switching buckets there changes the one you see): list, upload, create folders, move, rename, delete, get delivery URLs. Streamable HTTP, OAuth 2.0 with dynamic client registration and PKCE. The user signs in and approves the agent in their browser; there is no API key to handle.
 - **The openinary skill**: how to integrate Openinary into a project and migrate from Cloudinary, loaded only when needed.
 
 ## First: can you edit files on this machine?
@@ -78,7 +78,7 @@ Say exactly what the user has to do, then wait for them.
 
 ## 4. Verify
 
-Call the Openinary tool `get_account`. It answers with the account's API host and bucket id. If it fails, the sign-in did not complete: ask the user to retry it.
+Call the Openinary tool `get_account`. It answers with the account's API host, bucket id, delivery base, URL templates (`deliveryUrl`, `originalUrl`) and the dashboard link to create an API key. If it fails, the sign-in did not complete: ask the user to retry it.
 
 ## 5. Report, then ask
 

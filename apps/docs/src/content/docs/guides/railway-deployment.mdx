@@ -12,16 +12,16 @@ Railway is the shortest Openinary deploy: one click, one required variable, and 
 <Frame>
   <img
     src="/docs/images/Light---Railway-Template.png"
-    alt="Light Railway Template"
-    title="Light Railway Template"
+    alt="The Openinary template on Railway"
+    title="The Openinary template on Railway"
     lightAlt="Railway Template Preview"
     darkAlt="Railway Template Preview"
     className="dark:hidden"
   />
   <img
     src="/docs/images/Railway-Template---Dark.png"
-    alt="Light Railway Template"
-    title="Light Railway Template"
+    alt="The Openinary template on Railway"
+    title="The Openinary template on Railway"
     lightAlt="Railway Template Preview"
     darkAlt="Railway Template Preview"
     className="hidden dark:block"
@@ -85,7 +85,7 @@ STORAGE_PUBLIC_URL=https://assets.example.com
 # Stricter CORS (set to your frontend origin)
 CORS_ORIGIN=https://yourapp.com
 
-# Sign transformation URLs
+# Signed URLs and the file uploader's presigned uploads (openssl rand -hex 32)
 API_SECRET=your-hex-secret
 ```
 
@@ -93,7 +93,7 @@ See [Server configuration](/configuration/server) and [Storage configuration](/c
 
 ## Troubleshooting
 
-Check the build logs under **Openinary App → Deployments**. Confirm `BETTER_AUTH_SECRET` is at least 32 characters, and that `BETTER_AUTH_URL` matches your Railway public URL exactly, with no trailing slash. If problems persist, [open an issue on GitHub](https://github.com/openinary/openinary/issues) with your deployment logs.
+Check the build logs under **Openinary App → Deployments**. Confirm `BETTER_AUTH_SECRET` is at least 32 characters and has not changed since the first deploy (the app refuses to start with `BETTER_AUTH_SECRET mismatch`), and that `BETTER_AUTH_URL` matches your Railway public URL exactly, with `https://` and no trailing slash. If problems persist, [open an issue on GitHub](https://github.com/openinary/openinary/issues) with your deployment logs.
 
 ## Next steps
 
@@ -106,3 +106,13 @@ Check the build logs under **Openinary App → Deployments**. Confirm `BETTER_AU
     Resize, trim, and extract thumbnails from videos.
   </Card>
 </CardGroup>
+
+<ForAgents />
+
+## For the agent
+
+- The template provisions the app, a Railway bucket already wired to `STORAGE_*`, and a volume on `/app/data`. The user only sets `BETTER_AUTH_SECRET` in the template form, then `BETTER_AUTH_URL` once Railway has generated the domain.
+- `BETTER_AUTH_URL` is the public `https://` origin, no trailing slash. Never change `BETTER_AUTH_SECRET` after the first deploy.
+- Add `API_SECRET` (`openssl rand -hex 32`) for signed URLs and the file uploader.
+- Verify: `curl -s https://<app>.up.railway.app/health`. The API is under `/api`.
+- Tell the user to open the URL and create the admin account right away: `/setup` is public until they do.

@@ -9,30 +9,31 @@ file unless you [opt into Postgres](/configuration/database). A key travels
 as a bearer token:
 
 ```bash
-curl -H "Authorization: Bearer sk_your_key_here" \
-  http://localhost:3000/upload
+curl -H "Authorization: Bearer your_api_key" \
+  -F "files=@photo.jpg" \
+  http://localhost:3000/api/upload
 ```
 
-The auth layer is [Better Auth](https://www.better-auth.com) on that database.
+The `/api` prefix is for the full stack image, where nginx serves the dashboard at the root; API-only instances answer at `/upload`. The auth layer is [Better Auth](https://www.better-auth.com) on that database.
 
 ## API keys
 
 How you get the first one depends on the mode.
 
-In fullstack mode, visit `/setup` to create your admin account, then `/api-keys` in
-the dashboard to create the key. A key acts with its owner's current role, and a
+In fullstack mode, visit `/setup` to create your admin account, then **API keys** in
+the sidebar (`/settings/api-keys`) to create the key. A key acts with its owner's current role, and a
 viewer's keys don't work at all. See [users & single sign-on](/configuration/authentication).
 
 In API-only mode the server generates a key on first startup and prints it to the
-console. It is shown once and cannot be retrieved later, so copy it now:
+console. It is shown once, on the log line starting `API Key:`, and cannot be retrieved later, so copy it now. It expires after one year:
 
 ```bash
 docker logs <container-id>
 ```
 
 After that: store keys in environment variables, never in source code. Create one
-key per service or environment. Set an expiration at creation time (`expiresIn`,
-in seconds). Rotate regularly, and disable unused keys promptly.
+key per service or environment. Set an expiration at creation time (in days in the
+dashboard, up to 3650; `expiresIn` in seconds through the API). Both default to one year. Rotate regularly, and disable unused keys promptly.
 
 Every route and its auth requirement is listed in the
 [API Reference](/api-reference), along with the rate limiting
@@ -51,10 +52,10 @@ network.
 
 | Table          | Contents                          |
 | -------------- | --------------------------------- |
-| `user`         | Accounts with their role and ban status, passwords scrypt-hashed |
+| `user`         | Accounts with their role and suspension status |
 | `session`      | Web sessions                      |
 | `apiKey`       | API keys, hashed before storage   |
-| `account`      | Password credentials and linked SSO providers |
+| `account`      | Password credentials (scrypt-hashed) and linked SSO providers |
 | `verification` | Email/phone verification tokens   |
 
 ## Upload and delivery
@@ -94,13 +95,14 @@ needs a privileged container or extra capabilities.
 
 <Steps>
 <Step title="Disable the key">
-Go to `/api-keys` in the dashboard and disable or delete the key immediately.
+Revoke the key under **API keys** in the dashboard (`/settings/api-keys`), or disable it through the API with `PATCH /api-keys/<id>` and `{"enabled": false}`.
 </Step>
 
 <Step title="Review logs">
 ```bash
-docker compose logs api | grep "api_key.success"
+docker compose logs openinary | grep "auth.api_key.success"
 ```
+Each line carries the key's `apiKeyId`. Use the `api` service instead of `openinary` with the API-only profile.
 </Step>
 
 <Step title="Issue a replacement">
@@ -113,10 +115,10 @@ Create a new key and update all services that used the compromised one.
 <Accordion title="Database integrity check">
 
 ```bash
-docker compose exec api sqlite3 /app/data/auth.db "PRAGMA integrity_check;"
+docker compose exec openinary sqlite3 /app/data/auth.db "PRAGMA integrity_check;"
 ```
 
-A healthy database returns `ok`. (SQLite only: on Postgres, use your provider's tools.) If it reports errors, restore from your most recent backup and restart.
+A healthy database returns `ok`. Use the `api` service with the API-only profile. (SQLite only: on Postgres, use your provider's tools.) If it reports errors, restore from your most recent backup and restart.
 
 </Accordion>
 </AccordionGroup>
@@ -132,3 +134,12 @@ A healthy database returns `ok`. (SQLite only: on Postgres, use your provider's 
   Better Auth API Key plugin reference.
 </Card>
 </CardGroup>
+
+<ForAgents />
+
+## For the agent
+
+- API keys endpoints (session or key with the right role; under `/api` on the full stack image): `POST /api-keys/create` with `{ name, expiresIn (seconds), bucketId? }`, `GET /api-keys/list`, `PATCH /api-keys/:keyId` with `{ name?, enabled? }`, `DELETE /api-keys/:keyId`.
+- The initial API-only key is on the log line starting `API Key:`. It is the user's: point them to it, don't copy it into the conversation.
+- Service names: `openinary` for the full stack profile, `api` for the API-only profile.
+- Never rotate `BETTER_AUTH_SECRET` to fix an auth issue: startup refuses a different secret until the `secret_hash` row in `app_state` is deleted, which signs everyone out.

@@ -20,14 +20,14 @@ openinary/
 │       ├── server/   #   API worker + media container
 │       ├── web/      #   Customer dashboard
 │       └── admin/    #   Back office
-├── packages/         # core, ui, dashboard, plans, cli, registry, shared (AGPL-3.0)
+├── packages/         # core, ui, dashboard, plans, site, telemetry-schema, cli, registry, shared
 ├── docker/           # Optimized Dockerfiles
-├── scripts/          # Release, env bootstrap, database hardening
+├── scripts/          # Env bootstrap, database hardening, build and pre-prod checks
 └── docker-compose.yml
 ```
 
 Everything is AGPL-3.0 except `apps/cloud/`, which is source-available under a
-commercial license, and `apps/marketing/`, which is MIT. Self-hosting needs
+commercial license, and `apps/marketing/` and `packages/cli`, which are MIT. Self-hosting needs
 nothing from `apps/cloud/`.
 
 ## packages/
@@ -38,6 +38,8 @@ nothing from `apps/cloud/`.
 | `@openinary/ui` | React components, including the file uploader. |
 | `@openinary/dashboard` | The dashboard screens shared by `apps/web` and `apps/cloud/web`. Source only: each app compiles it with `transpilePackages` and plugs in its own adapter. |
 | `@openinary/plans` | The Cloud plan catalog (plans, metered features, limits), read by the marketing site, the Cloud dashboard, the back office and the Cloud server. |
+| `@openinary/site` | Constants, links and copy shared by the marketing site, the docs, the dashboards and the CLI. |
+| `@openinary/telemetry-schema` | The telemetry event whitelist shared by `apps/api` and `apps/telemetry`. |
 | `create-openinary` | The CLI (`npx create-openinary`), published to npm. |
 | `registry` | shadcn/ui registry source. Builds into `apps/marketing/public/r`, which is what serves `openinary.dev/r`. The output is generated, not committed. |
 | `shared` | The self-hosted database layer (SQLite by default, Postgres opt-in; schema and migrations), auth config and environment helpers, used by `apps/api` and `apps/web`. |
@@ -57,41 +59,42 @@ implementation.
 ```bash
 packages/core/src/
 ├── url/              # "@openinary/core/url": URL grammar, cache keys, format negotiation,
-│                     #   media types, storage layout, HMAC. No sharp, ffmpeg or fs, so the
+│                     #   media types, storage layout, HMAC and upload signing. No sharp, ffmpeg or fs, so the
 │                     #   Cloud Worker imports it too
 ├── config/           # RouteDeps and the engine's local paths (public, cache, temp)
-├── routes/           # transform, authenticated, storage, queue, download, invalidate, video-status
+├── routes/           # The transform route and delivery helpers
 ├── services/         # TransformService, the entry point for every delivery request
 └── utils/
     ├── image/        # Sharp-based image pipeline
     ├── video/        # FFmpeg pipeline and worker settings (the database job store lives in apps/api)
     ├── storage/      # S3-compatible client (AWS, R2, MinIO…)
     ├── video-job-queue.ts  # The video queue and its worker
-    ├── cache.ts      # Local derivative cache
-    └── signature.ts  # Signed URLs and presigned uploads
+    └── cache.ts      # Local derivative cache
 ```
 
 The routes take their storage, queue and secrets from the app that mounts them
 (`RouteDeps`, local paths included), and the queue takes its video settings the
 same way, so nothing is read from the environment inside the engine.
 
-**Key dependencies:** `sharp`, `fluent-ffmpeg`, `@aws-sdk/client-s3`, `@webtoon/psd`, `fflate`, `hono`, `pino`
+**Key dependencies:** `sharp`, `fluent-ffmpeg`, `@aws-sdk/client-s3`, `@webtoon/psd`, `hono`, `pino`
 
 ## apps/api
 
-The self-hosted server. It wires the engine to HTTP: startup, auth, rate limiting,
-and the three routes specific to a self-hosted instance. Everything else is
-mounted from `@openinary/core`.
+The self-hosted server. It wires the engine to HTTP: startup, auth, rate limiting
+and every route except `/t`, which is mounted from `@openinary/core`.
 
 ```bash
 apps/api/src/
-├── routes/           # activity, api-keys, health, onboarding, upload
-├── middleware/       # apiKeyAuth, rate limiting, presigned upload auth, delivery log
-├── config/           # STORAGE_* and VIDEO_* resolution, queue wiring, deployment mode
-└── utils/            # Delivery log, client IP, telemetry
+├── server.ts, index.ts, media-app.ts  # Startup, app routes, media routes per bucket
+├── routes/           # upload, storage, queue, buckets, api-keys, authenticated, download*,
+│                     #   invalidate, video-status, activity, onboarding, health
+├── middleware/       # auth (API key / session), rate limit, presigned upload auth,
+│                     #   delivery log, metrics (OpenTelemetry)
+├── config/           # Buckets and video queue wiring, STORAGE_* resolution, video job store, mode
+└── utils/            # Signature checks, telemetry, OpenTelemetry, client IP, delivery log
 ```
 
-**Key dependencies:** `hono`, `@openinary/core`, `shared`, `heic-convert`, `zod`
+**Key dependencies:** `hono`, `@openinary/core`, `shared`, `@openinary/telemetry-schema`, `heic-convert`, `fflate`, `@opentelemetry/*`
 
 ## apps/web
 
@@ -130,21 +133,24 @@ packages/shared/src/
 ├── db/             # Kysely over SQLite (default) or Postgres: schema, per-dialect migrations
 ├── scripts/        # sqlite-to-postgres.ts, the one-time copy to Postgres
 ├── auth.ts         # Better Auth config and API key plugin (createAuth / getAuth)
+├── auth-config.ts  # SSO provider config
+├── permissions.ts, access-control.ts  # Roles and what each may do
 ├── auth-client.ts  # Client-side auth helpers
 ├── env.ts          # Allowed origins, placeholder secrets, version
-├── telemetry.ts    # Telemetry payload schema
 └── index.ts
 ```
 
-Both apps import through the `"shared"` and `"shared/*"` entry points defined in
-`packages/shared/package.json`.
+Both apps import through `shared` and its subpaths `shared/auth`, `shared/auth-client`,
+`shared/permissions` and `shared/access-control`, defined in `packages/shared/package.json`.
 
 ## Dependency flow
 
 ```
 api  →  @openinary/core  →  sharp, fluent-ffmpeg, @aws-sdk/client-s3
 api  →  shared           →  better-auth, @better-auth/api-key, kysely, better-sqlite3, pg
+api  →  @openinary/telemetry-schema
 web  →  @openinary/dashboard  →  @openinary/ui
+web  →  @openinary/site
 web  →  shared
 ```
 
@@ -155,6 +161,6 @@ web  →  shared
     Run the monorepo locally with pnpm.
   </Card>
   <Card title="Security" icon="lock" href="/security">
-    Auth architecture, API keys, and route reference.
+    Auth model, API keys, and incident response.
   </Card>
 </CardGroup>

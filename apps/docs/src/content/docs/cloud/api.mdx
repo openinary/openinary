@@ -3,16 +3,16 @@ title: "What differs on Cloud"
 description: "The bucket prefix, the endpoints Cloud does not have, quota errors and rate limits. Everything else matches the shared API reference."
 ---
 
-Cloud runs the same API as self-hosted. One path differs, six endpoints do not exist, and quotas add one status code. Everything else, request and response, is documented once in the [API reference](/api-reference).
+Cloud runs the same API as self-hosted. One path differs, six groups of endpoints do not exist, and quotas add one status code. Everything else, request and response, is documented once in the [API reference](/api-reference).
 
-One host serves both the API and the CDN. Send your key on every call, either header works.
+One host serves both the API and the CDN. Send your key on every call, as `x-api-key: oik_...` or `Authorization: Bearer oik_...`.
 
 ```http
 POST https://cdn.openinary.dev/upload
 x-api-key: oik_your_api_key
 ```
 
-Keys are created in the dashboard under **Settings → API keys**, shown once, and pinned to a single bucket. That is why no endpoint takes a bucket ID: the key carries it. See [create an API key](/quickstart). The dashboard at `https://app.openinary.dev` is not an API.
+Keys are created in the dashboard under **API keys**, shown once, and pinned to a single bucket. That is why no endpoint takes a bucket ID: the key carries it. See [create an API key](/quickstart). The dashboard at `https://app.openinary.dev` is not an API.
 
 ## The bucket prefix
 
@@ -75,7 +75,7 @@ Same error shape as self-hosted, plus one status code of its own.
 | `400`  | Invalid parameters, unsupported file type, or a malformed path                |
 | `401`  | Missing, invalid, disabled or expired API key, or an expired upload signature |
 | `402`  | A plan limit was reached                                                      |
-| `403`  | Account suspended                                                             |
+| `403`  | Account suspended (delivery URLs)                                             |
 | `404`  | No such file, folder, bucket, or job                                          |
 | `429`  | Rate limited                                                                  |
 | `500`  | Something broke on our side                                                   |
@@ -92,7 +92,7 @@ A `402` names the allowance that ran out:
 }
 ```
 
-`feature` is one of `storage_mb`, `image_transformations`, `video_processing_seconds` or `cdn_requests`. Past the transformation quota, cached assets keep being served and only new work is refused. See [plans and limits](/cloud/overview#plans-and-limits).
+`feature` is one of `storage_mb`, `image_transformations`, `video_processing_seconds` or `cdn_requests`. Past the transformation quota, cached assets and untransformed originals keep being served, and only new work is refused. Past the `cdn_requests` allowance, every delivery answers `402`, cached or not. `planUrl` opens **Settings → Usage & billing**. See [plans and limits](/cloud/overview#plans-and-limits).
 
 ## Rate limits
 

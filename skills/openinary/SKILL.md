@@ -27,13 +27,17 @@ The guides use placeholders: `<API_HOST>`, `<DELIVERY_BASE>`, `<BUCKET_ID>`.
 Get them from the Openinary MCP tool `get_account`. Without the MCP server,
 the user finds them on the dashboard's Integrate page.
 
-Self-hosted has no MCP server and no bucket id: `<API_HOST>` and
-`<DELIVERY_BASE>` are both the server URL (e.g. `http://localhost:3000`),
-uploads go to `<API_HOST>/upload` and delivery to `<API_HOST>/t/<path>`. The
-guides' Cloud-only notes do not apply; check the docs when in doubt.
+Self-hosted has no MCP server and no bucket id. `<DELIVERY_BASE>` is the
+server URL (e.g. `http://localhost:3000`), so delivery is
+`<DELIVERY_BASE>/t/<path>`. `<API_HOST>` is the server URL plus `/api` on a
+full stack instance (the default, e.g. `http://localhost:3000/api`), and the
+server URL itself in API-only mode; uploads go to `<API_HOST>/upload`. The key
+goes in `Authorization: Bearer <key>`. The guides' Cloud-only notes do not
+apply; check the docs when in doubt.
 
 The API key (`OPENINARY_API_KEY`) is the one value only the user has. It is a
-secret: the user creates it at https://app.openinary.dev/settings/api-keys and
+secret: the user creates it under API keys in the dashboard
+(https://app.openinary.dev/settings/api-keys on Cloud) and
 writes it into the backend environment themselves. Never ask for it in chat,
 never put it in client code or the repository.
 

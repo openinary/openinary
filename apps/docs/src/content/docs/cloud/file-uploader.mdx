@@ -46,7 +46,7 @@ The token names its own bucket, so editing the form fields cannot redirect an up
 - An **API key** pinned to the bucket you want uploads to land in.
 - A project set up for shadcn/ui (`components.json` present), with the shadcn CLI **v3 or later** for namespaced registries.
 
-Nothing else. No `API_SECRET`, no `CORS_ORIGIN` allow-list, no `MAX_FILE_SIZE_MB`, Cloud handles all of it, and `POST /upload` accepts token-authenticated uploads from any origin.
+Nothing else. No `API_SECRET`, no `CORS_ORIGIN` allow-list, no `MAX_FILE_SIZE_MB`, Cloud handles all of it, and `POST /upload` accepts token-authenticated uploads from any origin. The component's own `maxSize` still defaults to 50 MB: raise it for larger files.
 
 ## Installation
 
@@ -185,9 +185,10 @@ export function Uploader() {
 
 | Field | Description |
 | --- | --- |
-| `path` | The stored path, e.g. `uploads/photo.jpg`. De-duplicated if the name was taken (`photo (1).jpg`), so always use this rather than the name you sent |
+| `path` | The stored path, e.g. `uploads/photo.jpg`. A file with the same name in the same folder is overwritten, and its transformed variants keep being served until you [clear them](/api-reference/cache/invalidate): give uploads unique names, e.g. a folder per user or an ID prefix |
 | `url` | The delivery path, `/b/{bucketId}/t/{path}`. Prefix with `https://cdn.openinary.dev` for a full URL, and insert transformations right after `/t/` |
 | `filename` | The stored filename |
+| `size` | Bytes stored |
 
 ```text
 https://cdn.openinary.dev/b/{bucketId}/t/w_600,c_fill,f_webp/uploads/photo.jpg
@@ -195,7 +196,7 @@ https://cdn.openinary.dev/b/{bucketId}/t/w_600,c_fill,f_webp/uploads/photo.jpg
 
 To display the file that was just uploaded, use `url` unchanged: see [showing the file you just uploaded](#showing-the-file-you-just-uploaded).
 
-HEIC and HEIF files are converted to JPEG on upload, so `path` may end in `.jpg`.
+HEIC and HEIF files are stored as uploaded: deliver them through a transformation (`f_auto` or `f_jpg`) to show them in a browser.
 
 ## Showing the file you just uploaded
 
@@ -221,11 +222,11 @@ Treat this as a confirmation, not a gallery. The original is full-size bytes and
 | `transformations` | **Ignored.** Variants are generated on the first request instead of at upload time |
 | `prewarmedUrls` / `queuedTransformationUrls` | Never returned, for the same reason |
 | `maxSize` | Component default is 50 MB. Cloud has no server-side size setting, raise it only after testing the sizes you need |
-| Destination folder | Always the one in the signature. `folder` set on the component is ignored when a signature is used |
+| Destination folder | Always the one in the signature. The component has no `folder` prop: set it in `signUpload` on your backend |
 
 ## Handling quota errors
 
-An upload that would push the account past its storage allowance is refused with `402` and a JSON body naming the feature. Surface it, don't retry it, the retry will fail identically until the plan or the usage changes.
+An upload that would push the account past its storage allowance is refused with `402` and a JSON body naming the feature (`storage_mb`). Buckets in your own storage are not subject to it. Surface it, don't retry it, the retry will fail identically until the plan or the usage changes.
 
 ```tsx
 <FileUploader
@@ -247,7 +248,7 @@ See [Errors](/cloud/api#errors) and [Plans and limits](/cloud/overview#plans-and
   </Accordion>
 
   <Accordion title="401 on POST /upload/sign">
-    The API key is missing, disabled, expired, or you're calling the endpoint from the browser (where the key shouldn't be at all). Check `OPENINARY_API_KEY` on your backend, and that the key is still enabled in **Settings → API keys**.
+    The API key is missing, disabled, expired, or you're calling the endpoint from the browser (where the key shouldn't be at all). Check `OPENINARY_API_KEY` on your backend, and that the key is still enabled under **API keys** in the dashboard.
   </Accordion>
 
   <Accordion title="401 'Invalid or expired upload signature'">
@@ -270,3 +271,21 @@ See [Errors](/cloud/api#errors) and [Plans and limits](/cloud/overview#plans-and
     `POST /upload` accepts token-authenticated uploads from any origin, so a CORS failure here usually means the request isn't the one you think, e.g. your code is calling `/upload/sign` or `/storage` from the browser. Those are backend-only endpoints. Move the call server-side.
   </Accordion>
 </AccordionGroup>
+
+<ForAgents />
+
+## For the agent
+
+- Env: `NEXT_PUBLIC_OPENINARY_URL=https://cdn.openinary.dev` (no `/api`), `OPENINARY_API_KEY` server only. The user creates the key under **API keys** and writes it into the environment themselves.
+- Verify signing:
+
+  ```bash
+  curl -s -X POST https://cdn.openinary.dev/upload/sign \
+    -H "Authorization: Bearer $OPENINARY_API_KEY" \
+    -H "Content-Type: application/json" -d '{"folder":"uploads","expiresIn":300}'
+  ```
+
+  It answers `{ success, signature, expires, folder }`.
+- The upload response is `{ success, files: [{ path, filename, size, url }] }`, `url` = `/b/{bucketId}/t/{path}`.
+- Gotchas: a same-name upload overwrites the file and keeps its cached variants until cleared; HEIC is stored as uploaded; `transformations` is ignored; `402` with `code: "quota_exceeded"` is a plan limit, don't retry it; `400 Invalid folder` for `.` or `..` segments.
+- Show the just-uploaded file with `url` unchanged, never a transformation of it.

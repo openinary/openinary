@@ -15,13 +15,13 @@ The overlay must be a file in your own storage. Openinary never fetches an overl
 
 | Parameter | Description | Example |
 | --- | --- | --- |
-| `l_` | Path of the overlay image. Use `:` instead of `/` between folders. | `l_logos:watermark.png` |
+| `l_` | Path of the overlay image. Use `:` instead of `/` between folders. Names may only use letters, digits, `_` and `-`. | `l_logos:watermark.png` |
 | `lo_` | Opacity, `0` (invisible) to `100` (opaque). Default `50`. | `lo_80` |
 | `lg_` | Position: `north`, `northeast`, `east`, `southeast`, `south`, `southwest`, `west`, `northwest`, `center` (default). Aliases like `south_east`, `bottom_right` or `se` work too. | `lg_southeast` |
 | `lx_`, `ly_` | Offset in pixels from the chosen position, pushing the overlay in from that edge (`lg_southeast,lx_20,ly_20` sits 20px in from the bottom-right corner). On a centred axis they shift it right or down. Without `lg_` they count from the top-left. Set both or neither. | `lx_20,ly_20` |
 | `lw_`, `lh_` | Overlay size in pixels, up to `8192`. Set one and the other follows the overlay's proportions; set both for an exact size. An overlay larger than the image is scaled down to fit. | `lw_200` |
 | `lt_` | Repeat the overlay across the whole asset. | `lt_1` |
-| `ls_` | Space between tiles in pixels (videos). | `ls_40` |
+| `ls_` | Space between tiles in pixels, with `lt_`. | `ls_40` |
 
 ## Recipes
 
@@ -42,14 +42,14 @@ Tiled video overlays are limited to 400 tiles, so pick a tile size and spacing t
 **A watermarked video thumbnail**
 
 ```http
-GET /t/t_1,tt_3,f_jpg,l_logo.png,lg_northwest/videos/preview.mp4
+GET /t/t_true,tt_3,f_jpg,l_logo.png,lg_northwest/videos/preview.mp4
 ```
 
-`t_1` asks for a thumbnail, which is extracted right away instead of queued, and `tt_3` picks the frame at 3 seconds.
+`t_true` with `f_jpg` asks for a thumbnail, which is extracted right away instead of queued, and `tt_3` picks the frame at 3 seconds.
 
 ## Good to know
 
-- Videos with an overlay (other than `t_1` thumbnails) are processed in the background like any other video transformation: the first request answers `202` until the job is done.
+- Videos with an overlay (other than `t_true` thumbnails) are processed in the background like any other video transformation: the first request answers `202` until the job is done.
 - A pending watermarked video is never served without its watermark.
-- An invalid combination, such as `lx_` without `ly_`, or an `l_` file that does not exist, answers `400` with the reason.
-- Transformed results are cached by URL. If you replace the overlay file under the same name, invalidate the cache of the assets that use it, or use a new file name.
+- An invalid combination, such as `lx_` without `ly_`, or an `l_` file that does not exist, answers `400` with the reason. For a video transcode, a missing `l_` file shows up as a failed job instead.
+- Transformed results are cached by URL. If you delete the overlay and upload a new one under the same name, invalidate the cache of the assets that use it, or use a new file name.
