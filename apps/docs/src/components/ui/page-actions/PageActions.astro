@@ -7,9 +7,11 @@ import type { HTMLAttributes } from "astro/types";
 interface Props extends HTMLAttributes<"div"> {
   markdownUrl?: string;
   lastUpdated?: Date;
+  /** Has a person checked the page (frontmatter `review`, `reviewedBy`, `reviewedOn`)? Shown after the date. */
+  review?: { status: "awaiting" | "reviewed"; by?: string; on?: Date };
 }
 
-const { markdownUrl, lastUpdated, class: className, ...attrs } = Astro.props;
+const { markdownUrl, lastUpdated, review, class: className, ...attrs } = Astro.props;
 const resolvedMarkdownUrl = markdownUrl
   ? withBase(markdownUrl, import.meta.env.BASE_URL)
   : undefined;
@@ -21,12 +23,16 @@ const baseBtn =
 // ones. Rendered here so an action that renders nothing adds no separator.
 const extra = Astro.slots.has("default") ? (await Astro.slots.render("default")).trim() : "";
 
+const reviewDate = review?.on
+  ? new Intl.DateTimeFormat("en", { year: "numeric", month: "short", day: "numeric" }).format(review.on)
+  : null;
+
 const formattedDate = lastUpdated
   ? new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric" }).format(lastUpdated)
   : null;
 ---
 
-{(markdownUrl || lastUpdated || extra) && (
+{(markdownUrl || lastUpdated || review || extra) && (
   <div
     data-nb-page-actions
     data-slot="page-actions"
@@ -42,8 +48,20 @@ const formattedDate = lastUpdated
         <span class="sr-only sm:not-sr-only">Updated</span> <time datetime={lastUpdated.toISOString()}>{formattedDate}</time>
       </span>
     )}
+    {review && lastUpdated && (
+      <span aria-hidden="true" data-slot="page-actions-separator" class="hidden select-none text-muted-foreground/40 sm:inline">|</span>
+    )}
+    {review && (
+      review.status === "reviewed" ? (
+        <span class="px-2 py-1 text-muted-foreground" title={reviewDate ? `Reviewed on ${reviewDate}` : undefined}>
+          Reviewed{review.by && ` by ${review.by}`}
+        </span>
+      ) : (
+        <span class="px-2 py-1 text-warning-foreground">AI-generated, not reviewed</span>
+      )
+    )}
 
-    {markdownUrl && lastUpdated && (
+    {markdownUrl && (lastUpdated || review) && (
       <span aria-hidden="true" data-slot="page-actions-separator" class="hidden select-none text-muted-foreground/40 sm:inline">|</span>
     )}
 

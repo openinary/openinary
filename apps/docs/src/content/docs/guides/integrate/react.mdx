@@ -58,20 +58,20 @@ On Next.js the route handler and the uploader live in one project, which changes
 ## What each deployment needs
 
 <Tabs>
-  <Tab title="Cloud">
-    - An account with a bucket, see [Cloud Quickstart](/cloud/quickstart).
+  <TabItem label="Cloud">
+    - An account with a bucket, see [Cloud Quickstart](/quickstart).
     - An **API key** pinned to that bucket, from **Settings → API keys** in the dashboard.
 
     Nothing else. No `API_SECRET`, no `CORS_ORIGIN` allow-list, no `MAX_FILE_SIZE_MB`, and `POST /upload` accepts token-authenticated uploads from any origin.
-  </Tab>
+  </TabItem>
 
-  <Tab title="Self-hosted">
+  <TabItem label="Self-hosted">
     - A running instance, see [Quickstart](/quickstart).
     - `API_SECRET` set on the instance, **at least 16 characters**. `openssl rand -hex 32` gives you a strong 64-character one. It computes the HMAC signature, and is the same secret used for [signed delivery URLs](/media-transformations/signed-urls).
     - An **API key** for your backend to sign with, see [API Keys](/api-reference/api-keys/create).
     - `CORS_ORIGIN` including the origin of the app that embeds the uploader, comma-separated for several: `CORS_ORIGIN=https://app.example.com,https://admin.example.com`.
     - `MAX_FILE_SIZE_MB` if you need to raise the default 50 MB limit.
-  </Tab>
+  </TabItem>
 </Tabs>
 
 ## Mint the signature on your server

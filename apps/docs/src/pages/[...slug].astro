@@ -69,6 +69,7 @@ const socialImage = entry.data.socialImage ?? ogImageUrl;
   editUrl={editUrl}
   draft={entry.data.draft}
   audience={entry.data.audience}
+  review={{ status: entry.data.review, by: entry.data.reviewedBy, on: entry.data.reviewedOn }}
   collection={entry.collection}
   entryId={entry.id}
 >

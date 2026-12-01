@@ -1,7 +1,73 @@
 ---
 title: "Quick Start"
-description: "Install Openinary with one command, create an admin account, and make your first image transformation."
+description: "Serve your first transformed image in a few minutes: on our managed Cloud, or self-hosted with Docker."
+review: reviewed
+reviewedBy: Florian
+reviewedOn: 2026-12-01
 ---
+
+Pick how you want to run Openinary. Both serve the same URLs and take the same transformation parameters.
+
+<Tabs syncKey="hosting">
+
+<TabItem label="Managed (Cloud)">
+
+### 1. Create an account
+
+Sign up at [app.openinary.dev](https://app.openinary.dev) with your email, Google or GitHub. You start on the free plan, no card required.
+
+### 2. Create an API key
+
+In the dashboard, open **API keys** in the sidebar and click **New API key**. Name it, pick the bucket it works with, then **Create key**. Copy the key now: it is shown only once.
+
+<Frame>
+  <img
+    alt="The Create a key dialog in the Openinary dashboard: name, bucket and expiry"
+    src="/docs/images/cloud/api-key-light.webp"
+    className="mx-auto w-full max-w-[400px] dark:hidden"
+  />
+  <img
+    alt="The Create a key dialog in the Openinary dashboard: name, bucket and expiry"
+    src="/docs/images/cloud/api-key-dark.webp"
+    className="mx-auto hidden w-full max-w-[400px] dark:block"
+  />
+</Frame>
+
+The key can write to your bucket: keep it on your server, never in browser code.
+
+### 3. Upload a file
+
+```bash
+curl -X POST https://cdn.openinary.dev/upload \
+  -A "Mozilla/5.0" \
+  -H "x-api-key: $OPENINARY_API_KEY" \
+  -F "files=@photo.jpg"
+```
+
+The response gives the file's `url`, which carries your bucket ID: `/b/{bucketId}/t/photo.jpg`.
+
+### 4. Deliver it, transformed
+
+Put the transformations after `/t/`:
+
+```text
+https://cdn.openinary.dev/b/{bucketId}/t/{transformations}/{path}
+https://cdn.openinary.dev/b/{bucketId}/t/w_400,h_400,c_fill/photo.jpg
+```
+
+The first request may answer `202` while the variant renders. Reload and it is there, served from the cache from then on.
+
+### 5. Use it in your app
+
+```tsx
+<img src={`https://cdn.openinary.dev/b/${bucketId}/t/w_800,f_auto/${path}`} alt="" />
+```
+
+Uploads, with the key, run on your server. Delivery URLs are public and go straight to the CDN.
+
+</TabItem>
+
+<TabItem label="Self-hosted">
 
 One command scaffolds a project, writes its config, and starts the containers. You need [Docker](https://docs.docker.com/get-docker/) 20.x or higher, and Node 20+ to run the CLI.
 
@@ -15,19 +81,17 @@ Answer the prompts (full stack or API-only, and optionally S3-compatible storage
 GET http://localhost:3000/t/w_400,h_400,c_fill/example-loan.jpg
 ```
 
-Running the hosted version instead? See the [Cloud Quickstart](/cloud/quickstart).
-
-## Create your admin account
+### Create your admin account
 
 In full stack mode, open **http://localhost:3000** and you land on `/setup`. Create the account, then open your profile in the bottom-left of the dashboard and go to **API Keys** to create your first key.
 
 In API-only mode a key is generated on first boot and printed to the container logs **once**. Grab it with `docker logs <container-id>`. You can also pre-seed the account and key from the environment, see [admin bootstrap](/configuration/server#admin-bootstrap).
 
-## Sample media
+### Sample media
 
 Four files ship in the image at `/app/apps/api/public/`: `example-loan.jpg`, `example-grant-ritchie.jpg`, `example-kristopher-villa.jpg` and `example-rahime-gul.mp4`.
 
-## CLI commands
+### CLI commands
 
 `npx create-openinary` scaffolds. To manage the project afterwards, install the CLI globally:
 
@@ -46,7 +110,7 @@ npm i -g create-openinary
 
 Every command also works without the global install: `npx create-openinary start`, or `pnpm create openinary start`.
 
-## Volumes
+### Volumes
 
 Three volumes hold everything that matters. Mount all three to durable storage in production, or use [S3-compatible storage](/configuration/storage) instead of local volumes.
 
@@ -56,14 +120,14 @@ Three volumes hold everything that matters. Mount all three to durable storage i
 | `openinary-public` | `/app/apps/api/public` | Uploaded files |
 | `openinary-cache` | `/app/apps/api/cache` | Cached transformations |
 
-## Manual setup
+### Manual setup
 
 <AccordionGroup>
 <Accordion title="Run with raw Docker commands (no CLI)">
 
 <Tabs>
 
-<Tab title="Full stack">
+<TabItem label="Full stack">
 
 API and web dashboard together.
 
@@ -75,9 +139,9 @@ docker run --platform linux/amd64 -d -p 3000:3000 \
   openinary/openinary:latest
 ```
 
-</Tab>
+</TabItem>
 
-<Tab title="With S3 storage">
+<TabItem label="With S3 storage">
 
 Replaces local file storage with a cloud bucket.
 
@@ -92,9 +156,9 @@ docker run --platform linux/amd64 -d -p 3000:3000 \
   openinary/openinary:latest
 ```
 
-</Tab>
+</TabItem>
 
-<Tab title="API only">
+<TabItem label="API only">
 
 Headless, no dashboard. An API key is auto-generated on first run and printed to the logs once.
 
@@ -107,7 +171,7 @@ docker run --platform linux/amd64 -d -p 3000:3000 \
   openinary/openinary-api:latest
 ```
 
-</Tab>
+</TabItem>
 
 </Tabs>
 
@@ -120,23 +184,31 @@ See [Local Development](/local-development).
 </Accordion>
 </AccordionGroup>
 
+</TabItem>
+
+</Tabs>
+
+## Or let your AI agent do it
+
+Paste this to Claude Code, Cursor, Codex or any AI agent. It asks whether you want Cloud or self-hosted, sets Openinary up, then asks what you want to build.
+
+<AgentPrompt surface="docs_quickstart" prompt="Set up Openinary for me. Follow the instructions at https://openinary.dev/docs/agent-setup/index.md" />
+
+[What the agent does](/agent-setup).
+
 ## Next steps
 
 <CardGroup cols={2}>
-  <Card
-    title="Transform Media"
-    icon="wand-magic-sparkles"
-    href="/api-reference/media/transform"
-  >
-    Every parameter for images and video, in one page.
-  </Card>
-  <Card title="Storage" icon="cloud" href="/configuration/storage">
-    Connect AWS S3, Cloudflare R2, or any S3-compatible provider.
+  <Card title="Transformations" icon="wand-magic-sparkles" href="/media-transformations/overview">
+    Every parameter for images and video.
   </Card>
   <Card title="File Uploader" icon="upload" href="/guides/file-uploader">
     Drop a React uploader into your app, no API key in the browser.
   </Card>
-  <Card title="Server Configuration" icon="gear" href="/configuration/server">
-    Secrets, CORS, upload limits, and the admin bootstrap.
+  <Card title="Cloud API" icon="code" href="/cloud/api">
+    Endpoints, errors and limits on Openinary Cloud.
+  </Card>
+  <Card title="Storage" icon="cloud" href="/configuration/storage">
+    Self-hosted: connect AWS S3, Cloudflare R2 or any S3-compatible bucket.
   </Card>
 </CardGroup>

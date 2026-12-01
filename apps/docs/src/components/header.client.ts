@@ -52,7 +52,9 @@ syncScrolled();
 
 // The ClientRouter swaps the header on every page.
 document.addEventListener("astro:page-load", wire);
+document.addEventListener("astro:page-load", showStars);
 wire();
+showStars();
 
 function showStars() {
   stars ??= fetch(`https://api.github.com/repos/${REPO}`, {

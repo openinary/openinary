@@ -102,7 +102,15 @@ Everything else: <https://nimbus-docs.com/navigation/sidebar/>.
 
 ## Agent interfaces
 
-Read the release-matched guide at [`node_modules/@cloudflare/nimbus-docs/dist/docs-for-agents.md`](node_modules/@cloudflare/nimbus-docs/dist/docs-for-agents.md), especially for preview packages. Nimbus publishes discovery automatically; add project-owned Skills under `skills/<name>/SKILL.md`. Keep `<WebMCP />` in `BaseLayout.astro` for browser-agent search with default Pagefind, and render `<ConnectMcp />` in `DocsLayout.astro` only when `capabilities.mcpUrl` is set (`agents: { mcp: true }`; needs a server adapter and `@modelcontextprotocol/server`). Markdown negotiation applies to request-rendered pages; static hosting and response headers follow the deployment target's setup.
+Read the release-matched guide at [`node_modules/@cloudflare/nimbus-docs/dist/docs-for-agents.md`](node_modules/@cloudflare/nimbus-docs/dist/docs-for-agents.md), especially for preview packages. Nimbus publishes discovery automatically; add project-owned Skills under `skills/<name>/SKILL.md`. Keep `<WebMCP />` in `BaseLayout.astro` for browser-agent search with default Pagefind. The page actions row no longer shows `<ConnectMcp />` (Copy MCP URL): it made the row wrap, so the docs MCP URL is left to the discovery files. Markdown negotiation applies to request-rendered pages; static hosting and response headers follow the deployment target's setup.
+
+### Humans, agents and review (this site's own, not Nimbus)
+
+- `audience: human` or `audience: agent` in frontmatter draws a "For humans" / "For AI agents" divider under the page header. Leave it unset for pages written for both.
+- `<ForAgents />` in MDX marks where the part written for the agent starts: a divider telling people they can stop reading. It is a marker, not a wrapper; the content after it stays in the page and in its Markdown.
+- `review` is `awaiting` by default: next to the update date, the page shows "AI-generated, not reviewed". After a person has checked the page, set `review: reviewed`, `reviewedBy: <name>` and `reviewedOn: YYYY-MM-DD`. Never mark a page reviewed on your own.
+- `audience`, `review`, `reviewedBy` and `reviewedOn` are copied into each page's Markdown frontmatter (`markdownFields` in `src/content.config.ts`).
+- New page: add its sidebar icon in `scripts/sidebar-icons.mjs` and run `node scripts/sidebar-icons.mjs`.
 
 ## Upgrading Nimbus
 

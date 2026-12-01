@@ -40,7 +40,7 @@ curl -X POST "http://localhost:3000/upload" \
 ## TypeScript examples
 
 <Tabs>
-<Tab title="Image upload">
+<TabItem label="Image upload">
 
 ```ts
 import { readFile } from "node:fs/promises";
@@ -71,9 +71,9 @@ const data = await res.json();
 console.log(data);
 ```
 
-</Tab>
+</TabItem>
 
-<Tab title="Video upload">
+<TabItem label="Video upload">
 
 ```ts
 import { readFile } from "node:fs/promises";
@@ -104,9 +104,9 @@ const data = await res.json();
 console.log(data);
 ```
 
-</Tab>
+</TabItem>
 
-<Tab title="Multiple fields">
+<TabItem label="Multiple fields">
 
 ```ts
 import { readFile } from "node:fs/promises";
@@ -136,7 +136,7 @@ const data = await res.json();
 console.log(data);
 ```
 
-</Tab>
+</TabItem>
 </Tabs>
 
 ## Limits

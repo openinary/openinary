@@ -1,0 +1,31 @@
+---
+/**
+ * Where a page stops being for people. In HTML, a divider tells a human
+ * reader they can stop here; what follows stays on the page. In the page's
+ * Markdown (index.md, llms-full.txt) the divider drops out and the content
+ * is all there, so an agent reads straight through.
+ *
+ * Usage in MDX: put it where the part written for the agent starts.
+ *   <ForAgents />
+ *   ## For the agent
+ * A marker, not a wrapper: the content after it stays a direct child of the
+ * article, so the prose spacing applies as everywhere else.
+ */
+import { Badge } from "@/components/ui/badge";
+
+interface Props {
+  /** The line under the badge. */
+  note?: string;
+}
+
+const { note = "You can stop reading here. The rest of this page is written for AI agents." } = Astro.props;
+---
+
+<div data-nb-for-agents class="not-prose my-10 flex flex-col items-center gap-2 text-center" role="note" aria-label="For AI agents">
+  <div class="flex w-full items-center gap-3">
+    <div class="h-px flex-1 bg-border"></div>
+    <Badge text="For AI agents" variant="info" size="small" class="font-mono uppercase border border-info/15" />
+    <div class="h-px flex-1 bg-border"></div>
+  </div>
+  <p class="m-0 text-[0.8125rem] text-muted-foreground">{note}</p>
+</div>

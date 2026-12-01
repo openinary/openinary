@@ -1,6 +1,8 @@
 ---
-// The one-line prompt that has an AI agent set Openinary up, in a box that
-// wraps (code blocks scroll) with a copy button. Same pattern as ConnectMcp.
+// The one-line prompt that has an AI agent set Openinary up, drawn as a code
+// block (same tray, well, "PROMPT" badge and copy button in the corner) but
+// wrapping instead of scrolling. Not a pre.astro-code, so Nimbus doesn't add
+// a second copy button: this one also sends the copy event.
 import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
 import { setupPrompt } from "@openinary/site/integration-prompt";
 
@@ -13,27 +15,26 @@ interface Props {
 const { prompt = setupPrompt, surface = "docs" } = Astro.props;
 ---
 
-<div
+<figure
   data-nb-agent-prompt
   data-surface={surface}
   data-pagefind-ignore
-  class="not-prose my-6 rounded-lg border border-border bg-muted/40"
+  data-nb-lang="prompt"
+  class="nb-code-figure not-prose relative my-6"
 >
-  <div class="flex items-center justify-between border-b border-border px-4 py-2">
-    <span class="text-[0.8125rem] font-medium text-foreground">Agent prompt</span>
-    <button
-      type="button"
-      data-nb-agent-prompt-copy
-      data-copy={prompt}
-      class="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-transparent px-2 py-1 text-[0.8125rem] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
-    >
-      <Icon name="lucide:copy" class="w-3.5 h-3.5" />
-      <span data-nb-agent-prompt-label>Copy prompt</span>
-    </button>
-  </div>
-  <p class="px-4 py-3.5 font-mono text-[0.8125rem] leading-6 text-foreground">{prompt}</p>
+  <p class="nb-agent-prompt-text">{prompt}</p>
+  <button
+    type="button"
+    data-nb-agent-prompt-copy
+    data-copy={prompt}
+    aria-label="Copy prompt to clipboard"
+    class="nb-code-copy"
+  >
+    <Icon name="lucide:copy" class="nb-agent-prompt-idle" />
+    <Icon name="lucide:check" class="nb-agent-prompt-done" />
+  </button>
   <span class="sr-only" role="status" data-nb-agent-prompt-status></span>
-</div>
+</figure>
 
 <script>
   import "./agent-prompt.client";

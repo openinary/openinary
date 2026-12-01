@@ -33,8 +33,8 @@ const Title = href ? "p" : "h3";
   data-slot="card"
   href={href}
   class={cn(
-    "my-4 block rounded-xl bg-tile p-5 shadow-default",
-    href && "press group text-inherit no-underline hover:bg-control-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+    "my-4 block rounded-[14px] bg-(--card-bg) p-[18px] shadow-[inset_0_0_0_0.5px_var(--card-ring)]",
+    href && "press group text-inherit no-underline transition-colors hover:bg-(--card-bg-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
     className,
   )}
   {...attrs}
@@ -49,7 +49,7 @@ const Title = href ? "p" : "h3";
       <slot name="title">{title}</slot>
     </Title>
   )}
-  <div data-slot="card-content" class:list={["text-[13px] leading-5 text-ink-10", hasTitle && "mt-1"]}>
+  <div data-slot="card-content" class:list={["text-[14px] leading-[22px] text-ink-10", hasTitle && "mt-1"]}>
     <slot />
   </div>
 </Tag>
