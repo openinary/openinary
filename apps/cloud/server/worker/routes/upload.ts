@@ -12,6 +12,7 @@ import { captureEvent } from "../lib/analytics.js";
 import { checkFeature, megabytes, quotaError } from "../lib/billing.js";
 import { meterFor } from "../lib/meter.js";
 import { cdnFilePath } from "../cdn/path.js";
+import { forgetReplaced } from "../assets.js";
 import { recordDuration } from "../media-duration.js";
 import * as r2 from "../r2-storage.js";
 import { createFolder, isRefusal, normalizeFolder, signUpload } from "../media-ops.js";
@@ -148,6 +149,7 @@ export function uploadRoutes(app: App): void {
         size: number;
         url: string;
       }[] = [];
+      let replacedBytes = 0;
       for (const file of files) {
         const fileName = storedName(file);
         const filePath = destFolder ? `${destFolder}/${fileName}` : fileName;
@@ -155,8 +157,11 @@ export function uploadRoutes(app: App): void {
         // Parsed before the upload so a slow/failed R2 write can't leave a
         // stale duration row; slice()/arrayBuffer() don't touch file.stream().
         const seconds = isVideoExt(ext) ? await parseDuration(file, ext) : null;
+        const bucket = await mediaOf(c);
+        // Same path overwrites: bill only the difference, drop the old variants.
+        const previous = await r2.getOriginalMetadata(bucket, tenantRoot, filePath);
         await r2.uploadOriginal(
-          await mediaOf(c),
+          bucket,
           tenantRoot,
           filePath,
           // The File, not its stream: an S3 PUT needs the length up front.
@@ -164,6 +169,10 @@ export function uploadRoutes(app: App): void {
           file.type || "application/octet-stream",
         );
         if (seconds != null) await recordDuration(`${tenantRoot}/${filePath}`, seconds);
+        if (previous) {
+          replacedBytes += previous.size;
+          forgetReplaced(bucket, `${tenantRoot}/${filePath}`, (p) => c.executionCtx.waitUntil(p));
+        }
         // `url` is echoed rather than rebuilt client-side: self-host serves
         // transforms at /t/{path}, cloud at /b/{bucketId}/t/{path}, and letting
         // the server name the delivery prefix is what keeps one component
@@ -183,7 +192,7 @@ export function uploadRoutes(app: App): void {
       // variants we choose to keep. It is priced into the per-GB rate instead
       // (the storage_mb overage in the Autumn catalog). Deleting a file purges
       // its variants too, so this overhead stays bounded by real data.
-      meterStorage(c, totalBytes);
+      meterStorage(c, totalBytes - replacedBytes);
       // Funnel step "first asset uploaded". Server-side so dashboard uploads,
       // API-key uploads and presigned-token uploads all count, under the
       // account owner's user id.

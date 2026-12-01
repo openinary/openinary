@@ -30,3 +30,22 @@ test("f_jpg puts transparent pixels on the b_ color, white by default", async ()
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("a source over 5 MB keeps the w_ the URL asked for", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "big-w-"));
+  try {
+    await mkdir(join(dir, "public"), { recursive: true });
+    // Random noise so the PNG stays above 5 MB.
+    const raw = Buffer.alloc(1600 * 1600 * 3);
+    for (let i = 0; i < raw.length; i++) raw[i] = (Math.random() * 256) | 0;
+    await writeFile(
+      join(dir, "public", "big.png"),
+      await sharp(raw, { raw: { width: 1600, height: 1600, channels: 3 } }).resize(2600).png({ compressionLevel: 0 }).toBuffer(),
+    );
+    const service = new TransformService(null, {} as any, enginePathsIn(dir));
+    const { buffer } = await service.transform({ ...splitTransformPath("w_2400/big.png"), userAgent: "", acceptHeader: "image/png" });
+    assert.equal((await sharp(buffer!).metadata()).width, 2400);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

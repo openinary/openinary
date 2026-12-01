@@ -29,7 +29,9 @@ export class Compression {
     const userQuality = params.quality ? parseInt(String(params.quality)) : undefined;
     const quality = this.calculateOptimalQuality(originalSize, format, userQuality);
 
-    let pipeline = this.preparePipeline(inputPath, metadata, originalSize);
+    // A size the URL asked for was already applied; only an unsized delivery is capped.
+    const sized = Boolean(params.width || params.height);
+    let pipeline = this.preparePipeline(inputPath, metadata, sized ? 0 : originalSize);
     pipeline = this.applyFormat(pipeline, format, quality, params.background);
 
     const optimizedBuffer = await pipeline.toBuffer();

@@ -51,7 +51,7 @@ app.use(
       return allowed.includes(origin) ? origin : "";
     },
     allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
-    allowHeaders: ["Content-Type", "Authorization", "Cookie"],
+    allowHeaders: ["Content-Type", "Authorization", "x-api-key", "Cookie"],
     credentials: true,
   }),
 );
@@ -147,7 +147,7 @@ async function keyScope(
 ): Promise<Response | { pin: string | null; env: unknown }> {
   const env = c.env as { preAuth?: PreAuth } | undefined;
   if (env?.preAuth) return { pin: pinOf(env.preAuth), env };
-  if (!c.req.header("Authorization")) return { pin: null, env };
+  if (!c.req.header("Authorization") && !c.req.header("x-api-key")) return { pin: null, env };
   const authed = c as unknown as Context<AuthVariables>;
   const result = await authenticateRequest(authed);
   if (result instanceof Response) return result;
