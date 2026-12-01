@@ -1,6 +1,7 @@
 import { Chip, Photo } from "@/components/site/solution-shots";
 import { DOCKER_COMPOSE_YML } from "@/lib/generated/sources";
 import { SolarKey, SolarLock, SolarPlay, SolarUpload } from "@/components/site/solar";
+import { freeStorageLabel } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 
 /**
@@ -136,7 +137,7 @@ export function StartupFree() {
       <div className="px-3 py-2.5">
         <div className="flex justify-between text-[10.5px] leading-none">
           <span className="text-ink-12">Free plan</span>
-          <span className="text-ink-10">212 of 512 MB</span>
+          <span className="text-ink-10">212 MB of {freeStorageLabel}</span>
         </div>
         <div className="mt-2">
           <Bar value={41} />

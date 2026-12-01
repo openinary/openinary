@@ -18,6 +18,7 @@ import { APP_URL, GITHUB_MARK_PATH, REPO, REPO_URL } from "@openinary/site";
 import { lenis } from "@/components/site/smooth-scroll";
 import { useGitHubStars } from "@/hooks/use-github-stars";
 import { SIGN_OUT_URL, useSignedIn } from "@/components/site/signed-in";
+import { paidPlan } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 
 const menus = [
@@ -63,7 +64,7 @@ function Announcement() {
       >
         <span className="text-center text-pretty text-ink-11">
           <strong className="font-semibold text-ink-12">Pay as you go is here.</strong>{" "}
-          <span className="max-md:hidden">$5 minimum usage, then every resource at its own price.</span>
+          <span className="max-md:hidden">${paidPlan.monthlyUsd} minimum usage, then every resource at its own price.</span>
         </span>
         <span className="flex shrink-0 items-center gap-1 font-medium max-sm:hidden">
           See pricing
