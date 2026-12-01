@@ -317,9 +317,9 @@ async function business(): Promise<Transparency["business"]> {
   const created = await autumnSql(
     "SELECT strftime(to_timestamp(created_at / 1000), '%Y-%m') AS month, count(*) FROM customers GROUP BY 1 ORDER BY 1",
   );
-  // Customers on a plan they chose: the free plan is attached automatically.
+  // Customers on pay as you go (every version of the early_access plan).
   const paying = await autumnSql(
-    "SELECT count(DISTINCT customer_id) FROM subscriptions WHERE status = 'active' AND NOT coalesce(auto_enable, false)",
+    "SELECT count(DISTINCT customer_id) FROM subscriptions WHERE status = 'active' AND plan_id = 'early_access'",
   );
   // What was actually collected each month, net of refunds, in US dollars.
   const revenue = await autumnSql(
