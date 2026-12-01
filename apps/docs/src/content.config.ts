@@ -13,7 +13,7 @@ export const collections = {
         // Inside a page, <ForAgents> marks where the agent part starts.
         audience: z.enum(["human", "agent"]).optional(),
         // Has a person checked this page? Every page starts as "awaiting"
-        // ("AI-generated, not reviewed" next to the update date); set `review: reviewed` with
+        // ("AI-generated, not reviewed yet" next to the update date); set `review: reviewed` with
         // `reviewedBy` and `reviewedOn` once someone has.
         review: z.enum(["awaiting", "reviewed"]).default("awaiting"),
         reviewedBy: z.string().optional(),

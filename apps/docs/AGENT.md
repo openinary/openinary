@@ -108,7 +108,7 @@ Read the release-matched guide at [`node_modules/@cloudflare/nimbus-docs/dist/do
 
 - `audience: human` or `audience: agent` in frontmatter draws a "For humans" / "For AI agents" divider under the page header. Leave it unset for pages written for both.
 - `<ForAgents />` in MDX marks where the part written for the agent starts: a divider telling people they can stop reading. It is a marker, not a wrapper; the content after it stays in the page and in its Markdown.
-- `review` is `awaiting` by default: next to the update date, the page shows "AI-generated, not reviewed". After a person has checked the page, set `review: reviewed`, `reviewedBy: <name>` and `reviewedOn: YYYY-MM-DD`. Never mark a page reviewed on your own.
+- `review` is `awaiting` by default: next to the update date, the page shows "AI-generated, not reviewed yet". After a person has checked the page, set `review: reviewed`, `reviewedBy: <name>` and `reviewedOn: YYYY-MM-DD`. Never mark a page reviewed on your own.
 - `audience`, `review`, `reviewedBy` and `reviewedOn` are copied into each page's Markdown frontmatter (`markdownFields` in `src/content.config.ts`).
 - New page: add its sidebar icon in `scripts/sidebar-icons.mjs` and run `node scripts/sidebar-icons.mjs`.
 
