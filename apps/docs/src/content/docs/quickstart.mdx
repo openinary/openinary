@@ -85,6 +85,20 @@ GET http://localhost:3000/t/w_400,h_400,c_fill/example-loan.jpg
 
 In full stack mode, open **http://localhost:3000** and you land on `/setup`. Create the account and answer the short welcome questions, then open **API keys** in the sidebar and click **New API key**.
 
+<Frame>
+  <img
+    alt="The Create your account form on a new self-hosted instance"
+    src="/docs/images/self-hosted/setup-light.webp"
+    className="mx-auto w-full max-w-[412px] dark:hidden"
+  />
+  <img
+    alt="The Create your account form on a new self-hosted instance"
+    src="/docs/images/self-hosted/setup-dark.webp"
+    className="mx-auto hidden w-full max-w-[412px] dark:block"
+  />
+</Frame>
+
+
 In API-only mode a key (valid one year) is generated on first boot and shown **once**: the CLI prints it in your terminal. With raw Docker, find the line starting `API Key:` in `docker logs <container-id>`. You can also pre-seed the account and key from the environment, see [admin bootstrap](/configuration/server#admin-bootstrap).
 
 ### Sample media

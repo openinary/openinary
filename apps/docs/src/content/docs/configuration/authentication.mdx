@@ -40,6 +40,20 @@ Once the first account exists, nobody can sign up with a password. New people ge
 - **Through SSO.** The first time someone signs in with a configured provider, an account is created with `AUTH_DEFAULT_ROLE` (`viewer` unless you change it), or admin if their address is in `AUTH_ADMIN_EMAILS`. The [email domain allowlist](#limit-sign-in-to-your-domains) decides who may.
 - **By an admin.** Go to **Settings → Users** to add someone (**Add user**), change their role, suspend them or remove them.
 
+<Frame>
+  <img
+    alt="The Add user dialog: name, email, password and role"
+    src="/docs/images/self-hosted/add-user-light.webp"
+    className="mx-auto w-full max-w-[440px] dark:hidden"
+  />
+  <img
+    alt="The Add user dialog: name, email, password and role"
+    src="/docs/images/self-hosted/add-user-dark.webp"
+    className="mx-auto hidden w-full max-w-[440px] dark:block"
+  />
+</Frame>
+
+
 Promote people in **Settings → Users** after their first sign-in, or set `AUTH_DEFAULT_ROLE=member` if everyone who can sign in should be able to upload.
 
 <Warning>
