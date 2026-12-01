@@ -1,5 +1,5 @@
 import { SiteShell } from "@/components/site/shell";
-import { Container, H1, Lede } from "@/components/site/ui";
+import { Container, H1 } from "@/components/site/ui";
 
 /**
  * Shell for the text pages (compare, legal, terms, privacy): the site's
@@ -8,7 +8,7 @@ import { Container, H1, Lede } from "@/components/site/ui";
 export function PageShell({ children }: { children: React.ReactNode }) {
   return (
     <SiteShell>
-      <Container className="max-w-[1100px] pb-24">{children}</Container>
+      <Container className="pb-20">{children}</Container>
     </SiteShell>
   );
 }
@@ -26,11 +26,11 @@ export function PageIntro({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="pt-16 pb-12 md:pt-20 md:pb-14">
+    <div className="hero-compact min-h-[320px] pt-16 md:pt-[90px]">
       {children}
-      <p className="text-[13px] text-ink-10">{eyebrow}</p>
+      <p className="text-[14px] leading-5 text-lede">{eyebrow}</p>
       <H1 className="mt-3 max-w-[22ch]">{title}</H1>
-      {lede ? <Lede className="mt-4">{lede}</Lede> : null}
+      {lede ? <p className="mt-5 max-w-[520px] text-[16px] leading-[26px] tracking-[-0.01em] text-lede">{lede}</p> : null}
     </div>
   );
 }

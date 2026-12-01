@@ -2,11 +2,11 @@ import { parseChangelog } from "@openinary/site/changelog";
 
 import { CHANGELOG_MDX, GITHUB_CONTRIBUTORS } from "@/lib/generated/sources";
 import type { Metadata } from "next";
-import { SolarFolder } from "@/components/site/solar";
 
 import { GitHubMark } from "@/components/site/header";
+import { RepoShot } from "@/components/site/resource-shots";
 import { FinalCta, PageHero, SiteShell, SkyStage, SplitHeading } from "@/components/site/shell";
-import { ButtonLink, Container, H2, InfoTile, Window } from "@/components/site/ui";
+import { ButtonLink, Container, H2, InfoTile } from "@/components/site/ui";
 import { DOCS_URL, REPO_URL } from "@openinary/site";
 
 export const metadata: Metadata = {
@@ -15,17 +15,6 @@ export const metadata: Metadata = {
     "Openinary is open source under the AGPL-3.0: the engine, the dashboard, the CLI and the hosted version, in one repository on GitHub.",
   alternates: { canonical: "/open-source" },
 };
-
-const tree = [
-  { path: "apps/api", note: "The engine: uploads, transforms, delivery" },
-  { path: "apps/web", note: "The self-hosted dashboard" },
-  { path: "apps/cloud", note: "Openinary Cloud, the hosted version" },
-  { path: "apps/docs", note: "openinary.dev/docs" },
-  { path: "apps/marketing", note: "This website" },
-  { path: "packages/core", note: "Transform and storage services" },
-  { path: "packages/cli", note: "create-openinary" },
-  { path: "packages/ui", note: "Shared interface components" },
-];
 
 const CORE_TEAM = new Set(["openinary", "florianheysen"]);
 
@@ -54,10 +43,11 @@ export default function OpenSourcePage() {
             <br /> All of it.
           </>
         }
-        lede="The engine, the dashboard, the CLI and the hosted version live in one public repository under the AGPL-3.0. Nothing is held back for a paid tier."
+        lede="The engine, the dashboard and Cloud, in one public repository under the AGPL-3.0."
         location="open_source_hero"
+        shot
         actions={
-          <div className="mt-7 flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
             <ButtonLink href={`${REPO_URL}/blob/main/CONTRIBUTING.md`} variant="secondary">
               How to contribute
             </ButtonLink>
@@ -69,30 +59,11 @@ export default function OpenSourcePage() {
       />
 
       <SkyStage tone="ocean">
-        <Window className="mx-auto max-w-[720px]">
-          <div className="flex h-10 items-center gap-2 border-b-[0.5px] border-rule px-4 text-[12px] text-ink-12">
-            <GitHubMark className="size-3.5" />
-            openinary / openinary
-            <span className="ml-auto rounded-full bg-chip px-2 py-0.5 text-[10px] text-ink-11">AGPL-3.0</span>
-          </div>
-          <ul className="divide-y-[0.5px] divide-rule">
-            {tree.map((t) => (
-              <li key={t.path} className="flex items-center gap-3 px-4 py-2.5 text-[12px]">
-                <SolarFolder aria-hidden className="size-3.5 shrink-0 text-info" />
-                <span className="w-[130px] shrink-0 font-mono text-ink-12">{t.path}</span>
-                <span className="truncate text-ink-10">{t.note}</span>
-              </li>
-            ))}
-          </ul>
-        </Window>
+        <RepoShot />
       </SkyStage>
 
-      <Container className="pt-20 md:pt-28">
-        <SplitHeading
-          title="One licence."
-          muted="Same code on Cloud and on your server."
-          aside="The AGPL-3.0 lets you run, read, change and share Openinary. If you offer a modified version as a service, you share your changes too."
-        />
+      <Container className="pt-[120px]">
+        <SplitHeading title="One licence, the same code on Cloud and on your server." />
         <div className="mt-8 grid gap-3 md:grid-cols-3">
           <InfoTile title="Read the licence" body="The full AGPL-3.0 text, at the root of the repository." href={`${REPO_URL}/blob/main/LICENSE`} />
           <InfoTile title="Contributor agreement" body="Every pull request is signed off under the project's CLA, once per contributor." href={`${REPO_URL}/blob/main/CLA.md`} />
@@ -100,12 +71,8 @@ export default function OpenSourcePage() {
         </div>
       </Container>
 
-      <Container className="pt-20 md:pt-28">
-        <SplitHeading
-          title="Built in the open."
-          muted="With help."
-          aside="Features and fixes in recent releases came from people outside the core team. Thank you."
-        />
+      <Container className="pt-[120px]">
+        <SplitHeading title="Built in the open, with help. Thank you." />
         <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {people.map((u) => (
             <li key={u}>
@@ -124,8 +91,8 @@ export default function OpenSourcePage() {
         </ul>
       </Container>
 
-      <Container className="pt-20 md:pt-28">
-        <H2 muted="Pick one.">Ways to help.</H2>
+      <Container className="pt-[120px]">
+        <H2>Ways to help.</H2>
         <div className="mt-8 grid gap-3 md:grid-cols-3">
           <InfoTile title="Report a bug" body="Steps to reproduce and what you expected. That's most of the fix." href={`${REPO_URL}/issues/new/choose`} />
           <InfoTile title="Ask or suggest" body="Questions, ideas and show and tell, in GitHub Discussions." href={`${REPO_URL}/discussions`} />
@@ -133,7 +100,6 @@ export default function OpenSourcePage() {
         </div>
       </Container>
 
-      <div className="pt-16" />
       <FinalCta location="open_source_cta" />
     </SiteShell>
   );

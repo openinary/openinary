@@ -12,12 +12,13 @@ const free = freeLines.join(", ");
 export const homeFaqs: Faq[] = [
   {
     question: "Do I have to move my files anywhere?",
-    text: "No. Self-hosted Openinary reads and writes the S3-compatible bucket you already run, S3, R2, MinIO or any other, under a prefix you choose. Openinary Cloud stores your files for you instead.",
+    text: "No. Openinary reads the S3-compatible bucket you already run, S3, R2, MinIO or any other, under a prefix you choose: self-hosted, or on Cloud with pay as you go. On the Cloud free plan, Openinary stores your files for you.",
     answer: (
       <>
-        No. Self-hosted Openinary reads and writes the S3-compatible bucket you already run (S3, R2, MinIO and the
-        rest) under a prefix you choose, so it can serve a bucket something else already writes to. See{" "}
-        <a href={`${DOCS_URL}/configuration/storage`}>storage</a>. Openinary Cloud stores your files for you instead.
+        No. Openinary reads the S3-compatible bucket you already run (S3, R2, MinIO and the rest) under a prefix you
+        choose, so it can serve a bucket something else already writes to: self-hosted, see{" "}
+        <a href={`${DOCS_URL}/configuration/storage`}>storage</a>, or on Cloud with pay as you go, see{" "}
+        <a href={`${DOCS_URL}/cloud/buckets`}>buckets</a>. On the Cloud free plan, Openinary stores your files for you.
       </>
     ),
   },

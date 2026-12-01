@@ -408,3 +408,16 @@ export async function getTransparency(): Promise<Transparency> {
     railway: railwayData,
   };
 }
+
+/** The three figures the homepage shows as proof, from the same hourly cache as /transparency. */
+export async function getProof() {
+  const [gitHub, selfHostedData] = await Promise.all([
+    cached("github-v1", HOUR, () => settle("github", github)),
+    cached("selfhosted-v2", HOUR, () => settle("posthog self-hosted", selfHosted)),
+  ]);
+  return {
+    stars: gitHub?.stars ?? null,
+    contributors: gitHub?.contributors ?? null,
+    servers: selfHostedData?.active30d ?? null,
+  };
+}

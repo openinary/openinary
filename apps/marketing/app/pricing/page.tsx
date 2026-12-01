@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
-import { Check, Minus } from "lucide-react";
+import { ArrowRight, Check, Minus } from "lucide-react";
 
 import { TalkToUs } from "@/components/site/enterprise-form";
 import { Calculator } from "@/components/home/calculator/calculator";
 import { EveryPlan, PlanCard, PlanStrip, plans } from "@/components/site/plans";
 import { creditBuysLines, freePlan, paidPlan, rateLines } from "@/lib/pricing";
 import { FaqBlock, FinalCta, PageHero, SiteShell, SplitHeading } from "@/components/site/shell";
-import { Container, Sky, StartButtons, buttonClass } from "@/components/site/ui";
+import { Container, buttonClass } from "@/components/site/ui";
 import { DOCS_URL } from "@openinary/site";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Pricing | Openinary",
@@ -28,8 +29,8 @@ const table: { group: string; sub: string; rows: [string, Cell, Cell, Cell][] }[
         (r, i) => [r.label, r.free, r.value, i === 0 ? "Your bucket" : "Your hardware"] as [string, Cell, Cell, Cell],
       ),
       ["Past what is included", "Stops with a 402", "Billed per unit", "Your hardware"],
-      ["Buckets", String(freePlan.buckets), String(paidPlan.buckets), "Your choice"],
-      ["Team members", String(freePlan.seats), String(paidPlan.seats), "Your choice"],
+      ["Buckets", String(freePlan.buckets), `${paidPlan.buckets}+`, "Your choice"],
+      ["Team members", String(freePlan.seats), `${paidPlan.seats}+`, "Your choice"],
     ],
   },
   {
@@ -102,7 +103,7 @@ const billingFaqs = [
   {
     question: "Are SSO, roles and audit logs available today?",
     answer:
-      "They are in early access: we are building them with our first Enterprise customers, in the order those customers need them. If one is a must-have before you sign, say so and we will give you a date in writing.",
+      "Roles are, on Cloud teams and self-hosted. Self-hosted Openinary also signs in with OIDC. SAML and audit logs are in early access, built with our first Enterprise customers in the order they need them. If one is a must-have before you sign, say so and we will give you a date in writing.",
   },
   {
     question: "What does the Cloudinary migration include?",
@@ -119,11 +120,13 @@ const billingFaqs = [
 const business = [
   {
     name: "Enterprise",
-    sub: "On your servers or on Openinary Cloud",
+    topic: "enterprise" as const,
+    cta: "Talk about Enterprise",
+    sub: "On your servers or managed",
     blurb: "For teams who need it signed off by security, legal and finance.",
     lines: [
-      "SSO with SAML and OIDC (early access)",
-      "Roles and permissions (early access)",
+      "Roles and permissions",
+      "SSO with OIDC, SAML in early access",
       "Audit logs (early access)",
       "Support SLA and a named engineer",
       "A say in the roadmap",
@@ -132,6 +135,8 @@ const business = [
   },
   {
     name: "Commercial licence",
+    topic: "licence" as const,
+    cta: "Ask about a licence",
     sub: "Openinary without the AGPL",
     blurb: "For products that ship Openinary to their own customers.",
     lines: [
@@ -143,6 +148,8 @@ const business = [
   },
   {
     name: "Cloudinary migration",
+    topic: "migration" as const,
+    cta: "Plan my migration",
     sub: "Included with Enterprise",
     blurb: "We move you over, and nothing goes dark while we do.",
     lines: [
@@ -158,95 +165,77 @@ export default function PricingPage() {
   return (
     <SiteShell>
       <PageHero
-        title={
-          <>
-            A bill you can predict.
-            <br /> Media you own.
-          </>
-        }
-        lede="Each unit at its own rate, no credits to decode. Start on Cloud with a free plan, run the same open-source engine on your servers, or go Enterprise for SSO, an SLA and a Cloudinary migration we run for you."
+        title="A bill you can predict."
+        lede="Start free, no card. Past the free plan, every unit at its published price. No credits to decode."
         location="pricing_hero"
+        shot
         secondary={{ href: "#calculator", label: "Compare with Cloudinary", event: "pricing_calculator_clicked" }}
-        note="Every account starts on Free. No card required."
+        center
       />
 
-      <Container>
-        <Sky tone="haze" className="rounded-lg px-4 py-10 md:px-12 md:py-14">
-          <div className="grid gap-3 md:grid-cols-3">
-            {plans.map((plan) => (
-              <PlanCard key={plan.name} plan={plan} location="pricing" />
-            ))}
-          </div>
-          <div className="mt-3">
-            <PlanStrip location="pricing" />
-          </div>
-        </Sky>
-        <div className="mt-3">
-          <EveryPlan />
-        </div>
+      <Container className="mt-12 grid gap-3 md:grid-cols-3">
+        {plans.map((plan) => (
+          <PlanCard key={plan.name} plan={plan} location="pricing" />
+        ))}
+      </Container>
+      <Container className="mt-5 flex flex-col gap-2 text-[13px] leading-5 tracking-[-0.01em] md:flex-row md:items-center md:justify-between">
+        <span className="text-ink-10">Every account starts on Free. No card required.</span>
+        <a href="#business" className="eyebrow-link text-[13px]">
+          Need SSO or an SLA? See Enterprise
+          <ArrowRight aria-hidden className="size-3.5" />
+        </a>
+      </Container>
+      <Container className="mt-12 flex flex-col gap-3">
+        <PlanStrip location="pricing" />
+        <EveryPlan />
       </Container>
 
-      <Container id="business" className="pt-20 md:pt-28">
-        <SplitHeading
-          title="Running it for a business?"
-          muted="Buy what the AGPL doesn't give you."
-          aside="The code is free for everyone. What a company pays for is the rest: SSO, an SLA, a licence that fits its product, and a migration it doesn't have to staff."
-        >
-          <TalkToUs location="pricing_business" className={buttonClass("primary")} />
-        </SplitHeading>
+      <Container id="business" className="scroll-mt-6 pt-[120px]">
+        <SplitHeading title="Running it for a business?" />
         <div className="mt-10 grid gap-3 md:grid-cols-3">
           {business.map((b) => (
-            <div key={b.name} className="flex flex-col rounded-lg bg-tile p-5">
-              <h3 className="text-[16px] font-medium text-ink-12">{b.name}</h3>
-              <p className="mt-1 text-[13px] text-ink-10">{b.sub}</p>
-              <p className="mt-4 min-h-10 text-[13px] leading-5 text-ink-11">{b.blurb}</p>
-              <ul className="mt-5 flex flex-1 flex-col">
+            <div key={b.name} className="plan-card flex flex-col rounded-[16px] p-6">
+              <h3 className="text-[20px] leading-7 font-medium tracking-[-0.02em] text-ink-12">{b.name}</h3>
+              <p className="mt-1 text-[14px] leading-5 text-ink-muted">{b.sub}</p>
+              <p className="mt-4 min-h-10 text-[14px] leading-[22px] text-ink-10">{b.blurb}</p>
+              <TalkToUs location={`pricing_${b.topic}`} topic={b.topic} className={buttonClass(b.topic === "enterprise" ? "primary" : "secondary", "mt-6 w-full")}>
+                {b.cta}
+              </TalkToUs>
+              <ul className="mt-6 flex flex-1 flex-col space-y-3 border-t-[0.5px] border-hair pt-6">
                 {b.lines.map((l) => (
-                  <li key={l} className="flex gap-2 border-t-[0.5px] border-ink-4 py-2.5 text-[13px] leading-5 text-ink-11">
-                    <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-ink-12" />
+                  <li key={l} className="flex gap-2.5 text-[14px] leading-5 text-ink-11">
+                    <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-brand-strong" />
                     {l}
                   </li>
                 ))}
               </ul>
-              <TalkToUs location={`pricing_${b.name.toLowerCase().replace(/ /g, "_")}`} className={buttonClass("secondary", "mt-5 w-full")} />
             </div>
           ))}
         </div>
       </Container>
 
-      <Container id="calculator" className="pt-20 md:pt-28">
-        <SplitHeading
-          title="Leaving Cloudinary?"
-          muted="See both bills."
-          aside="Start from the Cloudinary plan you pay for, then move the sliders to what you actually use. Openinary Cloud is costed on Free when the workload fits, otherwise on Pay as you go."
-        />
-        <div className="mt-10 overflow-hidden rounded-lg bg-tile p-2">
-          <div className="overflow-hidden rounded-lg shadow-rule">
-            <Calculator />
-          </div>
+      <Container id="calculator" className="scroll-mt-6 pt-[120px]">
+        <SplitHeading title="Cloudinary's features, without Cloudinary's bill." />
+        <div className="mt-10">
+          <Calculator />
         </div>
       </Container>
 
-      <Container className="pt-20 md:pt-28">
-        <SplitHeading
-          title="Every difference, in one table."
-          aside="Cloud and self-hosted run the same engine. What changes is who runs the servers and a few features Cloud doesn't have yet."
-        >
-          <StartButtons location="pricing_table" secondary={{ href: `${DOCS_URL}/cloud/overview`, label: "Cloud in the docs" }} />
-        </SplitHeading>
-        <div className="mt-10 overflow-x-auto rounded-lg bg-tile">
-          <table className="w-full min-w-[640px] border-collapse text-left text-[13px]">
+      <Container className="pt-[120px]">
+        <SplitHeading title="Every difference, in one table." />
+        <div className="mt-12 overflow-x-auto">
+          <table className="w-full min-w-[640px] border-collapse text-left text-[14px]">
             <thead>
-              <tr className="border-b-[0.5px] border-ink-4">
-                <th className="w-[34%] p-4 font-normal text-ink-10" />
+              <tr className="border-b-[0.5px] border-hair">
+                <th className="w-[34%] p-4 pl-0 align-bottom text-[13px] font-normal text-ink-10">Prices billed monthly</th>
                 {[
-                  [freePlan.name, `$${freePlan.monthlyUsd}/month`],
+                  ["Free tier", "$0/month"],
                   [paidPlan.name, `$${paidPlan.monthlyUsd} minimum usage`],
                   ["Self-hosted", "$0, your servers"],
                 ].map(([name, sub]) => (
                   <th key={name} className="p-4 font-normal">
-                    <span className="block text-ink-12">{name}</span>
-                    <span className="block text-[12px] text-ink-10">{sub}</span>
+                    <span className="block text-[15px] font-medium text-ink-12">{name}</span>
+                    <span className="block text-[13px] text-ink-10">{sub}</span>
                   </th>
                 ))}
               </tr>
@@ -254,20 +243,20 @@ export default function PricingPage() {
             {table.map((g) => (
               <tbody key={g.group}>
                 <tr>
-                  <th colSpan={4} className="px-4 pt-6 pb-2 font-normal">
-                    <span className="block text-ink-12">{g.group}</span>
-                    <span className="block text-[12px] text-ink-10">{g.sub}</span>
+                  <th colSpan={4} className="px-0 pt-10 pb-3 font-normal">
+                    <span className="block text-[15px] font-medium text-ink-12">{g.group}</span>
+                    <span className="block text-[13px] text-ink-10">{g.sub}</span>
                   </th>
                 </tr>
                 {g.rows.map(([label, ...cells]) => (
-                  <tr key={label} className="border-t-[0.5px] border-ink-4">
-                    <td className="px-4 py-2.5 text-ink-11">{label}</td>
+                  <tr key={label} className="border-t-[0.5px] border-hair">
+                    <td className="py-3.5 pr-4 text-ink-11">{label}</td>
                     {cells.map((c, i) => (
-                      <td key={i} className="px-4 py-2.5 text-ink-12">
+                      <td key={i} className={cn("px-4 py-3.5 text-ink-12", i === 0 && "bg-surface")}>
                         {c === true ? (
-                          <Check aria-label="Included" className="size-4" />
+                          <Check aria-label="Included" className="size-4 text-brand-strong" />
                         ) : c === false ? (
-                          <Minus aria-label="Not included" className="size-4 text-ink-6" />
+                          <Minus aria-label="Not included" className="size-4 text-ink-9" />
                         ) : (
                           c
                         )}
@@ -287,8 +276,7 @@ export default function PricingPage() {
       </Container>
 
       <FaqBlock
-        title="Billing questions, answered plainly."
-        intro="Anything else about plans or invoices? Ask on GitHub, or email hello@openinary.dev."
+        title="Billing questions."
         faqs={billingFaqs}
       />
 

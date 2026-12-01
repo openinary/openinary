@@ -2,9 +2,8 @@
 
 import { useState } from "react";
 
-import { Pill, focusRing } from "@/components/site/ui";
+import { Pill } from "@/components/site/ui";
 import { DOCS_URL } from "@openinary/site";
-import { cn } from "@/lib/utils";
 
 export type Entry = { date: string; version: string; tags: string[]; body: string };
 
@@ -17,18 +16,14 @@ export function ChangelogList({ entries }: { entries: Entry[] }) {
   return (
     <>
       <div className="flex items-center justify-between gap-4 border-b-[0.5px] border-ink-4 pb-6">
-        <div role="group" aria-label="Filter updates" className="flex flex-wrap gap-0.5 rounded-lg bg-well p-0.5 shadow-rule">
+        <div role="group" aria-label="Filter updates" className="flex flex-wrap gap-2">
           {filters.map((f) => (
             <button
               key={f}
               type="button"
               aria-pressed={filter === f}
               onClick={() => setFilter(f)}
-              className={cn(
-                "h-7 rounded-md px-2.5 text-[12px] transition-colors",
-                filter === f ? "bg-chip text-ink-12 shadow-rule-strong" : "text-ink-10 hover:text-ink-12",
-                focusRing,
-              )}
+              className="choice h-8 px-3 text-[12px]"
             >
               {f}
             </button>

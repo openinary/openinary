@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Menu, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ArrowRight, ChevronDown, Eye, Menu, Star, Tag, X } from "lucide-react";
 
 import { Mark } from "@/components/site/mark";
 import {
@@ -13,37 +13,136 @@ import {
   solutionsMenu,
   type NavItem,
 } from "@/components/site/nav";
-import { buttonClass, focusRing } from "@/components/site/ui";
-import { APP_URL, GITHUB_MARK_PATH, REPO_URL, isSignedIn } from "@openinary/site";
+import { focusRing } from "@/components/site/ui";
+import { APP_URL, GITHUB_MARK_PATH, REPO, REPO_URL } from "@openinary/site";
 import { lenis } from "@/components/site/smooth-scroll";
 import { useGitHubStars } from "@/hooks/use-github-stars";
+import { SIGN_OUT_URL, useSignedIn } from "@/components/site/signed-in";
 import { cn } from "@/lib/utils";
 
 const menus = [
   { label: "Product", items: productMenu },
   { label: "Solutions", items: solutionsMenu },
-  { label: "Resources", items: resourcesMenu },
+  { label: "Resources", items: resourcesMenu, aside: true },
 ];
 
-const linkClass = cn(
-  "press inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-[13px] font-medium text-ink-11 hover:bg-chip hover:text-ink-12",
-  focusRing,
-);
+const navText = "text-[13px] leading-5 font-medium tracking-[-0.01em] text-ink-11 transition-colors duration-150 hover:text-ink-12";
+
+function formatStars(n: number) {
+  return n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n);
+}
+
+/** Logo and wordmark, as in the footer. */
+export function Brand({ className }: { className?: string }) {
+  return (
+    <Link
+      href="/"
+      aria-label="Openinary home"
+      data-track-event="logo_clicked"
+      data-track-prop-location="header"
+      className={cn("inline-flex items-center gap-[9px] rounded-md text-ink-12", focusRing, className)}
+    >
+      <Mark className="size-5 shrink-0" />
+      <span className="font-display text-[19px] leading-[22px] font-semibold tracking-[-0.03em]">Openinary</span>
+    </Link>
+  );
+}
+
+const noSubscribe = () => () => {};
+
+/** One dismissible line above the nav. Hidden on the server, so it never flashes away. */
+function Announcement() {
+  const dismissed = useSyncExternalStore(noSubscribe, () => localStorage.getItem("announce:payg") === "1", () => true);
+  const [closed, setClosed] = useState(false);
+  if (dismissed || closed) return null;
+  return (
+    <div className="relative z-30 text-ink-12">
+      <Link
+        href="/pricing"
+        className="group flex min-h-10 items-center justify-center gap-x-3 px-14 py-2 text-[14px] leading-5 tracking-[-0.01em] transition-colors duration-150 hover:bg-ink-4"
+      >
+        <span className="text-center text-pretty text-ink-11">
+          <strong className="font-semibold text-ink-12">Pay as you go is here.</strong>{" "}
+          <span className="max-md:hidden">$5 minimum usage, then every resource at its own price.</span>
+        </span>
+        <span className="flex shrink-0 items-center gap-1 font-medium max-sm:hidden">
+          See pricing
+          <ArrowRight aria-hidden className="size-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+        </span>
+      </Link>
+      <button
+        type="button"
+        aria-label="Dismiss"
+        onClick={() => {
+          localStorage.setItem("announce:payg", "1");
+          setClosed(true);
+        }}
+        className="absolute top-1/2 right-3 grid size-7 -translate-y-1/2 place-items-center rounded-md text-ink-10 transition-colors duration-150 hover:bg-ink-4 hover:text-ink-12 sm:right-5"
+      >
+        <X className="size-4" />
+      </button>
+    </div>
+  );
+}
 
 export function SiteHeader() {
   const [open, setOpen] = useState<string | null>(null);
+  // The open mobile menu starts where the nav is (under the announcement when
+  // there is one), so its logo and close button land on the nav's own.
   const [mobile, setMobile] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const [menuBox, setMenuBox] = useState({ top: 0, height: 72 });
+  // The nav sticks to the top. Over the first 64px of scroll under it, --bar
+  // goes from 0 to 1 with the scroll itself (so it follows Lenis frame by
+  // frame): the bar shrinks from 72 to 56px and its backdrop fades in.
+  // The sentinel marks where the nav starts sticking.
+  const sentinel = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const mark = sentinel.current;
+    const bar = barRef.current;
+    if (!mark || !bar) return;
+    const update = () => {
+      const passed = -mark.getBoundingClientRect().top;
+      bar.style.setProperty("--bar", String(Math.min(1, Math.max(0, passed / 64))));
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
   const pathname = usePathname();
   const navRef = useRef<HTMLElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  // One box for every menu: it slides under the open trigger and takes the
+  // size of its content; `moving` is off when it opens from closed, so it
+  // appears in place instead of sliding from wherever it was last.
+  const [box, setBox] = useState<{ left: number; width: number; height: number; moving: boolean; label: string } | null>(null);
+  const lastOpen = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const prev = lastOpen.current;
+    lastOpen.current = open;
+    if (!open) return;
+    const wrap = wrapRef.current;
+    const trigger = wrap?.querySelector<HTMLElement>(`[data-menu="${open}"]`);
+    const panel = wrap?.querySelector<HTMLElement>(`[data-panel="${open}"]`);
+    if (!wrap || !trigger || !panel) return;
+    setBox({
+      left: trigger.getBoundingClientRect().left - wrap.getBoundingClientRect().left,
+      width: panel.offsetWidth,
+      height: panel.offsetHeight,
+      moving: prev !== null,
+      label: open,
+    });
+  }, [open]);
   const starCount = useGitHubStars();
-  const [signedIn, setSignedIn] = useState(false);
-  useEffect(() => {
-    setSignedIn(isSignedIn(document.cookie));
-  }, []);
+  // Signed in to Cloud: "Sign in" becomes "Log out", "Start for free" opens the dashboard.
+  const signedIn = useSignedIn();
 
-  // A new page closes whatever was open on the last one (reset during render,
-  // React's pattern for state that follows a prop).
+  // A new page closes whatever was open on the last one.
   const [shownFor, setShownFor] = useState(pathname);
   if (shownFor !== pathname) {
     setShownFor(pathname);
@@ -51,24 +150,14 @@ export function SiteHeader() {
     setMobile(false);
   }
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 4);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  // The open mobile menu is the only scroller: lock the page behind it.
+  // The open mobile menu covers the page: lock the page behind it.
   useEffect(() => {
     if (!mobile) return;
     const root = document.documentElement;
-    // Inline "hidden", not Lenis's "clip": scrollbar-gutter (styles/index.css) only
-    // holds the scrollbar's room under hidden, so the page doesn't jump sideways.
     root.style.overflow = "hidden";
-    // Lenis drives the page from the wheel; stopped, it leaves the menu its own scroll.
     lenis?.stop();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMobile(false);
-    const wide = window.matchMedia("(min-width: 768px)");
+    const wide = window.matchMedia("(min-width: 1024px)");
     const onWide = () => wide.matches && setMobile(false);
     document.addEventListener("keydown", onKey);
     wide.addEventListener("change", onWide);
@@ -94,123 +183,193 @@ export function SiteHeader() {
     };
   }, [open]);
 
+  // Hover intent: a short wait before the first menu opens or the last one
+  // closes, none when the pointer goes from one menu to the next.
+  const hoverTo = (label: string | null) => {
+    clearTimeout(timer.current);
+    if (label && open) return setOpen(label);
+    timer.current = setTimeout(() => setOpen(label), label ? 90 : 120);
+  };
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const stars = starCount ? formatStars(starCount) : null;
+
   return (
-    <header
-      className={cn(
-        "sticky top-0 z-50 border-b-[0.5px] bg-page transition-colors",
-        scrolled || mobile ? "border-ink-4" : "border-transparent",
-      )}
-    >
-      <nav
-        ref={navRef}
-        aria-label="Main"
-        className="mx-auto flex h-[46px] max-w-[1248px] items-center justify-between gap-4 px-5 md:px-6"
-        onMouseLeave={() => setOpen(null)}
+    <>
+      <Announcement />
+      <div ref={sentinel} aria-hidden className="h-px -mb-px" />
+      <div
+        ref={barRef}
+        // Keeps its 72px in the flow so the page never shifts; only the bar
+        // drawn inside shrinks.
+        className="pointer-events-none sticky top-0 z-30 h-[72px]"
       >
-        <div className="flex items-center gap-6">
-          <Link
-            href="/"
-            aria-label="Openinary home"
-            data-track-event="logo_clicked"
-            data-track-prop-location="header"
-            className={cn("flex items-center gap-2 rounded-md text-[15px] font-medium tracking-[-0.02em]", focusRing)}
-          >
-            <Mark className="size-[17px] text-ink-12" />
-            Openinary
-          </Link>
-
-          <ul className="hidden items-center md:flex">
-            {menus.map((menu) => (
-              <li key={menu.label} className="relative" onMouseEnter={() => setOpen(menu.label)}>
-                <button
-                  type="button"
-                  aria-expanded={open === menu.label}
-                  aria-haspopup="true"
-                  onClick={() => setOpen(open === menu.label ? null : menu.label)}
-                  className={cn(linkClass, open === menu.label && "text-ink-12")}
+        <div
+          aria-hidden
+          className="absolute inset-x-0 top-0 h-[calc(72px-16px*var(--bar,0))] bg-page/80 opacity-(--bar,0) shadow-[0_0.5px_0_var(--hair)] backdrop-blur-md"
+        />
+        <nav
+          ref={navRef}
+          aria-label="Main"
+          className="shell pointer-events-auto relative flex h-[calc(72px-16px*var(--bar,0))] items-center justify-between"
+          onMouseLeave={() => hoverTo(null)}
+        >
+          <div className="flex items-center gap-[42px]">
+            <Brand />
+            <div ref={wrapRef} className="relative hidden lg:block">
+              <ul className="flex items-center gap-3">
+                {menus.map((menu) => (
+                  <li key={menu.label} data-menu={menu.label} onPointerEnter={() => hoverTo(menu.label)}>
+                    <button
+                      type="button"
+                      aria-expanded={open === menu.label}
+                      aria-haspopup="true"
+                      onClick={() => {
+                        clearTimeout(timer.current);
+                        setOpen(open === menu.label ? null : menu.label);
+                      }}
+                      className={cn(
+                        navText,
+                        "group flex h-8 items-center gap-[5px] rounded-lg pr-2 pl-2.5 transition-[color] aria-expanded:bg-panel aria-expanded:text-ink-12 aria-expanded:shadow-[inset_0_0_0_0.5px_var(--line),0_1px_2px_var(--raised-drop)]",
+                        focusRing,
+                      )}
+                    >
+                      {menu.label}
+                      <ChevronDown
+                        aria-hidden
+                        className="size-3 opacity-50 transition-[rotate,opacity] duration-200 ease-(--ease-out) group-aria-expanded:rotate-180 group-aria-expanded:opacity-80"
+                      />
+                    </button>
+                  </li>
+                ))}
+                {headerLinks.map((l) => (
+                  <li key={l.href} onPointerEnter={() => { clearTimeout(timer.current); setOpen(null); }}>
+                    <Link href={l.href} className={cn(navText, "flex h-8 items-center rounded-lg px-2.5", focusRing)}>
+                      {l.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <div
+                data-state={open && box ? "open" : "closed"}
+                style={
+                  box
+                    ? {
+                        translate: `${box.left}px 0`,
+                        ...(open && box.moving ? { transition: "opacity 150ms var(--ease-out), scale 150ms var(--ease-out), visibility 0s, translate 240ms var(--ease-out)" } : {}),
+                      }
+                    : undefined
+                }
+                className="menu-pop absolute top-full left-0 pt-2.5"
+              >
+                <div
+                  style={box ? { width: box.width, height: box.height } : undefined}
+                  className={cn(
+                    "relative overflow-hidden rounded-[14px] border-[0.5px] border-line bg-panel shadow-[0_1px_2px_var(--raised-drop),0_12px_28px_-8px_rgb(0_0_0/0.28)]",
+                    box?.moving && "transition-[width,height] duration-240 ease-(--ease-out)",
+                  )}
                 >
-                  {menu.label}
-                  <ChevronDown
-                    aria-hidden
-                    className={cn("size-3 text-ink-10 transition-transform duration-150 ease-(--ease-out)", open === menu.label && "rotate-180")}
-                  />
-                </button>
-                <Dropdown items={menu.items} open={open === menu.label} />
-              </li>
-            ))}
-            {headerLinks.map((l) => (
-              <li key={l.href}>
-                <Link href={l.href} className={linkClass}>
-                  {l.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
+                  {menus.map((menu) => {
+                    // While the box fades out, the last menu stays in it.
+                    const here = box?.label === menu.label;
+                    // Menus left of the open one wait off to the left, the others
+                    // to the right: going right, content slides in from the right.
+                    const shift = here || !box ? 0 : (menus.findIndex((m) => m.label === menu.label) < menus.findIndex((m) => m.label === box.label) ? -1 : 1) * 24;
+                    return (
+                      <div
+                        key={menu.label}
+                        data-panel={menu.label}
+                        inert={!here}
+                        aria-hidden={!here}
+                        style={{ translate: `${shift}px 0` }}
+                        className={cn(
+                          "absolute top-0 left-0 w-max",
+                          here ? "opacity-100" : "pointer-events-none opacity-0",
+                          box?.moving && "transition-[opacity,translate] duration-240 ease-(--ease-out)",
+                        )}
+                      >
+                        <Panel items={menu.items} aside={menu.aside ? <RepoCard stars={stars} /> : null} />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
 
-        <div className="flex items-center gap-2">
-          <Link
-            href={REPO_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-track-event="github_star_clicked"
-            data-track-prop-location="header"
-            className={cn(linkClass, "hidden h-9 gap-1.5 lg:inline-flex")}
-          >
-            <GitHubMark />
-            Open source
-            {starCount ? (
-              <span className="tabular-nums text-ink-10">{starCount.toLocaleString("en-US")}</span>
-            ) : null}
-          </Link>
-          <Link
-            href={APP_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-track-event={signedIn ? "dashboard_clicked" : "sign_in_clicked"}
-            data-track-prop-location="header"
-            className={buttonClass("secondary", "hidden sm:inline-flex")}
-          >
-            {signedIn ? "Dashboard" : "Sign in"}
-          </Link>
-          <Link
-            href={APP_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-track-event="cloud_cta_clicked"
-            data-track-prop-location="header"
-            className={buttonClass("primary")}
-          >
-            Start free
-          </Link>
-          <button
-            type="button"
-            aria-label={mobile ? "Close menu" : "Open menu"}
-            aria-expanded={mobile}
-            onClick={() => setMobile((m) => !m)}
-            className={cn("-mr-2 grid size-9 place-items-center rounded-md text-ink-11 md:hidden", focusRing)}
-          >
-            {mobile ? <X className="size-5" /> : <Menu className="size-5" />}
-          </button>
-        </div>
-      </nav>
+          <div className="flex items-center gap-4">
+            <Link
+              href={REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-track-event="github_star_clicked"
+              data-track-prop-location="header"
+              className={cn(navText, "hidden h-8 items-center gap-1.5 rounded-md px-2.5 tabular-nums sm:flex", focusRing)}
+            >
+              <GitHubMark className="size-[15px]" />
+              {stars ?? "GitHub"}
+            </Link>
+            <Link
+              href={signedIn ? SIGN_OUT_URL : APP_URL}
+              {...(signedIn ? {} : { target: "_blank", rel: "noopener noreferrer" })}
+              data-track-event={signedIn ? "log_out_clicked" : "sign_in_clicked"}
+              data-track-prop-location="header"
+              // Log out reads like a quiet nav link (Pricing, Transparency); Sign in stays bright.
+              className={cn(
+                "hidden text-[13px] leading-5 font-medium tracking-[-0.01em] whitespace-nowrap lg:block",
+                signedIn ? "text-ink-11 transition-colors duration-150 hover:text-ink-12" : "text-ink-12",
+              )}
+            >
+              {signedIn ? "Log out" : "Sign in"}
+            </Link>
+            <div className="flex items-center gap-2">
+              <Link
+                href={APP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-track-event={signedIn ? "dashboard_clicked" : "cloud_cta_clicked"}
+                data-track-prop-location="header"
+                className="btn btn-sm btn-primary"
+              >
+                {signedIn ? "Open dashboard" : "Start for free"}
+              </Link>
+              <button
+                type="button"
+                aria-label="Open menu"
+                aria-expanded={mobile}
+                onClick={() => {
+                  const r = navRef.current?.getBoundingClientRect();
+                  setMenuBox({ top: Math.max(0, r?.top ?? 0), height: r?.height ?? 72 });
+                  setMobile(true);
+                }}
+                className="btn btn-sm btn-secondary w-8 px-0 lg:hidden"
+              >
+                <Menu className="size-[18px]" />
+              </button>
+            </div>
+          </div>
+        </nav>
+      </div>
 
-      {mobile ? <MobileMenu signedIn={signedIn} onNavigate={() => setMobile(false)} /> : null}
-    </header>
+      <MobileMenu open={mobile} top={menuBox.top} rowHeight={menuBox.height} signedIn={signedIn} onClose={() => setMobile(false)} />
+    </>
   );
 }
 
-function Dropdown({ items, open }: { items: NavItem[]; open: boolean }) {
+/** A menu's panel: two columns of items, and on Resources a card for the repo. */
+function Panel({ items, aside }: { items: NavItem[]; aside: React.ReactNode }) {
   return (
-    // pt bridges the gap to the trigger so the pointer can travel into it.
-    <div data-state={open ? "open" : "closed"} className="menu-pop absolute top-full -left-2 pt-2.5">
-      <ul className="grid w-[460px] grid-cols-2 gap-0.5 rounded-xl bg-popover p-1.5 shadow-menu">
-        {items.map((item) => (
-          <li key={item.href}>
-            <MenuLink item={item} />
-          </li>
-        ))}
-      </ul>
+    <div>
+      <div className="flex w-max gap-2 p-2">
+        <ul className="grid w-[512px] grid-cols-2 content-start gap-x-1 gap-y-0.5">
+          {items.map((item) => (
+            <li key={item.href}>
+              <MenuLink item={item} />
+            </li>
+          ))}
+        </ul>
+        {aside}
+      </div>
     </div>
   );
 }
@@ -222,60 +381,139 @@ function MenuLink({ item }: { item: NavItem }) {
     <Link
       href={item.href}
       {...(ext ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-      className={cn("group/item press flex gap-2.5 rounded-lg px-2.5 py-2 hover:bg-chip active:scale-[0.99]!", focusRing)}
+      className={cn("group/item flex items-center gap-3 rounded-lg p-2.5 transition-colors duration-150 hover:bg-control-hover focus-visible:bg-control-hover", focusRing)}
     >
-      <Icon className="mt-0.5 size-4 shrink-0 text-ink-11 transition-colors duration-150 group-hover/item:text-ink-12" />
-      <span className="min-w-0">
-        <span className="block text-[13px] font-medium leading-5 text-ink-12">{item.label}</span>
-        <span className="block text-[12px] leading-4 text-ink-10">{item.description}</span>
+      <span className="grid size-8 shrink-0 place-items-center rounded-lg border-[0.5px] border-line bg-chip text-ink-11 transition-colors duration-150 group-hover/item:bg-ink-3">
+        <Icon className="size-4" />
+      </span>
+      <span className="flex min-w-0 flex-col gap-px">
+        <span className="text-[13px] leading-5 font-medium tracking-[-0.01em] text-ink-12">{item.label}</span>
+        <span className="text-[12px] leading-4 tracking-[-0.01em] text-ink-10 transition-colors duration-150 group-hover/item:text-ink-11">
+          {item.description}
+        </span>
       </span>
     </Link>
   );
 }
 
-const mobileLinkClass = cn(
-  "flex h-11 items-center rounded-md px-2.5 text-[15px] font-medium text-ink-12 active:bg-chip",
-  focusRing,
-);
-
-function MobileMenu({ signedIn, onNavigate }: { signedIn: boolean; onNavigate: () => void }) {
+function RepoCard({ stars }: { stars: string | null }) {
   return (
-    // Fixed below the header so it is the page's only scroll area. Any link tap
-    // closes it, including same-page hash links that don't change the pathname.
+    <div className="flex w-[208px] shrink-0 flex-col self-start rounded-[10px] bg-well p-3.5 shadow-[inset_0_0_0_0.5px_var(--line),inset_0_1px_3px_var(--raised-drop)]">
+      <p className="flex items-center gap-2 font-mono text-[12px] leading-4 font-medium text-ink-12">
+        <GitHubMark className="size-[18px]" />
+        {REPO}
+      </p>
+      {stars ? (
+        <p className="mt-3 flex items-center gap-1.5 text-[12px] leading-4 text-ink-11 tabular-nums">
+          <Star aria-hidden className="size-3.5 fill-current" />
+          {stars} stars
+        </p>
+      ) : null}
+      <p className="mt-2.5 text-[12px] leading-4 tracking-[-0.005em] text-ink-10">
+        Open source under AGPL-3.0. Read the code or send a fix.
+      </p>
+      <Link href={REPO_URL} target="_blank" rel="noopener noreferrer" className="eyebrow-link mt-3.5 text-[12px] leading-4">
+        View on GitHub
+        <ArrowRight aria-hidden className="size-3" />
+      </Link>
+    </div>
+  );
+}
+
+/** Always mounted, so it fades in and out; hidden and inert while closed. */
+function MobileMenu({
+  open,
+  top,
+  rowHeight,
+  signedIn,
+  onClose,
+}: {
+  open: boolean;
+  top: number;
+  /** The nav's height when it opened (72px, or less once shrunk): the menu's top row matches it. */
+  rowHeight: number;
+  signedIn: boolean;
+  onClose: () => void;
+}) {
+  return (
+    // Any link tap closes it, including same-page hash links.
     <div
       data-lenis-prevent
-      onClick={(e) => (e.target as Element).closest("a") && onNavigate()}
-      className="fixed inset-x-0 top-[46px] bottom-0 overflow-y-auto overscroll-contain border-t-[0.5px] border-ink-4 bg-page px-5 pb-[max(2rem,env(safe-area-inset-bottom))] md:hidden"
+      onClick={(e) => (e.target as Element).closest("a") && onClose()}
+      style={{ top }}
+      inert={!open}
+      aria-hidden={!open}
+      className={cn(
+        "fixed inset-x-0 bottom-0 z-[100] flex flex-col bg-page transition-[opacity,visibility] duration-[280ms] ease-[cubic-bezier(0.45,0,0.25,1)] motion-reduce:transition-none lg:hidden",
+        open ? "visible opacity-100" : "invisible opacity-0",
+      )}
     >
-      {menus.map((menu) => (
-        <div key={menu.label} className="pt-5">
-          <p className="px-2.5 text-[12px] text-ink-10">{menu.label}</p>
-          <ul className="mt-1">
-            {menu.items.map((item) => {
-              const ext = item.href.startsWith("http");
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    {...(ext ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                    className={mobileLinkClass}
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              );
-            })}
+      <div style={{ height: rowHeight }} className="shell flex shrink-0 items-center justify-between">
+        <Brand />
+        <button type="button" aria-label="Close menu" onClick={onClose} className="btn btn-sm btn-secondary w-8 px-0">
+          <X className="size-[18px]" />
+        </button>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t-[0.5px] border-hair [mask-image:linear-gradient(to_bottom,#000_calc(100%-40px),transparent)]">
+        <div className="shell flex flex-col gap-6 pt-5 pb-10">
+          {menus.map((menu) => (
+            <section key={menu.label}>
+              <h2 className="px-1 text-[11px] leading-4 font-medium tracking-[0.06em] text-ink-9 uppercase">{menu.label}</h2>
+              <ul className="mt-2 divide-y-[0.5px] divide-line overflow-hidden rounded-[14px] bg-surface shadow-[inset_0_0_0_0.5px_var(--line)]">
+                {menu.items.map((item) => (
+                  <li key={item.href}>
+                    <MobileLink href={item.href} icon={<item.icon className="size-4" />} label={item.label} description={item.description} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          <ul className="grid grid-cols-3 gap-2">
+            {[
+              { href: "/pricing", label: "Pricing", icon: <Tag className="size-4" /> },
+              { href: "/transparency", label: "Transparency", icon: <Eye className="size-4" /> },
+              { href: REPO_URL, label: "Open source", icon: <GitHubMark className="size-4" /> },
+            ].map((l) => (
+              <li key={l.href}>
+                <Link
+                  href={l.href}
+                  {...(l.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                  className="flex h-full flex-col items-center gap-2 rounded-[14px] bg-surface px-2 py-3.5 text-[13px] leading-4 font-medium text-ink-12 shadow-[inset_0_0_0_0.5px_var(--line)] transition-colors duration-150 active:bg-control-hover"
+                >
+                  <span className="text-ink-11">{l.icon}</span>
+                  {l.label}
+                </Link>
+              </li>
+            ))}
           </ul>
         </div>
-      ))}
-      <ul className="mt-5 border-t-[0.5px] border-ink-4 pt-4">
-        {headerLinks.map((l) => (
-          <li key={l.href}><Link href={l.href} className={mobileLinkClass}>{l.label}</Link></li>
-        ))}
-        <li><Link href={REPO_URL} target="_blank" rel="noopener noreferrer" className={mobileLinkClass}>Open source</Link></li>
-        <li><Link href={APP_URL} target="_blank" rel="noopener noreferrer" className={mobileLinkClass}>{signedIn ? "Dashboard" : "Sign in"}</Link></li>
-      </ul>
+      </div>
+      <div className="shell grid shrink-0 grid-cols-2 gap-3 pt-3 pb-[max(20px,env(safe-area-inset-bottom))]">
+        <Link href={signedIn ? SIGN_OUT_URL : APP_URL} className="btn btn-secondary h-11 text-[15px]">
+          {signedIn ? "Log out" : "Sign in"}
+        </Link>
+        <Link href={APP_URL} className="btn btn-primary h-11 text-[15px]">
+          {signedIn ? "Open dashboard" : "Start for free"}
+        </Link>
+      </div>
     </div>
+  );
+}
+
+/** A row of the open mobile menu: the item's icon, its name and its line. */
+function MobileLink({ href, icon, label, description }: { href: string; icon: React.ReactNode; label: string; description: string }) {
+  return (
+    <Link
+      href={href}
+      {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      className="flex items-center gap-3 px-3 py-3 transition-colors duration-150 active:bg-control-hover"
+    >
+      <span className="grid size-9 shrink-0 place-items-center rounded-[10px] border-[0.5px] border-line bg-chip text-ink-11">{icon}</span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-[15px] leading-5 font-medium tracking-[-0.01em] text-ink-12">{label}</span>
+        <span className="truncate text-[13px] leading-[18px] text-ink-10">{description}</span>
+      </span>
+    </Link>
   );
 }
 

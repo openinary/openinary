@@ -1,14 +1,8 @@
-/** Every field inside a control panel: same radius, same fill, same hairline. */
-export const fieldShell =
-  "rounded-md border border-border bg-background dark:bg-background";
-
-/** Panel ground: a fraction of the way from the page toward muted. */
-export const panelSurface =
-  "bg-[color-mix(in_oklch,var(--muted)_35%,var(--background))]";
-
 /**
- * The slider from https://coss.com/origin/r/comp-244.json: a tall, thin thumb
- * knocked out of the track rather than the default circle.
+ * The calculator's pieces, from the site's tokens: the plan cards' tile and
+ * a slider with a blue range and a small white knob.
  */
+export const tile = "plan-card rounded-[16px]";
+
 export const sliderThumb =
-  "**:data-[slot=slider-thumb]:shadow-none [&>:last-child>span]:h-6 [&>:last-child>span]:w-2.5 [&>:last-child>span]:border-[3px] [&>:last-child>span]:border-background [&>:last-child>span]:bg-primary [&>:last-child>span]:ring-offset-0";
+  "**:data-[slot=slider-track]:h-1 **:data-[slot=slider-track]:bg-ink-4 **:data-[slot=slider-range]:bg-brand-500 **:data-[slot=slider-thumb]:size-3.5 **:data-[slot=slider-thumb]:border-0 **:data-[slot=slider-thumb]:bg-white **:data-[slot=slider-thumb]:shadow-[0_0_0_0.5px_rgb(0_0_0/0.12),0_1px_3px_rgb(0_0_0/0.35)] **:data-[slot=slider-thumb]:ring-hair";

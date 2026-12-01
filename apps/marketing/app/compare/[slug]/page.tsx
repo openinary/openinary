@@ -93,7 +93,7 @@ export default async function ComparePage({ params }: { params: Promise<Params> 
             <br /> {copy.question}
           </>
         }
-        lede={`${competitor.name} and Openinary both serve media from URLs. Here is where they differ, what each costs, and when to pick the other one.`}
+        lede={`Where they differ, what each costs, and when to pick ${competitor.name} instead.`}
         location={`compare_${slug}_hero`}
         secondary={
           slug === "cloudinary"
@@ -120,7 +120,7 @@ export default async function ComparePage({ params }: { params: Promise<Params> 
         </div>
       </Container>
 
-      <Container className="pt-20 md:pt-28">
+      <Container className="pt-[120px]">
         <H2 className="mb-10">Feature by feature.</H2>
         <ComparisonTable features={features} competitorSlug={slug} competitorName={competitor.name} />
         <p className="mt-2 max-w-[640px] text-[13px] leading-5 text-ink-10">
@@ -155,8 +155,7 @@ export default async function ComparePage({ params }: { params: Promise<Params> 
       </Container>
 
       <FaqBlock
-        title="Questions, answered plainly."
-        intro="Something else to weigh up? Ask on GitHub and you will hear from the people who build it."
+        title="Questions."
         faqs={copy.faqs}
       />
 

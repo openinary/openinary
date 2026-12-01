@@ -1,368 +1,435 @@
+import { AgenciesShot, DevelopersShot, EcommerceShot, StartupsShot } from "@/components/site/solution-shots";
 import {
-  ApiKeysMock,
-  CodeAndResponseMock,
-  CostMock,
-  FormatsMock,
-  LogsMock,
-  ProductSizesMock,
-  StorageMock,
-  TransformMock,
-  UploadMock,
-  VideoJobsMock,
-  createLines,
-} from "@/components/site/mocks";
-import { type SkyTone } from "@/components/site/ui";
-import { DOCS_URL, REPO_URL } from "@openinary/site";
-import { cloudinaryCost, openinaryCloudCost, usageForPlan } from "@/lib/pricing";
+  AgencyKeys,
+  AgencyReport,
+  AgencySyntax,
+  AgencyUploader,
+  DevLogs,
+  DevSizes,
+  DevUploads,
+  DevVideo,
+  ShopFormats,
+  ShopImport,
+  ShopPad,
+  ShopVideo,
+  StartupFree,
+  StartupInHouse,
+  StartupUrls,
+  StartupUsage,
+} from "@/components/site/solution-tiles";
+import type { Faq } from "@/components/site/shell";
+import { ArrowRight } from "lucide-react";
+
+import { AgentPrompt } from "@/components/site/agent-prompt";
+import { TalkToUs } from "@/components/site/enterprise-form";
+import { ButtonLink, type SkyTone } from "@/components/site/ui";
+import { DOCS_URL } from "@openinary/site";
+import { cloudinaryCost, openinaryCloudCost, paidPlan, usageForPlan } from "@/lib/pricing";
 
 /**
- * Content for /solutions/[slug]. One template, four audiences: a hero shot,
- * four feature tiles, the "under the hood" block and six spec tiles, the same
- * order as the reference's solution pages.
+ * Content for /solutions/[slug]. One template, four audiences: who it's for,
+ * the promise, the product doing it, four tiles, three steps to switch, the
+ * doubts that audience has, and the ask.
  */
 
 export type Solution = {
   slug: string;
   metaTitle: string;
   metaDescription: string;
+  /** Who the page is for, the small line above the title. */
+  audience: string;
   title: React.ReactNode;
   lede: string;
+  /**
+   * What this reader does next, besides Start for free: the hero's second
+   * button and the line under it, the way to ask under the FAQ, and the
+   * closing block's second button. `install` keeps the self-host command
+   * under the closing buttons.
+   */
+  next: {
+    hero: React.ReactNode;
+    heroNote?: React.ReactNode;
+    ask?: React.ReactNode;
+    final: React.ReactNode;
+    install?: boolean;
+  };
   hero: React.ReactNode;
   heroTone: SkyTone;
-  section: { title: string; muted: string };
+  section: string;
   cards: {
     tone: SkyTone;
     shot: React.ReactNode;
     title: string;
-    muted: string;
     body: string;
     checks: string[];
   }[];
-  hood: {
-    title: string;
-    muted: string;
-    body: string;
-    links: { href: string; label: string }[];
-    terminal: { title?: string; lines: string[] };
-  };
-  specs: { title: string; body: string }[];
-  cta: { title: string; body: string };
+  steps: { title: string; body: string }[];
+  faqs: Faq[];
+  cta: string;
 };
 
 const usd = (v: number) => `$${Math.round(v).toLocaleString("en-US")}`;
 const plusUsage = usageForPlan("plus");
 const plusRival = cloudinaryCost(plusUsage);
 const plusOurs = openinaryCloudCost(plusUsage);
+const min = `$${paidPlan.monthlyUsd}`;
 
-const curlLines = [
-  '$ curl -sI "https://media.acme.shop/t/w_800,f_auto/products/lamp.jpg" \\',
-  '    -H "Accept: image/avif,image/webp,*/*"',
-  "",
-  "HTTP/2 200",
-  "content-type: image/avif",
-  "content-length: 38912",
-  "cache-control: public, max-age=31536000, must-revalidate",
-  "x-content-type-options: nosniff",
-];
+const overFree = {
+  question: "What happens when I go past the free plan?",
+  answer: `Requests past the monthly allowance return 402 until it resets, so you are never billed by surprise. Turn on pay as you go and they keep serving: ${min} a month minimum, which covers the first ${min} of usage, then each unit at its published price.`,
+};
 
 export const solutions: Solution[] = [
   {
     slug: "developers",
-    metaTitle: "Openinary for developers",
+    metaTitle: "Image and video API for developers",
     metaDescription:
-      "Uploads, image and video transformations and edge delivery behind one API and one URL format. Open source, self-hosted or on Cloud.",
-    title: "Change the URL. Get the file.",
-    lede: "Uploads, transformations and delivery behind one API and one URL format. Less time wiring image pipelines, more time on the thing you're building.",
+      "Resize, crop and convert images and video from the URL, cached at the edge. Uploads, a React uploader and an MCP server for your agent. Open source, free plan, no card.",
+    audience: "For developers",
+    title: "Every image size from one URL.",
+    lede: "Put the size, crop and format in the URL. Openinary makes the file, caches it and serves it.",
+    next: {
+      hero: (
+        <ButtonLink href={`${DOCS_URL}/cloud/agent-setup`} variant="secondary" data-track-event="mcp_clicked" data-track-prop-location="solution_developers_hero">
+          Connect the MCP
+        </ButtonLink>
+      ),
+      heroNote: <AgentPrompt surface="solution_developers" />,
+      final: (
+        <ButtonLink href={`${DOCS_URL}/cloud/agent-setup`} variant="secondary" data-track-event="mcp_clicked" data-track-prop-location="solution_developers_cta">
+          Connect the MCP
+        </ButtonLink>
+      ),
+      install: true,
+    },
     heroTone: "clear",
-    hero: (
-      <CodeAndResponseMock
-        file="components/avatar.tsx"
-        code={[
-          'const cdn = "https://media.acme.dev/t";',
-          "",
-          "export function Avatar({ user }) {",
-          "  return (",
-          "    <img",
-          "      src={`${cdn}/w_160,h_160,c_fill,g_face,r_max/${user.photo}`}",
-          "      width={80}",
-          "      height={80}",
-          "      alt={user.name}",
-          "    />",
-          "  );",
-          "}",
-        ]}
-        title="GET /t/w_160,h_160,c_fill,…/ana.jpg"
-        rows={[
-          ["resize", "160 × 160, cropped on the face"],
-          ["round", "r_max, a circle"],
-          ["format", "image/avif for this browser"],
-          ["weight", "6.1 KB, from 412 KB"],
-          ["cache", "HIT on the next request"],
-        ]}
-      />
-    ),
-    section: { title: "From one upload to every size.", muted: "Then it serves itself." },
+    hero: <DevelopersShot />,
+    section: "The pipeline you don't have to build.",
     cards: [
       {
         tone: "clear",
-        shot: <UploadMock />,
-        title: "Upload from anywhere.",
-        muted: "Backend, browser or dashboard.",
-        body: "Send files with an API key from your server, or let the browser upload straight to Openinary with a short-lived signature.",
+        shot: <DevUploads />,
+        title: "Uploads from anywhere",
+        body: "From your server with an API key, or straight from the browser with a short-lived signature.",
         checks: ["Checked by their bytes, not their extension", "A React uploader and hook, ready to drop in", "Folders, moves and renames over the API"],
       },
       {
         tone: "haze",
-        shot: <TransformMock />,
-        title: "Ask for the size in the URL.",
-        muted: "No resize job to write.",
-        body: "Width, crop, gravity, format and quality are parameters. The first request makes the file, every one after is a cache hit.",
+        shot: <DevSizes />,
+        title: "Every size from the URL",
+        body: "The first request makes the file. Every one after is a cache hit.",
         checks: ["Crop on faces with g_face", "f_auto and q_auto pick format and weight", "Overlays, effects and borders"],
       },
       {
         tone: "ocean",
-        shot: <VideoJobsMock />,
-        title: "Video on the same URLs.",
-        muted: "With an honest wait.",
-        body: "A video that isn't ready yet answers 202 with its phase, progress and an estimate. Honour Retry-After and you ask again at the right time.",
+        shot: <DevVideo />,
+        title: "Video on the same URLs",
+        body: "A video still encoding answers 202 with its progress and a Retry-After, so your player knows when to ask again.",
         checks: ["Trim with so_ and eo_", "MP4 and WebM output", "Thumbnails from any frame"],
       },
       {
         tone: "dusk",
-        shot: <LogsMock />,
-        title: "See what you served.",
-        muted: "Every delivery, logged.",
-        body: "Deliveries are logged and charted by the hour, with recent video jobs alongside, so a broken image is a search away.",
+        shot: <DevLogs />,
+        title: "Every delivery logged",
+        body: "Charted by the hour, so a broken image is a search away.",
         checks: ["Hourly counts kept for a year", "Failure rate at a glance", "The latest 500 deliveries in full"],
       },
     ],
-    hood: {
-      title: "Under the hood.",
-      muted: "One container.",
-      body: "A Hono API on Node.js, libvips through sharp for images, FFmpeg for video and SQLite for auth and jobs. Point it at a bucket and it runs.",
-      links: [
-        { href: `${DOCS_URL}/project-structure`, label: "How the project is laid out" },
-        { href: REPO_URL, label: "Read the source" },
-      ],
-      terminal: { lines: createLines },
-    },
-    specs: [
-      { title: "Images", body: "libvips through sharp. JPEG, PNG, WebP and AVIF in and out." },
-      { title: "Video", body: "FFmpeg on a queue, workers sized from your RAM." },
-      { title: "Storage", body: "Any S3-compatible bucket, or local disk to start." },
-      { title: "Auth", body: "Better Auth sessions for the dashboard, hashed API keys for code." },
-      { title: "Cache", body: "Each version cached after its first request, purged over the API." },
-      { title: "Licence", body: "AGPL-3.0. The engine, the dashboard and Cloud, all on GitHub." },
+    steps: [
+      { title: "Create an API key", body: "Sign up on the free plan, no card, and make a key from the dashboard." },
+      { title: "Upload a file", body: "Over the API, with the React uploader, or let Claude, Cursor or Codex do it through the MCP server." },
+      { title: "Put the URL in your markup", body: "Add w_, c_ and f_auto to the path. That is the whole integration." },
     ],
-    cta: { title: "Ship the image, not the pipeline.", body: "Free plan, no card required, or one command to run it yourself." },
+    faqs: [
+      {
+        question: "Can my AI agent set it up?",
+        answer: (
+          <>
+            Yes. Connect Claude Code, Cursor, Codex or any MCP client to Openinary Cloud and it can upload, list and
+            transform your files. See the <a href={`${DOCS_URL}/cloud/agent-setup`}>agent setup guide</a>.
+          </>
+        ),
+      },
+      {
+        question: "Which frameworks does it work with?",
+        answer: (
+          <>
+            Anything that renders an image URL. There are guides for <a href={`${DOCS_URL}/guides/integrate/nextjs`}>Next.js</a>{" "}
+            and <a href={`${DOCS_URL}/guides/integrate/react`}>React</a>, and a drop-in uploader for the browser.
+          </>
+        ),
+      },
+      {
+        question: "What does it run on?",
+        answer:
+          "A Hono API on Node.js, libvips through sharp for images, FFmpeg for video and SQLite for auth and jobs. Self-hosted, that is one container pointed at a bucket.",
+      },
+      overFree,
+    ],
+    cta: "Resize your first image.",
   },
   {
     slug: "startups",
-    metaTitle: "Openinary for startups",
-    metaDescription:
-      "Image and video transformations and delivery that cost what you use. A free plan, usage pricing past it, and an open-source engine you can take in-house.",
-    title: (
-      <>
-        Cloudinary&apos;s features.
-        <br /> Not Cloudinary&apos;s bill.
-      </>
-    ),
-    lede: "Transformations, video and delivery that cost what you use, on an engine you can take in-house the day it makes sense.",
+    metaTitle: "Cloudinary alternative for startups",
+    metaDescription: `Image and video transformations and delivery with a free plan, then ${min} a month minimum and published unit prices. No credits, no plan jumps, and an open-source engine you can take in-house.`,
+    audience: "For startups",
+    title: "Pay for what you serve, nothing more.",
+    lede: `A free plan with no card. Then ${min} a month minimum and each unit at its published price.`,
+    next: {
+      hero: (
+        <ButtonLink href="/pricing#calculator" variant="secondary" data-track-event="pricing_calculator_clicked" data-track-prop-location="solution_startups_hero">
+          Compare your costs
+        </ButtonLink>
+      ),
+      ask: (
+        <a href="mailto:hello@openinary.dev" className="eyebrow-link mt-4" data-track-event="email_clicked" data-track-prop-location="solution_startups_faq">
+          Email us your numbers
+          <ArrowRight aria-hidden className="size-3.5" />
+        </a>
+      ),
+      final: (
+        <ButtonLink href="/pricing#calculator" variant="secondary" data-track-event="pricing_calculator_clicked" data-track-prop-location="solution_startups_cta">
+          Compare your costs
+        </ButtonLink>
+      ),
+    },
     heroTone: "dawn",
     hero: (
-      <CostMock
-        rival={{ name: "Cloudinary", plan: `${plusRival.planName} plan`, usd: usd(plusRival.monthlyUsd) }}
-        ours={{ name: "Openinary Cloud", plan: plusOurs.planName ?? "Cloud", usd: usd(plusOurs.monthlyUsd) }}
-        usage={[
-          `${plusUsage.storageGb} GB stored`,
-          `${plusUsage.transformations.toLocaleString("en-US")} transformations`,
-          `${plusUsage.videoMinutes} video minutes`,
-          `${plusUsage.cdnRequests.toLocaleString("en-US")} CDN requests`,
-        ]}
+      <StartupsShot
+        rival={{ plan: plusRival.planName ?? "Plus", usd: usd(plusRival.monthlyUsd) }}
+        ours={{ plan: plusOurs.planName ?? "Cloud", usd: usd(plusOurs.monthlyUsd) }}
       />
     ),
-    section: { title: "Start free.", muted: "Stay when it grows." },
+    section: "Cheap to start, and still cheap when you grow.",
     cards: [
       {
         tone: "clear",
-        shot: <UploadMock />,
-        title: "No card to start.",
-        muted: "A real free plan.",
-        body: "Create an account, make an API key and upload. The free plan has storage, transformations, video and CDN requests every month.",
-        checks: ["Signed browser uploads, no key in the bundle", "A React uploader to drop in", "Same dashboard as self-hosted"],
+        shot: <StartupFree />,
+        title: "A real free plan",
+        body: "Storage, transformations, video and CDN requests every month. Create an account, make a key, upload.",
+        checks: ["No card to sign up", "Signed browser uploads, no key in the bundle", "A React uploader to drop in"],
       },
       {
         tone: "haze",
-        shot: <LogsMock />,
-        title: "Pay for usage.",
-        muted: "Not for seats.",
-        body: "Past the allowance, the Cloud plan bills what you actually served. Cached deliveries never count as transformations.",
-        checks: ["Live usage in Settings", "No per-seat or per-site pricing", "Video metered on encode time"],
+        shot: <StartupUsage />,
+        title: "Pay for what you serve",
+        body: "Past the free plan, the bill follows usage. Cached deliveries never count as transformations.",
+        checks: ["Live usage in Settings", "No per-site pricing", "Video metered on encode time"],
       },
       {
         tone: "ocean",
-        shot: <TransformMock />,
-        title: "Bring your Cloudinary URLs.",
-        muted: "Most translate one to one.",
-        body: "The transformation syntax is close to Cloudinary's, so moving is mostly a change of host. The migration guide covers files, uploads and URLs.",
-        checks: ["w_, h_, c_, g_, q_auto, f_auto", "Overlays and effects", "Five-step migration guide"],
+        shot: <StartupUrls />,
+        title: "Your Cloudinary URLs, mostly as they are",
+        body: "The transformation syntax is close to Cloudinary's, so moving is mostly a change of host.",
+        checks: ["w_, h_, c_, g_, q_auto, f_auto", "Overlays and effects", "A step-by-step migration guide"],
       },
       {
         tone: "dusk",
-        shot: <StorageMock />,
-        title: "Take it in-house later.",
-        muted: "Same engine.",
-        body: "When owning the infrastructure is cheaper than renting it, run the same open-source engine on your own servers and bucket.",
+        shot: <StartupInHouse />,
+        title: "Take it in-house later",
+        body: "When running your own servers costs less than renting ours, run the same open-source engine yourself.",
         checks: ["AGPL-3.0, nothing held back", "Docker, Coolify, Dokploy or Railway", "Your bucket, your bill"],
       },
     ],
-    hood: {
-      title: "When you outgrow us,",
-      muted: "keep the engine.",
-      body: "Cloud and self-hosted run the same code. Moving in-house is a container and a bucket, not a rewrite of every image URL in your app.",
-      links: [
-        { href: `${DOCS_URL}/migrate-from-cloudinary`, label: "Migrate from Cloudinary" },
-        { href: "/pricing#calculator", label: "Compare your costs" },
-      ],
-      terminal: { lines: createLines },
-    },
-    specs: [
-      { title: "Free plan", body: "Storage, transformations, video and CDN every month, no card." },
-      { title: "Cloud plan", body: "Twice the allowance, then usage at published rates." },
-      { title: "No seats", body: "Priced by usage, never per user or per site." },
-      { title: "Migration", body: "A guide for files, uploads and URLs, in five steps." },
-      { title: "Open source", body: "Read every line before you depend on it." },
-      { title: "Support", body: "Answers on GitHub from the people who build it." },
+    steps: [
+      { title: "Sign up free", body: "No card. Make an API key from the dashboard." },
+      { title: "Copy your originals", body: "The migration script moves your files from Cloudinary into your bucket." },
+      { title: "Change the host", body: "Point your image URLs at Openinary. Most transformations keep their syntax." },
     ],
-    cta: { title: "Put the savings back into the product.", body: "Free plan, no card required. See your own numbers on the pricing page." },
+    faqs: [
+      {
+        question: "How much will I pay?",
+        answer: (
+          <>
+            Start from the Cloudinary plan you are on and move the sliders to your real usage in the{" "}
+            <a href="/pricing#calculator">cost calculator</a>. It uses public list prices on both sides.
+          </>
+        ),
+      },
+      {
+        question: "Am I locked in?",
+        answer:
+          "No. The engine is open source under the AGPL-3.0, Cloud and self-hosted run the same code, and on pay as you go your files can live in your own S3 bucket. Leaving is a container and a bucket, not a rewrite.",
+      },
+      {
+        question: "Will my Cloudinary URLs work?",
+        answer: (
+          <>
+            Most of the syntax translates one to one: sizes, crops, gravity, format, quality, overlays and effects. The{" "}
+            <a href={`${DOCS_URL}/migrate-from-cloudinary`}>migration guide</a> lists what differs.
+          </>
+        ),
+      },
+      overFree,
+    ],
+    cta: "See what you would pay.",
   },
   {
     slug: "agencies",
-    metaTitle: "Openinary for agencies",
+    metaTitle: "Image hosting for agencies, one bucket per client",
     metaDescription:
-      "Run Openinary per client on the bucket each client owns: the same URLs, the same dashboard, nothing to license per site.",
-    title: "One media stack for every client.",
-    lede: "Run an Openinary per client on the bucket that client owns. Same URLs, same dashboard, and nothing to license per site.",
+      "Keep every client's images and video in that client's own S3 bucket, from one Openinary account or one container per client. Same URLs on every project, nothing to license per site.",
+    audience: "For agencies",
+    title: "Each client's media in their own bucket.",
+    lede: "One account for all your clients, or one container each. Same URLs on every project, nothing to license per site.",
+    next: {
+      hero: <TalkToUs location="solution_agencies_hero" />,
+      ask: (
+        <TalkToUs location="solution_agencies_faq" className="eyebrow-link mt-4">
+          Talk to us about your clients
+          <ArrowRight aria-hidden className="size-3.5" />
+        </TalkToUs>
+      ),
+      final: <TalkToUs location="solution_agencies_cta" />,
+    },
     heroTone: "haze",
-    hero: <StorageMock className="mx-auto max-w-[620px]" />,
-    section: { title: "Every client separate.", muted: "Every project the same." },
+    hero: <AgenciesShot />,
+    section: "One setup for every client.",
     cards: [
       {
         tone: "clear",
-        shot: <StorageMock />,
-        title: "Their bucket.",
-        muted: "Their files.",
-        body: "Point each instance at the client's own S3-compatible bucket. Their media never sits in your account, so offboarding moves nothing.",
-        checks: ["S3, R2, MinIO and the rest", "A prefix per site if they share one", "Local disk for prototypes"],
+        shot: <AgencySyntax />,
+        title: "One URL syntax on every project",
+        body: "Learn the transformations once. Every client site asks for sizes, crops and formats the same way, whichever bucket it reads from.",
+        checks: ["S3, R2, Backblaze, Wasabi and the rest", "100+ buckets on one Cloud account", "A prefix per site if they share one"],
       },
       {
         tone: "ocean",
-        shot: <ApiKeysMock />,
-        title: "A key per site.",
-        muted: "Revoke one, keep the rest.",
-        body: "Give each site, environment and CI job its own key with an expiry. A leaked key is one click, not a rotation across every project.",
+        shot: <AgencyKeys />,
+        title: "A key per site",
+        body: "Each site gets its own key, pinned to its bucket. A leaked key is one revoke, not a rotation across every project.",
         checks: ["Hashed before they are stored", "Expiry set at creation", "Disable a key without deleting it"],
       },
       {
         tone: "haze",
-        shot: <UploadMock />,
-        title: "An uploader for editors.",
-        muted: "No FTP, no tickets.",
-        body: "Drop the React uploader into the client's admin and they manage their own images, with progress, retries and previews.",
+        shot: <AgencyUploader />,
+        title: "An uploader for editors",
+        body: "Drop the React uploader into the client's admin and they manage their own images. No FTP, no tickets for you.",
         checks: ["Drag and drop, batches of any size", "Signed uploads straight from the browser", "Images, video, audio and 3D"],
       },
       {
         tone: "dusk",
-        shot: <LogsMock />,
-        title: "Proof of delivery.",
-        muted: "For the monthly report.",
-        body: "Deliveries, cache hits and failures are logged and charted, so you can show a client what their media did this month.",
-        checks: ["Hourly counts for a year", "Failure rate per instance", "Recent video jobs"],
+        shot: <AgencyReport />,
+        title: "Numbers for the monthly report",
+        body: "Deliveries, cache hits and failures are charted, so you can show a client what their media did.",
+        checks: ["Hourly counts for a year", "Failure rate at a glance", "Recent video jobs"],
       },
     ],
-    hood: {
-      title: "Hand it over.",
-      muted: "Or keep running it.",
-      body: "It's AGPL software on the client's own infrastructure, so handing a project over means handing over a container and a bucket, not a vendor account.",
-      links: [
-        { href: `${DOCS_URL}/guides/coolify-deployment`, label: "Deploy on Coolify" },
-        { href: `${DOCS_URL}/guides/dokploy-deployment`, label: "Deploy on Dokploy" },
-      ],
-      terminal: { lines: createLines },
-    },
-    specs: [
-      { title: "Per-client instances", body: "One container each, isolated by design." },
-      { title: "Per-client buckets", body: "Files stay in the client's own storage." },
-      { title: "Same URLs everywhere", body: "One transformation syntax across every project." },
-      { title: "Admin from env", body: "Provision the first account and key at boot." },
-      { title: "No licence per site", body: "AGPL-3.0, free to run as many as you need." },
-      { title: "Cloud when it's simpler", body: "Isolated buckets per account, keys pinned to one." },
+    steps: [
+      { title: "Add a bucket per client", body: "Ours, or the one the client already pays for. Nothing is copied out of it." },
+      { title: "Give each site its key", body: "Pinned to that client's bucket, with an expiry if you want one." },
+      { title: "Hand the client the uploader", body: "In their own admin, so their editors stop emailing you photos." },
     ],
-    cta: { title: "One stack, every client.", body: "Start a client on Cloud for free, or run your first instance in one command." },
+    faqs: [
+      {
+        question: "What happens when a client leaves?",
+        answer:
+          "Their files are already in their bucket, so there is nothing to export. Remove the bucket from your account, or, self-hosted, hand over the container and the bucket. It's AGPL software, not a vendor account.",
+      },
+      {
+        question: "Do I pay per site or per client?",
+        answer: `No. Cloud bills usage across the account: ${min} a month minimum on pay as you go, with 100+ buckets. Self-hosted, run as many instances as you need for nothing.`,
+      },
+      {
+        question: "Cloud or self-hosted for client work?",
+        answer: (
+          <>
+            Both serve the same URLs. Cloud is less to run. Self-hosted suits clients who want everything on their own
+            servers, with guides for <a href={`${DOCS_URL}/guides/coolify-deployment`}>Coolify</a> and{" "}
+            <a href={`${DOCS_URL}/guides/dokploy-deployment`}>Dokploy</a>.
+          </>
+        ),
+      },
+      {
+        question: "Can my team work in the same account?",
+        answer: `Yes. Invite people with a role, ${paidPlan.seats}+ on pay as you go.`,
+      },
+    ],
+    cta: "Set up your first client.",
   },
   {
     slug: "ecommerce",
-    metaTitle: "Openinary for e-commerce",
+    metaTitle: "Product image CDN for e-commerce",
     metaDescription:
-      "One upload per product photo. Thumbnails, zoom views and retina sizes come from the URL, in the lightest format each browser accepts.",
-    title: "Every product photo, at every size.",
-    lede: "One upload per photo. Grid, zoom, cart and retina sizes come from the URL, in the lightest format each browser accepts.",
+      "Upload each product photo once. Grid, zoom and retina sizes come from the URL in AVIF or WebP, cached at the edge. Free plan, no card.",
+    audience: "For e-commerce",
+    title: "Lighter product photos. Faster product pages.",
+    lede: "Upload each photo once. Grid, zoom and retina sizes come from the URL, in the lightest format each browser accepts.",
+    next: {
+      hero: (
+        <TalkToUs location="solution_ecommerce_hero" topic="migration">
+          Plan my migration
+        </TalkToUs>
+      ),
+      ask: (
+        <TalkToUs location="solution_ecommerce_faq" topic="migration" className="eyebrow-link mt-4">
+          Ask about your catalogue
+          <ArrowRight aria-hidden className="size-3.5" />
+        </TalkToUs>
+      ),
+      final: (
+        <TalkToUs location="solution_ecommerce_cta" topic="migration">
+          Plan my migration
+        </TalkToUs>
+      ),
+    },
     heroTone: "dawn",
-    hero: <ProductSizesMock className="mx-auto max-w-[720px]" />,
-    section: { title: "Lighter pages.", muted: "Same photos." },
+    hero: <EcommerceShot />,
+    section: "One upload, every size the shop needs.",
     cards: [
       {
         tone: "clear",
-        shot: <FormatsMock />,
-        title: "The lightest format.",
-        muted: "Per browser, one URL.",
-        body: "f_auto serves AVIF where it's supported, WebP where it isn't, and the original type to everything else. The URL in your template never changes.",
-        checks: ["Exact content type on every response", "q_auto weighs size against quality", "dpr_2 for retina screens"],
+        shot: <ShopFormats />,
+        title: "The lightest format, per browser",
+        body: "AVIF where it's supported, WebP where it isn't, the original everywhere else. The URL in your theme never changes.",
+        checks: ["q_auto weighs size against quality", "dpr_2 for retina screens", "Exact content type on every response"],
       },
       {
         tone: "haze",
-        shot: <TransformMock />,
-        title: "Square, padded, on brand.",
-        muted: "Whatever the shot.",
-        body: "Pad a portrait shot into a square grid with a background taken from the photo itself, or a blurred copy of it, instead of cropping the product.",
+        shot: <ShopPad />,
+        title: "Square grids, nothing cropped",
+        body: "Pad a portrait shot into a square with a background taken from the photo itself, instead of cutting off the product.",
         checks: ["c_pad with b_auto or b_blurred", "Borders and corners", "A placeholder when a photo is missing"],
       },
       {
         tone: "ocean",
-        shot: <UploadMock />,
-        title: "Catalogue uploads that finish.",
-        muted: "Hundreds at a time.",
-        body: "Large selections go up in batches with retries, so a catalogue import doesn't die halfway on a timeout.",
-        checks: ["Checked by content at upload", "Folders per collection", "Warm the cache for launch day (self-hosted)"],
+        shot: <ShopImport />,
+        title: "Catalogue imports that finish",
+        body: "Large selections go up in batches with retries, so an import doesn't die halfway on a timeout.",
+        checks: ["Checked by content at upload", "Folders per collection", "Or serve the bucket your photos are already in"],
       },
       {
         tone: "dusk",
-        shot: <VideoJobsMock />,
-        title: "Product video, too.",
-        muted: "From the same library.",
-        body: "Short loops and unboxing videos are transcoded on request, with a poster frame for the grid and a watermark if you want one.",
+        shot: <ShopVideo />,
+        title: "Product video too",
+        body: "Loops and unboxing videos transcoded on request, with a poster frame for the grid and your watermark if you want it.",
         checks: ["MP4 and WebM", "Poster frames from any second", "Overlays on video"],
       },
     ],
-    hood: {
-      title: "One request,",
-      muted: "the right bytes.",
-      body: "The browser says what it accepts, Openinary answers with the lightest file it can, then caches it for every shopper after.",
-      links: [
-        { href: `${DOCS_URL}/media-transformations/intelligent-compression`, label: "Formats and compression" },
-        { href: `${DOCS_URL}/media-transformations/overlays`, label: "Overlays and watermarks" },
-      ],
-      terminal: { title: "~/shop", lines: curlLines },
-    },
-    specs: [
-      { title: "AVIF and WebP", body: "Picked per browser from one URL." },
-      { title: "Every size", body: "Width, height, ratio and crop from the URL." },
-      { title: "Retina", body: "dpr_2 doubles the pixels, not the markup." },
-      { title: "Watermarks", body: "Your logo on images and video with l_." },
-      { title: "Placeholders", body: "A default image when a SKU has none yet." },
-      { title: "Cache", body: "Served from cache after the first shopper." },
+    steps: [
+      { title: "Bring the catalogue", body: "Upload it, or on pay as you go connect the bucket your photos are already in." },
+      { title: "Change the image URLs", body: "Ask for the size in your theme's image tags: w_400 for the grid, w_1600 for zoom." },
+      { title: "Shoppers get the light version", body: "Each size is made once, then served from the edge cache to every shopper after." },
     ],
-    cta: { title: "Faster product pages, same photos.", body: "Free plan, no card required. Bring your catalogue when you're ready." },
+    faqs: [
+      {
+        question: "Does it work with my store platform?",
+        answer:
+          "If your theme lets you set an image URL, yes. Openinary is plain URLs, so it works with a headless storefront, a custom theme or a static site alike.",
+      },
+      {
+        question: "Will it crop my products?",
+        answer:
+          "Only if you ask it to. c_pad fits the whole photo in the frame and fills the rest from the photo's own colours, so nothing gets cut.",
+      },
+      {
+        question: "What does a busy sale day cost?",
+        answer:
+          "Each size is transformed once. After that, every shopper gets the cached file, and cached deliveries never count as transformations. You pay CDN requests at their published price.",
+      },
+      overFree,
+    ],
+    cta: "Try it on your own catalogue.",
   },
 ];
 
