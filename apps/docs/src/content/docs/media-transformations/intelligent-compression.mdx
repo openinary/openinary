@@ -55,7 +55,7 @@ With no `q`, quality follows the chosen format rather than a single fixed number
 | JPEG   | 90                    |
 | PNG    | 100 (lossless)        |
 
-Sources larger than 5 MB lose 5 quality points and are capped at 1920 px on their longest side, and the result is clamped to the 70 to 95 range. An explicit `q` between 1 and 100 is used exactly as given (PNG and GIF ignore it).
+Sources larger than 5 MB lose 5 quality points. When the URL asks for no `w` or `h`, they are also capped at 1920 px on their longest side. The result is clamped to the 70 to 95 range. An explicit `q` between 1 and 100 is used exactly as given (PNG and GIF ignore it).
 
 ## Typical size reductions
 

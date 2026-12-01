@@ -246,7 +246,7 @@ Facts to set Openinary up without guessing. The API key is the user's secret: th
 
 - Delivery base: the server URL, e.g. `http://localhost:3000`, so `{base}/t/{transformations}/{path}`. No bucket id on the default bucket.
 - API base: the server URL plus `/api` on the full stack image (the default), the server URL itself on the API-only image. Uploads: `POST http://localhost:3000/api/upload`.
-- Auth: `Authorization: Bearer <key>`. Self-hosted does not read `x-api-key`.
+- Auth: `Authorization: Bearer <key>` or `x-api-key: <key>`.
 - Check it runs: `curl -sI http://localhost:3000/health` answers `200`, and `curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/t/w_400/example-loan.jpg` prints `200`.
 - `npx create-openinary -y` writes `./openinary` (`docker-compose.yml`, `.env`) and waits for `/health`. Requires Docker with Compose v2.
 - Never change `BETTER_AUTH_SECRET` or delete the `/app/data` volume: the instance refuses to start with a different secret (`BETTER_AUTH_SECRET mismatch`).
