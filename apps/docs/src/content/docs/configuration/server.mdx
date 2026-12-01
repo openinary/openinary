@@ -3,7 +3,7 @@ title: "Server Configuration"
 description: "Environment variables for server mode, secrets, CORS, upload limits, rate limiting and the admin bootstrap."
 ---
 
-Set these in your `.env`, your Docker environment, or your platform's environment settings. Only `BETTER_AUTH_SECRET` is required.
+Set these in your `.env`, your Docker environment, or your platform's environment settings. Nothing is strictly required: under Docker, an unset `BETTER_AUTH_SECRET` is generated on first boot and kept on the data volume.
 
 ```bash
 BETTER_AUTH_SECRET=$(openssl rand -base64 32)
@@ -16,14 +16,14 @@ API_SECRET=$(openssl rand -hex 32)
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `BETTER_AUTH_SECRET` | **required** | Signs sessions and tokens. Use 32+ characters. Startup fails if it is unset, or if it differs from the secret the database was first used with. A template placeholder or a shorter value only logs a warning |
+| `BETTER_AUTH_SECRET` | generated (Docker) | Signs sessions and tokens, and encrypts connected bucket keys. Use 32+ characters. Under Docker, an unset value is generated on first boot and kept in `/app/data/.secret`; set it yourself to keep it with your backups, and always when several nodes share a database. Startup fails if it differs from the secret the database was first used with: to accept a new one on purpose, delete the `app_state` row with `key='secret_hash'` and restart (everyone is signed out). A template placeholder or a shorter value only logs a warning |
 | `MODE` | `fullstack` | `fullstack` runs API and dashboard. `api` runs the API alone and generates a key on first boot |
 | `PORT` | `3000` | Port the API listens on. See [ports under Docker](#ports-under-docker) |
 | `BETTER_AUTH_URL` | `http://localhost:3000` | Public base URL, used for auth callbacks and CORS |
-| `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:3000` | Base URL the browser uses to reach the API. Baked in as `/api` in the bundled `full` image, since nginx proxies the API there |
-| `CORS_ORIGIN` | | Extra allowed origins, comma-separated. `http://localhost:3001` and `http://localhost:3000` are always allowed. Avoid `*` |
+| `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:3000` | Base URL the browser uses to reach the API. Baked in as `/api` in the bundled `full` image, since nginx proxies the API there. Setting it at runtime has no effect in that image |
+| `CORS_ORIGIN` | | Extra allowed origins, comma-separated. `http://localhost:3000`, `http://localhost:3001` and `BETTER_AUTH_URL` are always allowed. Avoid `*` |
 | `API_SECRET` | | Signs [signed URLs](/media-transformations/signed-urls) and presigned uploads. At least 16 characters; `openssl rand -hex 32` gives a strong one. Required for `/authenticated/*` and [presigned uploads](/guides/file-uploader) |
-| `DB_PATH` | `/app/data/auth.db` | SQLite database path. Only needed for a non-standard mount |
+| `DB_PATH` | `/app/data/auth.db` in Docker, `data/auth.db` from source | SQLite database path. Only needed for a non-standard mount |
 | `DATABASE_URL` | | Opt-in Postgres, for several nodes sharing one database: `postgres://...`. Unset or empty keeps SQLite at `DB_PATH`. See [database](/configuration/database) |
 | `DATABASE_POOL_MAX` | `5` | Postgres connections per process. Ignored on SQLite |
 
@@ -32,7 +32,7 @@ API_SECRET=$(openssl rand -hex 32)
 | Variable | Default | Description |
 | --- | --- | --- |
 | `MAX_FILE_SIZE_MB` | `50` | Maximum upload size. This is the only ceiling: nginx in the `full` image passes bodies through without a limit of its own |
-| `PUBLIC_RATE_LIMIT_MAX` | `100` | Requests per window on public routes (`/t/*`, `/download/*`, `/health`) |
+| `PUBLIC_RATE_LIMIT_MAX` | `100` | Requests per client IP per window on public routes (`/t/*`, `/authenticated/*`, `/download*`, `/video-status`, `/queue/events`, presigned `POST /upload`, `/health`). Counted in memory, per process |
 | `PUBLIC_RATE_LIMIT_WINDOW_MS` | `60000` | Window length in milliseconds. `60000` is a minute, `300000` five, `3600000` an hour |
 
 ## Admin bootstrap
@@ -42,15 +42,15 @@ API_SECRET=$(openssl rand -hex 32)
 | `OPENINARY_ADMIN_EMAIL` | | Admin account created on first boot |
 | `OPENINARY_ADMIN_PASSWORD` | | Password for that account |
 | `OPENINARY_ADMIN_NAME` | `Admin` | Display name |
-| `OPENINARY_GENERATE_API_KEY` | `false` | Create an API key too and print it to the logs. Must be exactly `true` |
+| `OPENINARY_GENERATE_API_KEY` | `false` | Create an API key too and print it to the logs. Must be exactly `true`. The key is valid for one year |
 
-These run **only on the very first boot**, while the user table is empty, and the account they create is the instance's first admin. They cannot reset a password or add people later: do that from **Settings › Users**. Without them, a `fullstack` instance waits for you to create the account at `/setup`, or for the first single sign-on sign-in. See [users & single sign-on](/configuration/authentication) for roles, inviting your team and SSO.
+These run **only on the very first boot**, while the user table is empty, and the account they create is the instance's first admin. They cannot reset a password or add people later: do that from **Settings → Users**. Without them, a `fullstack` instance waits for you to create the account at `/setup`, or for the first single sign-on sign-in. See [users & single sign-on](/configuration/authentication) for roles, inviting your team and SSO.
 
 Three rules worth knowing before you wire this into a deploy:
 
 - Email and password go together. One without the other stops startup.
 - In `fullstack` mode, generating a key also requires the credentials.
-- In `api` mode a key is generated on first boot regardless, since an API-only instance would otherwise have no way in.
+- In `api` mode a key is generated on first boot regardless, since an API-only instance would otherwise have no way in. Without credentials, it belongs to a generated `system@openinary.local` account.
 
 The key is printed once and cannot be retrieved afterwards. Capture it on first boot, then drop the password from your environment, since it is no longer read.
 
@@ -59,11 +59,13 @@ The key is printed once and cannot be retrieved afterwards. Capture it on first 
 | Variable | Default | Description |
 | --- | --- | --- |
 | `LOG_LEVEL` | `info` in production, `debug` in development | `trace` `debug` `info` `warn` `error` `fatal` |
-| `NEXT_PUBLIC_LOG_LEVEL` | | Same, for the dashboard's browser-side logger |
+| `NEXT_PUBLIC_LOG_LEVEL` | `warn`, `debug` in development | The dashboard's browser-side logger: `debug`, `info`, `warn` or `error` |
 | `BETTER_AUTH_INTERNAL_URL` | | Base URL for server-to-server auth calls inside the container, skipping the public hostname. The `full` profile sets this for you |
 | `NEXT_PUBLIC_TRANSFORM_BASE_URL` | | Origin the dashboard builds delivery URLs against, when media is served from a CDN domain |
-| `IMAGE_TAG` | `latest` | Docker image tag the Compose file pulls. Pin it to a release such as `v0.3.1` for reproducible deploys |
+| `IMAGE_TAG` | `latest` | Docker image tag the Compose file pulls. Pin it to a release such as `v0.10.0` for reproducible deploys |
 | `ALLOW_REMOTE_SOURCE` | `false` | See below. Must be exactly `true` |
+
+The repository's `docker-compose.yml` passes only the variables it lists, and none of this table except `IMAGE_TAG`: add the others to the service's `environment:`. Projects made with `create-openinary` load the whole `.env`.
 
 <Warning>
   `ALLOW_REMOTE_SOURCE` lets a request name its own HTTPS source URL through the
@@ -75,7 +77,7 @@ The key is printed once and cannot be retrieved afterwards. Capture it on first 
 
 ### Ports under Docker
 
-`PORT` applies when running from source. Both Compose profiles publish `3000:3000` without passing `PORT` through, and in the `full` image the API is pinned to an internal port behind nginx. Setting it there either does nothing or breaks the published mapping. Change the port mapping instead.
+`PORT` applies when running from source. Both Compose profiles publish `3000:3000` without passing `PORT` through, and in the `full` image the API is pinned to an internal port behind nginx. Setting it there either does nothing or breaks the published mapping. Change the port mapping instead, or in a `create-openinary` project set `OPENINARY_PORT` in `.env`.
 
 ## Related
 
@@ -107,3 +109,13 @@ The key is printed once and cannot be retrieved afterwards. Capture it on first 
     What is sent, and how to turn it off.
   </Card>
 </CardGroup>
+
+<ForAgents />
+
+## For the agent
+
+- **Secret resolution**: `BETTER_AUTH_SECRET` from the environment, then `apps/api/.env`, then `/app/data/.secret`, else generated and saved there. Once a database has been used with a secret, a different one stops startup with `BETTER_AUTH_SECRET mismatch`. Never rotate it as a fix.
+- **Compose**: the repository's `docker-compose.yml` forwards only the variables it lists. A `create-openinary` project loads the whole `.env`. Check what reaches the container with `docker compose config`.
+- **Ports inside the full image**: nginx on 3000 (published), the dashboard on 3001, the API on 3002. Change the published port, never `PORT`.
+- **Initial API key** (API-only, or `OPENINARY_GENERATE_API_KEY=true`): `docker compose logs | grep "API Key:"`. It is shown once and is the user's: tell them where it is, don't repeat it.
+- **Check startup**: `curl -s http://localhost:3000/health`.

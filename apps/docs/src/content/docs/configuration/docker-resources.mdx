@@ -3,7 +3,7 @@ title: "Docker Resources"
 description: "CPU and memory limits for the Openinary container, and what to set them to per server size"
 ---
 
-`docker-compose.yml` reads these four variables to constrain the container. Pick the row that matches your server and move on.
+`docker-compose.yml` reads these four variables to constrain the container. Only `docker compose` reads them: Railway, Coolify's Docker Image resource or a bare `docker run` set limits in their own settings. Pick the row that matches your server and move on.
 
 | Server | CPU limit | Memory limit | CPU reservation | Memory reservation |
 | --- | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ DOCKER_MEMORY_RESERVATION=1G
 <Warning>
   A container that exceeds `DOCKER_MEMORY_LIMIT` is OOM-killed. Video processing
   is memory-hungry: give it at least 2 GB, and 4 GB if you encode anything
-  large. Below 2 GB, video jobs fail and the deployment is image-only.
+  large. Below 2 GB, expect video jobs to be OOM-killed: treat the deployment as image-only.
 </Warning>
 
 ## What each one does
@@ -33,7 +33,7 @@ DOCKER_MEMORY_RESERVATION=1G
 | `DOCKER_CPU_RESERVATION` | `0.5` | Cores guaranteed when the host is under load |
 | `DOCKER_MEMORY_RESERVATION` | `1G` | Memory guaranteed. Must be below the limit |
 
-The 16 GB row matches the commented block in `docker.env.example`, and adds `VIDEO_MAX_CONCURRENT=4`. That pairing matters: `DOCKER_CPU_LIMIT` is what caps [video worker auto-detection](/configuration/video-processing), so raising memory alone buys you no extra workers.
+The 16 GB row's limits match the commented block in `docker.env.example`, which adds `VIDEO_MAX_CONCURRENT=4` (its reservations are a suggestion: that block leaves them at their defaults). That pairing matters: `DOCKER_CPU_LIMIT` is what caps [video worker auto-detection](/configuration/video-processing), so raising memory alone buys you no extra workers.
 
 ## Related
 

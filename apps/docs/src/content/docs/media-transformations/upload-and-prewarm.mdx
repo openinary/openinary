@@ -6,13 +6,17 @@ description: "Upload images and videos via the API and pre-generate transformed 
 Send a `transformations` list with an upload and Openinary renders those variants right away, so the first visitor hits a warm cache instead of paying for the processing.
 
 ```bash
-curl -X POST http://localhost:3000/upload \
+curl -X POST http://localhost:3000/api/upload \
   -H "Authorization: Bearer <api_key>" \
   -F "files=@photo.jpg" \
-  -F 'transformations=["w_800,f_webp", "w_400,h_400,c_fill"]'
+  -F 'transformations=["w_800,f_webp", "w_400,h_400,c_fill,f_avif"]'
 ```
 
 It matters most for video, where an unwarmed first request answers `202` and makes the visitor wait for an encode.
+
+Prewarming is a self-hosted feature: Openinary Cloud ignores the `transformations` field and renders each variant on its first request. The examples use the full stack image, where the API lives under `/api`; on the API-only image, drop `/api`.
+
+Give every prewarmed image variant an explicit `f_`. Without one, the format is negotiated for the client that uploaded (WebP for curl or Node), not for your visitors, who then miss the cache.
 
 For the full endpoint reference, all parameters, form fields, and response schema, see the [Upload Files API reference](/api-reference/files/upload).
 
@@ -21,7 +25,7 @@ For the full endpoint reference, all parameters, form fields, and response schem
 Video transformations run in a background queue, they don't block the upload response.
 
 ```bash
-curl -X POST "http://localhost:3000/upload" \
+curl -X POST "http://localhost:3000/api/upload" \
   -H "Authorization: Bearer YOUR_API_KEY" \
   -F "files=@./video.mp4;type=video/mp4" \
   -F 'transformations=["w_1280,h_720,q_75","w_640,h_360,q_60"]'
@@ -58,7 +62,7 @@ form.append(
   JSON.stringify(["w_800,h_600,f_webp,q_80", "w_400,h_400,c_fill,f_avif,q_70"]),
 );
 
-const res = await fetch("http://localhost:3000/upload", {
+const res = await fetch("http://localhost:3000/api/upload", {
   method: "POST",
   headers: { Authorization: `Bearer ${apiKey}` },
   body: form,
@@ -91,7 +95,7 @@ form.append(
   JSON.stringify(["w_1280,h_720,q_75", "w_640,h_360,q_60"]),
 );
 
-const res = await fetch("http://localhost:3000/upload", {
+const res = await fetch("http://localhost:3000/api/upload", {
   method: "POST",
   headers: { Authorization: `Bearer ${apiKey}` },
   body: form,
@@ -123,7 +127,7 @@ form.append("files", file);
 form.append("transformations", "w_1200,h_800,f_webp,q_82");
 form.append("transformations", "w_600,h_600,c_fill,f_avif,q_70");
 
-const res = await fetch("http://localhost:3000/upload", {
+const res = await fetch("http://localhost:3000/api/upload", {
   method: "POST",
   headers: { Authorization: `Bearer ${apiKey}` },
   body: form,
@@ -148,7 +152,7 @@ console.log(data);
 
 - Prewarm only the variants you actually serve, don't prewarm speculatively.
 - Use consistent transformation strings across your frontend and backend to maximize cache hits.
-- For video, monitor the queue via `GET /queue/stats` during high-volume ingestion.
+- For video, monitor the queue via `GET /api/queue/stats` (API key required; `/queue/stats` on the API-only image) during high-volume ingestion.
 
 ## Next steps
 

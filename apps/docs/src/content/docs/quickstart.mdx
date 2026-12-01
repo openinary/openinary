@@ -18,7 +18,7 @@ Sign up at [app.openinary.dev](https://app.openinary.dev) with your email, Googl
 
 ### 2. Create an API key
 
-In the dashboard, open **API keys** in the sidebar and click **New API key**. Name it, pick the bucket it works with, then **Create key**. Copy the key now: it is shown only once.
+In the dashboard, open **API keys** in the sidebar and click **New API key**. Name it, pick the bucket it works with (this can't be changed later), set the expiry (365 days by default and at most), then **Create key**. Copy the key now: it is shown only once. Only owners and admins of an account see **API keys**.
 
 <Frame>
   <img
@@ -55,7 +55,7 @@ https://cdn.openinary.dev/b/{bucketId}/t/{transformations}/{path}
 https://cdn.openinary.dev/b/{bucketId}/t/w_400,h_400,c_fill/photo.jpg
 ```
 
-The first request may answer `202` while the variant renders. Reload and it is there, served from the cache from then on.
+The first request for a new variant answers `202` while it renders, and its `Retry-After` header says when to try again. Reload and it is there, served from the cache from then on.
 
 ### 5. Use it in your app
 
@@ -69,13 +69,13 @@ Uploads, with the key, run on your server. Delivery URLs are public and go strai
 
 <TabItem label="Self-hosted">
 
-One command scaffolds a project, writes its config, and starts the containers. You need [Docker](https://docs.docker.com/get-docker/) 20.x or higher, and Node 20+ to run the CLI.
+One command scaffolds a project, writes its config, and starts the containers. You need [Docker](https://docs.docker.com/get-docker/) 20.x or higher with Compose v2 (`docker compose version`), and Node 20+ to run the CLI.
 
 ```bash
 npx create-openinary
 ```
 
-Answer the prompts (full stack or API-only, and optionally S3-compatible storage). It writes an `openinary/` directory with a `docker-compose.yml` and a `.env` carrying a generated `BETTER_AUTH_SECRET`, then starts the containers on **http://localhost:3000**. The container ships with sample media, so you can transform something straight away:
+Answer the prompts (full stack or API-only, and optionally S3-compatible storage). It writes an `openinary/` directory with a `docker-compose.yml` and a `.env` carrying a generated `BETTER_AUTH_SECRET` and `API_SECRET`, pinned to the latest release, then starts the containers on **http://localhost:3000**. If you picked your own bucket, fill in the `STORAGE_*` placeholders in `openinary/.env`, then run `npx create-openinary restart` in that folder. The container ships with sample media, so you can transform something straight away:
 
 ```http
 GET http://localhost:3000/t/w_400,h_400,c_fill/example-loan.jpg
@@ -83,9 +83,23 @@ GET http://localhost:3000/t/w_400,h_400,c_fill/example-loan.jpg
 
 ### Create your admin account
 
-In full stack mode, open **http://localhost:3000** and you land on `/setup`. Create the account, then open your profile in the bottom-left of the dashboard and go to **API Keys** to create your first key.
+In full stack mode, open **http://localhost:3000** and you land on `/setup`. Create the account and answer the short welcome questions, then open **API keys** in the sidebar and click **New API key**.
 
-In API-only mode a key is generated on first boot and printed to the container logs **once**. Grab it with `docker logs <container-id>`. You can also pre-seed the account and key from the environment, see [admin bootstrap](/configuration/server#admin-bootstrap).
+<Frame>
+  <img
+    alt="The Create your account form on a new self-hosted instance"
+    src="/docs/images/self-hosted/setup-light.webp"
+    className="mx-auto w-full max-w-[412px] dark:hidden"
+  />
+  <img
+    alt="The Create your account form on a new self-hosted instance"
+    src="/docs/images/self-hosted/setup-dark.webp"
+    className="mx-auto hidden w-full max-w-[412px] dark:block"
+  />
+</Frame>
+
+
+In API-only mode a key (valid one year) is generated on first boot and shown **once**: the CLI prints it in your terminal. With raw Docker, find the line starting `API Key:` in `docker logs <container-id>`. You can also pre-seed the account and key from the environment, see [admin bootstrap](/configuration/server#admin-bootstrap).
 
 ### Sample media
 
@@ -93,7 +107,7 @@ Four files ship in the image at `/app/apps/api/public/`: `example-loan.jpg`, `ex
 
 ### CLI commands
 
-`npx create-openinary` scaffolds. To manage the project afterwards, install the CLI globally:
+`npx create-openinary` scaffolds. To manage the project afterwards, install the CLI globally to get the `openinary` command (`openinary start`, `openinary upgrade`...):
 
 ```bash
 npm i -g create-openinary
@@ -106,17 +120,17 @@ npm i -g create-openinary
 | `stop` | Stop services, data preserved |
 | `restart` | Restart services |
 | `upgrade` | Update to the latest compatible version, syncing env vars and showing the changelog |
-| `reset` | Delete local data and recreate the instance. Destructive, asks for confirmation |
+| `reset` | Delete local data and recreate the instance. Destructive: asks you to type the project name, `--force` skips that |
 
 Every command also works without the global install: `npx create-openinary start`, or `pnpm create openinary start`.
 
 ### Volumes
 
-Three volumes hold everything that matters. Mount all three to durable storage in production, or use [S3-compatible storage](/configuration/storage) instead of local volumes.
+Three volumes hold everything that matters. Mount all three to durable storage in production, or use [S3-compatible storage](/configuration/storage) instead of local volumes. The names below are the raw `docker run` ones; a CLI project names them `db-data`, `public-files` and `cache-data`, prefixed with the project name.
 
 | Volume | Path in container | Contains |
 | --- | --- | --- |
-| `openinary-db` | `/app/data` | Database (accounts, API keys) |
+| `openinary-db` | `/app/data` | Database (accounts, API keys) and the generated auth secret |
 | `openinary-public` | `/app/apps/api/public` | Uploaded files |
 | `openinary-cache` | `/app/apps/api/cache` | Cached transformations |
 
@@ -132,7 +146,8 @@ Three volumes hold everything that matters. Mount all three to durable storage i
 API and web dashboard together.
 
 ```bash
-docker run --platform linux/amd64 -d -p 3000:3000 \
+docker run -d -p 3000:3000 \
+  -e API_SECRET=$(openssl rand -hex 32) \
   -v openinary-cache:/app/apps/api/cache \
   -v openinary-public:/app/apps/api/public \
   -v openinary-db:/app/data \
@@ -146,7 +161,8 @@ docker run --platform linux/amd64 -d -p 3000:3000 \
 Replaces local file storage with a cloud bucket.
 
 ```bash
-docker run --platform linux/amd64 -d -p 3000:3000 \
+docker run -d -p 3000:3000 \
+  -e API_SECRET=$(openssl rand -hex 32) \
   -v openinary-db:/app/data \
   -e STORAGE_REGION=us-east-1 \
   -e STORAGE_ACCESS_KEY_ID=XXXXXXXXXXXXXXXXXXXX \
@@ -163,11 +179,11 @@ docker run --platform linux/amd64 -d -p 3000:3000 \
 Headless, no dashboard. An API key is auto-generated on first run and printed to the logs once.
 
 ```bash
-docker run --platform linux/amd64 -d -p 3000:3000 \
+docker run -d -p 3000:3000 \
+  -e API_SECRET=$(openssl rand -hex 32) \
   -v openinary-cache:/app/apps/api/cache \
   -v openinary-public:/app/apps/api/public \
   -v openinary-db:/app/data \
-  -e MODE=api \
   openinary/openinary-api:latest
 ```
 
@@ -212,3 +228,25 @@ Paste this to Claude Code, Cursor, Codex or any AI agent. It asks whether you wa
     Self-hosted: connect AWS S3, Cloudflare R2 or any S3-compatible bucket.
   </Card>
 </CardGroup>
+
+<ForAgents />
+
+## For the agent
+
+Facts to set Openinary up without guessing. The API key is the user's secret: they create it in the dashboard and write it into their backend environment themselves. Never ask for it, or for a password, in the chat.
+
+**Cloud**
+
+- API base: `https://cdn.openinary.dev`, no `/api` suffix. Auth: `x-api-key: <key>` or `Authorization: Bearer <key>`. Keys start with `oik_` and are pinned to one bucket.
+- Upload: `POST /upload`, multipart, field `files` (repeatable), optional `folder`. The response is `{ success, files: [{ path, filename, size, url }] }`, with `url` = `/b/{bucketId}/t/{path}`. A file with the same name in the same folder is overwritten.
+- Delivery: `https://cdn.openinary.dev/b/{bucketId}/t/{transformations}/{path}`, public. A new variant answers `202` with a `Retry-After` header, then `200`.
+- Check a key: `curl -s https://cdn.openinary.dev/storage -H "Authorization: Bearer $OPENINARY_API_KEY"` answers `200`.
+
+**Self-hosted**
+
+- Delivery base: the server URL, e.g. `http://localhost:3000`, so `{base}/t/{transformations}/{path}`. No bucket id on the default bucket.
+- API base: the server URL plus `/api` on the full stack image (the default), the server URL itself on the API-only image. Uploads: `POST http://localhost:3000/api/upload`.
+- Auth: `Authorization: Bearer <key>` or `x-api-key: <key>`.
+- Check it runs: `curl -sI http://localhost:3000/health` answers `200`, and `curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/t/w_400/example-loan.jpg` prints `200`.
+- `npx create-openinary -y` writes `./openinary` (`docker-compose.yml`, `.env`) and waits for `/health`. Requires Docker with Compose v2.
+- Never change `BETTER_AUTH_SECRET` or delete the `/app/data` volume: the instance refuses to start with a different secret (`BETTER_AUTH_SECRET mismatch`).

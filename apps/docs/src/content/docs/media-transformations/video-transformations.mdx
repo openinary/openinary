@@ -9,7 +9,7 @@ Videos use the same URL shape as images, with one difference that shapes everyth
 GET /t/w_1280,h_720,q_80/videos/clip.mp4
 ```
 
-A bare `/t/videos/clip.mp4` is never transcoded. It streams the stored file with range requests, so seeking works. Transcoding happens only when the URL asks for it, and `q_auto` is enough to opt in.
+A bare `/t/videos/clip.mp4` is never transcoded. It serves the stored file untouched (on Cloud with range requests, so seeking works). Transcoding happens only when the URL asks for it, and `q_auto` is enough to opt in.
 
 The full parameter table is in the [API reference](/api-reference/media/transform#video-parameters).
 
@@ -20,16 +20,17 @@ A transformation that is not cached yet answers `202`, not the original file. Th
 ```json
 {
   "status": "processing",
+  "message": "Video transformation is being processed",
   "phase": "queued",
   "progress": 0,
   "estimatedSeconds": 14,
   "estimatedRange": [14, 31],
   "retryAfter": 14,
-  "statusUrl": "/video-status/w_640/videos/clip.mp4"
+  "statusUrl": "/video-status/w_1280,h_720,q_80/videos/clip.mp4"
 }
 ```
 
-Wait for `Retry-After` and request the same URL again; each `202` carries a fresher estimate, and once encoding starts it follows the encoder's real progress. You can also poll the `statusUrl`, keeping its transformation segment, since jobs are keyed on the path **and** its parameters. See [waiting on a 202](/api-reference/media/transform#waiting-on-a-202) and [video status](/api-reference/video/status).
+Wait for `Retry-After` and request the same URL again; each `202` carries a fresher estimate, and once encoding starts it follows the encoder's real progress. You can also poll the `statusUrl`, keeping its transformation segment, since jobs are keyed on the path **and** its parameters. `progress` runs from 0 to 1, and `Retry-After` never exceeds 30 seconds. On the self-hosted full stack image, poll `/api/video-status/...`. On Cloud the status endpoint needs your API key; retrying the media URL itself needs none. See [waiting on a 202](/api-reference/media/transform#waiting-on-a-202) and [video status](/api-reference/video/status).
 
 Encoding time depends mostly on the output duration and format: WebM (VP9) is markedly slower than MP4 (H.264), and trimming with `so`/`eo` shortens the job. For anything you know you will serve, [prewarm it at upload](/media-transformations/upload-and-prewarm) so the first visitor never meets the `202`.
 
@@ -49,7 +50,7 @@ Without an explicit `w` or `h`, videos are downscaled to 720p anyway. That defau
 GET /t/so_5,eo_12/clip.mp4
 ```
 
-Offsets in seconds. `eo` is exclusive, so this is a 7 second clip.
+Offsets in whole seconds. `eo` is exclusive, so this is a 7 second clip.
 
 **A poster frame**
 
@@ -57,7 +58,7 @@ Offsets in seconds. `eo` is exclusive, so this is a 7 second clip.
 GET /t/t_true,tt_5,f_webp,w_500/clip.mp4
 ```
 
-`t_true` extracts a single frame as an image instead of transcoding, and `tt` picks which second. Thumbnails are queued ahead of other video work.
+`t_true` with an image format (`f_jpg`, `f_webp`...) returns a single frame right away instead of a `202`, and `tt` picks which second. The frame isn't cached unless you [prewarm it at upload](/media-transformations/upload-and-prewarm), where thumbnails are queued ahead of other video work. Sources over 200 MB are refused.
 
 **A smaller file**
 
@@ -95,3 +96,17 @@ GET /t/q_40/clip.mp4
     Worker concurrency, retries and encode limits.
   </Card>
 </CardGroup>
+
+<ForAgents />
+
+## For the agent
+
+**Waiting for a video variant**
+
+1. `GET` the transformed URL.
+2. On `202`, read the `Retry-After` header (at most 30 seconds), wait, and request the same URL again. `X-Processing-Phase` says where the job is.
+3. Stop on `200`, which carries `X-Video-Status: ready`.
+
+Don't render a `202` URL in a `<video>` or `<img>`: the body is JSON. The status endpoint is an alternative to retrying: `/video-status/{transformations}/{path}` (`/api/video-status/...` on the self-hosted full stack image; on Cloud it needs the API key).
+
+Encoding defaults: H.264 at CRF 31 (`q_60`), audio copied, 720p max without `w`/`h`. `f_webm` switches to VP9 and Opus and is slower.

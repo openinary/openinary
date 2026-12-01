@@ -5,10 +5,10 @@ description: "Point Openinary at S3, R2, MinIO or any S3-compatible bucket"
 
 Openinary writes to local disk by default. There are two ways to give it a bucket instead, and you can use both:
 
-- **From the dashboard**, in **Buckets**: connect as many S3-compatible buckets as you like, without touching your deployment. See [Buckets from the dashboard](#buckets-from-the-dashboard).
+- **From the dashboard**, in **Settings → Buckets**: connect as many S3-compatible buckets as you like, without touching your deployment. See [Buckets from the dashboard](#buckets-from-the-dashboard).
 - **From the environment**, with the variables below: the bucket is connected from the very first start, which suits automated deployments.
 
-Set these five variables and Openinary writes to your bucket instead of local disk.
+Set these variables and Openinary writes to your bucket instead of local disk.
 
 ```bash
 STORAGE_REGION=us-east-1
@@ -18,28 +18,9 @@ STORAGE_BUCKET_NAME=my-openinary-bucket
 STORAGE_PUBLIC_URL=https://my-openinary-bucket.s3.us-east-1.amazonaws.com
 ```
 
-The provider is detected from `STORAGE_ENDPOINT`: set it for anything that is not AWS S3, leave it unset for AWS. Only these exact names are read, there is no fallback to `S3_`-prefixed ones.
+Openinary uses the bucket once `STORAGE_BUCKET_NAME`, `STORAGE_ACCESS_KEY_ID` and `STORAGE_SECRET_ACCESS_KEY` are all set. With any of them missing it logs `Storage configuration incomplete` and stays on local disk. Set `STORAGE_ENDPOINT` for anything that is not AWS S3 (requests are then path-style), and leave it unset for AWS. Only these exact names are read, there is no fallback to `S3_`-prefixed ones.
 
-<Warning>
-  **The bundled Docker Compose file does not pass these through.** Its services
-  declare no `STORAGE_*` entries and no `env_file`, so putting them in the root
-  `.env` does nothing and the container silently falls back to local disk. Add
-  them to the service's `environment:` block yourself:
-
-```yaml
-services:
-  openinary:
-    environment:
-      - STORAGE_REGION=${STORAGE_REGION}
-      - STORAGE_ACCESS_KEY_ID=${STORAGE_ACCESS_KEY_ID}
-      - STORAGE_SECRET_ACCESS_KEY=${STORAGE_SECRET_ACCESS_KEY}
-      - STORAGE_BUCKET_NAME=${STORAGE_BUCKET_NAME}
-      - STORAGE_PUBLIC_URL=${STORAGE_PUBLIC_URL}
-```
-
-  Platforms that inject environment variables directly (Railway, Coolify,
-  Dokploy) need nothing extra. From source, they are read from `apps/api/.env`.
-</Warning>
+The repository's `docker-compose.yml` and projects made with `create-openinary` both pass every `STORAGE_*` variable from `.env` to the container. From source, put them in `apps/api/.env`.
 
 ## Variables
 
@@ -51,7 +32,7 @@ services:
 | `STORAGE_REGION` | `auto` | Region identifier. `auto` is what R2 expects, so AWS and other region-bound providers must set it explicitly |
 | `STORAGE_ENDPOINT` | | Endpoint for non-AWS providers. Omit for AWS S3 |
 | `STORAGE_PUBLIC_URL` | | Base URL used to build file URLs. Point it at your CDN or custom domain to avoid exposing raw S3 URLs |
-| `STORAGE_PREFIX` | `public` | Key prefix media is stored under. Set it to serve a bucket whose layout you do not own: an uploader already writing `photos/2024/sunset.jpg` is then delivered at `/t/photos/2024/sunset.jpg` with no object moved. **In a dotenv file `STORAGE_PREFIX=` is not the same as omitting the line** — an empty value is a deliberate choice and means the bucket root, while an absent one keeps the `public/` default. `cache/` and `.openinary/` are reserved: rejected as a prefix at startup, and with an empty prefix they are left out of listings and stats and cannot be read or written as media |
+| `STORAGE_PREFIX` | `public` | Key prefix media is stored under. Set it to serve a bucket whose layout you do not own: an uploader already writing `photos/2024/sunset.jpg` is then delivered at `/t/photos/2024/sunset.jpg` with no object moved. **In a dotenv file `STORAGE_PREFIX=` is not the same as omitting the line**: an empty value is a deliberate choice and means the bucket root, while an absent one keeps the `public/` default. `cache/` and `.openinary/` are reserved: rejected as a prefix at startup, and with an empty prefix they are left out of listings and stats and cannot be read or written as media |
 | `STORAGE_STATS_PATH` | unset | Optional private local JSON file for aggregate bucket statistics. Unset keeps S3 persistence. In Docker, use `/app/data/stats.json` for the existing persistent data volume |
 | `STORAGE_MAX_SOCKETS` | `50` | Simultaneous connections to the provider. Raise it if you hit connection pool exhaustion |
 | `STORAGE_CONNECTION_TIMEOUT` | `0` | Connection timeout in ms. `0` means no timeout |
@@ -85,13 +66,27 @@ independent local stats files for multiple instances sharing a bucket.
 | Cloudflare R2 | `https://<account-id>.r2.cloudflarestorage.com` | `auto` |
 | MinIO | `http://minio.example.com:9000` | `us-east-1` |
 | DigitalOcean Spaces | `https://nyc3.digitaloceanspaces.com` | region of the space |
-| Wasabi | `https://s3.wasabisys.com` | your region |
+| Wasabi | `https://s3.<region>.wasabisys.com` | your region |
 
 Backblaze B2 and other S3-compatible services work the same way: set their endpoint and a region.
 
 ## Buckets from the dashboard
 
-Admins can connect buckets in **Buckets** (sidebar). Pick the provider, fill in the region, bucket, an optional folder and a key pair, and **Set it up**. Openinary writes, lists and deletes a small test file before saving anything, so a wrong key or endpoint is caught right there. Everyone signed in can then browse any bucket from the workspace menu.
+Admins can connect buckets in **Settings → Buckets**. Pick the provider, fill in its region (the account ID for Cloudflare R2), the bucket, an optional folder, the key pair and a name, then **Set it up**. Openinary writes, lists and deletes a small test file before saving anything, so a wrong key or endpoint is caught right there. Everyone signed in can then browse any bucket from the workspace menu.
+
+<Frame>
+  <img
+    alt="The Add a bucket dialog with Cloudflare R2 selected: account ID, bucket, folder, keys and name"
+    src="/docs/images/self-hosted/add-bucket-light.webp"
+    className="mx-auto w-full max-w-[560px] dark:hidden"
+  />
+  <img
+    alt="The Add a bucket dialog with Cloudflare R2 selected: account ID, bucket, folder, keys and name"
+    src="/docs/images/self-hosted/add-bucket-dark.webp"
+    className="mx-auto hidden w-full max-w-[560px] dark:block"
+  />
+</Frame>
+
 
 Each bucket has its own files, transformations, video queue and URLs:
 
@@ -100,13 +95,13 @@ Each bucket has its own files, transformations, video queue and URLs:
 | The default bucket | `/t/w_400/photo.jpg` |
 | Any connected bucket | `/b/<bucket-id>/t/w_400/photo.jpg` |
 
-The default bucket is the one in your `STORAGE_*` variables when they are set. Otherwise it is local disk, until you **Make default** a connected bucket. A connected bucket keeps answering at its `/b/<bucket-id>/` URLs whichever bucket is the default, so making another one default never breaks them.
+The default bucket is the one in your `STORAGE_*` variables when they are set. Otherwise it is local disk, until you **Make default** a connected bucket. While `STORAGE_*` is set, that bucket stays the default and **Make default** is not offered. A connected bucket keeps answering at its `/b/<bucket-id>/` URLs whichever bucket is the default, so making another one default never breaks them.
 
 ### API keys and buckets
 
-An API key works with exactly one bucket, picked when you create it (the one you are browsing by default). Its uploads and requests go to that bucket whichever bucket is the default, and it cannot reach the others: create one key per bucket. Presigned uploads follow the key that signed them: a signature minted for a bucket uploads to that bucket, even when the browser posts it to the root `/upload`. Keys created before buckets could be connected belong to the default bucket, the only one there was.
+An API key works with exactly one bucket, picked when you create it (the one you are browsing by default), and it cannot reach the others: create one key per bucket. A key created for a connected bucket always goes to that bucket. A key created for the default bucket follows the default: after **Make default** it reaches the new one. Presigned uploads follow the key that signed them: a signature minted for a bucket uploads to that bucket, even when the browser posts it to the root `/upload`. Keys created before buckets could be connected belong to the default bucket, the only one there was.
 
-**Disconnect** only makes Openinary forget the bucket, its keys and the API keys limited to it: nothing in the bucket is deleted, and connecting it again brings its files back (with new API keys).
+**Disconnect** only makes Openinary forget the bucket, its keys and the API keys limited to it: nothing in the bucket is deleted, and connecting it again brings its files back (with new API keys). Its `/b/<bucket-id>/` URLs stop working: connecting it again gives it a new id and new URLs.
 
 ### How keys are stored
 
@@ -147,3 +142,13 @@ Raise `STORAGE_REQUEST_TIMEOUT` well past `30000` if you accept large video uplo
     Upload files and prewarm the transformation cache.
   </Card>
 </CardGroup>
+
+<ForAgents />
+
+## For the agent
+
+- The bucket is used only when `STORAGE_BUCKET_NAME`, `STORAGE_ACCESS_KEY_ID` and `STORAGE_SECRET_ACCESS_KEY` are all set. `Storage configuration incomplete` in the logs means it fell back to local disk.
+- `STORAGE_PREFIX` unset keeps `public/`; `STORAGE_PREFIX=` (empty) means the bucket root. Don't add an empty line by accident.
+- Connected buckets are delivered at `/b/<bucket-id>/t/...`. A key used on the wrong bucket gets `403 This API key is limited to another bucket`.
+- Buckets API (admin session): `GET/POST /buckets`, `PATCH /buckets/:id`, `POST /buckets/:id/default`, `DELETE /buckets/:id`, under `/api` on the full stack image. `POST` and `PATCH` answer `422` when the write, list and delete test fails.
+- Rotating `BETTER_AUTH_SECRET` makes stored bucket keys unreadable. Access keys are the user's: let them type them into the dashboard or `.env`.

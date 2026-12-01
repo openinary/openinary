@@ -10,9 +10,9 @@ Transformations live in the URL. Nothing is pre-processed, and there is no build
 {base}/t/w_800,h_600,c_fill,f_webp/photos/portrait.jpg
 ```
 
-The first request for a given URL renders the variant and caches it. Every later request is served from that cache, so a URL costs work once no matter how often it is hit. Images render inline and come back as bytes; videos are queued and answer `202` until they are ready.
+The first request for a given URL renders the variant and caches it. Every later request is served from that cache, so a URL costs work once no matter how often it is hit. Images render inline and come back as bytes. Video transcodes are queued and answer `202` until they are ready; a bare video URL streams the original, and a poster frame comes back right away.
 
-Deleting or re-uploading a file [invalidates its variants](/api-reference/cache/invalidate). The full endpoint and parameter reference is in [Transform Media](/api-reference/media/transform).
+Deleting, renaming or moving a file [invalidates its variants](/api-reference/cache/invalidate). Self-hosted, uploading a file under a name that already exists stores it as `name (1).ext` and never overwrites the original. The full endpoint and parameter reference is in [Transform Media](/api-reference/media/transform).
 
 ## Your base URL
 
@@ -23,7 +23,7 @@ Every example in these docs uses `{base}`. It is the only thing that differs bet
 | Cloud | `https://cdn.openinary.dev/b/{bucketId}` |
 | Self-hosted | your instance origin, e.g. `https://media.example.com` |
 
-On Cloud, the `bucketId` is the `/b/.../` segment of the `url` returned by an upload, and it appears in every public URL you serve. Everything after `{base}` is identical on both: same transformation syntax, same upload and storage endpoints.
+On Cloud, the `bucketId` is the `/b/.../` segment of the `url` returned by an upload, and it appears in every public URL you serve. Everything after `{base}` in a `/t/` URL is identical on both. The other endpoints (upload, storage, video status) don't take the `/b/{bucketId}` prefix: on Cloud they live at `https://cdn.openinary.dev/...`, on the self-hosted full stack image under `{origin}/api/...`, and on the API-only image at the origin.
 
 ## Explore transformations
 
@@ -50,7 +50,26 @@ On Cloud, the `bucketId` is the `/b/.../` segment of the `url` returned by an up
 </Card>
 
 <Card title="Signed URLs" icon="lock" href="/media-transformations/signed-urls">
-  Restrict transformations to those explicitly authorized by your backend.
+  Links that only work with the transformations your backend signed.
 </Card>
 </CardGroup>
 
+<ForAgents />
+
+## For the agent
+
+**Where each request goes**
+
+| Deployment | Delivery (`/t/`) | Upload, storage, video status |
+| --- | --- | --- |
+| Cloud | `https://cdn.openinary.dev/b/{bucketId}/t/...` | `https://cdn.openinary.dev/upload`, `/storage`, `/video-status/...` |
+| Self-hosted, full stack image | `{origin}/t/...` | `{origin}/api/upload`, `/api/storage`, `/api/video-status/...` |
+| Self-hosted, API-only image | `{origin}/t/...` | `{origin}/upload`, `/storage`, `/video-status/...` |
+| Self-hosted, connected bucket | `{origin}/b/{bucketId}/t/...` | Same as the image above; the API key picks the bucket |
+
+**Rules that cause most failures**
+
+- One unknown or invalid parameter makes the whole segment read as a folder name, so the request answers `404`, not `400`. Check every parameter against the [reference](/api-reference/media/transform) before using it.
+- Parameters are comma-separated in one segment: `w_400,h_300,c_fill`. Order doesn't matter.
+- A `202` is not an error: the variant is rendering. Retry the same URL after `Retry-After` seconds. Never cache a `202` (it carries `Cache-Control: no-store`).
+- Paths include the file extension.

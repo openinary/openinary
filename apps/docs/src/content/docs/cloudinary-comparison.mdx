@@ -11,7 +11,7 @@ The **Openinary** column below is [Openinary Cloud](/cloud/overview), the manage
 
 **Openinary fits when** your use case is core image and video delivery, you would rather not pay per transformation, and you want the option to run the whole thing yourself. That last one is the structural difference: self-hosting is a first-class path on any plan, under AGPL, where Cloudinary reserves it for Enterprise.
 
-**Cloudinary is the better choice today when** you need AI or generative transformations, adaptive streaming, artistic effects, text overlays, team roles or SSO, a full DAM with search and workflows, official SDKs in your language, or webhooks.
+**Cloudinary is the better choice today when** you need AI or generative transformations, adaptive streaming, artistic effects, text overlays, a full DAM with search and workflows, official SDKs in your language, or webhooks.
 
 The tables below are the detail behind that summary. Ready to move? [Migrate from Cloudinary](/migrate-from-cloudinary) walks through it.
 
@@ -23,8 +23,8 @@ The tables below are the detail behind that summary. Ready to move? [Migrate fro
 | ---------------------------- | --------------------------------------------------------------- | --------------------------------------------------- |
 | Resize (`w`, `h`)            | ✓                                                               | ✓                                                   |
 | Aspect ratio (`ar`)          | ✓                                                               | ✓                                                   |
-| Crop modes                   | ✓ 14 modes (`fill`, `pad`, `thumb`, `lfill`, `imagga_crop`, …)  | ✓ 9 modes (`fill`, `fit`, `scale`, `crop`, `pad`, `lfill`, `lpad`, `mfit`, `mpad`) |
-| Gravity / focal point        | ✓ Face, body, object, custom coordinates, auto (entropy)        | ✓ Face, compass directions, auto (salience), center |
+| Crop modes                   | ✓ 14 modes (`fill`, `pad`, `thumb`, `lfill`, `imagga_crop`, …)  | ✓ 12 values (`fill`, `lfill`, `fill_pad`, `fit`, `limit`, `mfit`, `scale`, `crop`, `thumb`, `pad`, `lpad`, `mpad`) over 5 behaviours |
+| Gravity / focal point        | ✓ Face, body, object, custom coordinates, auto (entropy)        | ✓ Face, north/south/east/west, auto (salience), center |
 | Rotation (`a`)               | ✓ Degrees + `vflip`, `hflip`, `auto_right`, `auto_left`, EXIF   | ✓ Degrees, `vflip`, `hflip`, combined with `.`      |
 | Background color (`b`)       | ✓ Colors, `auto`, blurred, `gen_fill` (AI-generated)            | ✓ Hex, `rgb:`, CSS names, `transparent`, `auto` (all modes, palettes), blurred |
 | Round corners (`r`)          | ✓                                                               | ✓ Uniform, per-corner, or `max` (circle/oval)       |
@@ -100,7 +100,7 @@ The tables below are the detail behind that summary. Ready to move? [Migrate fro
 | HDR / content-aware encoding                      | ✓                                     | ✗                     |
 | Video effects (fade, loop, boomerang, reverse, …) | ✓                                     | ✗                     |
 | Audio track manipulation                          | ✓ (codec, bitrate, frequency, remove) | ✗                     |
-| Video codec control (`vc`)                        | ✓ H.264, H.265, VP9, AV1              | ✗ (H.264 fixed)       |
+| Video codec control (`vc`)                        | ✓ H.264, H.265, VP9, AV1              | ✗ (H.264, VP9 for WebM) |
 | Subtitles / captions                              | ✓                                     | ✗                     |
 | Video player (embed)                              | ✓                                     | ✗                     |
 | Background processing queue                       | ✓                                     | ✓                     |
@@ -148,8 +148,8 @@ The tables below are the detail behind that summary. Ready to move? [Migrate fro
 | Session-based auth (dashboard) | ✓              | ✓                |
 | API key expiration             | ✓              | ✓                |
 | Multiple users / teams         | ✓              | ✓                |
-| Role-based access control      | ✓              | ✓ (admin, member, viewer) |
-| OAuth / SSO                    | ✓ (Enterprise) | ✓ (OIDC: Google, Microsoft, Okta, Keycloak, ...) |
+| Role-based access control      | ✓              | ✓ (Cloud: owner, admin, member. Self-hosted: admin, member, viewer) |
+| OAuth / SSO                    | ✓ (Enterprise) | ✓ (Cloud: Google and GitHub sign-in. Self-hosted: OIDC SSO with Google, Microsoft, Okta, Keycloak, ...) |
 | IP allowlist                   | ✓ (Enterprise) | ✗                |
 
 ## Webhooks & events
@@ -185,8 +185,8 @@ The tables below are the detail behind that summary. Ready to move? [Migrate fro
 | Bulk operations                 | ✓          | ✗         |
 | Approval workflows              | ✓          | ✗         |
 | Version history                 | ✓          | ✗         |
-| Usage analytics                 | ✓          | ✗         |
-| Bandwidth / storage reports     | ✓          | ✗         |
+| Usage analytics                 | ✓          | ✓ (usage and delivery logs) |
+| Bandwidth / storage reports     | ✓          | ~ (storage and request counts) |
 
 ## Infrastructure & deployment
 

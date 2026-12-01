@@ -3,7 +3,7 @@ title: "Signed URLs"
 description: "Restrict transformation access with HMAC-signed URLs that cannot be forged or tampered with"
 ---
 
-`/t/*` is public: anyone who knows a URL can request any transformation of it. Signed URLs close that off. Your backend signs the exact URL it wants to allow, and the server refuses anything else.
+`/t/*` is public: anyone who knows a URL can request any transformation of it. Signed URLs add a second route, `/authenticated/`, that only serves URLs your backend signed. `/t/*` stays public for the same files, so signing restricts what you hand out, not what can be requested. Self-hosted only: Openinary Cloud has no `/authenticated/` route.
 
 ```
 /authenticated/s--{signature}/{transformations}/{file-path}
@@ -11,13 +11,13 @@ description: "Restrict transformation access with HMAC-signed URLs that cannot b
 
 The signature is an HMAC-SHA256 of the path, keyed on `API_SECRET`, truncated to 16 hex characters. On every request the server recomputes it and compares in constant time. A signature that does not verify gets `401`. One that is missing or the wrong length gets `400`, before any comparison happens.
 
-Sign `{transformations}/{file-path}` when there are transformations, `{file-path}` alone when there are none. Change either part of the URL and the signature stops matching, which is what stops a visitor editing `w_200` into `w_5000`.
+Sign `{transformations}/{file-path}` when there are transformations, `{file-path}` alone when there are none. Change either part of the URL and the signature stops matching, so a visitor can't edit `w_200` into `w_5000` on an `/authenticated/` link. Sign the path as stored (decoded, no leading slash, no `/b/{bucketId}` prefix), then URL-encode it when building the link.
 
 ## Setup
 
 ### 1. Set `API_SECRET`
 
-Add `API_SECRET` to your environment. It must be at least 16 characters long.
+Add `API_SECRET` to your environment. Use at least 16 characters (shorter secrets are only warned about at startup). Without `API_SECRET`, `/authenticated` answers `500`.
 
 Scaffolded with the [Openinary CLI](/quickstart)? A 64-character `API_SECRET` is already in your `.env`, so skip to step 2.
 
@@ -72,7 +72,7 @@ function buildSignedUrl(
   secret: string,
 ): string {
   const signature = generateSignature(transformations, filePath, secret);
-  const parts = [baseUrl, "authenticated", `s--${signature}`];
+  const parts = [baseUrl.replace(/\/+$/, ""), "authenticated", `s--${signature}`];
   if (transformations) parts.push(transformations);
   parts.push(filePath);
   return parts.join("/");
@@ -182,7 +182,7 @@ For the endpoint URL format and error responses, see the [Authenticated Transfor
 </Accordion>
 
 <Accordion title="Rotate API_SECRET if compromised">
-  If `API_SECRET` is leaked, immediately replace it with a new value and restart the server. All previously generated signed URLs will become invalid.
+  If `API_SECRET` is leaked, immediately replace it with a new value and restart the server. All previously generated signed URLs, and any presigned upload signatures still pending, become invalid.
 </Accordion>
 </AccordionGroup>
 
@@ -202,3 +202,12 @@ For the endpoint URL format and error responses, see the [Authenticated Transfor
 </Card>
 </CardGroup>
 
+<ForAgents />
+
+## For the agent
+
+- Algorithm: `hex(HMAC-SHA256(API_SECRET, stringToSign))`, first 16 characters. `stringToSign` is `{transformations}/{path}`, or `{path}` alone, with the path decoded, no leading slash and no `/b/{bucketId}` prefix.
+- URL: `{origin}/authenticated/s--{signature}/{transformations}/{path}`, at the origin on both self-hosted images. Not available on Cloud.
+- Status codes: `400` for a malformed `s--` segment or a missing file, `401` for a signature that doesn't match, `500` when `API_SECRET` is not set.
+- Verify: compute a signature with the snippet above, then `curl -sI "<signed url>"` answers `200`; change one character of the transformation and it answers `401`.
+- `API_SECRET` is read at startup: after changing it, restart the instance. Never put it in client code.

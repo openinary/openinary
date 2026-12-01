@@ -49,7 +49,7 @@ GET /t/ar_16:9,w_1920/banner.jpg
 GET /t/w_1200/photo.jpg
 ```
 
-Request no format and Openinary serves AVIF, WebP or JPEG depending on what the browser accepts. See [automatic format selection](/media-transformations/intelligent-compression).
+Request no format and Openinary serves AVIF, WebP, or the original's JPEG or PNG, depending on what the browser accepts. See [automatic format selection](/media-transformations/intelligent-compression).
 
 **A specific format**
 
@@ -103,6 +103,6 @@ Nothing special is required: build a `srcset` by varying `w`. Each width is rend
     icon="lock"
     href="/media-transformations/signed-urls"
   >
-    Restrict which transformations can be requested.
+    Links that only work with the transformations your backend signed.
   </Card>
 </CardGroup>

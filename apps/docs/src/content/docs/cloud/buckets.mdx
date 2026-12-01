@@ -9,7 +9,7 @@ A bucket is a separate space for your media: its own files, folders, transformat
 https://cdn.openinary.dev/b/<bucket-id>/t/<transformations>/<path>
 ```
 
-Add one from **Settings › Buckets › Add bucket**, and switch between them from the sidebar.
+Add one from **Settings → Buckets → Add bucket**, and switch between them from the sidebar.
 
 ## Managed by Openinary, or your own bucket
 
@@ -25,7 +25,7 @@ Add one from **Settings › Buckets › Add bucket**, and switch between them fr
 
 ## Connecting your own bucket
 
-Choose **Your own bucket**, pick the provider and fill in the region, the bucket name, an optional folder and a key pair. Openinary writes a small test file, lists the bucket and deletes the file before saving anything, so a wrong key, region or endpoint is reported right away, in your provider's own words.
+Choose **Your own bucket**, pick the provider and fill in the region, the bucket name, an optional folder and a key pair, then **Set it up**. Openinary writes a small test file, lists the bucket and deletes the file before saving anything, so a wrong key, region or endpoint is reported right away, in your provider's own words.
 
 Files go under the folder you chose, with the same paths as in the dashboard: `photos/beach.jpg` uploaded to a bucket connected with the folder `media` is stored at `media/photos/beach.jpg` in your bucket. Files you put there yourself appear in the dashboard and can be delivered the same way.
 
@@ -44,4 +44,4 @@ Files go under the folder you chose, with the same paths as in the dashboard: `p
 
 **Disconnect** removes a bucket in your own storage from Openinary: its credentials, the API keys limited to it, its cached transformations and its URLs. **Nothing in your bucket is deleted**, and connecting it again brings its files back.
 
-**Delete** removes a bucket managed by Openinary, and every file in it, for good.
+**Delete** removes a bucket managed by Openinary, and every file in it, for good. Your only bucket can't be deleted.

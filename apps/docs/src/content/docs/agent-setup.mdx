@@ -37,7 +37,7 @@ Follow [Connect your AI agent to Cloud](https://openinary.dev/docs/cloud/agent-s
 
 ### 2b. Self-hosted
 
-1. **Check the prerequisites**: Docker 20+ running (`docker info`) and Node.js 20+ (`node --version`). If one is missing, tell the user what to install and stop there.
+1. **Check the prerequisites**: Docker 20+ running (`docker info`) with Compose v2 (`docker compose version`), and Node.js 20+ (`node --version`). If one is missing, tell the user what to install and stop there.
 2. **Ask where it goes**, if they have not said: on this machine to try it out, or on a server. For a server, the [Coolify](https://openinary.dev/docs/guides/coolify-deployment/index.md), [Dokploy](https://openinary.dev/docs/guides/dokploy-deployment/index.md) and [Railway](https://openinary.dev/docs/guides/railway-deployment/index.md) guides cover it; follow the one that matches their setup.
 3. **Install on this machine**, in a folder the user agrees on (not inside their app's repository unless they ask):
 
@@ -45,10 +45,10 @@ Follow [Connect your AI agent to Cloud](https://openinary.dev/docs/cloud/agent-s
    npx create-openinary -y
    ```
 
-   `-y` takes the defaults: full stack (API and dashboard) on local disk, at http://localhost:3000. Add `--api-only` for the API without a dashboard, `--port <port>` for another port. S3-compatible storage is configured afterwards: [storage](https://openinary.dev/docs/configuration/storage/index.md).
-4. **Check it runs**: `GET http://localhost:3000/t/w_400/example-loan.jpg` returns an image (sample files ship with the image).
-5. **Hand the account over**: the user opens http://localhost:3000, creates the admin account on `/setup`, then creates an API key under their profile, **API Keys**. The key is theirs: they write it into their backend environment themselves. Never ask for it, or for a password, in the chat.
-6. **Install the openinary skill** (optional, needs Node.js): `npx skills add openinary/openinary --skill openinary --global --agent <agent> -y`, with `<agent>` your agent id (`claude-code`, `cursor`, `codex`...). On self-hosted, the API host and the delivery base are both the server URL, for example `http://localhost:3000`, and there is no bucket id.
+   `-y` takes the defaults: full stack (API and dashboard) on local disk, at http://localhost:3000, written into `./openinary`. It waits for the instance to answer `GET /health`. Add `--api-only` for the API without a dashboard, `--port <port>` for another port. S3-compatible storage is configured afterwards: [storage](https://openinary.dev/docs/configuration/storage/index.md).
+4. **Check it runs**: `GET http://localhost:3000/health` answers, and `GET http://localhost:3000/t/w_400/example-loan.jpg` returns an image (sample files ship with the image). The project's settings live in `./openinary/.env`: after a change, run `npx create-openinary restart` from that folder. Never change `BETTER_AUTH_SECRET` or delete the data volume: the instance refuses to start with a different secret.
+5. **Hand the account over**: the user opens http://localhost:3000, creates the admin account on `/setup`, answers the welcome questions, then creates an API key under **API keys** in the sidebar. The key is theirs: they write it into their backend environment themselves. Never ask for it, or for a password, in the chat. With `--api-only`, the CLI prints an initial API key once: tell the user to copy it from the terminal, and do not repeat it.
+6. **Install the openinary skill** (optional, needs Node.js): `npx skills add openinary/openinary --skill openinary --global --agent <agent> -y`, with `<agent>` your agent id (`claude-code`, `cursor`, `codex`...). On self-hosted full stack, the delivery base is the server URL (`http://localhost:3000`) and the API host is that URL plus `/api` (uploads go to `POST http://localhost:3000/api/upload`). In API-only mode both are the server URL. There is no bucket id, and the key goes in `Authorization: Bearer <key>` or `x-api-key: <key>`.
 
 Self-hosted has no Openinary MCP server for files. For answers about Openinary itself, the docs have one: `https://openinary.dev/docs/mcp`.
 

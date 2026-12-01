@@ -3,7 +3,7 @@ title: "Automatic Format Selection"
 description: "How Openinary picks AVIF, WebP, or JPEG from browser support, what f_auto changes, and how to force a format with the f parameter."
 ---
 
-Omit `f` and Openinary picks the format from what the browser accepts: AVIF where possible, WebP next, JPEG or PNG otherwise.
+Omit `f` and Openinary picks the format from what the browser accepts: AVIF where possible, WebP next, JPEG or PNG otherwise. On Cloud this starts once the URL has at least one parameter: a bare `/b/{bucketId}/t/photo.jpg` returns the untouched original.
 
 ```http
 GET /t/w_1200/photo.jpg
@@ -34,17 +34,15 @@ PNG originals stay PNG when neither AVIF nor WebP is available, so transparency 
 </Step>
 </Steps>
 
-The choice comes from browser support alone. Openinary does not encode several candidates and compare their sizes unless you ask for `f_auto`, and it does not inspect image content to pick a codec.
+The choice comes from browser support alone. Openinary does not encode several candidates and compare their sizes, and it does not inspect image content to pick a codec.
 
-## Comparing candidates with `f_auto`
+## `f_auto`
 
-`f_auto` opts into the slower, thorough path: Openinary encodes the image in every format the browser supports, compares the actual byte counts, and serves the smallest.
+`f_auto` behaves exactly like omitting `f`: same negotiation, same cached variant. It exists so Cloudinary-style URLs keep working.
 
 ```http
 GET /t/f_auto/image.jpg
 ```
-
-It costs more CPU on the first request for a URL, so it earns its keep on images served at high volume, where the cached winner is reused indefinitely. For everything else the default path is the better trade.
 
 ## Quality defaults
 
@@ -57,7 +55,7 @@ With no `q`, quality follows the chosen format rather than a single fixed number
 | JPEG   | 90                    |
 | PNG    | 100 (lossless)        |
 
-Large files shift this by a few points, and the result is clamped to the 70 to 95 range. An explicit `q` between 1 and 100 is used exactly as given.
+Sources larger than 5 MB lose 5 quality points. When the URL asks for no `w` or `h`, they are also capped at 1920 px on their longest side. The result is clamped to the 70 to 95 range. An explicit `q` between 1 and 100 is used exactly as given (PNG and GIF ignore it).
 
 ## Typical size reductions
 
@@ -66,7 +64,7 @@ Large files shift this by a few points, and the result is clamped to the 70 to 9
 | JPEG            | 40-50% smaller | 25-35% smaller |
 | PNG             | 50-70% smaller | 25-40% smaller |
 
-Actual savings depend on the image and how well it was already compressed.
+These are indicative: actual savings depend on the image and how well it was already compressed.
 
 ## Manual format override
 

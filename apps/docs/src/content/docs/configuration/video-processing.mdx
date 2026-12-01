@@ -16,17 +16,19 @@ VIDEO_JOB_CLEANUP_HOURS=24
 | Variable | Default | Description |
 | --- | --- | --- |
 | `VIDEO_MAX_CONCURRENT` | auto | Jobs processed at once. See [auto-detection](#auto-detection). Per node: on [Postgres](/configuration/database#video-processing-across-nodes) each node runs up to this many |
-| `VIDEO_JOB_RETRY_MAX` | `3` | Attempts before a job is marked permanently failed |
-| `VIDEO_JOB_CLEANUP_HOURS` | `24` | Age at which completed and failed jobs are purged from the database |
+| `VIDEO_JOB_RETRY_MAX` | `3` | Retries after the first failure before a job is marked permanently failed (`3` means up to 4 attempts) |
+| `VIDEO_JOB_CLEANUP_HOURS` | `24` | Age, counted from completion, at which completed, failed and cancelled jobs are purged from the database |
 | `VIDEO_WORKER_POLL_INTERVAL_MS` | `1000` | How often the worker checks for new jobs. Lower picks up faster and costs CPU |
 | `VIDEO_FFMPEG_THREADS` | CPUs minus 1 | Threads per FFmpeg process. The default leaves a core for the HTTP loop so encoding never starves the API |
 | `VIDEO_FFMPEG_NICENESS` | `15` | Process priority, 0 to 19. Higher means lower priority |
+
+The repository's `docker-compose.yml` does not forward `VIDEO_FFMPEG_THREADS` or `VIDEO_FFMPEG_NICENESS`: add them under the service's `environment:` (or in a `docker-compose.override.yml`) to use them. Projects made with `create-openinary` load the whole `.env`.
 
 Each worker spawns an FFmpeg process, so raising `VIDEO_MAX_CONCURRENT` past what the container can feed will exhaust CPU and memory rather than going faster.
 
 ## Auto-detection
 
-Unset, concurrency is `min(RAM / 2 GB, effective CPUs, 16)`, with a floor of 1. Both inputs are cgroup-aware, so inside a container they are the limits you set, not the host's hardware.
+Unset, concurrency is `min(RAM / 2 GB, effective CPUs, 16)`, with a floor of 1. Both inputs are cgroup-aware, so inside a container they are the limits you set, not the host's hardware. A fractional CPU limit such as `1.5` counts as 1. An explicit `VIDEO_MAX_CONCURRENT` is used as is, without the cap of 16.
 
 **The CPU term usually decides.** The bundled Compose file defaults `DOCKER_CPU_LIMIT` to `2.0`, which caps auto-detection at 2 workers no matter how much RAM the machine has.
 
@@ -47,10 +49,10 @@ These are in code, not configurable, and they explain most surprises about video
 | Behavior | Value | Notes |
 | --- | --- | --- |
 | Automatic downscale | 720p max | Applies when the URL requests no explicit `w` or `h`. Cuts an 8K source by about 98% of its pixels, which is what makes it processable at all |
-| Source size cap | 200 MB | A larger source fails the request rather than occupying a worker |
+| Thumbnail source cap | 200 MB | A thumbnail request on a larger source fails. Queued transcodes have no size cap: the FFmpeg timeout bounds them |
 | FFmpeg timeout | 5 minutes | The process is killed past this and the job retries up to `VIDEO_JOB_RETRY_MAX` |
-| Encoder preset | `ultrafast` | Throughput over compression ratio |
-| Audio | Copied, never re-encoded | Audio quality always matches the source |
+| Encoder preset | H.264 `ultrafast` (WebM: VP9 `realtime`) | Throughput over compression ratio |
+| Audio | Copied for MP4, re-encoded to Opus for WebM | MP4 audio always matches the source |
 
 ## Related
 
@@ -80,3 +82,11 @@ These are in code, not configurable, and they explain most surprises about video
     Inspect, retry and cancel jobs through the API.
   </Card>
 </CardGroup>
+
+<ForAgents />
+
+## For the agent
+
+- The startup log line `Starting video worker` prints the settings in effect: `maxConcurrent`, `memoryGB`, `cpus`, `concurrencySource` (detected or configured), `ffmpegThreads`, `ffmpegNiceness`.
+- More workers need more CPU: raise `DOCKER_CPU_LIMIT` (and memory), or set `VIDEO_MAX_CONCURRENT`.
+- With the repository's compose file, `VIDEO_FFMPEG_THREADS` and `VIDEO_FFMPEG_NICENESS` need an `environment:` entry to reach the container.

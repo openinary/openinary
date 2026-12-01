@@ -18,7 +18,7 @@ Openinary covers resizing, cropping, formats, quality and video trimming. It has
 
 <Steps>
   <Step title="Create your Openinary account">
-    Sign up for [Openinary Cloud](/quickstart) and create an API key under **Settings → API keys**. You can also [self-host](/quickstart).
+    Sign up for [Openinary Cloud](/quickstart) and create an API key under **API keys** in the dashboard sidebar. You can also [self-host](/quickstart).
 
     The <Plan f="free" /> plan includes <Plan f="freeStorage" /> of storage. If your Cloudinary library is bigger, enable pay as you go first (storage is <Plan f="storagePrice" />, spent from your <Plan f="paidIncluded" /> of monthly usage first). See [plans](/cloud/overview#plans-and-limits).
   </Step>
@@ -36,6 +36,8 @@ Openinary covers resizing, cropping, formats, quality and video trimming. It has
 
     node migrate-from-cloudinary.mjs
     ```
+
+    Self-hosting? Also `export OPENINARY_URL=https://your-server/api` (full stack) or `https://your-server` (API-only): the script uploads to Cloud by default.
 
     Add `--dry-run` to see what would be copied without uploading anything. If the script stops, run it again: it picks up where it left off.
 
@@ -64,7 +66,7 @@ Openinary covers resizing, cropping, formats, quality and video trimming. It has
   </Step>
 
   <Step title="Update your URLs">
-    Replace the start of your Cloudinary URLs with your Openinary one, and remove the version (`v1712345678`). Your bucket ID is in the `to` column of the migration log.
+    Replace the start of your Cloudinary URLs with your Openinary one, and remove the version (`v1712345678`). Your bucket ID is in the `to` field of each line of `cloudinary-migration.jsonl`.
 
     Most transformations stay exactly the same. A few need a change, see [transformations that change](#transformations-that-change) below.
 
@@ -88,7 +90,10 @@ Openinary covers resizing, cropping, formats, quality and video trimming. It has
 
 | Cloudinary | On Openinary |
 | --- | --- |
-| `q_auto:good`, `g_auto:subject` | `q_auto`, `g_auto` |
+| `q_auto:good`, `g_auto:subject`, `f_auto:image` | `q_auto`, `g_auto`, `f_auto` |
+| `g_north_east` and the other diagonals | `g_north`, `g_east`... : crop gravity has no diagonals |
+| `c_auto` | `c_fill,g_auto` |
+| `a_exif`, `a_auto_right`, `a_auto_left` | Remove them (`a_auto` is accepted and does nothing) |
 | `dpr_auto` | Serves 1x: Client Hints are not read. Numeric `dpr_2` works as is |
 | `t_thumbnail` (named transformation) | Write its parameters in the URL |
 | `l_<public_id>` image overlay | `l_` with Openinary's own parameters, see [overlays](/media-transformations/overlays) |
@@ -134,7 +139,7 @@ Everything else you likely use, `w`, `h`, `c`, `g`, `f`, `q`, `ar`, `a`, `r`, `b
   </Accordion>
 
   <Accordion title="Convert stored URLs" id="convert-stored-urls">
-    Run each saved Cloudinary URL through this function. It changes the prefix, drops the version and keeps only the parameters Openinary supports.
+    Run each saved Cloudinary URL through this function. It changes the prefix, drops the version and keeps the common parameters (`w`, `h`, `c`, `g`, `q`, `f`, `a`, `ar`, `b`, `r`, `so`, `eo`). It drops everything else, including effects, opacity, borders and `dpr`: add those back by hand if you use them.
 
     ```js title="to-openinary.js"
     const BASE = "https://cdn.openinary.dev/b/YOUR_BUCKET_ID";
@@ -203,3 +208,14 @@ Everything else you likely use, `w`, `h`, `c`, `g`, `f`, `q`, `ar`, `a`, `r`, `b
 </AccordionGroup>
 
 Stuck? [Ask in the discussions](https://github.com/openinary/openinary/discussions), we read every migration question.
+
+<ForAgents />
+
+## For the agent
+
+- Script env: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `OPENINARY_API_KEY`, optional `OPENINARY_URL` (default `https://cdn.openinary.dev`; self-hosted full stack: `https://<server>/api`), `MIGRATION_LOG`. All keys are the user's: have them export them in their own shell.
+- Flags: `--dry-run`, `--prefix=<folder>/`. Four uploads at a time. It stops on `402` (plan limit), and a re-run resumes.
+- Log: one JSON object per line, `{ from, path, to, status }`, `status` being `ok`, `unsupported` or `failed`.
+- Accepted file types: jpg, jpeg, png, webp, avif, gif, heic, heif, psd, mp4, mov, webm, wav, mp3, ogg, glb, gltf.
+- Before switching URLs, check every parameter against the [transformation reference](/api-reference/media/transform): an unsupported one turns the URL into a `404`.
+- The openinary skill has a detailed migration guide: `npx skills add openinary/openinary --skill openinary`.
