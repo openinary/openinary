@@ -8,19 +8,46 @@ import {
   pathBelowMount,
 } from "@openinary/core";
 import {
+  MEDIA_SIZE_NOT_FOUND,
+  MEDIA_STATUS_CACHED,
+  MEDIA_STATUS_NO_JOB,
   VIDEO_SIZE_NOT_FOUND,
-  VIDEO_STATUS_CACHED,
   VIDEO_STATUS_NO_JOB,
+  statusSuccessorPath,
   videoStatusBody,
+  videoStatusDeprecationHeaders,
 } from "@openinary/core/eta";
 import { stat } from "fs/promises";
 import { deliveryTarget } from "@openinary/core/url";
 
-export function createVideoStatusRoute(deps: RouteDeps) {
+/**
+ * GET /status/{transformations}/{path}: where a transformation stands, image
+ * or video. A video has a job; an image transform has none, so it reads
+ * "completed" once cached and "not_found" before. Same answers on the Cloud
+ * (apps/cloud/server/worker/routes/video.ts).
+ *
+ * `legacy` serves the deprecated /video-status mount: the same lookups, its
+ * historical 404 wording, and Deprecation + Link headers on every answer.
+ */
+export function createStatusRoute(deps: RouteDeps, { legacy = false } = {}) {
   const { storage, queue: videoJobQueue, paths } = deps;
   const videoStatus = new Hono();
+  const noJob = legacy ? VIDEO_STATUS_NO_JOB : MEDIA_STATUS_NO_JOB;
+  const sizeNotFound = legacy ? VIDEO_SIZE_NOT_FOUND : MEDIA_SIZE_NOT_FOUND;
 
-  /** GET /video-status/{path}/size: the transformed video's size. Before "/*". */
+  if (legacy) {
+    videoStatus.use("*", async (c, next) => {
+      await next();
+      const url = new URL(c.req.url);
+      for (const [name, value] of Object.entries(
+        videoStatusDeprecationHeaders(statusSuccessorPath(url.pathname)),
+      )) {
+        c.res.headers.set(name, value);
+      }
+    });
+  }
+
+  /** GET /status/{path}/size: the transformed file's size. Before "/*". */
   videoStatus.get("/*/size", async (c) => {
     const path = c.req.path;
     const { filePath, params } = deliveryTarget(pathBelowMount(c).replace(/\/size$/, ""));
@@ -106,10 +133,10 @@ export function createVideoStatusRoute(deps: RouteDeps) {
       }
     }
 
-    return c.json(VIDEO_SIZE_NOT_FOUND, 404);
+    return c.json(sizeNotFound, 404);
   });
 
-  /** GET /video-status/{path}: where the transform's job stands. */
+  /** GET /status/{path}: where the transform stands. */
   videoStatus.get("/*", async (c) => {
     const { filePath, params } = deliveryTarget(pathBelowMount(c));
 
@@ -117,24 +144,24 @@ export function createVideoStatusRoute(deps: RouteDeps) {
 
     if (!job) {
       if (await existsInCache(derivativeCachePath(paths.cache, filePath, params))) {
-        return c.json(VIDEO_STATUS_CACHED);
+        return c.json(MEDIA_STATUS_CACHED);
       }
 
       if (storage) {
         try {
           const existsInCloud = await storage.exists(filePath, params);
           if (existsInCloud) {
-            return c.json(VIDEO_STATUS_CACHED);
+            return c.json(MEDIA_STATUS_CACHED);
           }
         } catch (error) {
           logger.warn(
             { error: serializeError(error), filePath },
-            "Failed to check cloud storage for video status",
+            "Failed to check cloud storage for transform status",
           );
         }
       }
 
-      return c.json(VIDEO_STATUS_NO_JOB, 404);
+      return c.json(noJob, 404);
     }
 
     const estimate =
@@ -145,4 +172,9 @@ export function createVideoStatusRoute(deps: RouteDeps) {
   });
 
   return videoStatus;
+}
+
+/** The deprecated /video-status mount: see createStatusRoute's `legacy`. */
+export function createVideoStatusRoute(deps: RouteDeps) {
+  return createStatusRoute(deps, { legacy: true });
 }

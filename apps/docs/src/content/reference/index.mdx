@@ -51,8 +51,9 @@ Self-hosted, create them from the dashboard at `/api-keys` or through the [API K
 | | `DELETE /storage/{path}` | API key |
 | **Cache** | `DELETE /invalidate/{path}` | API key |
 | | `POST /storage/cache/clear` | API key |
-| **Video** | `GET /video-status/{transformations}/{path}` | Public self-hosted, API key on Cloud |
-| | `GET /video-status/{transformations}/{path}/size` | Public self-hosted, API key on Cloud |
+| **Status** | `GET /status/{transformations}/{path}` | Public self-hosted, API key on Cloud |
+| | `GET /status/{transformations}/{path}/size` | Public self-hosted, API key on Cloud |
+| | `GET /video-status/...` (deprecated alias of `/status`) | Public self-hosted, API key on Cloud |
 | **Queue** | `GET /queue/stats` | API key |
 | | `GET /queue/worker/stats` | API key |
 | | `GET /queue/jobs` | API key |

@@ -35,7 +35,7 @@ Every endpoint below behaves exactly as the shared reference describes it.
 | Files   | [`POST /upload`](/api-reference/files/upload) · [`POST /upload/sign`](/api-reference/files/upload-sign) · [`POST /upload/createfolder`](/api-reference/files/create-folder) · [`GET /download/{path}`](/api-reference/files/download)                                                                                                                         |
 | Storage | [list](/api-reference/storage/list) · [folders](/api-reference/storage/folders) · [summaries, stats, recalculate](/api-reference/storage/stats) · [metadata](/api-reference/storage/metadata) · [rename](/api-reference/storage/rename) · [move](/api-reference/storage/move) · [copy](/api-reference/storage/copy) · [delete](/api-reference/storage/delete) |
 | Cache   | [`POST /storage/cache/clear`](/api-reference/cache/invalidate)                                                                                                                                                                                                                                                                                                |
-| Video   | [`GET /video-status/{path}`](/api-reference/video/status) · [`GET /queue/events`](/api-reference/queue/events)                                                                                                                                                                                                                                                |
+| Status  | [`GET /status/{path}`](/api-reference/media/status) · [`GET /queue/events`](/api-reference/queue/events)                                                                                                                                                                                                                                                      |
 
 ## What Cloud does not have (yet)
 
@@ -62,7 +62,9 @@ See [File Uploader on Cloud](/cloud/file-uploader) for the full browser flow.
 
 ## Video processing
 
-Identical to self-hosted. The first request for a transformed video returns `202`, and you poll [`/video-status`](/api-reference/video/status) or subscribe to [`/queue/events`](/api-reference/queue/events) until it reports `completed`.
+Identical to self-hosted. The first request for a transformed video returns `202`, and you retry the URL after `Retry-After`, poll [`/status`](/api-reference/media/status) or subscribe to [`/queue/events`](/api-reference/queue/events) until it reports `completed`.
+
+Unlike self-hosted, the first request for a new **image** transformation also returns `202`, for the few seconds it takes to generate, with the same body and headers. [`<OpeninaryImage>` and `<OpeninaryVideo>`](/guides/media-components) handle both in React. `/video-status` still works as a deprecated alias of `/status`.
 
 A video URL carrying no parameters is never transcoded. It streams the stored file with range requests, so seeking works, and costs no processing minutes.
 

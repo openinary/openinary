@@ -639,8 +639,8 @@ async function serveCdnRequest(
   // charge the caller the container's wake time for a response we can write
   // ourselves. Trade-off: a container that answers 503/429 is not passed
   // through, so a failed enqueue shows as "processing" until the client's
-  // next request creates the job; /video-status says not_found meanwhile,
-  // which useVideoStatus treats as "keep polling".
+  // next request creates the job; /status says not_found meanwhile, which a
+  // poller has to read as "keep polling".
   if (req.isVideo && !req.isThumbnailRequest) {
     delivery.quiet = true;
     // Read from Postgres and the container's Durable Object, never from the
@@ -654,9 +654,11 @@ async function serveCdnRequest(
       message: "Video transformation is being processed",
       // From the URL the client sent, not the tenant-scoped one forwarded:
       // that would leak ugc/{userId}/{bucketId} in its overlay, and
-      // /video-status scopes the overlay itself.
+      // /status scopes the overlay itself.
       statusUrl: statusPath(requested),
-    }, { "X-Video-Status": "processing" });
+    },
+    // Kept for clients written before X-Media-Status (processingHeaders)
+    { "X-Video-Status": "processing" });
   }
   if (req.isImage) {
     // Billed by UsageMeter rather than here, because this request is about to
@@ -681,6 +683,9 @@ async function serveCdnRequest(
     );
     return processingResponse(estimate, {
       message: "Image transformation is being generated",
+      // Same contract as a video's 202. /status reads "not_found" until the
+      // derivative lands in R2, then "completed": an image has no job row.
+      statusUrl: statusPath(requested),
     });
   }
 

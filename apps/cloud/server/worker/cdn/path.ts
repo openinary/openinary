@@ -86,9 +86,9 @@ export function upstreamPath(path: CdnPath, tenantRoot: string): string {
   return `/t/${join(path.transform, `${tenantRoot}/${path.fileSegments.join("/")}`)}`;
 }
 
-/** Where /video-status reports on this transform, relative to the Worker. */
+/** Where /status reports on this transform, relative to the Worker. */
 export function statusPath(path: CdnPath): string {
-  return `/video-status/${join(path.transform, path.fileSegments.join("/"))}`;
+  return `/status/${join(path.transform, path.fileSegments.join("/"))}`;
 }
 
 /** The public URL of a stored original, optionally through a transform segment. */

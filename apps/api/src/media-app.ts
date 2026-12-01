@@ -11,7 +11,7 @@ import { createQueueRoute } from "./routes/queue";
 import { createQueueEventsRoute } from "./routes/queue-events";
 import { createStorageRoute } from "./routes/storage";
 import { createUploadRoute } from "./routes/upload";
-import { createVideoStatusRoute } from "./routes/video-status";
+import { createStatusRoute, createVideoStatusRoute } from "./routes/status";
 import type { ForwardPresigned } from "./middleware/presigned-upload-auth";
 import { logDelivery, noteApiUpload } from "./middleware/activity";
 import { measureDelivery } from "./middleware/metrics";
@@ -42,6 +42,7 @@ export function createMediaApp(
   const download = createDownloadRoute(deps);
   const downloadFolder = createDownloadFolderRoute(deps);
   const downloadZip = createDownloadZipRoute(deps);
+  const status = createStatusRoute(deps);
   const videoStatus = createVideoStatusRoute(deps);
   const queueEvents = createQueueEventsRoute(deps);
   const queue = createQueueRoute(deps);
@@ -49,6 +50,11 @@ export function createMediaApp(
 
   const app = new Hono();
 
+  app.use("/status", publicRateLimit);
+  app.use("/status/*", publicRateLimit);
+  app.route("/status", status);
+
+  // Deprecated name of /status, kept for existing integrations.
   app.use("/video-status", publicRateLimit);
   app.use("/video-status/*", publicRateLimit);
   app.route("/video-status", videoStatus);

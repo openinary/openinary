@@ -1,7 +1,16 @@
 ---
-title: "Video Processing Status"
-description: "Poll the processing status of a queued video transformation"
+title: "Video Processing Status (deprecated)"
+description: "Deprecated alias of /status: poll the processing status of a queued video transformation"
 ---
+
+<Warning>
+  **Deprecated.** `/video-status` is now [`/status`](/api-reference/media/status),
+  which answers for images as well as videos. `/video-status` keeps working with
+  the same answers, and every response carries `Deprecation` and
+  `Link: </status/...>; rel="successor-version"` headers. Switch by replacing
+  `/video-status/` with `/status/` in your URLs, or use the `statusUrl` a `202`
+  returns, which already points at `/status`.
+</Warning>
 
 When a video transformation is not cached yet, `/t/` answers `202` and returns a `statusUrl`. Poll that URL until the status is `completed`, then request the `/t/` URL again to get the bytes.
 

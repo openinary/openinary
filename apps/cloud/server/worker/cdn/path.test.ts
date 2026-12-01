@@ -27,7 +27,7 @@ const ROOT = "ugc/user_123/bucket_abc";
     upstreamPath(path, ROOT),
     `/t/w_500,q_80/${ROOT}/photos/La%20Mar%C3%A9e.png`,
   );
-  assert.equal(statusPath(path), "/video-status/w_500,q_80/photos/La%20Mar%C3%A9e.png");
+  assert.equal(statusPath(path), "/status/w_500,q_80/photos/La%20Mar%C3%A9e.png");
 }
 
 // No transform: "t" is the mount, never part of the file path, and a folder

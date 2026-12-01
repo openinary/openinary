@@ -25,13 +25,13 @@ A transformation that is not cached yet answers `202`, not the original file. Th
   "estimatedSeconds": 14,
   "estimatedRange": [14, 31],
   "retryAfter": 14,
-  "statusUrl": "/video-status/w_640/videos/clip.mp4"
+  "statusUrl": "/status/w_640/videos/clip.mp4"
 }
 ```
 
-Wait for `Retry-After` and request the same URL again; each `202` carries a fresher estimate, and once encoding starts it follows the encoder's real progress. You can also poll the `statusUrl`, keeping its transformation segment, since jobs are keyed on the path **and** its parameters. See [waiting on a 202](/api-reference/media/transform#waiting-on-a-202) and [video status](/api-reference/video/status).
+Wait for `Retry-After` and request the same URL again; each `202` carries a fresher estimate, and once encoding starts it follows the encoder's real progress. You can also poll the `statusUrl`, keeping its transformation segment, since jobs are keyed on the path **and** its parameters. See [waiting on a 202](/api-reference/media/transform#waiting-on-a-202) and [transformation status](/api-reference/media/status).
 
-Encoding time depends mostly on the output duration and format: WebM (VP9) is markedly slower than MP4 (H.264), and trimming with `so`/`eo` shortens the job. For anything you know you will serve, [prewarm it at upload](/media-transformations/upload-and-prewarm) so the first visitor never meets the `202`.
+Encoding time depends mostly on the output duration and format: WebM (VP9) is markedly slower than MP4 (H.264), and trimming with `so`/`eo` shortens the job. For anything you know you will serve, [prewarm it at upload](/media-transformations/upload-and-prewarm) so the first visitor never meets the `202`. In React, [`<OpeninaryVideo>`](/guides/media-components) shows the progress instead of a broken player while it encodes.
 
 ## Recipes
 
@@ -84,7 +84,7 @@ GET /t/q_40/clip.mp4
   >
     Queue variants at upload so the first request is already warm.
   </Card>
-  <Card title="Video Status" icon="video" href="/api-reference/video/status">
+  <Card title="Transformation Status" icon="video" href="/api-reference/media/status">
     Poll a queued transformation.
   </Card>
   <Card

@@ -182,10 +182,10 @@ Proxying `/upload` through an unauthenticated public route with your key attache
 
 ## Videos
 
-Videos work the same way, with one difference: a transformation is processed asynchronously. The first request for a transformed video returns `202` while it encodes; poll the status endpoint (or listen to [`/queue/events`](/cloud/api#video-processing)) until it's `completed`.
+Videos work the same way, with one difference: a transformation is processed asynchronously. The first request for a transformed video returns `202` while it encodes; poll the status endpoint (or listen to [`/queue/events`](/cloud/api#video-processing)) until it's `completed`. In React, [`<OpeninaryVideo>`](/guides/media-components) does the waiting for you.
 
 ```bash
-curl "https://cdn.openinary.dev/video-status/w_640/clips/demo.mp4" \
+curl "https://cdn.openinary.dev/status/w_640/clips/demo.mp4" \
   -H "x-api-key: $OPENINARY_API_KEY"
 ```
 

@@ -1,4 +1,5 @@
-// /video-status, /video-status/*/size and /queue/events SSE. Read from
+// /status, /status/*/size (and their deprecated /video-status alias) and
+// /queue/events SSE. Read from
 // Postgres (video_job, mirrored by the container's PgVideoJobStore) and R2
 // directly instead of the container's in-memory VideoJobQueue, so status
 // polling and the dashboard's SSE connection never wake or keep the
@@ -6,11 +7,15 @@
 
 import {
   type JobStatus,
+  MEDIA_SIZE_NOT_FOUND,
+  MEDIA_STATUS_CACHED,
+  MEDIA_STATUS_NO_JOB,
   type ProcessingEstimate,
   VIDEO_SIZE_NOT_FOUND,
-  VIDEO_STATUS_CACHED,
   VIDEO_STATUS_NO_JOB,
+  statusSuccessorPath,
   videoStatusBody,
+  videoStatusDeprecationHeaders,
 } from "@openinary/core/eta";
 import { legacyCloudKey } from "@openinary/core/url";
 import type { videoJob } from "../../shared/db/schema/video-job.js";
@@ -20,13 +25,15 @@ import { findVideoJob, tenantVideoJobs } from "../video-jobs.js";
 import { decodeSegment } from "../cdn/path.js";
 import { type App, requireTenant } from "./tenant.js";
 
-// Same answers as the self-hosted video status route: job status if a job
-// exists, else "completed" if a cached transform already exists in R2, else
-// 404. Without its local-disk cache fallback: the Worker has no disk.
-async function videoStatusResponse(
+// Same answers as the self-hosted status route: job status if a job exists
+// (videos), else "completed" if a cached transform already exists in R2
+// (images and videos), else 404. Without its local-disk cache fallback: the
+// Worker has no disk. `legacy` keeps /video-status's historical 404 wording.
+async function statusResponse(
   env: Env,
   tenantRoot: string,
   clientPath: string,
+  legacy: boolean,
 ): Promise<Response> {
   const { filePath, params, jobParams } = resolveStatusTarget(
     tenantRoot,
@@ -38,8 +45,10 @@ async function videoStatusResponse(
     const cached = await env.MEDIA_BUCKET.head(
       legacyCloudKey(filePath, params),
     );
-    if (cached) return Response.json(VIDEO_STATUS_CACHED);
-    return Response.json(VIDEO_STATUS_NO_JOB, { status: 404 });
+    if (cached) return Response.json(MEDIA_STATUS_CACHED);
+    return Response.json(legacy ? VIDEO_STATUS_NO_JOB : MEDIA_STATUS_NO_JOB, {
+      status: 404,
+    });
   }
 
   const estimate =
@@ -70,15 +79,18 @@ export function jobStatusBody(
 
 // The optimized (post-compression) file size, read straight from R2 metadata:
 // a cache object existing is definitionally "ready".
-async function videoSizeResponse(
+async function sizeResponse(
   env: Env,
   tenantRoot: string,
   clientPath: string,
+  legacy: boolean,
 ): Promise<Response> {
   const { filePath, params } = resolveStatusTarget(tenantRoot, clientPath);
   const cached = await env.MEDIA_BUCKET.head(legacyCloudKey(filePath, params));
   if (cached) return Response.json({ size: cached.size, status: "ready" });
-  return Response.json(VIDEO_SIZE_NOT_FOUND, { status: 404 });
+  return Response.json(legacy ? VIDEO_SIZE_NOT_FOUND : MEDIA_SIZE_NOT_FOUND, {
+    status: 404,
+  });
 }
 
 const HEARTBEAT_MS = 30_000;
@@ -228,21 +240,36 @@ function queueEventsStream(tenantRoot: string): Response {
 }
 
 export function videoRoutes(app: App): void {
-  // Tenant already resolved by the "/video-status/*" requireTenant in app.ts.
-  app.all("/video-status/*", async (c) => {
-    // url.pathname keeps segments percent-encoded (unlike Hono's c.req.path,
-    // which decodes) - undecoded, the DB lookup never matches an accented
-    // filePath ("Vid%C3%A9os/..." vs the stored "Vidéos/...").
-    const rest = decodeSegment(
-      new URL(c.req.url).pathname
-        .slice("/video-status".length)
-        .replace(/^\/+/, ""),
-    );
-    const tenantRoot = c.get("tenantRoot");
-    return rest.endsWith("/size")
-      ? videoSizeResponse(c.env, tenantRoot, rest.slice(0, -"/size".length))
-      : videoStatusResponse(c.env, tenantRoot, rest);
-  });
+  // Tenant already resolved by requireTenant in app.ts, for both mounts.
+  for (const mount of ["/status", "/video-status"] as const) {
+    const legacy = mount === "/video-status";
+    app.all(`${mount}/*`, async (c) => {
+      // url.pathname keeps segments percent-encoded (unlike Hono's c.req.path,
+      // which decodes) - undecoded, the DB lookup never matches an accented
+      // filePath ("Vid%C3%A9os/..." vs the stored "Vidéos/...").
+      const { pathname } = new URL(c.req.url);
+      const rest = decodeSegment(
+        pathname.slice(mount.length).replace(/^\/+/, ""),
+      );
+      const tenantRoot = c.get("tenantRoot");
+      const response = rest.endsWith("/size")
+        ? await sizeResponse(
+            c.env,
+            tenantRoot,
+            rest.slice(0, -"/size".length),
+            legacy,
+          )
+        : await statusResponse(c.env, tenantRoot, rest, legacy);
+      if (legacy) {
+        for (const [name, value] of Object.entries(
+          videoStatusDeprecationHeaders(statusSuccessorPath(pathname)),
+        )) {
+          response.headers.set(name, value);
+        }
+      }
+      return response;
+    });
+  }
 
   app.get("/queue/events", requireTenant, (c) =>
     queueEventsStream(c.get("tenantRoot")),

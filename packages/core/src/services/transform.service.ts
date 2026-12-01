@@ -350,7 +350,7 @@ export class TransformService {
 
     // Never fall back to the original while the transform is pending: it would
     // ship content whose transformations (watermark, crop, trim) have not been
-    // applied yet. Answer 202 and let the client poll /video-status, or simply
+    // applied yet. Answer 202 and let the client poll /status, or simply
     // retry this URL once Retry-After has passed.
     const estimate = await this.queue.estimate(filePath, params);
     return {
@@ -359,9 +359,9 @@ export class TransformService {
         JSON.stringify(
           processingBody(estimate, {
             message: "Video transformation is being processed",
-            // Keeps the transformation segment: /video-status resolves the job
+            // Keeps the transformation segment: /status resolves the job
             // from the same path + params the transform URL carries
-            statusUrl: `${this.urlPrefix}/video-status/${transform ? `${transform}/` : ""}${filePath}`,
+            statusUrl: `${this.urlPrefix}/status/${transform ? `${transform}/` : ""}${filePath}`,
           }),
         ),
       ),
@@ -369,6 +369,7 @@ export class TransformService {
       status: 202,
       outcome: "queued",
       headers: {
+        // Kept for clients written before X-Media-Status (processingHeaders)
         "X-Video-Status": "processing",
         "Cache-Control": "no-store",
         ...processingHeaders(estimate),

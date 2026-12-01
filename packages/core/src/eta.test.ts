@@ -6,7 +6,9 @@ import {
   estimateVideo,
   expectedOutputSeconds,
   expectedVideoJob,
+  processingHeaders,
   queueWait,
+  statusSuccessorPath,
   summarizeVideoSamples,
   videoCodecFamily,
 } from "./eta";
@@ -97,4 +99,26 @@ test("an image already in flight only waits for what is left", () => {
   assert.equal(fresh.estimatedSeconds, 3);
   assert.equal(halfway.estimatedSeconds, 1);
   assert.equal(estimateImage({ transform: [1, 2], wake: [5, 10] }).phase, "waking");
+});
+
+test("/video-status paths map to their /status successor, mount prefix kept", () => {
+  assert.equal(statusSuccessorPath("/video-status/w_640/clip.mp4"), "/status/w_640/clip.mp4");
+  assert.equal(statusSuccessorPath("/b/acme/video-status/clip.mp4/size"), "/b/acme/status/clip.mp4/size");
+  // Only the route segment: a file named after it stays as it is
+  assert.equal(
+    statusSuccessorPath("/video-status/videos/video-status.mp4"),
+    "/status/videos/video-status.mp4",
+  );
+});
+
+test("a 202's headers say everything its body does, readable cross-origin", () => {
+  const headers = processingHeaders(estimateImage({ transform: [3, 6] }));
+  assert.equal(headers["X-Media-Status"], "processing");
+  assert.equal(headers["Retry-After"], "3");
+  assert.equal(headers["X-Processing-Progress"], "0");
+  const exposed = headers["Access-Control-Expose-Headers"].split(", ");
+  for (const name of Object.keys(headers)) {
+    if (name === "Access-Control-Expose-Headers") continue;
+    assert.ok(exposed.includes(name), `${name} is exposed`);
+  }
 });

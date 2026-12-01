@@ -41,7 +41,7 @@ const groups: Group[] = [
       { title: "Video transformations", body: "Resize, crop, trim and convert to MP4 or WebM. Only transcoded when a URL asks for it.", href: d("media-transformations/video-transformations") },
       { title: "Thumbnails", body: "Any frame as an image, made in about a second on first request.", href: d("media-transformations/video-transformations") },
       { title: "Ready-time estimates", body: "A 202 says which phase the job is in, how far it got and when it should be done.", href: d("api-reference/media/transform") },
-      { title: "Job status", body: "Follow a job with /video-status or the queue events stream.", href: d("api-reference/video/status") },
+      { title: "Job status", body: "Follow a job with /status or the queue events stream.", href: d("api-reference/media/status") },
       { title: "Workers and limits", body: "Concurrency sized from your RAM, retries and cleanup you can tune.", href: d("configuration/video-processing"), badge: "Self-hosted" },
     ],
   },

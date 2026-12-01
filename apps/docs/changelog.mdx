@@ -3,10 +3,16 @@ title: "Changelog"
 description: "New features, improvements, and fixes shipped in Openinary"
 ---
 
-<Update label="Unreleased" description="Unreleased" tags={["Feature"]}>
+<Update label="Unreleased" description="Unreleased" tags={["Feature", "Improvement"]}>
   ## New features
 
+**No more broken images or players while a transformation is generated**, `<OpeninaryImage>` and `<OpeninaryVideo>` replace `<img>` and `<video>` in React: while Openinary generates a new variant they show a placeholder with progress and time left, then the media as soon as it is ready. A cached URL loads like the plain element. `pnpm dlx shadcn@latest add @openinary/openinary-media`, see [image & video components](/guides/media-components).
+
 **Postgres for several nodes, opt-in**, Set `DATABASE_URL=postgres://...` and several Openinary nodes share one database: accounts, roles, sessions, API keys, settings and the delivery log. Without it nothing changes: SQLite stays the default, in the same single container, with nothing to migrate. The schema is created at startup, safely when several nodes start together, and `DATABASE_POOL_MAX` sizes the connection pool. A copy script moves an existing SQLite instance over, passwords and API keys included, and leaves the SQLite file untouched so you can go back. Nodes never claim the same video job twice, and `VIDEO_MAX_CONCURRENT` caps each node on its own, but there are no leases yet: a job left by a crashed node waits up to two hours (the rest of the queue doesn't), and every node needs the same S3/R2 bucket. See [database](/configuration/database). Thanks to [pankajmyt](https://github.com/pankajmyt), building on the proposal by [tolstenko](https://github.com/tolstenko).
+
+## Improvements
+
+**One status for images and videos**, Every `202` now has the same body and headers for an image as for a video: a `statusUrl`, plus `X-Media-Status` and `X-Processing-Progress` headers that a browser can read cross-origin, so a `HEAD` says as much as the body. [`/status`](/api-reference/media/status) answers for images and videos. `/video-status` keeps working with the same answers but is deprecated: its responses carry `Deprecation` and `Link` headers pointing at `/status`. Self-hosted with Docker: `/status` is now reachable at the root, where the `statusUrl` points; `/video-status` was only reachable under `/api`.
 </Update>
 
 <Update label="November 25, 2026" description="v0.10.0" tags={["Feature", "Improvement", "Fix"]}>

@@ -1,4 +1,4 @@
-// Overlay (l_) tenant scoping, for the /b/* CDN path and /video-status.
+// Overlay (l_) tenant scoping, for the /b/* CDN path and /status (and /video-status).
 
 import {
   deliveryTarget,
@@ -81,7 +81,7 @@ export function scopeOverlaySegment(
 }
 
 /**
- * What a /video-status path resolves to: the file path, the legacy params its
+ * What a /status path resolves to: the file path, the legacy params its
  * R2 cache key is built from, and core's params its video_job row is keyed on.
  * The transform segment belongs to the params, never to the file path.
  */

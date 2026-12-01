@@ -1,0 +1,152 @@
+---
+title: "<OpeninaryImage /> and <OpeninaryVideo />"
+sidebar:
+  label: "Image & video components"
+description: "Drop-in <img> and <video> for React that show a placeholder with progress while Openinary generates a new transformation, instead of a broken image or player."
+---
+
+The first request for a transformation Openinary has not generated yet answers [`202`](/api-reference/media/transform#waiting-on-a-202) with a JSON body instead of the media. A plain `<img>` or `<video>` can't read that: the visitor sees a broken image or player until the next page load. That happens for videos everywhere, and on Cloud for images too, for the few seconds a new variant takes.
+
+`<OpeninaryImage>` and `<OpeninaryVideo>` replace `<img>` and `<video>` and handle it:
+
+- **Already generated:** they load like the plain element, with no extra request.
+- **Being generated:** they show a placeholder with the phase, progress and time left, and swap the media in as soon as it is ready. A video starts playing then if you set `autoPlay`.
+- **Failing** (`404`, quota, invalid URL): they show the error and a **Try again** button.
+
+Images and videos behave exactly the same way.
+
+```bash
+pnpm dlx shadcn@latest add @openinary/openinary-media
+```
+
+## Installation
+
+<Steps>
+  <Step title="Register the Openinary namespace">
+    Add the `@openinary` registry to your project's `components.json`, if it isn't there yet:
+
+    ```json title="components.json"
+    {
+      "registries": {
+        "@openinary": "https://openinary.dev/r/{name}.json"
+      }
+    }
+    ```
+  </Step>
+  <Step title="Add the components">
+    ```bash
+    pnpm dlx shadcn@latest add @openinary/openinary-media
+    ```
+
+    This installs both components, their shared status overlay and the `useOpeninaryMedia` hook into `components/openinary/`, and pulls in the shadcn `progress` component.
+  </Step>
+  <Step title="Self-hosted only: allow your site in CORS_ORIGIN">
+    To show progress and time left, the components read the `202`'s headers with a `HEAD` request, which a self-hosted server only allows from the origins in `CORS_ORIGIN`:
+
+    ```bash
+    CORS_ORIGIN=https://www.example.com
+    ```
+
+    Without it, the components still wait and reload the media when it's ready, with a plain placeholder and no progress. Cloud needs nothing: its delivery URLs can be read from any site.
+  </Step>
+</Steps>
+
+## Usage
+
+```tsx
+import { OpeninaryImage } from "@/components/openinary/openinary-image";
+import { OpeninaryVideo } from "@/components/openinary/openinary-video";
+
+export function Hero() {
+  return (
+    <>
+      <OpeninaryImage
+        src="https://cdn.openinary.dev/b/your-bucket/t/w_1200,f_auto/hero.jpg"
+        alt="Our team at work"
+        width={1200}
+        height={675}
+      />
+      <OpeninaryVideo
+        src="https://cdn.openinary.dev/b/your-bucket/t/w_1280,q_auto/intro.mp4"
+        width={1280}
+        height={720}
+        controls
+        muted
+        autoPlay
+      />
+    </>
+  );
+}
+```
+
+Both take every attribute of the element they replace (`srcSet`, `sizes`, `loading`, `controls`, `poster`, `onPlay`…). They are client components.
+
+<Note>
+  Give them `width` and `height`, or size the wrapper with `containerClassName`,
+  so the placeholder takes the media's room. `className` goes on the `<img>` or
+  `<video>` itself, as usual.
+</Note>
+
+| Prop | Type | Notes |
+| --- | --- | --- |
+| `src` | string | Required. An Openinary delivery URL |
+| `containerClassName` | string | Classes for the wrapper holding the media and its placeholder |
+| `showProgress` | boolean | Show the label, progress bar and time left while generating. Default `true`; `false` keeps a plain pulsing placeholder |
+| `timeoutMs` | number | Stop waiting and show an error after this long. Default 15 minutes |
+| `onStatusChange` | `(state) => void` | Called with every state change, see below |
+
+`<OpeninaryVideo>` defaults to `preload="metadata"`. With `preload="none"`, nothing is requested before the visitor presses play, so the placeholder only shows up then, if the video is still being encoded.
+
+## How it works
+
+The element loads the URL itself. Only when it fails does the component ask the same URL what is going on, with a `HEAD` request:
+
+| `HEAD` answers | The component |
+| --- | --- |
+| `202` | Shows the phase, progress and time left from the [`X-Processing-*` headers](/api-reference/media/transform#waiting-on-a-202), and asks again after `Retry-After` |
+| `200` | Reloads the element, which now gets the media |
+| `4xx` or `5xx` | Shows the error |
+| Nothing readable (CORS) | Reloads the element after 2, 4, 8… seconds, up to 30 |
+
+It only ever requests the public delivery URL: no API key in the browser, and no call to [`/status`](/api-reference/media/status), which needs one on Cloud. A `HEAD` is never billed as a delivery.
+
+## Build your own UI
+
+The waiting logic lives in `useOpeninaryMedia`, so you can draw your own placeholder:
+
+```tsx
+import { useOpeninaryMedia } from "@/components/openinary/use-openinary-media";
+
+export function Thumbnail({ src }: { src: string }) {
+  const media = useOpeninaryMedia(src);
+  return (
+    <div className="relative size-40">
+      <img
+        key={`${src}#${media.attempt}`}
+        ref={media.ref}
+        src={src}
+        alt=""
+        onLoad={media.onLoad}
+        onError={media.onError}
+        className={media.state.status === "ready" ? "" : "invisible"}
+      />
+      {media.state.status === "processing" && <span>Generating…</span>}
+    </div>
+  );
+}
+```
+
+`media.state` is one of:
+
+| `status` | Other fields |
+| --- | --- |
+| `loading` | |
+| `processing` | `phase` (`waking`, `queued` or `processing`), `progress` (0 to 1), `estimatedSeconds`. Absent when the headers could not be read |
+| `ready` | |
+| `error` | `message`, and `httpStatus` when the URL answered one |
+
+Use `media.attempt` in the element's `key`, as above: it changes whenever the element has to request the URL again. On a `<video>`, call `media.onLoad` from `onLoadedMetadata`.
+
+## Outside React
+
+The components only help where they are used. A URL pasted into a CMS, an email or another site still shows the `202` to its first visitor. For variants you know you will serve, [prewarm them at upload](/media-transformations/upload-and-prewarm) so they are ready before anyone asks.

@@ -77,7 +77,7 @@ Each entry in `jobs`:
 | `started_at` | number | Epoch milliseconds when processing started, `null` while pending |
 | `completed_at` | number | Epoch milliseconds when processing finished, `null` until then |
 
-[Video Status](/api-reference/video/status) returns the same jobs in a converted shape: `camelCase` keys and ISO 8601 timestamps. The two endpoints disagree on field names by design. One serves rows, the other serves a view model.
+[Transformation Status](/api-reference/media/status) returns the same jobs in a converted shape: `camelCase` keys and ISO 8601 timestamps. The two endpoints disagree on field names by design. One serves rows, the other serves a view model.
 
 ## Retry job
 
@@ -154,7 +154,7 @@ curl -X DELETE https://media.example.com/queue/jobs/job_abc123 \
   <Card title="Queue Events (SSE)" icon="satellite-dish" href="/api-reference/queue/events">
     Real-time progress updates.
   </Card>
-  <Card title="Video Status" icon="video" href="/api-reference/video/status">
+  <Card title="Transformation Status" icon="video" href="/api-reference/media/status">
     Check processing status by file path.
   </Card>
 </CardGroup>

@@ -199,8 +199,11 @@ A `202` means the variant is being generated and nothing is wrong. It always say
 ```http
 HTTP/1.1 202 Accepted
 Retry-After: 6
+X-Media-Status: processing
 X-Processing-Phase: processing
 X-Processing-Eta: 6
+X-Processing-Progress: 0.42
+Access-Control-Expose-Headers: Retry-After, X-Media-Status, X-Processing-Phase, X-Processing-Eta, X-Processing-Progress
 ```
 
 ```json
@@ -212,7 +215,7 @@ X-Processing-Eta: 6
   "estimatedSeconds": 6,
   "estimatedRange": [6, 9],
   "retryAfter": 6,
-  "statusUrl": "/video-status/w_640/videos/clip.mp4"
+  "statusUrl": "/status/w_640/videos/clip.mp4"
 }
 ```
 
@@ -223,7 +226,11 @@ X-Processing-Eta: 6
 | `estimatedSeconds` | number | Typical time left, in seconds |
 | `estimatedRange` | `[number, number]` | Typical and pessimistic time left. Show the second as an upper bound |
 | `retryAfter` | number | Same as the `Retry-After` header: when asking again is worth it. Capped at 30 seconds, so a long job keeps refining its estimate |
-| `statusUrl` | string | Videos only. See [video status](/api-reference/video/status) |
+| `statusUrl` | string | Images and videos. See [transformation status](/api-reference/media/status). On a self-hosted server, images are generated during the request and never answer `202` |
+
+Images and videos answer the same `202`, body and headers, so one client handles both. The headers carry everything the body does, for a `HEAD` request, and are readable cross-origin. `X-Video-Status: processing` is still sent on videos for older clients; read `X-Media-Status` instead.
+
+In React, [`<OpeninaryImage>` and `<OpeninaryVideo>`](/guides/media-components) do this for you and show a placeholder with progress meanwhile.
 
 The simplest client honours `Retry-After` and requests the **same URL** again until it gets a `200`. Every retry returns a fresh estimate, sharper as the job advances: once a video encode has started, the estimate comes from its own measured speed. Retrying sooner than `Retry-After` is harmless but cannot make the transformation finish faster.
 
@@ -262,11 +269,11 @@ For compatibility with Cloudinary-shaped URLs, `c` also accepts `fill_pad` (as `
     Upload media and pre-generate variants.
   </Card>
   <Card
-    title="Video Status"
+    title="Transformation Status"
     icon="video"
-    href="/api-reference/video/status"
+    href="/api-reference/media/status"
   >
-    Poll a queued video transformation.
+    Poll a queued image or video transformation.
   </Card>
   <Card
     title="Automatic Format Selection"

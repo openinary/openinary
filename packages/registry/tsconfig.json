@@ -15,7 +15,7 @@
       "@/lib/utils": ["./src/stubs/utils.ts"],
       "@/components/ui/button": ["./src/stubs/button.tsx"],
       "@/components/ui/progress": ["./src/stubs/progress.tsx"],
-      "@/components/openinary/*": ["./src/file-uploader/*"]
+      "@/components/openinary/*": ["./src/file-uploader/*", "./src/media/*"]
     }
   },
   "include": ["src/**/*"],

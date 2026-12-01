@@ -1,5 +1,6 @@
 // Every non-CDN endpoint, served by the Worker itself: auth, oRPC, and the
-// /storage, /upload, /download, /buckets, /admin, /video-status and /queue
+// /storage, /upload, /download, /buckets, /admin, /status (and its deprecated
+// alias /video-status) and /queue
 // routes, backed by the R2 binding and Postgres. Only /b/* ever reaches the
 // container (see index.ts).
 
@@ -106,12 +107,14 @@ app.use("/upload/sign", mediaCors);
 app.use("/upload/createfolder", mediaCors);
 app.use("/download/*", mediaCors);
 app.use("/queue/*", mediaCors);
+app.use("/status/*", mediaCors);
 app.use("/video-status/*", mediaCors);
 
 app.use("/storage/*", requireTenant);
 app.use("/upload/sign", requireTenant);
 app.use("/upload/createfolder", requireTenant);
 app.use("/download/*", requireTenant);
+app.use("/status/*", requireTenant);
 app.use("/video-status/*", requireTenant);
 
 // The admin panel's routes, pinned to ADMIN_ORIGIN alone: the customer app has

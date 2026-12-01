@@ -256,7 +256,7 @@ export function processingBody(
 }
 
 /**
- * GET /video-status body for an existing job, identical across deployments.
+ * GET /status (and /video-status) body for an existing job, identical across deployments.
  * `estimate` is the one the transform URL's 202 carries, for a job still
  * pending or processing.
  */
@@ -281,21 +281,71 @@ export function videoStatusBody(
   };
 }
 
-/** GET /video-status when no job exists but the transform is already cached. */
+/** GET /status (and /video-status) when no job exists but the transform is already cached. */
 export const VIDEO_STATUS_CACHED = { status: "completed", progress: 100 } as const;
+/** Same answer under its media-neutral name. */
+export const MEDIA_STATUS_CACHED = VIDEO_STATUS_CACHED;
 /** GET /video-status 404: no job and nothing cached. */
 export const VIDEO_STATUS_NO_JOB = {
   status: "not_found",
   message: "No processing job found for this video",
 } as const;
+/**
+ * GET /status 404: no job and nothing cached. An image transform in flight
+ * has no job, so a client polling an image reads this until it is cached:
+ * "keep polling", not "gone".
+ */
+export const MEDIA_STATUS_NO_JOB = {
+  status: "not_found",
+  message: "Nothing is processing or cached for this URL",
+} as const;
 /** GET /video-status/{path}/size 404. */
 export const VIDEO_SIZE_NOT_FOUND = { status: "not_found", message: "Optimized video not found" } as const;
+/** GET /status/{path}/size 404. */
+export const MEDIA_SIZE_NOT_FOUND = { status: "not_found", message: "Transformed file not found" } as const;
+
+/**
+ * /video-status is the old name of /status, which answers for images as well
+ * as videos. It keeps working; every answer says it is deprecated (RFC 9745)
+ * and where its successor is (RFC 8594's Link rel). `successorPath` is the
+ * same request under /status.
+ */
+export const VIDEO_STATUS_DEPRECATED_AT = Date.UTC(2026, 11, 1) / 1000;
+export function videoStatusDeprecationHeaders(successorPath: string): Record<string, string> {
+  return {
+    Deprecation: `@${VIDEO_STATUS_DEPRECATED_AT}`,
+    Link: `<${successorPath}>; rel="successor-version"`,
+  };
+}
+
+/** Rewrites a /video-status path (any mount prefix) to its /status successor. */
+export function statusSuccessorPath(videoStatusPath: string): string {
+  return videoStatusPath.replace(/\/video-status(?=\/|$)/, "/status");
+}
+
+/**
+ * Response headers of a 202 a browser script may read cross-origin. None of
+ * them is CORS-safelisted, so without this a component on a customer's site
+ * could see the 202 but not when to ask again.
+ */
+export const PROCESSING_EXPOSED_HEADERS = [
+  "Retry-After",
+  "X-Media-Status",
+  "X-Processing-Phase",
+  "X-Processing-Eta",
+  "X-Processing-Progress",
+].join(", ");
 
 /** Headers of a 202, for clients that never read the body */
 export function processingHeaders(estimate: ProcessingEstimate): Record<string, string> {
   return {
     "Retry-After": String(estimate.retryAfter),
+    // The same on images and videos, unlike the older X-Video-Status
+    "X-Media-Status": "processing",
     "X-Processing-Phase": estimate.phase,
     "X-Processing-Eta": String(estimate.estimatedSeconds),
+    // 0..1, like the body's progress: a HEAD has no body to read it from
+    "X-Processing-Progress": String(estimate.progress),
+    "Access-Control-Expose-Headers": PROCESSING_EXPOSED_HEADERS,
   };
 }

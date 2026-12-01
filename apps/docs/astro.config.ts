@@ -70,6 +70,7 @@ const nimbusConfig = defineNimbusConfig({
             "media-transformations/overlays",
             "media-transformations/intelligent-compression",
             "media-transformations/upload-and-prewarm",
+            "guides/media-components",
             "media-transformations/signed-urls",
           ]),
           group("Upload & storage", "upload", [
@@ -101,7 +102,7 @@ const nimbusConfig = defineNimbusConfig({
         label: "API Reference",
         items: [
           group("Overview", "code", ["index"], "reference"),
-          group("Media", "wand-magic-sparkles", ["media/transform", "media/authenticated-transform"], "reference"),
+          group("Media", "wand-magic-sparkles", ["media/transform", "media/authenticated-transform", "media/status"], "reference"),
           group("Files", "file", [
             "files/upload",
             "files/upload-sign",

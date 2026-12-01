@@ -10,6 +10,7 @@ served at `https://openinary.dev/r/{name}.json`.
 | -------------------------- | -------------- | ------------------------------ |
 | `@openinary/file-uploader` | registry:block | `components/openinary/` + hook |
 | `@openinary/upload-token`  | registry:lib   | `lib/upload-token.ts` (server) |
+| `@openinary/openinary-media` | registry:block | `components/openinary/` + hook |
 
 ## Consumer usage
 
@@ -26,9 +27,11 @@ Add the namespace to `components.json`, then install:
 ```bash
 pnpm dlx shadcn@latest add @openinary/file-uploader
 pnpm dlx shadcn@latest add @openinary/upload-token
+pnpm dlx shadcn@latest add @openinary/openinary-media
 ```
 
-Full guide: <https://openinary.dev/docs/guides/file-uploader>
+Full guides: <https://openinary.dev/docs/guides/file-uploader>,
+<https://openinary.dev/docs/guides/media-components>
 
 ## Development
 
@@ -40,6 +43,9 @@ pnpm --filter registry registry:build # rebuild apps/marketing/public/r from reg
 - `src/file-uploader/`, the component (`file-uploader.tsx`) and upload engine
   hook (`use-file-upload.ts`). Imports use consumer aliases (`@/components/ui/*`,
   `@/lib/utils`) that the shadcn CLI rewrites on install.
+- `src/media/`, `<OpeninaryImage>` and `<OpeninaryVideo>`, their shared
+  `media-status-overlay.tsx`, and the `useOpeninaryMedia` hook that waits out
+  a `202` (see `packages/core/src/eta.ts` for the headers it reads).
 - `src/upload-token/upload-token.ts`, thin client for `POST /upload/sign`
   (`apps/api/src/routes/upload.ts`). It does not compute any signature itself,
   Openinary does, via `packages/core/src/utils/signature.ts` (on top of
