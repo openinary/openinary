@@ -69,7 +69,8 @@ test("formatGrant and formatPrice render each unit as customers read it", () => 
   const feature = (unit: "mb" | "count" | "seconds", free: number, resets: boolean, price: { usd: number; per: number; perLabel?: string }) =>
     ({ id: "x", label: "X", short: "X", unit, free, resets, price }) as const;
   assert.equal(formatGrant(feature("mb", 512, false, { usd: 0.05, per: 1024 })), "512 MB");
-  assert.equal(formatGrant(feature("mb", 1536, false, { usd: 0.05, per: 1024 })), "1.5 GB");
+  assert.equal(formatGrant(feature("mb", 1536, false, { usd: 0.05, per: 1024 })), "1,536 MB");
+  assert.equal(formatGrant(feature("mb", 15360, false, { usd: 0.05, per: 1024 })), "15 GB");
   assert.equal(formatGrant(feature("seconds", 300, true, { usd: 0.01, per: 60 })), "5 min / mo");
   assert.equal(formatGrant(feature("count", 5000, true, { usd: 0.5, per: 100_000 })), "5,000 / mo");
   assert.equal(formatPrice(feature("count", 0, true, { usd: 0.5, per: 100_000 })), "$0.50 / 100,000");

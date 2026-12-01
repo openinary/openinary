@@ -152,10 +152,11 @@ export const FEATURE_IDS: FeatureId[] = FEATURES.map((feature) => feature.id);
 
 const count = (n: number) => Math.round(n).toLocaleString("en-US");
 
+// MB up to 10 GB: "1 GB" next to "999 MB left" read as a wrong subtraction.
 function formatMb(mb: number) {
-  return mb >= 1024
+  return mb >= 10 * 1024
     ? `${(mb / 1024).toFixed(mb % 1024 === 0 ? 0 : 1)} GB`
-    : `${Math.round(mb)} MB`;
+    : `${count(mb)} MB`;
 }
 
 /** An amount in the feature's metered unit, as customers read it. */
