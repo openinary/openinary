@@ -4,16 +4,18 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * The site wears the product's look: the same warm greys, ink and blue
- * accent as packages/dashboard/src/theme.css (values copied, keep in sync),
- * product shots sat on the app's grey panel instead of painted skies, and
- * tiles drawn as a ring like .ds-tile. Light and dark follow the system.
+ * Two themes on one set of tokens. Light is :root, dark is .dark (next-themes
+ * puts it on <html>; dark is the default). Illustrations follow the theme too.
+ * Dark: a near-black page, a cool ink scale, 0.5px hairlines, tiles on
+ * #202020. Light: a white page, the same ink scale inverted, grey hairlines.
+ * Blue wind lines sit behind every page's opening (components/site/wind.tsx).
  */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-mona), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-mona), var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -31,13 +33,12 @@
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
 
-  /* The ink scale: 12 is headings, 11 body, 10 and 9 quieter text. Every
-     colour is a variable so the light and dark themes swap in one place. */
   --color-page: var(--page);
   --color-ink-12: var(--ink-12);
   --color-ink-11: var(--ink-11);
   --color-ink-10: var(--ink-10);
   --color-ink-9: var(--ink-9);
+  --color-ink-muted: var(--ink-muted);
   --color-ink-6: var(--ink-6);
   --color-ink-4: var(--ink-4);
   --color-ink-3: var(--ink-3);
@@ -47,7 +48,6 @@
   --color-frame: var(--frame);
   --color-line: var(--line);
   --color-hair: var(--hair);
-  /* Inside product shots: hairlines, code wells, chips, card panels. */
   --color-rule: var(--rule);
   --color-rule-strong: var(--rule-strong);
   --color-well: var(--well);
@@ -56,7 +56,6 @@
   --color-control: var(--control);
   --color-control-hover: var(--control-hover);
   --color-primary-hover: var(--primary-hover);
-  /* Status: text, tinted background, ring. */
   --color-ok: var(--ok);
   --color-ok-bg: var(--ok-bg);
   --color-warn: var(--warn);
@@ -68,6 +67,11 @@
   --color-keyword: var(--keyword);
   --color-brand: var(--brand);
   --color-brand-strong: var(--brand-strong);
+  --color-lede: var(--lede);
+  --color-soft: var(--soft);
+  --color-brand-300: #8ea4fa;
+  --color-brand-500: #4d6cf3;
+  --color-brand-600: #3452e5;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -77,159 +81,234 @@
 
 :root {
   color-scheme: light;
-  /* Light values: the dashboard's ds scale. */
   --page: #ffffff;
-  --ink-12: #151515;
-  --ink-11: #6b6b66;
-  --ink-10: #8e8e88;
-  --ink-9: #8e8e88;
-  --ink-6: #dededa;
-  --ink-4: #e7e7e4;
-  --ink-3: #efefec;
-  --tile: #f7f7f5;
-  --surface: #f3f3f1;
+  --ink-12: #111216;
+  --ink-11: #3c3f48;
+  --ink-10: #5f626c;
+  --ink-9: #8a8d96;
+  --ink-muted: #696c76;
+  --ink-6: #d4d5da;
+  --ink-4: rgb(0 0 0 / 0.08);
+  --ink-3: #ececee;
+  --tile: #f4f4f5;
+  --surface: #f7f7f8;
   --surface-top: #ffffff;
   --frame: #ffffff;
-  --line: #dededa;
-  --hair: rgb(0 0 0 / 0.06);
-  --rule: #e7e7e4;
-  --rule-strong: #dededa;
-  --well: #f7f7f6;
-  --chip: #efefec;
+  --line: #e4e4e7;
+  --hair: rgb(0 0 0 / 0.08);
+  --rule: #ececee;
+  --rule-strong: #e2e2e5;
+  --well: #f6f6f7;
+  --chip: #f0f0f2;
   --panel: #ffffff;
   --control: #ffffff;
-  --control-hover: #f1f1ef;
-  --primary-hover: #2257c7;
-  --raised-ring: rgb(0 0 0 / 0.08);
+  --control-hover: #f4f4f5;
+  --primary-hover: #3452e5;
+  --raised-ring: #e2e2e5;
   --raised-drop: rgb(0 0 0 / 0.06);
-  --primary-ring: rgb(59 123 255 / 0.6);
-  --menu-shadow: 0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.08), 0 12px 32px -8px rgb(0 0 0 / 0.14);
-  /* The app's panel (sidebar backdrop) and its edge: what shots sit on. */
-  --stage: #f3f3f1;
-  --edge: rgb(0 0 0 / 0.08);
-  --shot-shadow: rgb(0 0 0 / 0.08) 0 0 0 1px, rgb(0 0 0 / 0.06) 0 2px 4px -1px, rgb(0 0 0 / 0.12) 0 24px 64px -12px;
-  --brand: #1c4bb0;
-  --brand-strong: #2257c7;
-  --ok: #15803d;
-  --ok-bg: #e9f8ee;
-  --ok-ring: #a9ddbb;
+  --primary-ring: #3d5aea;
+  --menu-shadow: 0 0 0 0.5px #e2e2e5, 0 1px 2px rgb(0 0 0 / 0.06), 0 12px 28px -8px rgb(0 0 0 / 0.16);
+  --stage: #f4f4f5;
+  --edge: #e4e4e7;
+  --shot-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.1), 0 8px 24px -8px rgb(0 0 0 / 0.18);
+  --brand: #3452e5;
+  --brand-strong: #3452e5;
+  --ok: #059669;
+  --ok-bg: #e6f7f0;
+  --ok-ring: #a7e3cb;
   --warn: #b45309;
-  --warn-bg: #fef6e0;
-  --warn-ring: #f3d58f;
-  --bad: #b42318;
-  --bad-bg: #feeceb;
-  --bad-ring: #f5c2bd;
-  --info: #1f5fe0;
-  --info-bg: #eef4ff;
-  --info-ring: #c3d5fb;
-  --keyword: #6d28d9;
+  --warn-bg: #fdf3e1;
+  --warn-ring: #f3d39a;
+  --bad: #dc2626;
+  --bad-bg: #fdecec;
+  --bad-ring: #f5bcbc;
+  --info: #3452e5;
+  --info-bg: #eef1fe;
+  --info-ring: #c7d1fb;
+  --keyword: #7c3aed;
+  /* Pieces that are not plain ink or surfaces. */
+  --lede: #3c3f48;
+  --soft: #5f626c;
+  --btn-primary-fg: #ffffff;
+  --btn-primary-bg: #111216;
+  --btn-primary-hover: #2a2c33;
+  --btn-secondary-bg: linear-gradient(#ffffff, #f6f6f7);
+  --btn-secondary-border: #dcdce0;
+  --btn-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 3px 4px -2px rgb(0 0 0 / 0.05);
+  --btn-secondary-hover: brightness(0.97);
+  --field-hover: #d4d5da;
+  --choice-on: #ffffff;
+  --stage-bg: radial-gradient(120% 80% at 50% 0, rgb(52 82 229 / 0.1), transparent 60%), #f4f4f5;
+  --stage-ring: #e7e7ea;
+  --plan-bg: #ffffff;
+  --plan-bg-on: #fbfbfc;
+  --plan-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+  --plan-ring: #e4e4e7;
+  --plan-ring-on: rgb(52 82 229 / 0.22);
+  --plan-shadow-on: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -14px rgb(52 82 229 / 0.28);
+  --seg-bg: #f4f4f5;
+  --seg-ring: #e7e7ea;
+  --seg-fg: #6b6e78;
+  --seg-fg-on: #111216;
+  --seg-on-bg: linear-gradient(#ffffff, #fbfbfc);
+  --seg-on-shadow: inset 0 0 0 0.5px #e2e2e5, 0 1px 2px rgb(0 0 0 / 0.08);
+  --scroll-thumb: #cfd0d4;
+  --scroll-thumb-hover: #b9bac0;
+  --selection-fg: #111216;
+  --selection-bg: rgb(77 108 243 / 0.22);
+  --ill-shadow: inset 0 0 0 0.5px #e4e4e7, 0 10px 24px -10px rgb(0 0 0 / 0.16);
 
   --background: #ffffff;
-  --foreground: #151515;
-  --card: #f7f7f5;
-  --card-foreground: #151515;
+  --foreground: #111216;
+  --card: #f4f4f5;
+  --card-foreground: #111216;
   --popover: #ffffff;
-  --popover-foreground: #151515;
-  --primary: #151515;
+  --popover-foreground: #111216;
+  --primary: #111216;
   --primary-foreground: #ffffff;
-  --secondary: #efefec;
-  --secondary-foreground: #151515;
-  --muted: #f3f3f1;
-  --muted-foreground: #6b6b66;
-  --accent: #efefec;
-  --accent-foreground: #151515;
-  --destructive: #b42318;
-  --border: #e7e7e4;
-  --input: #dededa;
-  --ring: #3b7bff;
-  --radius: 0.625rem;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #111216;
+  --muted: #f4f4f5;
+  --muted-foreground: #5f626c;
+  --accent: #f0f0f2;
+  --accent-foreground: #111216;
+  --destructive: #dc2626;
+  --border: #e4e4e7;
+  --input: #e2e2e5;
+  --ring: #4d6cf3;
+  --radius: 0.5rem;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .dark {
   color-scheme: dark;
-  --page: #181818;
-  --ink-12: #eeeeee;
-  --ink-11: #a4a4a4;
-  --ink-10: #8a8a8a;
-  --ink-9: #8a8a8a;
-  --ink-6: #3a3a3a;
-  --ink-4: #2a2a2a;
-  --ink-3: #222222;
-  --tile: #131313;
-  --surface: #141414;
-  --surface-top: #1c1c1c;
-  --frame: #181818;
-  --line: #2a2a2a;
-  --hair: rgb(238 238 238 / 0.07);
-  --rule: #1e1e1e;
-  --rule-strong: #2a2a2a;
-  --well: #0d0d0d;
-  --chip: #222222;
-  --panel: #131313;
-  --control: #151515;
+  --page: #111111;
+  --ink-12: #edeef0;
+  --ink-11: #b4b6c0;
+  --ink-10: #8b8e98;
+  --ink-9: #62656e;
+  --ink-muted: #9a9da6;
+  --ink-6: #343434;
+  --ink-4: rgb(255 255 255 / 0.1);
+  --ink-3: #242424;
+  --tile: #202020;
+  --surface: #161616;
+  --surface-top: #262626;
+  --frame: #141414;
+  --line: #2c2c2c;
+  --hair: rgb(255 255 255 / 0.08);
+  --rule: #222222;
+  --rule-strong: #2c2c2c;
+  --well: #161616;
+  --chip: #232323;
+  --panel: #1a1a1a;
+  --control: #1a1a1a;
   --control-hover: #222222;
-  --primary-hover: #6a9bff;
-  --raised-ring: rgb(255 255 255 / 0.08);
-  --raised-drop: rgb(0 0 0 / 0.5);
-  --primary-ring: rgb(143 179 255 / 0.5);
-  --menu-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.5), 0 12px 32px -8px rgb(0 0 0 / 0.6);
-  --stage: #0f0f0f;
+  --primary-hover: #8ea4fa;
+  --raised-ring: #2c2c2c;
+  --raised-drop: rgb(0 0 0 / 0.4);
+  --primary-ring: #3d5aea;
+  --menu-shadow: 0 0 0 0.5px #2c2c2c, 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 16px -6px rgb(0 0 0 / 0.45);
+  --stage: #141414;
   --edge: #262626;
-  --shot-shadow: rgb(255 255 255 / 0.07) 0 1px 0 inset, rgb(0 0 0 / 0.5) 0 0 0 1px, rgb(0 0 0 / 0.55) 0 24px 64px -12px;
-  --brand: #3b7bff;
-  --brand-strong: #6a9bff;
-  --ok: #4ade80;
-  --ok-bg: #12291c;
-  --ok-ring: #1f5136;
+  --shot-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 8px 24px -8px rgb(0 0 0 / 0.5);
+  --brand: #4d6cf3;
+  --brand-strong: #8ea4fa;
+  --ok: #34d399;
+  --ok-bg: #0f2a20;
+  --ok-ring: #1d5a42;
   --warn: #fbbf24;
-  --warn-bg: #3a2a0c;
+  --warn-bg: #33260b;
   --warn-ring: #6b4e16;
-  --bad: #f87171;
+  --bad: #ff9592;
   --bad-bg: #3a1f1f;
   --bad-ring: #5c2b2b;
-  --info: #60a5fa;
-  --info-bg: #1b2a45;
-  --info-ring: #2b4a7a;
+  --info: #8ea4fa;
+  --info-bg: #1b2340;
+  --info-ring: #2f3f7a;
   --keyword: #c4b5fd;
+  --lede: #e1e7fc;
+  --soft: #c4c6ce;
+  --btn-primary-fg: #111216;
+  --btn-primary-bg: #f2f3f5;
+  --btn-primary-hover: #ffffff;
+  --btn-secondary-bg: linear-gradient(#2b2c34, #24252c);
+  --btn-secondary-border: #3c3d47;
+  --btn-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 3px 4px -2px rgb(0 0 0 / 0.3);
+  --btn-secondary-hover: brightness(1.12);
+  --field-hover: #3a3a3a;
+  --choice-on: #232323;
+  --stage-bg: radial-gradient(120% 80% at 50% 0, rgb(77 108 243 / 0.18), transparent 60%), #141414;
+  --stage-ring: #232323;
+  --plan-bg: #141414;
+  --plan-bg-on: #181818;
+  --plan-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+  --plan-ring: #262626;
+  --plan-ring-on: rgb(255 255 255 / 0.16);
+  --plan-shadow-on: 0 1px 2px rgb(0 0 0 / 0.5);
+  --seg-bg: #141414;
+  --seg-ring: #222222;
+  --seg-fg: #808080;
+  --seg-fg-on: #ededed;
+  --seg-on-bg: linear-gradient(#272727, #1d1d1d);
+  --seg-on-shadow: inset 0 -1px rgb(0 0 0 / 0.25), inset 0 1px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.35);
+  --scroll-thumb: #333333;
+  --scroll-thumb-hover: #444444;
+  --selection-fg: #ffffff;
+  --selection-bg: rgb(52 82 229 / 0.45);
+  --ill-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.09), 0 10px 24px -10px rgb(0 0 0 / 0.7);
 
-  --background: #181818;
-  --foreground: #eeeeee;
-  --card: #131313;
-  --card-foreground: #eeeeee;
-  --popover: #1c1c1c;
-  --popover-foreground: #eeeeee;
-  --primary: #eeeeec;
-  --primary-foreground: #0a0a0a;
-  --secondary: #222222;
-  --secondary-foreground: #eeeeee;
-  --muted: #222222;
-  --muted-foreground: #a4a4a4;
-  --accent: #222222;
-  --accent-foreground: #eeeeee;
-  --destructive: #f87171;
-  --border: #1e1e1e;
-  --input: #2a2a2a;
-  --ring: #60a5fa;
+  --background: #111111;
+  --foreground: #edeef0;
+  --card: #202020;
+  --card-foreground: #edeef0;
+  --popover: #1a1a1a;
+  --popover-foreground: #edeef0;
+  --primary: #f2f3f5;
+  --primary-foreground: #111216;
+  --secondary: #24252c;
+  --secondary-foreground: #edeef0;
+  --muted: #1a1a1a;
+  --muted-foreground: #8b8e98;
+  --accent: #232323;
+  --accent-foreground: #edeef0;
+  --destructive: #ff9592;
+  --border: #262626;
+  --input: #2c2c2c;
+  --ring: #8ea4fa;
+  --radius: 0.5rem;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  /* A dark island on a light page (shots, illustrations) sets its own ink. */
+  .dark {
+    color: var(--ink-12);
+  }
   html {
-    scroll-padding-top: 72px;
-    /* Keeps the scrollbar's room when the mobile menu locks the page: no sideways jump. */
+    /* The sticky nav (72px) plus breathing room, for anchor jumps. */
+    scroll-padding-top: 96px;
+    scrollbar-color: var(--scroll-thumb) var(--page);
+    /* Keep the scrollbar's room when scrolling is locked (mobile menu, dialogs): no sideways jump. */
     scrollbar-gutter: stable;
   }
   body {
-    @apply bg-page text-ink-12;
+    @apply bg-page font-sans text-ink-12;
+    overscroll-behavior: none;
+  }
+  ::selection {
+    color: var(--selection-fg);
+    background-color: var(--selection-bg);
   }
 }
 
-/* Raised control: the hairline ring and the 1px drop every button carries. */
+/* Raised control: the hairline ring and the 1px drop every control carries. */
 @utility ring-raised {
   box-shadow:
-    0 0 0 0.5px var(--raised-ring),
+    inset 0 0 0 0.5px var(--raised-ring),
     0 1px 2px 0 var(--raised-drop);
 }
 @utility ring-raised-light {
@@ -238,10 +317,7 @@
     0 1px 2px 0 var(--raised-drop);
 }
 @utility shadow-card {
-  box-shadow:
-    0 0 0 0.5px var(--line),
-    0 1px 2px 0 var(--raised-drop),
-    0 3px 4px -2px var(--raised-drop);
+  box-shadow: inset 0 0 0 0.5px var(--line);
 }
 @utility shadow-rule {
   box-shadow: 0 0 0 0.5px var(--rule);
@@ -253,52 +329,287 @@
   box-shadow: var(--menu-shadow);
 }
 
-/*
- * Stage: the backdrop a product shot sits on. It is the app's own panel (the
- * grey the sidebar sits on) with a hairline edge, so a shot on the site looks
- * like the app it shows. The tone classes are kept so callers don't change.
- */
-.sky {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  background-color: var(--stage);
-  box-shadow: var(--edge) 0 0 0 1px inset;
+@layer components {
+  /* The page column. */
+  .shell {
+    width: min(1200px, 100% - 40px);
+    margin-inline: auto;
+  }
+
+  /*
+   * Controls. `.field` is every text input, select and textarea; `.choice` is
+   * every button that picks one option (calculator plans, dialog topics,
+   * changelog filters). Same states everywhere: a hairline at rest, a lighter
+   * hairline on hover, the buttons' focus outline, a light ring when chosen.
+   */
+  .field,
+  .choice {
+    border: 0;
+    border-radius: 8px;
+    background: var(--well);
+    color: var(--ink-12);
+    box-shadow: 0 0 0 0.5px var(--rule-strong);
+    outline: none;
+    transition:
+      box-shadow 0.15s ease,
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+  .field {
+    height: 36px;
+    padding-inline: 12px;
+    font-size: 13px;
+  }
+  .field::placeholder {
+    color: var(--ink-9);
+  }
+  .field:hover,
+  .choice:hover {
+    box-shadow: 0 0 0 0.5px var(--field-hover);
+  }
+  .choice {
+    color: var(--ink-11);
+    cursor: pointer;
+  }
+  .choice:hover {
+    color: var(--ink-12);
+  }
+  .choice[aria-pressed="true"] {
+    background: var(--choice-on);
+    color: var(--ink-12);
+    box-shadow: inset 0 0 0 1px var(--ink-10);
+  }
+  .field:focus-visible,
+  .choice:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .field:disabled,
+  .choice:disabled {
+    opacity: 0.6;
+    pointer-events: none;
+  }
+
+  /* Buttons: a primary in the opposite ink (white on dark, ink on light), a raised secondary. */
+  .btn {
+    cursor: pointer;
+    display: inline-flex;
+    height: 36px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding-inline: 14px;
+    border: 0.5px solid transparent;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 20px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    box-shadow: var(--btn-shadow);
+    transition:
+      filter 0.15s var(--ease-out),
+      transform 0.15s var(--ease-out);
+    outline: none;
+  }
+  .btn:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .btn-sm {
+    height: 32px;
+    padding-inline: 12px;
+  }
+  .btn-primary {
+    color: var(--btn-primary-fg);
+    background: var(--btn-primary-bg);
+    border-color: var(--btn-primary-bg);
+  }
+  .btn-primary:hover {
+    background: var(--btn-primary-hover);
+    border-color: var(--btn-primary-hover);
+  }
+  .btn-secondary {
+    color: var(--ink-12);
+    background: var(--btn-secondary-bg);
+    border-color: var(--btn-secondary-border);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-secondary:hover {
+      filter: var(--btn-secondary-hover);
+    }
+  }
+
+  /* A quiet "Read more ->" link. */
+  .eyebrow-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    letter-spacing: -0.01em;
+    color: var(--ink-12);
+  }
+  .eyebrow-link svg {
+    transition: transform 0.15s var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .eyebrow-link:hover svg {
+      transform: translateX(2px);
+    }
+  }
+
+  /* The logo row scrolling on its own. */
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  .marquee {
+    animation: marquee 40s linear infinite;
+  }
+
+  /*
+   * Stage: the dark card a product shot sits in, with a blue tint from the
+   * top.
+   */
+  .sky,
+  .stage {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: var(--stage-bg);
+    box-shadow: inset 0 0 0 0.5px var(--stage-ring);
+  }
+  /* No glow: a flat stage, the illustration is the only thing lit. */
+  .sky::before,
+  .sky::after {
+    display: none;
+  }
+  .sky::before,
+  .sky::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: 50%;
+    top: 14%;
+    pointer-events: none;
+    border-radius: 50%;
+    translate: -50% -50%;
+    rotate: 8deg;
+  }
+  .sky::before {
+    width: 142%;
+    height: 36%;
+    background: rgb(52 82 229 / 0.3);
+    filter: blur(40px);
+  }
+  .sky::after {
+    width: 125%;
+    height: 8%;
+    background: rgb(142 164 250 / 0.25);
+    filter: blur(17px);
+  }
+  .sky-dusk::before,
+  .sky-dusk::after {
+    rotate: -8deg;
+  }
+  .sky-haze::before {
+    background: rgb(52 82 229 / 0.22);
+  }
+
+  /* The frame a shot is drawn in: the app's sheet with a hairline ring. */
+  .shot-rim {
+    border-radius: 12px;
+    padding: 0;
+    background: var(--frame);
+    box-shadow: var(--shot-shadow);
+  }
+
+  /*
+   * A shot that runs off the bottom of its stage: the window fills down to the
+   * edge and loses its bottom corners, so it reads as cropped by the frame.
+   */
+  .shot-cut > * {
+    height: 100%;
+    padding-bottom: 0;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .shot-cut > * > * {
+    height: 100%;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  /* Plan cards: a card with a lit pattern fading in from the top. */
+  .plan-card {
+    position: relative;
+    background: var(--plan-bg);
+    box-shadow: var(--plan-shadow);
+  }
+  .plan-card[data-chosen] {
+    background: var(--plan-bg-on);
+    box-shadow: var(--plan-shadow-on);
+  }
+  .plan-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 0.5px var(--plan-ring);
+    pointer-events: none;
+  }
+  .plan-card[data-chosen]::after {
+    box-shadow: inset 0 0 0 1px var(--plan-ring-on);
+  }
+  /* The header picture (PlanArt in components/site/plans.tsx), faded into the card. */
+  .plan-art {
+    mask-image: linear-gradient(#000 45%, transparent 90%);
+  }
+
+  /* A segmented switch (radio labels). */
+  .seg {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 9px;
+    background: var(--seg-bg);
+    box-shadow: inset 0 0 0 0.5px var(--seg-ring);
+  }
+  .seg > :is(label, button, a) {
+    display: grid;
+    place-items: center;
+    height: 32px;
+    min-width: 36px;
+    padding-inline: 12px;
+    border-radius: 7px;
+    font-size: 13px;
+    color: var(--seg-fg);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.15s var(--ease-out);
+  }
+  .seg > :is(label, button, a):hover {
+    color: var(--seg-fg-on);
+  }
+  .seg > :is(label:has(:checked), [aria-pressed="true"], [aria-selected="true"], [aria-current="page"]) {
+    color: var(--seg-fg-on);
+    background: var(--seg-on-bg);
+    box-shadow: var(--seg-on-shadow);
+  }
 }
 
-/* The frame a shot is drawn in: the app's sheet, ringed like a modal. */
-.shot-rim {
-  border-radius: 16px;
-  padding: 0;
-  background: var(--frame);
-  box-shadow: var(--shot-shadow);
-}
-
 /*
- * A shot that runs off the bottom of its sky: the window fills down to the
- * edge and loses its bottom corners and rim, so it reads as cropped by the
- * frame rather than floating short of it.
+ * Motion: a quick ease-out (150ms for hovers and menus, 120ms to leave),
+ * controls that give a little under the finger, and a mark that moves when
+ * you point at it.
  */
-.shot-cut > * {
-  height: 100%;
-  padding-bottom: 0;
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
-}
-.shot-cut > * > * {
-  height: 100%;
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
-}
-
-/*
- * Motion, in serveros.com's timing: a quick ease-out (150ms for hovers and
- * menus, 120ms to leave), controls that give a little under the finger, and
- * a mark that moves when you point at it.
- */
-:root {
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-}
 /* Kept mounted so it can animate out; hidden stops it taking focus or clicks. */
 .menu-pop {
   transform-origin: top left;
@@ -344,8 +655,12 @@
 @media (prefers-reduced-motion: reduce) {
   .menu-pop,
   .menu-pop[data-state="open"],
-  .press {
+  .press,
+  .btn {
     transition-duration: 0s;
+  }
+  .marquee {
+    animation: none;
   }
   .press:active {
     scale: none;
@@ -355,15 +670,10 @@
   }
 }
 
-/*
- * Scrollbars: thin and quiet, coloured from the theme. The same rules as the
- * docs (apps/docs/src/styles/globals.css), so the page doesn't shift width
- * when you move between the site and /docs. Chrome and Firefox use the
- * standard properties; Safari the WebKit pseudo-elements.
- */
+/* Scrollbars: thin, in the theme's grey, the same in every browser. */
 * {
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in oklch, var(--foreground) 20%, transparent) transparent;
+  scrollbar-color: var(--scroll-thumb) transparent;
 }
 ::-webkit-scrollbar {
   width: 6px;
@@ -373,10 +683,163 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: color-mix(in oklch, var(--foreground) 20%, transparent);
+  background: var(--scroll-thumb);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--muted-foreground);
+  background: var(--scroll-thumb-hover);
 }
 
+/*
+ * Illustration motion (components/site/illustrations.tsx). One kind of motion
+ * per picture, slow and faint: a light that passes along a line now and then,
+ * a bar that fills and fades out before it starts again, a caret, a live dot. Nothing moves for visitors who ask for less.
+ */
+@keyframes ill-flow {
+  from {
+    stroke-dashoffset: 12;
+  }
+  to {
+    stroke-dashoffset: -300;
+  }
+}
+@keyframes ill-fill {
+  0% {
+    width: 4%;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  70% {
+    width: 100%;
+    opacity: 1;
+  }
+  88%,
+  100% {
+    width: 100%;
+    opacity: 0;
+  }
+}
+@keyframes ill-blink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  55%,
+  95% {
+    opacity: 0;
+  }
+}
+@keyframes ill-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+.ill-flow {
+  stroke-dasharray: 12 300;
+  stroke-linecap: round;
+  stroke-opacity: 0.55;
+  animation: ill-flow 5s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+.ill-fill {
+  animation: ill-fill 6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.ill-caret {
+  animation: ill-blink 1.2s ease-in-out infinite;
+}
+.ill-pulse {
+  animation: ill-pulse 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ill-flow {
+    display: none;
+  }
+  .ill-fill,
+  .ill-caret,
+  .ill-pulse {
+    animation: none;
+  }
+}
+
+/* The business dialog fades and lifts in, and back out. */
+.talk-dialog {
+  opacity: 0;
+  translate: 0 8px;
+  scale: 0.98;
+  transition:
+    opacity 0.2s ease,
+    translate 0.25s cubic-bezier(0.32, 0.72, 0, 1),
+    scale 0.25s cubic-bezier(0.32, 0.72, 0, 1),
+    overlay 0.25s allow-discrete,
+    display 0.25s allow-discrete;
+}
+.talk-dialog[open] {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+}
+@starting-style {
+  .talk-dialog[open] {
+    opacity: 0;
+    translate: 0 8px;
+    scale: 0.98;
+  }
+}
+.talk-dialog::backdrop {
+  opacity: 0;
+  transition:
+    opacity 0.25s ease,
+    overlay 0.25s allow-discrete,
+    display 0.25s allow-discrete;
+}
+.talk-dialog[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .talk-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .talk-dialog,
+  .talk-dialog::backdrop {
+    transition: none;
+  }
+}
+
+/*
+ * FAQ: one answer open at a time (the shared `name` on <details>), sliding
+ * open instead of jumping. Browsers without ::details-content just open it.
+ */
+.faq {
+  interpolate-size: allow-keywords;
+}
+/* The answer tucks 12px under the question's padding. The shift is on the
+   animated box itself, and animated with it, so nothing is clipped and
+   nothing jumps. */
+.faq::details-content {
+  height: 0;
+  margin-top: 0;
+  opacity: 0;
+  overflow: clip;
+  transition:
+    height 0.4s cubic-bezier(0.32, 0.72, 0, 1),
+    margin-top 0.4s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.3s ease,
+    content-visibility 0.4s allow-discrete;
+}
+.faq[open]::details-content {
+  height: auto;
+  margin-top: -12px;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .faq::details-content {
+    transition: none;
+  }
+}

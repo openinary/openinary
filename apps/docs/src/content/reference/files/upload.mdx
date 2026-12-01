@@ -45,7 +45,7 @@ HEIC and HEIF files are transcoded to JPEG on upload. The returned `filename`, `
 ## Examples
 
 <Tabs>
-<Tab title="Upload to folder">
+<TabItem label="Upload to folder">
 
 ```bash
 curl -X POST https://cdn.openinary.dev/upload \
@@ -54,9 +54,9 @@ curl -X POST https://cdn.openinary.dev/upload \
   -F "folder=products/2024"
 ```
 
-</Tab>
+</TabItem>
 
-<Tab title="Upload with prewarm">
+<TabItem label="Upload with prewarm">
 
 ```bash
 curl -X POST https://media.example.com/upload \
@@ -69,9 +69,9 @@ curl -X POST https://media.example.com/upload \
 
 Uploads the file and immediately generates two cached variants. Self-hosted only: Cloud accepts the field and ignores it.
 
-</Tab>
+</TabItem>
 
-<Tab title="Multiple files with custom names">
+<TabItem label="Multiple files with custom names">
 
 ```bash
 curl -X POST https://cdn.openinary.dev/upload \
@@ -83,7 +83,7 @@ curl -X POST https://cdn.openinary.dev/upload \
   -F "folder=assets"
 ```
 
-</Tab>
+</TabItem>
 </Tabs>
 
 ## Response

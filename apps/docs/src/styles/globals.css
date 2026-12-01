@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./sidebar-icons.css";
 
 @custom-variant dark (&:where([data-mode="dark"], [data-mode="dark"] *));
 
@@ -26,69 +27,90 @@
 	   product's (packages/dashboard/src/theme.css), so the docs, the site and the
 	   app read as one brand. The --nb-* tokens below are set from it. */
 	--page: #ffffff;
-	--ink-12: #151515;
-	--ink-11: #6b6b66;
-	--ink-10: #8e8e88;
-	--ink-9: #8e8e88;
-	--ink-6: #dededa;
-	--ink-4: #e7e7e4;
-	--ink-3: #efefec;
-	--tile: #f7f7f5;
-	--chip: #efefec;
+	--ink-12: #111216;
+	--ink-11: #3c3f48;
+	--ink-10: #5f626c;
+	--ink-9: #8a8d96;
+	--ink-6: #d4d5da;
+	--ink-4: #ececee;
+	--ink-3: #f4f4f5;
+	--tile: #f7f7f8;
+	--chip: #f0f0f2;
 	--popover: #ffffff;
-	/* Text fields, as in the dashboard's Input (packages/ui/src/ui/input.tsx,
-	   packages/dashboard/src/theme.css): a blue border and a soft 3px ring on focus. */
+	/* Text fields: a hairline at rest, the brand blue on focus. */
 	--field: #ffffff;
-	--field-border: #dededa;
-	--field-border-hover: #c9c9c4;
-	--field-focus: #3b7bff;
-	--field-placeholder: #8e8e88;
+	--field-border: #e2e2e5;
+	--field-border-hover: #d4d5da;
+	--field-focus: #4d6cf3;
+	--field-placeholder: #8a8d96;
 	--control: #ffffff;
-	--control-hover: #f1f1ef;
-	--raised-ring: rgb(0 0 0 / 0.08);
+	--control-hover: #f4f4f5;
+	--raised-ring: #dcdce0;
 	--raised-drop: rgb(0 0 0 / 0.06);
-	--primary-ring: rgb(59 123 255 / 0.6);
-	/* The product's one hue, on the primary CTA (Start free). */
-	--cta: #1c4bb0;
-	--cta-strong: #2257c7;
-	--menu-shadow: 0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.08), 0 12px 32px -8px rgb(0 0 0 / 0.14);
+	--primary-ring: #3d5aea;
+	--cta: #3452e5;
+	--cta-strong: #4d6cf3;
+	--menu-shadow: 0 0 0 0.5px #e2e2e5, 0 1px 2px rgb(0 0 0 / 0.06), 0 12px 28px -8px rgb(0 0 0 / 0.16);
+	/* Pieces drawn in the docs' own CSS and components, per theme. */
+	--rail-hover: #f4f4f5;
+	--rail-on: #ececee;
+	--tray-border: #e7e7ea;
+	--tray-bg: #f7f7f8;
+	--tray-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+	--well-border: #ececee;
+	--well-bg: #ffffff;
+	--well-shadow: none;
+	--inline-code-ring: #e2e2e5;
+	--table-line: #ececee;
+	--table-head: #f7f7f8;
+	--link-line: rgb(17 18 22 / 0.3);
+	--kbd-border: #e2e2e5;
+	--kbd-bg: #f4f4f5;
+	--card-bg: #f7f7f8;
+	--card-bg-hover: #f0f0f2;
+	--card-ring: #e7e7ea;
+	--btn-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 3px 4px -2px rgb(0 0 0 / 0.05);
+	--btn-primary-bg: #111216;
+	--btn-primary-fg: #ffffff;
+	--btn-secondary-bg: linear-gradient(#ffffff, #f6f6f7);
+	--btn-secondary-border: #dcdce0;
 	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 	color-scheme: light;
 
 	/* Surfaces (paired with foregrounds for contrast) */
 	--nb-background: #ffffff;
-	--nb-foreground: #151515;
+	--nb-foreground: #111216;
 
-	--nb-card: #f7f7f5;
+	--nb-card: #f7f7f8;
 	--nb-card-foreground: var(--nb-foreground);
 
-	--nb-muted: #f3f3f1;
+	--nb-muted: #f7f7f8;
 	/* 4.5:1 or better on every light surface, inline code included. */
-	--nb-muted-foreground: #6b6b66;
+	--nb-muted-foreground: #5f626c;
 
-	--nb-accent: #efefec;
+	--nb-accent: #f4f4f5;
 	--nb-accent-foreground: var(--nb-foreground);
 
 	/* Primary action / brand */
-	--nb-primary: #151515;
+	--nb-primary: #111216;
 	--nb-primary-foreground: #ffffff;
-	--nb-primary-hover: #2e2e2e;
+	--nb-primary-hover: #2a2c33;
 
 	/* Brand — Nimbus steel, the accent of the Chrome palette: a grey with a
 	   trace of blue, so it reads apart from the pure-neutral ink. Used only
 	   for wayfinding: where you are (current page, section, tab) and what you
 	   can act on (focus, link hover). */
-	--nb-brand: #151515;
+	--nb-brand: #111216;
 	/* The current page's fill: a light wash of the brand. */
-	--nb-brand-wash: #efefec;
+	--nb-brand-wash: #f0f0f2;
 
 	/* Borders / focus */
-	--nb-border: #e7e7e4;
-	--nb-border-strong: #dededa;
-	--nb-selected: #dededa;
+	--nb-border: #ececee;
+	--nb-border-strong: #e2e2e5;
+	--nb-selected: #d4d5da;
 	/* Inline code's tint. */
-	--nb-code-tint: #efefec;
-	--nb-ring: rgb(59 123 255 / 0.5);
+	--nb-code-tint: #f4f4f5;
+	--nb-ring: rgb(77 108 243 / 0.5);
 
 	/* Status colors — paired (saturated for text/border + muted for bg) */
 	--nb-info: #1f5fe0;
@@ -130,41 +152,38 @@
 	--nb-m-other-line: var(--nb-border);
  
  	/* Layout */
-	--nb-sidebar-width: 16.5rem;
-	--nb-toc-width: 13rem;
+	--nb-sidebar-width: 15.5rem; /* 248px: room for the longest page titles */
+	--nb-toc-width: 14rem;
 	--nb-content-max: 43.5rem;
 	/* The sticky header's height: taller on phones when the section tabs take
 	   a row of their own (set below). Sticky bars and scroll margins read it. */
-	--nb-header-height: 2.875rem; /* 46px, the marketing header */
+	--nb-header-height: 3.5rem; /* 56px, the bar over the content */
 	/* Used only by the API reference (registry: api-layout); harmless elsewhere. */
 	--nb-code-rail-width: 34rem;
 
 	/* Typography — self-hosted via @fontsource-variable in BaseLayout.astro */
-	--nb-font-sans: "Mona Sans Variable", "Mona Sans", ui-sans-serif, system-ui, sans-serif;
+	--nb-font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
 	--nb-font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, monospace;
-	/* Type scale: one ratio, √1.5, stepping up from the 16px body. Two steps
-	   make 1.5, so body → h2 → h1 is the same interval twice and lands on
-	   whole pixels: 16 → 24 → 36, with h3 at the half step (19.6 → 20).
-	   Line heights sit on the 4px grid. Weight falls as size rises, since a
-	   larger glyph needs less stroke to carry the same visual weight. */
-	--nb-h1-size: 2.25rem;
-	--nb-h1-leading: 2.5rem;
-	--nb-h1-weight: 400;
-	--nb-h1-tracking: -0.04em;
-	--nb-h2-size: 1.5rem;
-	--nb-h2-leading: 2rem;
-	--nb-h2-weight: 450;
-	--nb-h2-tracking: -0.03em;
-	--nb-h3-size: 1.125rem;
-	--nb-h3-leading: 1.625rem;
+	/* Type scale: a 30px title, 18px sections, 15px
+	   subsections over 14px body copy, all medium weight. */
+	--nb-h1-size: 1.875rem;
+	--nb-h1-leading: 2.375rem;
+	--nb-h1-weight: 500;
+	--nb-h1-tracking: -0.015em;
+	--nb-h2-size: 1.125rem;
+	--nb-h2-leading: 1.5rem;
+	--nb-h2-weight: 500;
+	--nb-h2-tracking: -0.008em;
+	--nb-h3-size: 0.9375rem;
+	--nb-h3-leading: 1.5rem;
 	--nb-h3-weight: 500;
-	--nb-h3-tracking: -0.02em;
+	--nb-h3-tracking: -0.005em;
 	--nb-h4-weight: 500;
 
 	/* Corners: surfaces (cards, callouts, code blocks, buttons, sidebar rows)
 	   share one radius; small marks inside them (inline code, badges in a
 	   title bar) use the smaller one. Change these two to re-round the site. */
-	--nb-radius: 0.625rem;
+	--nb-radius: 0.5rem;
 	--nb-radius-sm: 0.25rem;
 
 	/* Shadows */
@@ -182,82 +201,115 @@
 
 /* ---- Dark mode ---- */
 [data-mode="dark"] {
-	--page: #181818;
-	--ink-12: #eeeeee;
-	--ink-11: #a4a4a4;
-	--ink-10: #8a8a8a;
-	--ink-9: #8a8a8a;
-	--ink-6: #3a3a3a;
-	--ink-4: #2a2a2a;
-	--ink-3: #222222;
-	--tile: #131313;
-	--chip: #222222;
-	--popover: #1c1c1c;
-	--field: #0f0f0f;
-	--field-border: #2a2a2a;
-	--field-border-hover: #3a3a3a;
-	--field-focus: #60a5fa;
-	--field-placeholder: #8a8a8a;
-	--control: #151515;
-	--control-hover: #222222;
-	--raised-ring: rgb(255 255 255 / 0.08);
+	/* One dark page, greys for text, the marketing site's ink and blue
+	   (apps/marketing). Dark is the default; light is :root above. */
+	--page: #111111;
+	--ink-12: #ededed;
+	--ink-11: #b4b4b4;
+	--ink-10: #9a9a9a;
+	--ink-9: #808080;
+	--ink-6: #333333;
+	--ink-4: #222222;
+	--ink-3: #1a1a1a;
+	--tile: #161616;
+	--chip: #202020;
+	--popover: #1a1a1a;
+	--field: #141414;
+	--field-border: #262626;
+	--field-border-hover: #333333;
+	--field-focus: #4d6cf3;
+	--field-placeholder: #808080;
+	--control: #26272e;
+	--control-hover: #2b2c34;
+	--raised-ring: #3c3d47;
 	--raised-drop: rgb(0 0 0 / 0.5);
-	--primary-ring: rgb(143 179 255 / 0.5);
-	--cta: #3b7bff;
-	--cta-strong: #6a9bff;
-	--menu-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.5), 0 12px 32px -8px rgb(0 0 0 / 0.6);
+	--primary-ring: #3d5aea;
+	--cta: #3452e5;
+	--cta-strong: #4d6cf3;
+	--menu-shadow: 0 0 0 0.5px #2c2c2c, 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 16px -6px rgb(0 0 0 / 0.45);
+	--rail-hover: #1a1a1a;
+	--rail-on: #202020;
+	--tray-border: #2b2b2b;
+	--tray-bg: #1f1f1f;
+	--tray-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+	--well-border: #2a2a2a;
+	--well-bg: #131313;
+	--well-shadow: 0 -0.5px 0 rgb(0 0 0 / 0.35);
+	--inline-code-ring: #333333;
+	--table-line: #2b2b2b;
+	--table-head: #1c1c1c;
+	--link-line: rgb(237 237 237 / 0.35);
+	--kbd-border: #3a3a3a;
+	--kbd-bg: #1c1c1c;
+	--card-bg: #1a1a1a;
+	--card-bg-hover: #1f1f1f;
+	--card-ring: #2a2a2a;
+	--btn-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 3px 4px -2px rgb(0 0 0 / 0.3);
+	--btn-primary-bg: #f2f3f5;
+	--btn-primary-fg: #111216;
+	--btn-secondary-bg: linear-gradient(#2b2c34, #24252c);
+	--btn-secondary-border: #3c3d47;
 	color-scheme: dark;
 
-	--nb-background: #181818;
-	--nb-foreground: #eeeeee;
+	--nb-background: #111111;
+	--nb-foreground: #ededed;
 
-	--nb-card: #131313;
+	--nb-card: #161616;
 	--nb-card-foreground: var(--nb-foreground);
 
-	--nb-muted: #141414;
-	--nb-muted-foreground: #a4a4a4;
+	--nb-muted: #161616;
+	--nb-muted-foreground: #9a9a9a;
 
-	--nb-accent: #222222;
+	--nb-accent: #1a1a1a;
 	--nb-accent-foreground: var(--nb-foreground);
 
-	--nb-primary: #eeeeec;
-	--nb-primary-foreground: #0a0a0a;
+	--nb-primary: #f2f3f5;
+	--nb-primary-foreground: #111216;
 	--nb-primary-hover: #ffffff;
 
-	--nb-brand: #eeeeee;
-	--nb-brand-wash: #222222;
+	--nb-brand: #ededed;
+	--nb-brand-wash: #202020;
 
-	--nb-border: #1e1e1e;
+	--nb-border: #222222;
 	--nb-border-strong: #2a2a2a;
-	--nb-selected: #3a3a3a;
-	--nb-code-tint: #222222;
-	--nb-ring: rgb(96 165 250 / 0.5);
+	--nb-selected: #333333;
+	--nb-code-tint: #1c1c1c;
+	--nb-ring: rgb(77 108 243 / 0.6);
 
-	--nb-info: #60a5fa;
-	--nb-info-foreground: #60a5fa;
-	--nb-info-muted: #1b2a45;
+	--nb-info: #8ea4fa;
+	--nb-info-foreground: #8ea4fa;
+	--nb-info-muted: #161b30;
 
-	--nb-success: #4ade80;
-	--nb-success-foreground: #4ade80;
-	--nb-success-muted: #12291c;
+	--nb-success: #3ec46d;
+	--nb-success-foreground: #3ec46d;
+	--nb-success-muted: #12241a;
 
-	--nb-warning: #fbbf24;
-	--nb-warning-foreground: #fbbf24;
-	--nb-warning-muted: #3a2a0c;
+	--nb-warning: #f0943c;
+	--nb-warning-foreground: #f0943c;
+	--nb-warning-muted: #2c2013;
 
- 	--nb-danger: #f87171;
- 	--nb-danger-foreground: #f87171;
- 	--nb-danger-muted: #3a1f1f;
- 
-	/* API method palette — dark lines; text and tint follow the status tokens. */
+	--nb-danger: #f0695a;
+	--nb-danger-foreground: #f0695a;
+	--nb-danger-muted: #2e1b19;
+
+	/* API method palette: dark lines; text and tint follow the status tokens. */
 	--nb-m-get-line: oklch(0.765 0.177 163.223 / 0.25);
 	--nb-m-put: var(--nb-warning);
 	--nb-m-put-line: oklch(0.645 0.168 50 / 0.25);
 	--nb-m-delete-line: oklch(0.577 0.245 27.325 / 0.25);
- 
- 	--nb-shadow-sm: 0 0 0 0.5px rgb(255 255 255 / 0.08), 0 1px 2px 0 rgb(0 0 0 / 0.5);
-	--nb-shadow: 0 0 0 1px #262626, 0 1px 2px 0 rgb(0 0 0 / 0.5), 0 3px 4px -2px rgb(0 0 0 / 0.5);
-	--nb-shadow-lg: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 0 0 0.5px #2e2e2e, 0 12px 32px -8px rgb(0 0 0 / 0.6);
+
+	--nb-shadow-sm: 0 0 0 0.5px #2c2c2c, 0 1px 2px 0 rgb(0 0 0 / 0.5);
+	--nb-shadow: 0 0 0 0.5px #2c2c2c, 0 1px 2px 0 rgb(0 0 0 / 0.5), 0 3px 4px -2px rgb(0 0 0 / 0.3);
+	--nb-shadow-lg: 0 0 0 0.5px #2c2c2c, 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 16px -6px rgb(0 0 0 / 0.45);
+}
+
+/* Geist, the marketing site's text face (OFL, from @fontsource-variable/geist). */
+@font-face {
+	font-family: "Geist Variable";
+	font-style: normal;
+	font-display: swap;
+	font-weight: 100 900;
+	src: url("./fonts/geist-latin-wght-normal.woff2") format("woff2-variations");
 }
 
 /* ---- Tailwind theme mapping ----
@@ -371,7 +423,7 @@
 		scale 150ms var(--ease-out),
 		visibility 0s;
 }
-/* Controls give a little under the finger, in serveros.com's timing. */
+/* Controls give a little under the finger. */
 .press {
 	transition:
 		scale 300ms var(--ease-out),
@@ -657,6 +709,28 @@ pre.astro-code span {
 		padding-right: 1rem;
 	}
 }
+/* The agent prompt (AgentPrompt.astro): a code block's well, but the line wraps. */
+.nb-code-figure > .nb-agent-prompt-text {
+	margin: 0;
+	border: 1px solid var(--well-border);
+	border-radius: 10px;
+	background-color: var(--well-bg);
+	box-shadow: var(--well-shadow);
+	padding: 0.875rem 3.5rem 0.875rem 1rem;
+	font-family: var(--nb-font-mono);
+	font-size: 0.78125rem;
+	line-height: 1.25rem;
+	color: var(--ink-12);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+.nb-code-copy .nb-agent-prompt-done,
+.nb-code-copy[data-state="copied"] .nb-agent-prompt-idle {
+	display: none;
+}
+.nb-code-copy[data-state="copied"] .nb-agent-prompt-done {
+	display: block;
+}
 /* Hide plaintext/text "language" — it's noise. */
 .nb-code-figure[data-nb-lang="text"]::before,
 .nb-code-figure[data-nb-lang="plaintext"]::before,
@@ -938,4 +1012,146 @@ body:not(:has([data-mobile-sidebar])) [data-menu-btn] {
 	box-shadow: 0 0 0 0.5px var(--ink-6);
 	color: var(--ink-12);
 	font-weight: 550;
+}
+
+/* ---- The rail ----
+   Groups read as small uppercase labels and always stay open; rows are 30px,
+   13px, each with a page glyph; the current page sits on a chip. */
+@layer components {
+	[data-nb-sidebar] .top-level {
+		gap: 0;
+	}
+	[data-nb-sidebar] :is(li > a, details > summary),
+	.docs-section-link {
+		min-height: 1.875rem;
+		gap: 0.6875rem;
+		border-radius: 0.5rem;
+		padding: 0.3125rem 0.625rem;
+		font-size: 0.8125rem;
+		line-height: 1.25rem;
+		font-weight: 400;
+		letter-spacing: -0.01em;
+		color: var(--ink-11);
+	}
+	.docs-section-link {
+		display: flex;
+		align-items: center;
+		text-decoration: none;
+		transition: background-color 150ms, color 150ms;
+	}
+	.docs-section-link > svg {
+		color: var(--ink-9);
+	}
+	.docs-section-link:hover,
+	[data-nb-sidebar] li > a:hover {
+		background-color: var(--rail-hover);
+		color: var(--ink-12);
+	}
+	.docs-section-link[aria-current],
+	[data-nb-sidebar] li > a[aria-current="page"] {
+		background-color: var(--rail-on);
+		color: var(--ink-12);
+		font-weight: 500;
+	}
+	.docs-section-link[aria-current] > svg {
+		color: var(--ink-12);
+	}
+	/* A page glyph before every row, drawn once as a mask. */
+	[data-nb-sidebar] li > a::before {
+		content: "";
+		flex-shrink: 0;
+		width: 18px;
+		height: 18px;
+		background-color: var(--ink-9);
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 2.5h8.2c.5 0 1 .2 1.4.6l3.3 3.3c.4.4.6.9.6 1.4V19.5A2 2 0 0 1 17.5 21.5h-11.5a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2Z'/%3E%3C/svg%3E")
+			no-repeat center / 15px 15px;
+		transition: background-color 150ms;
+	}
+	[data-nb-sidebar] li > a:is(:hover, [aria-current="page"])::before {
+		background-color: var(--ink-12);
+	}
+	/* Group heads: a label, not a control. */
+	[data-nb-sidebar] .top-level > li > details > summary {
+		margin-top: 1.25rem;
+		min-height: 1.75rem;
+		padding-block: 0.4375rem 0.4375rem;
+		font-size: 0.6875rem;
+		line-height: 0.875rem;
+		font-weight: 500;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--ink-9);
+		pointer-events: none;
+		background: none;
+	}
+	[data-nb-sidebar] .top-level > li > details > summary > svg,
+	[data-nb-sidebar] .top-level > li > details > summary::after {
+		display: none;
+	}
+	[data-nb-sidebar] .top-level > li > details > ul,
+	[data-nb-sidebar] .top-level > li > details:not([open]) > ul {
+		display: flex;
+		gap: 2px;
+		margin: 0;
+		border: 0;
+		padding: 0;
+	}
+	/* Nested groups keep their caret and a light indent. */
+	[data-nb-sidebar] details details > summary {
+		color: var(--ink-11);
+	}
+	[data-nb-sidebar] details details > ul {
+		border-inline-start-color: var(--ink-4);
+	}
+}
+
+/* ---- Code blocks ----
+   A tray (14px corners) holding the title row, and the code in a
+   well inset by 5px. Untitled blocks are the well alone in the tray. */
+.nb-code-figure {
+	border: 1px solid var(--tray-border);
+	border-radius: 14px;
+	background-color: var(--tray-bg);
+	padding: 5px;
+	box-shadow: var(--tray-shadow);
+}
+.nb-code-figure-titled {
+	padding-top: 0;
+}
+.nb-code-figure > pre.astro-code {
+	border: 1px solid var(--well-border);
+	border-radius: 10px;
+	background-color: var(--well-bg);
+	box-shadow: var(--well-shadow);
+	padding: 0.875rem 1rem;
+	font-size: 0.78125rem;
+	line-height: 1.25rem;
+}
+.nb-code-title {
+	min-height: 2.75rem;
+	padding: 0.5rem 4.5rem 0.5rem 0.6875rem;
+	border-bottom: 0;
+	background: transparent;
+	font-family: var(--nb-font-sans);
+	font-size: 0.8125rem;
+}
+.nb-code-title-name {
+	color: var(--ink-12);
+	font-weight: 500;
+}
+.nb-code-figure-titled .nb-code-copy {
+	top: 0.5rem;
+	right: 0.5rem;
+}
+.nb-code-figure[data-nb-lang]:not(.nb-code-figure-titled)::before {
+	top: 0.875rem;
+	right: 0.875rem;
+	background: transparent;
+	color: var(--ink-9);
+}
+.nb-code-figure:not(.nb-code-figure-titled) .nb-code-copy {
+	top: 0.625rem;
+	right: 0.625rem;
+	border-color: var(--well-border);
+	background: var(--tray-bg);
 }

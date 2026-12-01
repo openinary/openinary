@@ -1,30 +1,29 @@
-import { DOCKER_COMPOSE_YML } from "@/lib/generated/sources";
 import type { Metadata } from "next";
 
 import { AgentPrompt } from "@/components/site/agent-prompt";
+import { DashboardShot, HeroShot } from "@/components/site/dashboard-shot";
 import { homeFaqs } from "@/components/site/faqs";
-import { APP_URL, DOCS_URL, REPO_URL, SITE_URL } from "@openinary/site";
+import { APP_URL, SITE_URL } from "@openinary/site";
+import { IllAgents, IllTerminal } from "@/components/site/illustrations";
 import {
-  ApiKeysMock,
-  CodeFile,
-  LogsMock,
-  SignedUrlMock,
-  StorageMock,
-  TerminalMock,
-  TransformMock,
-  UploadMock,
-  createLines,
-} from "@/components/site/mocks";
+  DevLogs,
+  DevUploads,
+  DevVideo,
+  HomeCache,
+  HomeCompose,
+  HomePrivate,
+  HomeSigned,
+  HomeSyntax,
+  ShopFormats,
+} from "@/components/site/solution-tiles";
 import { PlanCard, PlanStrip, plans } from "@/components/site/plans";
 import { FaqBlock, FinalCta, PageHero, SiteShell, SplitHeading } from "@/components/site/shell";
+import { ProofLine } from "@/components/site/proof-line";
 import { StorageStrip } from "@/components/site/storage-strip";
-import { ButtonLink, Container, H2, ShotTile, Sky, StartButtons, TextLink } from "@/components/site/ui";
+import { Container, ShotTile, StartButtons } from "@/components/site/ui";
 import { ProductFilm } from "@/components/site/film";
-import { GitHubMark } from "@/components/site/header";
-import { freeLines, paidPlan } from "@/lib/pricing";
-import pricing from "@/data/pricing.json";
+import { freeLines } from "@/lib/pricing";
 
-const cld = Object.fromEntries(pricing.cloudinary.plans.map((p) => [p.id, p]));
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -85,11 +84,35 @@ const jsonLd = {
   ],
 };
 
-/** The top of the repo's own compose file, read at build so it never drifts. */
-const compose = DOCKER_COMPOSE_YML
-  .split("\n")
-  .slice(0, 20)
-  .join("\n");
+/** A square tile with its picture filling the top and the copy laid over the bottom. */
+function OverlayTile({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
+  return (
+    <article className="stage relative aspect-[6/5] overflow-hidden rounded-[24px]">
+      <div aria-hidden className="absolute inset-x-6 top-5 bottom-[38%] grid place-items-center">
+        <div className="origin-center scale-100 lg:scale-95 xl:scale-[1.05]">{children}</div>
+      </div>
+      <div className="absolute inset-x-0 bottom-0 px-6 pb-6">
+        <h3 className="text-[16px] leading-6 font-medium tracking-[-0.02em]">{title}</h3>
+        <p className="mt-[7px] text-[14px] leading-5 tracking-[-0.01em] text-ink-10">{body}</p>
+      </div>
+    </article>
+  );
+}
+
+const steps = [
+  {
+    title: "Connect a bucket",
+    body: "Paste the endpoint and a key of any S3-compatible bucket. 100+ on pay as you go, as many as you like self-hosted.",
+  },
+  {
+    title: "It reads in place",
+    body: "Openinary serves the files where they already are. Nothing is copied or moved.",
+  },
+  {
+    title: "Every file gets a URL",
+    body: "Resize, crop and convert from the link, cached at the edge after the first request.",
+  },
+];
 
 export default function Home() {
   return (
@@ -101,154 +124,153 @@ export default function Home() {
       />
 
       <PageHero
-        title="The open-source alternative to Cloudinary."
-        lede={
+        title={
           <>
-            Same URL transformations for images and video, without the credits.
-            <br className="hidden md:block" /> Start on our free plan, or self-host it on the bucket you already have.
+            The <span className="whitespace-nowrap">open-source</span> <br className="hidden lg:block" />
+            Cloudinary alternative.
           </>
         }
+        // On a phone the hero keeps one sentence, one button and the agent
+        // line next to it; the rest is a scroll away.
+        lede={
+          <>
+            Resize, convert and deliver images and video from the URL.
+            <span className="max-sm:hidden"> Cloudinary&apos;s URL syntax, without the credits.</span>
+          </>
+        }
+        actions={<StartButtons location="hero" secondaryClassName="max-sm:hidden" />}
         location="hero"
-        eyebrow={<AgentPrompt surface="marketing_hero" />}
-      />
+        shot
+        note={<AgentPrompt surface="marketing_hero" />}
+      >
+        <ProofLine />
+      </PageHero>
 
-      <Container>
-        <ProductFilm className="overflow-hidden rounded-lg" />
-        <div className="flex flex-col items-center gap-4 py-10">
-          <p className="text-[13px] text-ink-10">Runs on the storage you already pay for</p>
-          <StorageStrip />
-        </div>
-      </Container>
+      <HeroShot />
 
-      <Container className="pt-10 pb-16 lg:pt-14 lg:pb-24">
-        <SplitHeading title="Your Cloudinary workflow," muted="on one open API.">
-          <TextLink href="/features" className="md:self-end">
-            See all features ↗
-          </TextLink>
-        </SplitHeading>
-        <ul className="mt-12 grid gap-3 lg:grid-cols-3">
-          <ShotTile
-            tone="clear"
-            shot={<StorageMock />}
-            title="Bring your own bucket"
-            body="S3, R2, Google Cloud, Backblaze, Wasabi or anything that speaks S3. Plug in the buckets you already have, as many as you like. Your files never move."
-          />
-          <ShotTile
-            tone="haze"
-            shot={<TransformMock />}
-            title="Same URLs as Cloudinary"
-            body="Change the domain, keep the path. Width, crop, format and quality stay parameters in the link, so your templates and image components keep working."
-          />
-          <ShotTile
-            tone="ocean"
-            shot={<LogsMock />}
-            title="Built-in caching"
-            body="Images, video, audio and 3D files are cached at the edge after the first request, then served in milliseconds like any static asset. Nothing to set up."
-          />
-        </ul>
-      </Container>
+      <section className="pt-8 pb-24">
+        <p className="text-center text-[14px] leading-5 tracking-[-0.01em] text-soft">
+          Runs on the storage you already pay for, from any provider.
+        </p>
+        <StorageStrip />
+      </section>
 
-      <Container>
-        <div className="grid gap-2 rounded-lg bg-tile p-2 md:grid-cols-[1fr_1.15fr]">
-          <div className="self-center px-4 pt-8 pb-4 md:px-12 md:py-20">
-            <H2>Running in one command.</H2>
-            <p className="mt-4 max-w-[400px] text-[15px] leading-6 text-ink-11">
-              The CLI asks three questions, writes your secrets and starts the container. Point it at the bucket you
-              already have, nothing is moved.
-            </p>
-            <StartButtons
-              location="install_block"
-              secondary={{ href: `${DOCS_URL}/quickstart`, label: "Self-host guide", event: "self_host_clicked" }}
-              className="mt-7"
+      <section className="pt-10 pb-[120px]">
+        <Container>
+          <SplitHeading title="Every size, every format, from one URL." />
+        </Container>
+        <Container>
+          <ul className="mt-12 grid gap-x-[21px] gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+            <ShotTile
+              tone="clear"
+              shot={<HomeSyntax />}
+              title="Cloudinary's URL syntax"
+              body="Most links only need a new domain. Your templates and image components keep working."
             />
+            <ShotTile
+              tone="dusk"
+              shot={<DevVideo />}
+              title="Video on request"
+              body="Transcode, trim and thumbnail from the URL, with an honest ETA while the job runs."
+            />
+            <ShotTile
+              tone="haze"
+              shot={<HomeCache />}
+              title="Cached at the edge"
+              body="After the first request every variant is served from the CDN in milliseconds. Nothing to set up."
+            />
+            <ShotTile
+              tone="clear"
+              shot={<DevUploads />}
+              title="Drop-in uploader"
+              body="A React component and a hook that upload straight to your bucket, with progress and retries."
+            />
+            <ShotTile
+              tone="dusk"
+              shot={<ShopFormats />}
+              title="The best format, per browser"
+              body="AVIF, WebP or JPEG picked from what each browser accepts, behind the same URL."
+            />
+            <ShotTile
+              tone="haze"
+              shot={<IllAgents />}
+              title="API keys and an MCP server"
+              body="One key per service, or connect your agent: Claude, Cursor or Codex upload and transform for you."
+            />
+          </ul>
+        </Container>
+      </section>
+
+      <section className="pt-6 pb-[120px]">
+        <Container>
+          <SplitHeading title="Keep your files in your own bucket." />
+        </Container>
+        <div className="shell relative isolate mt-10 aspect-[4/3] overflow-hidden rounded-2xl border-[0.5px] border-line bg-linear-to-b from-surface to-page sm:aspect-[1200/600]">
+          <div aria-hidden className="pointer-events-none absolute top-[20%] left-1/2 -z-10 h-[36.7%] w-[141.7%] -translate-x-1/2 -translate-y-1/2 rotate-[8deg] rounded-[50%] bg-brand-600/30 blur-[40px]" />
+          <div aria-hidden className="pointer-events-none absolute top-[20%] left-1/2 -z-10 h-[8.3%] w-[125%] -translate-x-1/2 -translate-y-1/2 rotate-[8deg] rounded-[50%] bg-brand-300/25 blur-[17px]" />
+          <div className="absolute inset-x-[4%] top-[8%] bottom-0 overflow-hidden rounded-t-xl bg-page shadow-[0_8px_24px_-8px_rgb(0_0_0/0.3)]">
+            <DashboardShot page="buckets" />
+            <div aria-hidden className="pointer-events-none absolute inset-0 rounded-t-xl ring-[0.5px] ring-hair ring-inset" />
           </div>
-          <Sky tone="dusk" className="relative h-[340px] overflow-hidden rounded-lg md:h-auto md:min-h-[400px]">
-            <div className="shot-cut absolute inset-x-5 top-8 bottom-0 md:inset-x-10 md:top-12">
-              <TerminalMock lines={createLines} />
-            </div>
-          </Sky>
         </div>
-      </Container>
+        <ol className="shell mt-10 grid gap-6 md:grid-cols-3">
+          {steps.map((step, i) => (
+            <li key={step.title} className="border-t-[0.5px] border-hair pt-5">
+              <span className="font-mono text-[12px] leading-4 text-ink-9">{String(i + 1).padStart(2, "0")}</span>
+              <h3 className="mt-2 text-[16px] leading-6 font-medium tracking-[-0.015em]">{step.title}</h3>
+              <p className="mt-2 max-w-[340px] text-[14px] leading-[22px] tracking-[-0.005em] text-ink-10">{step.body}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
 
-      <Container className="grid items-center gap-10 py-16 md:grid-cols-[1.25fr_1fr] md:py-24">
-        <CodeFile
-          name="docker-compose.yml"
-          href={`${REPO_URL}/blob/main/docker-compose.yml`}
-          code={compose}
-        />
-        <div>
-          <H2>Don&apos;t take our word for it.</H2>
-          <p className="mt-4 max-w-[380px] text-[15px] leading-6 text-ink-11">
-            Every line that touches your files is on GitHub under the AGPL-3.0: the engine, the dashboard and the
-            hosted version. Read it before you trust it with your media.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-2">
-            <ButtonLink href={REPO_URL} variant="secondary" data-track-event="github_clicked" data-track-prop-location="trust">
-              <GitHubMark /> View the code
-            </ButtonLink>
-            <ButtonLink href="/security" variant="secondary">
-              How your files stay yours
-            </ButtonLink>
-          </div>
+      <section className="pb-[120px]">
+        <Container>
+          <SplitHeading title="Open source, so you can always leave." />
+        </Container>
+        <div className="shell mt-10 grid gap-[21px] sm:grid-cols-2 lg:grid-cols-3">
+          <OverlayTile title="One command to self-host" body="The CLI asks three questions, writes your secrets and starts the container.">
+            <IllTerminal />
+          </OverlayTile>
+          <OverlayTile title="Read every line" body="The compose file you run is the one in the repo. Nothing hidden behind a licence key.">
+            <HomeCompose />
+          </OverlayTile>
+          <OverlayTile title="Signed URLs, self-hosted" body="Private files only open with a link your backend signed. Change one parameter and it stops working.">
+            <HomeSigned />
+          </OverlayTile>
+          <OverlayTile title="Private files" body="Kept out of the public URL space and served with their exact type, checked by their bytes.">
+            <HomePrivate />
+          </OverlayTile>
+          <OverlayTile title="Delivery logs" body="Every request charted by the hour and kept for a year, with recent video jobs alongside.">
+            <DevLogs />
+          </OverlayTile>
+          <OverlayTile title="Watch it work" body="The product film: one image changed from the URL, start to finish.">
+            <ProductFilm className="w-[240px] overflow-hidden rounded-xl" />
+          </OverlayTile>
         </div>
-      </Container>
+      </section>
 
-      <Container>
-        <Sky tone="haze" className="rounded-lg px-4 pt-14 pb-10 md:px-12 md:pt-20 md:pb-14">
-          <div className="text-center">
-            {/* On the sky, so white in both themes, like the line under it. */}
-            <H2 className="mx-auto">No credits. No ${cld.plus.monthlyUsd} jump.</H2>
-            <p className="mx-auto mt-3 max-w-[460px] text-[15px] leading-6 text-ink-11">
-              Free plan, no card required. Then ${paidPlan.monthlyUsd} minimum usage, every resource at its own
-              published price, or run the same engine yourself for nothing.
-            </p>
-          </div>
-          <div className="mt-10 grid gap-3 md:grid-cols-3">
-            {plans.map((plan) => (
-              <PlanCard key={plan.name} plan={plan} location="home_pricing" />
-            ))}
-          </div>
-          <div className="mt-3">
-            <PlanStrip location="home_pricing" />
-          </div>
-        </Sky>
-      </Container>
-
-      <Container className="pt-16 md:pt-24">
-        <H2>Everything else, in the same place.</H2>
-        <ul className="mt-12 grid gap-3 md:grid-cols-[1.4fr_1fr]">
-          <ShotTile
-            tone="clear"
-            shot={<UploadMock />}
-            title="Drop-in uploader"
-            body="A React component and a hook that upload straight to your instance, with progress, retries and previews."
-          />
-          <ShotTile
-            tone="ocean"
-            shot={<ApiKeysMock />}
-            title="API keys"
-            body="One key per service, with an expiry. Keys are hashed before they are stored."
-          />
-          <ShotTile
-            tone="dusk"
-            shot={<SignedUrlMock />}
-            title="Signed URLs"
-            muted="Self-hosted."
-            body="Private files only open with a link your backend signed. Edit one parameter and it stops working."
-            className="md:order-last"
-          />
-          <ShotTile
-            tone="dawn"
-            shot={<LogsMock rows={3} />}
-            title="Logs"
-            body="Every delivery, charted by the hour and kept for a year, with recent video jobs alongside."
-          />
-        </ul>
-      </Container>
+      <section>
+        <Container>
+          <SplitHeading title="Pay only for what you serve." />
+        </Container>
+        <Container className="mt-12 grid gap-3 md:grid-cols-3">
+          {plans.map((plan) => (
+            <PlanCard key={plan.name} plan={plan} location="home_pricing" />
+          ))}
+        </Container>
+        <Container className="mt-3">
+          <PlanStrip location="home_pricing" />
+        </Container>
+      </section>
 
       <FaqBlock
-        title="Before you switch."
-        intro="Something we haven't covered? Ask on GitHub and you'll get an answer from the people who build it."
+        title={
+          <>
+            Before you <br className="max-md:hidden" />
+            switch.
+          </>
+        }
         faqs={homeFaqs}
       />
 

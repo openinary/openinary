@@ -34,11 +34,13 @@ export const focusRing =
   "outline-none focus-visible:ring-2 focus-visible:ring-[var(--nb-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-page";
 
 /** Header and footer links: 32px, 13px medium, a chip on hover. */
-export const linkClass = `press inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-[13px] font-medium text-ink-11 no-underline hover:bg-chip hover:text-ink-12 ${focusRing}`;
+export const linkClass = `press inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-[13px] font-medium text-ink-11 no-underline hover:bg-chip hover:text-ink-12 ${focusRing}`;
 
-const buttonBase = `press inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3.5 text-[13px] font-medium leading-5 tracking-[-0.01em] no-underline ${focusRing}`;
+/** Buttons: 32px, a hairline and a 1px drop. */
+const buttonBase = `press inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[7px] border-[0.5px] px-3 text-[13px] font-medium leading-5 tracking-[-0.01em] no-underline shadow-(--btn-shadow) transition-[filter] hover:brightness-110 ${focusRing}`;
 
 export const buttonClass = {
-  primary: `${buttonBase} bg-cta text-white shadow-[0_0_0_1px_var(--primary-ring)] hover:bg-cta-strong`,
-  secondary: `${buttonBase} bg-control text-ink-12 ring-raised hover:bg-control-hover`,
+  primary: `${buttonBase} border-(--btn-primary-bg) bg-(--btn-primary-bg) text-(--btn-primary-fg)`,
+  secondary: `${buttonBase} border-(--btn-secondary-border) [background:var(--btn-secondary-bg)] text-ink-12`,
+  accent: `${buttonBase} border-[#3d5aea] bg-linear-to-b from-[#4d6cf3] to-[#3351e7] text-white`,
 };

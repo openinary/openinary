@@ -42,7 +42,7 @@ API_SECRET=your-generated-secret-here
 Use `crypto.createHmac` (Node.js) or an equivalent library in your language. Never generate signatures client-side.
 
 <Tabs>
-<Tab title="TypeScript / Node.js">
+<TabItem label="TypeScript / Node.js">
 
 ```ts
 import crypto from "node:crypto";
@@ -90,9 +90,9 @@ console.log(url);
 // → https://media.example.com/authenticated/s--a1b2c3d4e5f6a7b8/w_800,h_600,c_fill,f_webp/uploads/photo.jpg
 ```
 
-</Tab>
+</TabItem>
 
-<Tab title="Python">
+<TabItem label="Python">
 
 ```python
 import hmac
@@ -124,9 +124,9 @@ print(url)
 # → https://media.example.com/authenticated/s--a1b2c3d4e5f6a7b8/w_800,h_600,c_fill,f_webp/uploads/photo.jpg
 ```
 
-</Tab>
+</TabItem>
 
-<Tab title="PHP">
+<TabItem label="PHP">
 
 ```php
 <?php
@@ -157,7 +157,7 @@ echo $url;
 // → https://media.example.com/authenticated/s--a1b2c3d4e5f6a7b8/w_800,h_600,c_fill,f_webp/uploads/photo.jpg
 ```
 
-</Tab>
+</TabItem>
 </Tabs>
 
 For the endpoint URL format and error responses, see the [Authenticated Transform API reference](/api-reference/media/authenticated-transform).

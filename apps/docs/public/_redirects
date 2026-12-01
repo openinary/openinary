@@ -1,5 +1,9 @@
 # Old Mintlify paths, now served elsewhere under /docs.
 /docs/api-reference/introduction /docs/api-reference 301
+# One Quick Start page for Cloud and self-hosted since Dec 2026.
+/docs/cloud/quickstart /docs/quickstart 301
+/docs/cloud/quickstart/ /docs/quickstart/ 301
+/docs/cloud/quickstart/index.md /docs/quickstart/index.md 301
 /docs/api-reference/introduction.md /docs/api-reference/index.md 301
 /docs/changelog https://openinary.dev/changelog 301
 /docs/changelog/* https://openinary.dev/changelog 301

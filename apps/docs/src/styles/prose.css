@@ -3,12 +3,11 @@
    small text 14/24, headings from the --nb-h* tokens in globals.css. */
 
 .docs-content {
-  /* The marketing site's reading size and tone: 15/26, body in ink-11,
+  /* Reading size and tone: 14/24, body in ink-11,
      headings, links and bold in ink-12. */
   font-size: 0.9375rem;
-  line-height: 1.625rem;
+  line-height: 1.5rem;
   color: var(--ink-11);
-  color: var(--nb-foreground);
   /* Break a long unbroken token (URL, hash, no-space string) so it wraps within
      the content column instead of leaking past the page width. Inherited, so it
      covers headings, paragraphs, list items, and inline code; `pre` code blocks
@@ -22,7 +21,11 @@
    Components can override with their own margin utilities (my-4, mt-6, etc.)
    because :where() keeps specificity at (0,1,0) and utilities come later. */
 .docs-content > :where(:not(:first-child)) {
-  margin-top: 1.25rem;
+  margin-top: 1rem;
+}
+
+.docs-content :where(h1, h2, h3, h4, h5, h6) {
+  color: var(--ink-12);
 }
 
 .docs-content :where(ul:not([class])) {
@@ -91,7 +94,7 @@
   line-height: var(--nb-h2-leading);
   font-weight: var(--nb-h2-weight);
   letter-spacing: var(--nb-h2-tracking);
-  margin-top: 3rem;
+  margin-top: 2.5rem;
 }
 
 .docs-content :where(h3:not([class])) {
@@ -99,7 +102,7 @@
   line-height: var(--nb-h3-leading);
   font-weight: var(--nb-h3-weight);
   letter-spacing: var(--nb-h3-tracking);
-  margin-top: 2.25rem;
+  margin-top: 2rem;
 }
 
 .docs-content :where(h4:not([class]), h5:not([class]), h6:not([class])) {
@@ -156,16 +159,17 @@
   color: var(--nb-foreground);
 }
 
-/* Inline code: a quiet tint, no outline. 14px on a 16px line, so a run of
-   code reads as part of the sentence rather than a row of buttons. */
+/* Inline code: a small well with a hairline. */
 .docs-content :where(code:not([class])):not(:where(pre *)) {
   font-family: var(--nb-font-mono);
   direction: ltr;
   unicode-bidi: isolate;
   background: var(--nb-code-tint);
-  border-radius: var(--nb-radius-sm);
-  padding: 0.125rem 0.3125rem;
+  box-shadow: inset 0 0 0 0.5px var(--inline-code-ring);
+  border-radius: 0.3125rem;
+  padding: 0.1875rem 0.3125rem;
   font-size: 0.875em;
+  color: var(--ink-12);
   /* A smaller font on its own line height would grow the line box by half a
      pixel; 1 keeps every line of text exactly 28px. */
   line-height: 1;
@@ -232,7 +236,9 @@
   border-radius: var(--nb-radius);
   border: 1px solid var(--nb-border);
   table-layout: auto;
-  font-size: 0.875rem;
+  overflow: clip;
+  border-color: var(--table-line);
+  font-size: 0.8125rem;
   line-height: 1.25rem;
 }
 
@@ -248,15 +254,16 @@
 
 .docs-content :where(th:not([class])),
 .docs-content :where(td:not([class])) {
-  padding: 0.625rem 0.875rem;
+  padding: 0.5625rem 0.875rem;
   text-align: start;
   vertical-align: top;
-  border-bottom: 1px solid var(--nb-border);
+  border-bottom: 1px solid var(--table-line);
 }
 
 .docs-content :where(th:not([class])) {
   font-weight: 500;
-  color: var(--nb-muted-foreground);
+  color: var(--ink-12);
+  background: var(--table-head);
   white-space: nowrap;
 }
 
@@ -273,10 +280,10 @@
 .docs-content :where(a:not([class])) {
   color: var(--ink-12);
   text-decoration-line: underline;
-  text-decoration-color: var(--ink-6);
-  text-underline-offset: 4px;
+  text-decoration-color: var(--link-line);
+  text-underline-offset: 3px;
   text-decoration-thickness: 1px;
-  font-weight: 500;
+  font-weight: 400;
   transition: text-decoration-color 0.15s;
 }
 
@@ -285,7 +292,7 @@
 }
 
 .docs-content :where(strong:not([class])) {
-  font-weight: 550;
+  font-weight: 500;
   color: var(--ink-12);
 }
 

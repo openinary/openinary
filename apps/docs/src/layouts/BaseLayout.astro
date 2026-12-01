@@ -1,9 +1,8 @@
 ---
-// The marketing site's fonts: Mona Sans for text, Geist Mono for code.
-import "@fontsource-variable/mona-sans";
+// The marketing site's fonts: Geist for text (src/styles/fonts), Geist Mono for code.
 import "@fontsource-variable/geist-mono";
 // The body font starts downloading with the page instead of after the CSS.
-import monaLatin from "@fontsource-variable/mona-sans/files/mona-sans-latin-wght-normal.woff2?url";
+import geistLatin from "../styles/fonts/geist-latin-wght-normal.woff2?url";
 import "../styles/globals.css";
 import "../styles/prose.css";
 import { ClientRouter } from "astro:transitions";
@@ -67,15 +66,17 @@ const resolvedMarkdownUrl =
 ---
 
 <!doctype html>
-<html lang={lang}>
+<html lang={lang} data-mode="dark" style="color-scheme: dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="preload" href={monaLatin} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={geistLatin} as="font" type="font/woff2" crossorigin />
     <WebMCP />
 
     <script is:inline define:vars={{ KEY: THEME_STORAGE_KEY }}>
       (() => {
+        // "light" / "dark", "system" follows the OS, and with no choice yet
+        // it is dark, the marketing site's default.
         const media = window.matchMedia("(prefers-color-scheme: dark)");
         // A choice storage refused, kept until the page unloads.
         let unsaved = null;
@@ -83,14 +84,16 @@ const resolvedMarkdownUrl =
         const readPref = () => {
           if (unsaved) return unsaved;
           try {
-            const v = localStorage.getItem(KEY);
-            return v === "dark" || v === "light" ? v : null;
+            return localStorage.getItem(KEY) ?? "dark";
           } catch {
-            return null;
+            return "dark";
           }
         };
-
-        const resolveMode = () => readPref() ?? (media.matches ? "dark" : "light");
+        const resolveMode = () => {
+          const pref = readPref();
+          if (pref === "dark" || pref === "light") return pref;
+          return media.matches ? "dark" : "light";
+        };
 
         const applyTheme = () => {
           const root = document.documentElement;
@@ -98,24 +101,27 @@ const resolvedMarkdownUrl =
           if (mode === "dark") root.setAttribute("data-mode", "dark");
           else root.removeAttribute("data-mode");
           root.style.colorScheme = mode;
-          document.querySelectorAll("[data-nb-theme-toggle]").forEach((b) => {
-            b.setAttribute("data-nb-state", mode);
-            b.setAttribute("aria-pressed", String(mode === "dark"));
+          document.querySelectorAll("[data-site-theme] button").forEach((b) => {
+            b.setAttribute("aria-checked", String(b.dataset.value === readPref()));
           });
         };
 
         applyTheme();
         document.addEventListener("astro:after-swap", applyTheme);
-        media.addEventListener("change", () => {
-          if (!readPref()) applyTheme();
-        });
+        document.addEventListener("astro:page-load", applyTheme);
+        media.addEventListener("change", applyTheme);
         window.addEventListener("storage", (e) => {
           if (e.key === KEY) applyTheme();
         });
 
-        // The toggle passes a mode only when storage refused it.
-        window.__nbApplyTheme = (mode) => {
-          if (mode === "dark" || mode === "light") unsaved = mode;
+        // The footer switch: store the choice, or keep it for this page if storage refuses.
+        window.__nbApplyTheme = (pref) => {
+          try {
+            localStorage.setItem(KEY, pref);
+            unsaved = null;
+          } catch {
+            unsaved = pref;
+          }
           applyTheme();
         };
       })();

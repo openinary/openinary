@@ -4,10 +4,10 @@ import * as React from "react";
 import { ChevronDown, RotateCcw } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { CtaLink, focusRing, pressable } from "@/components/site/cta-button";
-import { fieldShell, panelSurface, sliderThumb } from "@/components/site/panel";
+import { focusRing, pressable } from "@/components/site/cta-button";
+import { sliderThumb, tile } from "@/components/site/panel";
+import { ButtonLink } from "@/components/site/ui";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import {
@@ -27,6 +27,7 @@ import {
   type Usage,
 } from "@/lib/pricing";
 import { APP_URL } from "@openinary/site";
+import { StartLabel } from "@/components/site/signed-in";
 
 /**
  * Slider ranges. The maximum also clamps what can be typed, so it is set well
@@ -131,16 +132,9 @@ export function Calculator() {
   // a call to action halfway up the section would be asking before showing.
   // Only ever one of them is rendered.
   const startFree = (
-    <CtaLink
-      href={APP_URL}
-      target="_blank"
-      rel="noopener noreferrer"
-      data-track-event="cloud_cta_clicked"
-      data-track-prop-location="calculator"
-      className="w-full"
-    >
-      Try Cloud for free
-    </CtaLink>
+    <ButtonLink href={APP_URL} data-track-event="cloud_cta_clicked" data-track-prop-location="calculator" className="w-full">
+      <StartLabel />
+    </ButtonLink>
   );
 
   return (
@@ -151,19 +145,18 @@ export function Calculator() {
     // Controls first in the markup, which puts them on the left here and above
     // the numbers once the grid folds to one column. It also leaves the
     // disclaimer where it belongs on a phone: the last thing on the section.
-    <div className="grid gap-px bg-border pt-px lg:grid-cols-[320px_1fr]">
+    <div className="grid gap-3 lg:grid-cols-[340px_1fr]">
       {/* Inputs */}
-      <aside className={cn("flex flex-col gap-5 p-6 sm:p-8 lg:p-6", panelSurface)}>
+      <aside className={cn("flex flex-col gap-5 p-6", tile)}>
         <div>
-          <h3 className="text-sm font-medium">Your usage</h3>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            Start from what you pay Cloudinary today, then move the sliders to
-            match what you actually use.
+          <h3 className="text-[16px] leading-6 font-medium tracking-[-0.015em] text-ink-12">Your usage</h3>
+          <p className="mt-1 text-[13px] leading-5 text-ink-10">
+            Pick your Cloudinary plan, then move the sliders to what you use.
           </p>
         </div>
 
         <fieldset>
-          <legend className="text-xs font-medium">Cloudinary plan</legend>
+          <legend className="text-[12px] text-ink-10">Cloudinary plan</legend>
           <div className="mt-2 grid grid-cols-3 gap-2">
             {plans.map((plan) => (
               <button
@@ -171,18 +164,10 @@ export function Calculator() {
                 type="button"
                 onClick={() => selectPlan(plan.id)}
                 aria-pressed={planId === plan.id}
-                className={cn(
-                  fieldShell,
-                  "px-2 py-1.5 text-left transition-all",
-                  focusRing,
-                  pressable,
-                  planId === plan.id
-                    ? "border-foreground"
-                    : "hover:border-foreground/30",
-                )}
+                className={cn("choice px-2.5 py-2 text-left", pressable)}
               >
-                <span className="block text-xs font-medium">{plan.name}</span>
-                <span className="block text-[11px] text-muted-foreground">
+                <span className="block text-[12px] font-medium text-ink-12">{plan.name}</span>
+                <span className="block text-[11px] text-ink-10">
                   {usd(plan.monthlyUsd)}/mo
                 </span>
               </button>
@@ -196,7 +181,7 @@ export function Calculator() {
           aria-expanded={detailed}
           aria-controls={fieldsId}
           className={cn(
-            "flex w-full items-center justify-between gap-2 rounded-sm border-b border-border pb-2 text-xs font-medium transition-all lg:hidden",
+            "flex w-full items-center justify-between gap-2 rounded-sm border-b-[0.5px] border-hair pb-2 text-[12px] font-medium text-ink-11 transition-all lg:hidden",
             focusRing,
             pressable,
           )}
@@ -204,7 +189,7 @@ export function Calculator() {
           Or detail your usage
           <ChevronDown
             className={cn(
-              "size-4 text-muted-foreground transition-transform",
+              "size-4 text-ink-10 transition-transform",
               detailed && "rotate-180",
             )}
             aria-hidden
@@ -235,16 +220,14 @@ export function Calculator() {
       </aside>
 
       {/* Results */}
-      <div className="flex flex-col bg-background">
-        <div className="p-6 sm:px-6 sm:py-10">
-          <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground/80">
-            Your monthly cost
-          </p>
-          <p className="mt-2 text-2xl font-semibold tracking-[-0.025em] sm:text-3xl">
+      <div className={cn("flex flex-col p-3", tile)}>
+        <div className="px-3 pt-5 pb-7 sm:px-5 sm:pt-7">
+          <p className="text-[13px] text-ink-10">Your monthly cost</p>
+          <p className="mt-2 text-[32px] leading-9 font-medium tracking-[-0.03em] text-ink-12 tabular-nums md:text-[40px] md:leading-[44px]">
             {savedPerMonth > 0 ? (
               <>
                 You save {usd(savedPerMonth)}
-                <span className="text-muted-foreground"> / month</span>
+                <span className="text-ink-9"> / month</span>
               </>
             ) : bothFree ? (
               "Both are free at this usage"
@@ -253,7 +236,7 @@ export function Calculator() {
               // small workload. Saying so beats quoting a negative saving.
               <>
                 {usd(cloud.monthlyUsd)}
-                <span className="text-muted-foreground">
+                <span className="text-ink-9">
                   {" "}
                   / month on Openinary Cloud
                 </span>
@@ -261,8 +244,8 @@ export function Calculator() {
             )}
           </p>
           {savedPerMonth > 0 && (
-            <p className="mt-1 text-sm text-muted-foreground">
-              {savedPercent}% less than Cloudinary, {usd(savedPerMonth * 36)} over
+            <p className="mt-2 text-[14px] text-ink-10">
+              <span className="text-ok">{savedPercent}% less</span> than Cloudinary, {usd(savedPerMonth * 36)} over
               three years.
             </p>
           )}
@@ -271,7 +254,7 @@ export function Calculator() {
         {/* Full bleed, so the hairlines run to both edges of the panel like
             every other rule on the page instead of stopping short in the
             padding. */}
-        <div className="grid flex-1 border-y border-border bg-background sm:grid-cols-2">
+        <div className="grid flex-1 gap-3 sm:grid-cols-2">
           <Column name="Cloudinary" cost={cloudinary} tone="rival" />
           <Column name="Openinary Cloud" cost={cloud} highlighted />
         </div>
@@ -280,7 +263,7 @@ export function Calculator() {
             yourself is cheaper in cash at almost any volume, which is exactly
             why it reads as a footnote: the sentence has to carry the part of
             the price that is not on the invoice. */}
-        <p className="p-6 text-xs leading-relaxed text-muted-foreground">
+        <p className="px-3 pt-5 pb-2 text-[12px] leading-[18px] text-ink-10 sm:px-5">
           Rather run Openinary yourself? Roughly{" "}
           <span className="tabular-nums">
             {usdRough(selfHosted.monthlyUsd)}
@@ -297,7 +280,7 @@ export function Calculator() {
           , and Openinary does not guarantee any saving.
         </p>
 
-        <div className="px-6 pb-6 lg:hidden">{startFree}</div>
+        <div className="px-3 pt-3 pb-3 lg:hidden">{startFree}</div>
       </div>
 
     </div>
@@ -346,9 +329,9 @@ function UsageField({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <Label htmlFor={inputId} className="text-xs font-medium">
+        <Label htmlFor={inputId} className="text-[12px] font-medium text-ink-11">
           {label}{" "}
-          <span className="font-normal text-muted-foreground">{unit}</span>
+          <span className="font-normal text-ink-9">{unit}</span>
         </Label>
         <div className="flex items-center gap-1">
           <Tooltip>
@@ -358,7 +341,7 @@ function UsageField({
                 // Hidden through the disabled state rather than a class of its
                 // own: the button's disabled:opacity-50 carries a pseudo-class
                 // and outweighs a plain opacity-0.
-                className="size-6 opacity-100 transition-opacity disabled:opacity-0"
+                className="size-6 text-ink-10 opacity-100 transition-opacity hover:bg-ink-4 hover:text-ink-12 disabled:opacity-0"
                 disabled={!showReset}
                 onClick={() => {
                   resetToDefault();
@@ -374,11 +357,8 @@ function UsageField({
               Back to {startedAt.toLocaleString("en-US")}
             </TooltipContent>
           </Tooltip>
-          <Input
-            className={cn(
-              fieldShell,
-              "h-7 w-20 px-2 py-0 text-right text-xs tabular-nums shadow-none",
-            )}
+          <input
+            className="field h-8 w-24 px-2.5 text-right text-[12px] tabular-nums"
             id={inputId}
             inputMode="numeric"
             onBlur={() => commit(inputValues[0] ?? "")}
@@ -421,29 +401,31 @@ function Column({
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 p-6 [&:not(:last-child)]:border-b sm:p-6 sm:[&:not(:last-child)]:border-b-0 sm:[&:not(:last-child)]:border-r",
-        highlighted ? panelSurface : "bg-background",
+        "flex flex-col gap-3 rounded-[12px] p-5",
+        highlighted
+          ? "bg-well shadow-[inset_0_0_0_1px_rgb(77_108_243/0.55)]"
+          : "bg-well shadow-rule-strong",
       )}
     >
       <div>
         {/* No sr-only note on the highlight any more: it used to mark the
             cheapest column, and now it marks ours, which the name already
             says. */}
-        <p className="text-sm font-medium">{name}</p>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[14px] font-medium text-ink-12">{name}</p>
+        <p className="text-[12px] text-ink-10">
           {cost.planName ?? " "}
         </p>
       </div>
       <p
         className={cn(
-          "text-xl font-semibold tabular-nums tracking-[-0.02em]",
-          tone === "rival" && "text-muted-foreground",
+          "text-[28px] leading-8 font-medium tabular-nums tracking-[-0.03em] text-ink-12",
+          tone === "rival" && "text-ink-10",
         )}
       >
         {usd(cost.monthlyUsd)}
-        <span className="text-xs font-normal text-muted-foreground"> /mo</span>
+        <span className="text-[12px] font-normal tracking-normal text-ink-10"> /mo</span>
       </p>
-      <ul className="mt-auto flex flex-col gap-1 border-t border-border pt-3 text-xs text-muted-foreground">
+      <ul className="mt-auto flex flex-col gap-1.5 border-t-[0.5px] border-hair pt-3 text-[12px] text-ink-10">
         {cost.lines.length === 0 ? (
           <li>Nothing to pay</li>
         ) : (

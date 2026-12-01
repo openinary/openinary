@@ -10,10 +10,10 @@ import { cn } from "@/lib/utils";
 
 /**
  * The product film (37.5 s loop with its own score), in a light and a dark cut. Source: apps/marketing/film.
- * CSS shows the cut for the current theme from the first frame; which one to
- * *play* follows next-themes' resolvedTheme, not the DOM, since the theme
- * class can land after this effect runs. Both are preload="none", so only the
- * played cut downloads.
+ * CSS shows the cut for the theme around it from the first frame (the home
+ * tile is a dark island, so there it is always the dark cut). The effect runs
+ * again when next-themes' resolvedTheme changes and plays whichever cut is
+ * shown. Both are preload="none", so only the played cut downloads.
  *
  * Browsers only autoplay muted video, so it starts muted; turning the sound on
  * restarts it so the score reads from the top. With reduced motion it never
@@ -25,7 +25,8 @@ const CUTS = [
   { src: "/product/film-dark.mp4", poster: "/product/film-dark-poster.jpg", className: "hidden dark:block" },
 ] as const;
 
-const cutFor = (theme: string) => (theme === "dark" ? 1 : 0);
+/** The cut CSS is showing. */
+const shownOf = (films: (HTMLVideoElement | null)[]) => films.find((f) => f && getComputedStyle(f).display !== "none") ?? null;
 
 /**
  * Turning the sound on straight from the top of the page brings the film to
@@ -53,7 +54,7 @@ export function ProductFilm({ className }: { className?: string }) {
 
   useEffect(() => {
     if (!resolvedTheme) return;
-    const v = refs.current[cutFor(resolvedTheme)];
+    const v = shownOf(refs.current);
     if (!v) return;
     for (const other of refs.current) {
       if (!other || other === v) continue;
@@ -66,8 +67,7 @@ export function ProductFilm({ className }: { className?: string }) {
   }, [resolvedTheme]);
 
   function toggleSound() {
-    if (!resolvedTheme) return;
-    const v = refs.current[cutFor(resolvedTheme)];
+    const v = shownOf(refs.current);
     if (!v) return;
     if (v.muted) {
       v.currentTime = 0;

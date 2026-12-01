@@ -12,6 +12,7 @@ import Render from "./components/Render.astro";
 import AgentPrompt from "./components/AgentPrompt.astro";
 import Plan from "./components/Plan.astro";
 import PlanTable from "./components/PlanTable.astro";
+import ForAgents from "./components/ForAgents.astro";
 import { AccordionGroup } from "./components/ui/accordion";
 import { CardGrid } from "./components/ui/card-grid";
 import { Frame } from "./components/ui/frame";
@@ -28,6 +29,7 @@ import Warning from "./components/mdx/Warning.astro";
 export const components = {
   Accordion,
   AgentPrompt,
+  ForAgents,
   AccordionGroup,
   Aside,
   Card,

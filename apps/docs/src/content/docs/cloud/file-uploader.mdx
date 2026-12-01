@@ -42,7 +42,7 @@ The token names its own bucket, so editing the form fields cannot redirect an up
 
 ## Prerequisites
 
-- A Cloud account, see [Cloud Quickstart](/cloud/quickstart).
+- A Cloud account, see [Cloud Quickstart](/quickstart).
 - An **API key** pinned to the bucket you want uploads to land in.
 - A project set up for shadcn/ui (`components.json` present), with the shadcn CLI **v3 or later** for namespaced registries.
 
@@ -91,7 +91,7 @@ Nothing else. No `API_SECRET`, no `CORS_ORIGIN` allow-list, no `MAX_FILE_SIZE_MB
 </Warning>
 
 <Tabs>
-  <Tab title="Next.js (App Router)">
+  <TabItem label="Next.js (App Router)">
     ```ts title="app/api/upload-token/route.ts"
     import { NextResponse } from "next/server";
     import { signUpload } from "@/lib/upload-token";
@@ -113,8 +113,8 @@ Nothing else. No `API_SECRET`, no `CORS_ORIGIN` allow-list, no `MAX_FILE_SIZE_MB
       return NextResponse.json(signed);
     }
     ```
-  </Tab>
-  <Tab title="Express">
+  </TabItem>
+  <TabItem label="Express">
     ```ts
     import express from "express";
     import { signUpload } from "./lib/upload-token";
@@ -130,8 +130,8 @@ Nothing else. No `API_SECRET`, no `CORS_ORIGIN` allow-list, no `MAX_FILE_SIZE_MB
       res.json(signed);
     });
     ```
-  </Tab>
-  <Tab title="Cloudflare Workers">
+  </TabItem>
+  <TabItem label="Cloudflare Workers">
     ```ts
     import { signUpload } from "./lib/upload-token";
     
@@ -147,7 +147,7 @@ Nothing else. No `API_SECRET`, no `CORS_ORIGIN` allow-list, no `MAX_FILE_SIZE_MB
       },
     };
     ```
-  </Tab>
+  </TabItem>
 </Tabs>
 
 ## Usage

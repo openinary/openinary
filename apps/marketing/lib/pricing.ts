@@ -100,7 +100,7 @@ export const paidPitch = [
 export const paidLines = [
   ...paidPitch,
   ...rateLines.map((r) => `${r.label}: ${r.value}`),
-  `${buckets(paidPlan.buckets)}, ${people(paidPlan.seats)}`,
+  `${paidPlan.buckets}+ buckets, ${paidPlan.seats}+ team members`,
 ];
 
 /** Fills plan figures into copy kept as data (data/competitors.json). */

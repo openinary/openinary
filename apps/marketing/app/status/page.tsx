@@ -61,10 +61,15 @@ export default async function StatusPage() {
 
   return (
     <SiteShell>
-      <Container className="max-w-[880px] pt-16 pb-24 md:pt-24">
-        <H1 className="md:text-[56px]">Status</H1>
+      <Container className="max-w-[880px] pt-16 pb-20 md:pt-[90px]">
+        <div className="hero-compact min-h-[290px]">
+          <H1>Status</H1>
+          <p className="mt-5 max-w-[460px] text-[16px] leading-[26px] tracking-[-0.01em] text-lede">
+            The API, media delivery and the dashboard, checked every minute.
+          </p>
+        </div>
 
-        <div className={cn("mt-8 flex items-center gap-3 rounded-xl px-5 py-4", BANNER[status.impact])} role="status">
+        <div className={cn("flex items-center gap-3 rounded-xl px-5 py-4", BANNER[status.impact])} role="status">
           <span className={cn("size-2.5 shrink-0 rounded-full", DOT[status.impact])} aria-hidden />
           <p className="text-[17px] font-medium text-ink-12">{OVERALL_LABEL[status.impact]}</p>
           <p className="ml-auto hidden text-[13px] text-ink-10 sm:block">Checked {when(status.checkedAt)}</p>

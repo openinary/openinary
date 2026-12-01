@@ -8,7 +8,9 @@ export async function submitEnterprise(formData: FormData) {
     const company = formData.get("company") as string;
     const teamSize = formData.get("teamSize") as string;
     const monthlyVolume = formData.get("monthlyVolume") as string;
-    const message = formData.get("message") as string;
+    const topic = formData.get("topic") as string;
+    // No Attio column for the topic: it leads the message instead.
+    const message = [topic && `Topic: ${topic}`, formData.get("message") as string].filter(Boolean).join("\n\n");
 
     if (!email || !company) {
       return { success: false, error: "Email and company are required" };

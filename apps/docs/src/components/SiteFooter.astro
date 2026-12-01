@@ -3,9 +3,17 @@
  * The bottom bar of the marketing site's footer
  * (apps/marketing/components/site/shell.tsx), under every docs page.
  */
+import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
 import GitHubMark from "./GitHubMark.astro";
 import { legalLinks as legal } from "./nav";
-import { REPO_URL, focusRing } from "./site";
+import { REPO_URL } from "./site";
+
+// The marketing footer's switch (apps/marketing/components/site/theme-switch.tsx).
+const themes = [
+  { value: "system", label: "System theme", icon: "lucide:monitor" },
+  { value: "light", label: "Light theme", icon: "lucide:sun" },
+  { value: "dark", label: "Dark theme", icon: "lucide:moon" },
+];
 ---
 
 <footer class="mt-16 flex flex-col gap-4 border-t-[0.5px] border-ink-4 py-5 text-[12px] text-ink-10 sm:flex-row sm:items-center sm:justify-between" data-pagefind-ignore>
@@ -17,53 +25,31 @@ import { REPO_URL, focusRing } from "./site";
     <span>AGPL-3.0</span>
   </div>
   <div class="flex items-center gap-4">
-    <button type="button" data-site-theme class:list={["w-fit cursor-pointer rounded-sm transition-colors hover:text-ink-12", focusRing]}>
-      Theme: <span data-site-theme-label>System</span>
-    </button>
+    <div data-site-theme role="radiogroup" aria-label="Theme" class="inline-flex gap-0.5 rounded-full p-0.5 shadow-[inset_0_0_0_0.5px_var(--ink-4)]">
+      {themes.map((t) => (
+        <button
+          type="button"
+          role="radio"
+          aria-checked="false"
+          aria-label={t.label}
+          data-value={t.value}
+          class="grid size-6 cursor-pointer place-items-center rounded-full text-ink-9 transition-colors duration-150 hover:text-ink-12 aria-checked:bg-chip aria-checked:text-ink-12 aria-checked:shadow-[inset_0_0_0_0.5px_var(--ink-4)]"
+        >
+          <Icon name={t.icon} class="size-3.5" />
+        </button>
+      ))}
+    </div>
     <a href={REPO_URL} target="_blank" rel="noopener noreferrer" aria-label="Openinary on GitHub" class="text-ink-10 transition-colors hover:text-ink-12">
       <GitHubMark />
     </a>
   </div>
 </footer>
 
+
 <script>
-  import { THEME_STORAGE_KEY } from "@openinary/site";
-
-  // "Theme: System", like the marketing footer: each click moves to the next.
-  // Same localStorage key as the marketing site, so the choice follows you.
-  const order = ["system", "light", "dark"] as const;
-  type Theme = (typeof order)[number];
-  const label: Record<Theme, string> = { system: "System", light: "Light", dark: "Dark" };
-
-  const read = (): Theme => {
-    try {
-      const v = localStorage.getItem(THEME_STORAGE_KEY);
-      return v === "light" || v === "dark" ? v : "system";
-    } catch {
-      return "system";
-    }
-  };
-
-  const sync = () => {
-    const current = read();
-    const next = order[(order.indexOf(current) + 1) % order.length];
-    document.querySelectorAll<HTMLElement>("[data-site-theme]").forEach((b) => {
-      b.querySelector("[data-site-theme-label]")!.textContent = label[current];
-      b.setAttribute("aria-label", `Theme: ${label[current]}. Switch to ${label[next]}`);
-    });
-  };
-
   document.addEventListener("click", (e) => {
-    if (!(e.target as Element).closest?.("[data-site-theme]")) return;
-    const next = order[(order.indexOf(read()) + 1) % order.length];
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, next);
-    } catch {
-      // Storage blocked: the change lasts for this page only.
-    }
-    (window as { __nbApplyTheme?: (mode?: "light" | "dark") => void }).__nbApplyTheme?.(next === "system" ? undefined : next);
-    sync();
+    const b = (e.target as Element).closest?.<HTMLButtonElement>("[data-site-theme] button");
+    if (!b?.dataset.value) return;
+    (window as { __nbApplyTheme?: (pref: string) => void }).__nbApplyTheme?.(b.dataset.value);
   });
-  document.addEventListener("astro:page-load", sync);
-  sync();
 </script>

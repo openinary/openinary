@@ -105,7 +105,7 @@ The component needs a `sign()` function that returns a presigned signature. Back
 </Warning>
 
 <Tabs>
-  <Tab title="Next.js (App Router)">
+  <TabItem label="Next.js (App Router)">
     ```ts title="app/api/upload-token/route.ts"
     import { NextResponse } from "next/server";
     import { signUpload } from "@/lib/upload-token";
@@ -127,8 +127,8 @@ The component needs a `sign()` function that returns a presigned signature. Back
       return NextResponse.json(signed);
     }
     ```
-  </Tab>
-  <Tab title="Express">
+  </TabItem>
+  <TabItem label="Express">
     ```ts
     import express from "express";
     import { signUpload } from "./lib/upload-token";
@@ -144,8 +144,8 @@ The component needs a `sign()` function that returns a presigned signature. Back
       res.json(signed);
     });
     ```
-  </Tab>
-  <Tab title="Cloudflare Workers">
+  </TabItem>
+  <TabItem label="Cloudflare Workers">
     ```ts
     import { signUpload } from "./lib/upload-token";
     
@@ -160,7 +160,7 @@ The component needs a `sign()` function that returns a presigned signature. Back
       },
     };
     ```
-  </Tab>
+  </TabItem>
 </Tabs>
 
 Keep `expiresIn` short. It only has to live long enough to start the upload, so 60 to 300 seconds is plenty, and the server clamps it to 3600 anyway.
@@ -168,7 +168,7 @@ Keep `expiresIn` short. It only has to live long enough to start the upload, so 
 ## Usage
 
 <Tabs>
-  <Tab title="Next.js">
+  <TabItem label="Next.js">
     ```tsx
     "use client";
     
@@ -190,8 +190,8 @@ Keep `expiresIn` short. It only has to live long enough to start the upload, so 
       );
     }
     ```
-  </Tab>
-  <Tab title="Vite / React">
+  </TabItem>
+  <TabItem label="Vite / React">
     ```tsx
     import { FileUploader } from "@/components/openinary/file-uploader";
     
@@ -209,8 +209,8 @@ Keep `expiresIn` short. It only has to live long enough to start the upload, so 
       );
     }
     ```
-  </Tab>
-  <Tab title="Restricted type/size + transformations">
+  </TabItem>
+  <TabItem label="Restricted type/size + transformations">
     ```tsx
     <FileUploader
       sign={sign} // your signing endpoint should scope folder to "uploads/avatars"
@@ -222,7 +222,7 @@ Keep `expiresIn` short. It only has to live long enough to start the upload, so 
       onSuccess={(files) => setAvatar(files[0].url)}
     />
     ```
-  </Tab>
+  </TabItem>
 </Tabs>
 
 ## Props

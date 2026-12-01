@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { TerminalMock } from "@/components/site/mocks";
-import { FinalCta, PageHero, SiteShell, SkyStage } from "@/components/site/shell";
+import { FaqBlock, FinalCta, PageHero, SiteShell, SkyStage, SplitHeading } from "@/components/site/shell";
 import { solutionBySlug, solutions } from "@/components/site/solutions-data";
-import { CheckList, Container, H2, InfoTile, ShotTile, Sky, TextLink } from "@/components/site/ui";
+import { ButtonLink, CheckList, Container, ShotTile } from "@/components/site/ui";
+import { APP_URL } from "@openinary/site";
+import { StartLabel } from "@/components/site/signed-in";
 
 export function generateStaticParams() {
   return solutions.map(({ slug }) => ({ slug }));
@@ -28,49 +29,52 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
 
   return (
     <SiteShell>
-      <PageHero title={s.title} lede={s.lede} location={`solution_${s.slug}_hero`} />
+      <PageHero
+        eyebrow={s.audience}
+        title={s.title}
+        lede={s.lede}
+        location={`solution_${s.slug}_hero`}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <ButtonLink href={APP_URL} data-track-event="cloud_cta_clicked" data-track-prop-location={`solution_${s.slug}_hero`}>
+              <StartLabel />
+            </ButtonLink>
+            {s.next.hero}
+          </div>
+        }
+        note={s.next.heroNote ?? "Free plan, no card required."}
+        shot
+      />
 
       <SkyStage tone={s.heroTone}>{s.hero}</SkyStage>
 
-      <Container className="pt-20 md:pt-28">
-        <H2 muted={s.section.muted}>{s.section.title}</H2>
+      <Container className="pt-[120px]">
+        <SplitHeading title={s.section} />
         <ul className="mt-12 grid gap-3 md:grid-cols-2">
           {s.cards.map((c) => (
-            <ShotTile key={c.title} tone={c.tone} shot={c.shot} title={c.title} muted={c.muted} body={c.body}>
+            <ShotTile key={c.title} shot={c.shot} title={c.title} body={c.body} shotClassName="aspect-[16/10]" zoom="scale-[1.05] lg:scale-[1.25]">
               <CheckList items={c.checks} className="mt-5" />
             </ShotTile>
           ))}
         </ul>
       </Container>
 
-      <Container className="pt-20 md:pt-28">
-        <div className="grid items-center gap-10 rounded-lg bg-tile p-6 md:grid-cols-[1fr_1.3fr] md:p-12">
-          <div>
-            <H2 muted={s.hood.muted}>{s.hood.title}</H2>
-            <p className="mt-4 max-w-[380px] text-[13px] leading-5 text-ink-11">{s.hood.body}</p>
-            <div className="mt-6 flex flex-col items-start gap-2">
-              {s.hood.links.map((l) => (
-                <TextLink key={l.href} href={l.href}>
-                  {l.label}
-                </TextLink>
-              ))}
-            </div>
-          </div>
-          <Sky tone="dusk" className="rounded-lg p-4 md:p-6">
-            <TerminalMock title={s.hood.terminal.title} lines={s.hood.terminal.lines} />
-          </Sky>
-        </div>
-        <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {s.specs.map((spec) => (
-            <li key={spec.title}>
-              <InfoTile title={spec.title} body={spec.body} className="h-full" />
+      <Container className="pt-[120px]">
+        <SplitHeading title="Switch in three steps." />
+        <ol className="mt-10 grid gap-6 md:grid-cols-3">
+          {s.steps.map((step, i) => (
+            <li key={step.title} className="border-t-[0.5px] border-hair pt-5">
+              <span className="font-mono text-[12px] leading-4 text-ink-9">{String(i + 1).padStart(2, "0")}</span>
+              <h3 className="mt-2 text-[16px] leading-6 font-medium tracking-[-0.015em]">{step.title}</h3>
+              <p className="mt-2 max-w-[340px] text-[14px] leading-[22px] tracking-[-0.005em] text-ink-10">{step.body}</p>
             </li>
           ))}
-        </ul>
+        </ol>
       </Container>
 
-      <div className="pt-16" />
-      <FinalCta location={`solution_${s.slug}_cta`} title={s.cta.title} body={s.cta.body} />
+      <FaqBlock title="Before you switch." faqs={s.faqs} ask={s.next.ask} />
+
+      <FinalCta location={`solution_${s.slug}_cta`} title={s.cta} secondary={s.next.final} install={s.next.install ?? false} />
     </SiteShell>
   );
 }

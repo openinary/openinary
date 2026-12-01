@@ -30,11 +30,11 @@ const plain = !hasLeading && !badge;
   {...attrs}
 >
   {plain ? (
-    label
+    <span class="min-w-0 truncate">{label}</span>
   ) : (
     <Fragment>
       <slot name="leading" />
-      {badge ? <span>{label}</span> : label}
+      <span class="min-w-0 truncate">{label}</span>
       {badge &&
         (typeof badge === "string" ? (
           <Badge text={badge} />

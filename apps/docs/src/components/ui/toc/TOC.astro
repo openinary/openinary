@@ -17,7 +17,7 @@ const { headings, class: className, ...attrs } = Astro.props;
 
 {headings.length > 0 && (
   <div data-slot="toc" data-nb-toc class={cn("toc-container", className)} {...attrs}>
-    <h2 class="mb-2 text-sm font-semibold text-foreground">On this page</h2>
+    <h2 class="mb-3 text-[12px]/4 font-medium text-ink-9">On this page</h2>
     <nav aria-label="Table of contents" class="relative">
       <svg
         data-nb-toc-rail
@@ -62,7 +62,7 @@ const { headings, class: className, ...attrs } = Astro.props;
                 href={`#${h.slug}`}
                 data-nb-toc-link
                 data-nb-slug={h.slug}
-                class="grid grid-cols-1 border-s-2 border-border ps-5 py-1.5 text-[0.8125rem] leading-5 text-muted-foreground no-underline transition-colors duration-150 hover:border-foreground/20 hover:text-foreground aria-[current=true]:font-medium aria-[current=true]:text-foreground"
+                class="grid grid-cols-1 border-s-2 border-ink-4 ps-3.5 py-[5px] text-[0.8125rem] leading-5 text-ink-11 no-underline transition-colors duration-150 hover:border-foreground/20 hover:text-foreground aria-[current=true]:font-medium aria-[current=true]:text-foreground"
                 style={`margin-inline-start: calc(${indent}rem - 0.125rem);`}
               >
                 <span class="col-start-1 row-start-1 [overflow-wrap:anywhere]">{h.text}</span>

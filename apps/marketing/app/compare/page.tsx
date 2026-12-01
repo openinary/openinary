@@ -17,11 +17,11 @@ export default function CompareIndexPage() {
   return (
     <SiteShell>
       <PageHero
-        title="Openinary, side by side. And when to pick the other one."
-        lede="Every comparison lists where each one starts, the facts we checked on their own site, and an honest case for choosing them."
+        title="Openinary, side by side."
+        lede="Facts checked on each rival's own site, and when to pick them instead."
         location="compare_index_hero"
       />
-      <Container className="pb-16">
+      <Container>
         <ul className="border-b-[0.5px] border-rule">
           {Object.values(competitorsData.competitors).map((c) => (
             <li key={c.slug}>

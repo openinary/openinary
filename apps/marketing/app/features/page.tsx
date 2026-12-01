@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { FinalCta, PageHero, SiteShell, SplitHeading } from "@/components/site/shell";
-import { Container, InfoTile, Sky, focusRing } from "@/components/site/ui";
+import { ArrowDown, ArrowRight } from "lucide-react";
+
+import { HeroShot } from "@/components/site/dashboard-shot";
+import { Container, InfoTile, focusRing } from "@/components/site/ui";
 import { DOCS_URL } from "@openinary/site";
 import { cn } from "@/lib/utils";
 
@@ -78,6 +81,7 @@ const groups: Group[] = [
       { title: "Storage prefix", body: "Serve a bucket something else already writes to, without moving an object.", href: d("configuration/storage") },
       { title: "Local disk", body: "No bucket yet? Start on disk and switch later.", href: d("configuration/storage") },
       { title: "Cloud buckets", body: "Isolated buckets per account, with keys pinned to one bucket.", href: d("cloud/overview") },
+      { title: "Your bucket on Cloud", body: "Connect your own S3-compatible bucket to Openinary Cloud. Its storage is not billed.", href: d("cloud/buckets"), badge: "Pay as you go" },
     ],
   },
   {
@@ -90,6 +94,8 @@ const groups: Group[] = [
       { title: "Playgrounds", body: "Try transformations on images and video before you write a URL.", href: d("changelog") },
       { title: "API keys", body: "Create, expire and revoke keys. Hashed before they are stored.", href: d("api-reference/api-keys/create") },
       { title: "Quick actions", body: "Every page, tool and setting on Cmd or Ctrl+K.", href: d("changelog") },
+      { title: "Teams and roles", body: "Invite people to the account and give each one a role, on Cloud and self-hosted.", href: d("cloud/teams") },
+      { title: "MCP server", body: "Claude Code, Cursor or Codex upload, list and transform your files for you.", href: d("cloud/agent-setup"), badge: "Cloud" },
     ],
   },
   {
@@ -114,56 +120,52 @@ export default function FeaturesPage() {
       <PageHero
         title={
           <>
-            Everything Openinary does.
-            <br /> Each one in the docs.
+            Every feature, with its docs.
           </>
         }
-        lede="Every part of Openinary, grouped the way the docs group it. Each one links to its guide, so you can see exactly how it works before you sign up."
+        lede="See exactly how each one works before you sign up."
         location="features_hero"
+        shot
         note={`${total} features, and counting.`}
       />
 
-      <Container>
-        <Sky tone="clear" className="rounded-lg px-4 py-10 md:px-16 md:py-14">
-          <div className="shot-rim">
-            <ul className="grid gap-px overflow-hidden rounded-[11px] bg-ink-4 sm:grid-cols-2 lg:grid-cols-4">
-              {groups.map((g) => (
-                <li key={g.id}>
-                  <Link
-                    href={`#${g.id}`}
-                    className={cn("flex h-full items-center justify-between gap-3 bg-panel px-4 py-3.5 transition-colors hover:bg-rule", focusRing)}
-                  >
-                    <span>
-                      <span className="block text-[14px] text-ink-12">{g.title}</span>
-                      <span className="block text-[12px] text-ink-10">{g.features.length} features</span>
-                    </span>
-                    <span aria-hidden className="text-ink-10">↓</span>
-                  </Link>
-                </li>
-              ))}
-              <li>
-                <Link
-                  href={DOCS_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={cn("flex h-full items-center justify-between gap-3 bg-panel px-4 py-3.5 transition-colors hover:bg-rule", focusRing)}
-                >
-                  <span>
-                    <span className="block text-[14px] text-ink-12">Docs</span>
-                    <span className="block text-[12px] text-ink-10">Read the docs</span>
-                  </span>
-                  <span aria-hidden className="text-ink-10">↗</span>
-                </Link>
-              </li>
-            </ul>
-          </div>
-        </Sky>
+      <HeroShot page="asset" />
+
+      <Container className="pt-8">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {groups.map((g) => (
+            <li key={g.id}>
+              <Link
+                href={`#${g.id}`}
+                className={cn("group flex h-full items-center justify-between gap-3 rounded-[16px] bg-tile px-5 py-4 transition-colors hover:bg-ink-3", focusRing)}
+              >
+                <span>
+                  <span className="block text-[16px] leading-6 font-medium tracking-[-0.015em] text-ink-12">{g.title}</span>
+                  <span className="block text-[13px] leading-5 text-ink-10">{g.features.length} features</span>
+                </span>
+                <ArrowDown aria-hidden className="size-4 text-ink-10 transition-transform group-hover:translate-y-0.5" />
+              </Link>
+            </li>
+          ))}
+          <li>
+            <Link
+              href={DOCS_URL}
+              className={cn("group flex h-full items-center justify-between gap-3 rounded-[16px] px-5 py-4 shadow-[inset_0_0_0_0.5px_var(--line)] transition-shadow hover:shadow-[inset_0_0_0_0.5px_var(--ink-9)]", focusRing)}
+            >
+              <span>
+                <span className="block text-[16px] leading-6 font-medium tracking-[-0.015em] text-ink-12">Docs</span>
+                <span className="block text-[13px] leading-5 text-ink-10">Every guide, in one place</span>
+              </span>
+              <ArrowRight aria-hidden className="size-4 text-ink-10 transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          </li>
+        </ul>
       </Container>
 
       {groups.map((g) => (
-        <Container key={g.id} id={g.id} className="pt-20 md:pt-24">
-          <SplitHeading title={g.title} aside={g.lede} />
-          <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <Container key={g.id} id={g.id} className="scroll-mt-6 pt-[120px]">
+          <SplitHeading title={g.title} />
+          <ul className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {g.features.map((f) => (
               <li key={f.title}>
                 <InfoTile {...f} className="h-full" />
@@ -173,7 +175,6 @@ export default function FeaturesPage() {
         </Container>
       ))}
 
-      <div className="pt-16" />
       <FinalCta location="features_cta" />
     </SiteShell>
   );

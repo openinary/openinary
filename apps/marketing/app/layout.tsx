@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { MarkPlay } from "@/components/site/mark-play";
 import { SmoothScroll } from "@/components/site/smooth-scroll";
-import { Geist_Mono, Mona_Sans } from "next/font/google";
+import { Geist, Geist_Mono, Mona_Sans } from "next/font/google";
 import "lenis/dist/lenis.css";
 import "../styles/index.css";
 import { ThemeProvider } from "next-themes";
@@ -10,6 +10,11 @@ import { SITE_URL, THEME_STORAGE_KEY } from "@openinary/site";
 
 const monaSans = Mona_Sans({
   variable: "--font-mona",
+  subsets: ["latin"],
+});
+
+const geist = Geist({
+  variable: "--font-geist",
   subsets: ["latin"],
 });
 
@@ -44,7 +49,7 @@ export default function RootLayout({
       lang="en"
       // The font variables go on <html>: Tailwind sets font-family there, and a
       // variable defined lower down leaves it invalid, so the system font shows.
-      className={`${monaSans.variable} ${geistMono.variable}`}
+      className={`${geist.variable} ${monaSans.variable} ${geistMono.variable}`}
       suppressHydrationWarning
     >
       <head>
@@ -66,7 +71,7 @@ export default function RootLayout({
         <ThemeProvider
           attribute="class"
           storageKey={THEME_STORAGE_KEY}
-          defaultTheme="system"
+          defaultTheme="dark"
           enableSystem
           disableTransitionOnChange
         >

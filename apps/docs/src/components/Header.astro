@@ -1,108 +1,103 @@
 ---
 /**
- * The marketing site's header (apps/marketing/components/site/header.tsx),
- * drawn from the same @openinary/site data: the same menus, links and
- * buttons. No search here: it sits at the top of the sidebar. Like the site,
- * no menu item is marked as the current one.
+ * The bar over the content: where you are on the
+ * left (Docs, then the page's trail), the site's two account buttons on the
+ * right. The logo, search and sections live in the sidebar beside it.
  */
-import type { SidebarSection } from "@cloudflare/nimbus-docs/types";
+import type { Breadcrumb } from "@cloudflare/nimbus-docs/types";
 import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
+import { withBase } from "@cloudflare/nimbus-docs/runtime";
 import GitHubMark from "./GitHubMark.astro";
 import Mark from "./Mark.astro";
-import MenuLink from "./MenuLink.astro";
-import { headerLinks, productMenu, resourcesMenu, solutionsMenu } from "./nav";
-import { APP_URL, REPO_URL, buttonClass, focusRing, linkClass, site } from "./site";
+import { APP_URL, REPO_URL, buttonClass, focusRing, site } from "./site";
 
 interface Props {
-  /** Astro collection id for the current page, forwarded from DocsLayout. */
-  collection?: string;
-  /** Astro entry id for the current page, forwarded from DocsLayout. */
-  entryId?: string;
+  /** The page's trail, from DocsLayout. The first crumb (the docs home) reads "Docs". */
+  breadcrumbs?: Breadcrumb[];
   /** Whether the page has a sidebar for the phone menu button to open. */
   showSidebar?: boolean;
-  sections?: SidebarSection[];
 }
 
-const { showSidebar = true } = Astro.props;
-
-const menus = [
-  { label: "Product", items: productMenu },
-  { label: "Solutions", items: solutionsMenu },
-  { label: "Resources", items: resourcesMenu },
+const { breadcrumbs = [], showSidebar = true } = Astro.props;
+const home = withBase("/", import.meta.env.BASE_URL);
+// Docs first, then the page's trail without its own home crumb.
+const trail: Breadcrumb[] = [
+  { label: "Docs", href: "/" },
+  ...breadcrumbs.filter((c, i) => !(i === 0 && (c.href === "/" || c.href === home))),
 ];
+const resolve = (href: string) => withBase(href, import.meta.env.BASE_URL);
 ---
 
-{/* The bottom hairline shows once the page scrolls, as on the marketing site (header.client.ts). */}
-<header data-site-header class="sticky top-0 z-30 border-b-[0.5px] border-transparent bg-page transition-colors data-scrolled:border-ink-4">
-  <nav data-site-nav aria-label="Main" class="mx-auto flex h-[46px] max-w-[1248px] items-center justify-between gap-4 px-5 md:px-6">
-    <div class="flex items-center gap-6">
-      <a
-        href={site("/")}
-        aria-label="Openinary home"
-        class:list={["flex items-center gap-2 rounded-md text-[15px] font-medium tracking-[-0.02em] text-ink-12 no-underline", focusRing]}
-      >
-        <Mark class="size-[17px] text-mark" />
-        Openinary
-      </a>
+<header data-site-header class="sticky top-0 z-30 flex h-(--nb-header-height) items-center gap-3 border-b-[0.5px] border-ink-4 bg-page/90 px-4 backdrop-blur-md md:px-5">
+  {showSidebar && (
+    <button
+      type="button"
+      aria-label="Open the docs menu"
+      data-menu-btn
+      class:list={["-ml-1.5 grid size-8 place-items-center rounded-lg text-ink-11 hover:bg-chip hover:text-ink-12 md:hidden", focusRing]}
+    >
+      <Icon name="lucide:menu" class="size-[18px]" />
+    </button>
+  )}
+  <a href={site("/")} aria-label="Openinary home" class:list={["flex items-center gap-2.5 rounded-md text-[15px] font-medium tracking-[-0.02em] text-ink-12 no-underline", showSidebar && "md:hidden", focusRing]}>
+    <Mark class="size-[17px] text-mark" />
+    {!showSidebar && <span class="max-sm:hidden">Openinary</span>}
+  </a>
 
-      <ul class="m-0 hidden list-none items-center p-0 md:flex">
-        {menus.map((menu) => (
-          <li class="relative" data-site-menu>
-            <button
-              type="button"
-              aria-expanded="false"
-              aria-haspopup="true"
-              data-site-menu-trigger
-              class={linkClass}
-            >
-              {menu.label}
-              <Icon name="lucide:chevron-down" aria-hidden="true" class="size-3 text-ink-10 transition-transform duration-150 ease-(--ease-out) [[aria-expanded=true]>&]:rotate-180" />
-            </button>
-            {/* pt bridges the gap to the trigger so the pointer can travel into it. */}
-            <div data-state="closed" class="menu-pop absolute top-full -left-2 pt-2.5">
-              <ul class="m-0 grid w-[460px] list-none grid-cols-2 gap-0.5 rounded-xl bg-[var(--popover)] p-1.5 shadow-menu">
-                {menu.items.map((item) => (
-                  <li><MenuLink item={item} /></li>
-                ))}
-              </ul>
-            </div>
+  <nav aria-label="Breadcrumb" class="min-w-0 flex-1">
+    <ol class="m-0 flex min-w-0 list-none items-center gap-2 p-0 text-[13px]/5 font-medium">
+      {trail.map((crumb, i) => {
+        const last = i === trail.length - 1;
+        return (
+          <li class:list={["flex min-w-0 items-center gap-2", !last && i > 0 && "max-sm:hidden"]}>
+            {i > 0 && <Icon name="lucide:chevron-right" aria-hidden="true" class="size-3.5 shrink-0 text-ink-9" />}
+            {last || !crumb.href ? (
+              <span aria-current={last ? "page" : undefined} class:list={["truncate", last ? "text-ink-12" : "text-ink-10"]}>{crumb.label}</span>
+            ) : (
+              <a href={resolve(crumb.href)} class:list={["truncate rounded-sm text-ink-10 no-underline transition-colors hover:text-ink-12", focusRing]}>{crumb.label}</a>
+            )}
           </li>
-        ))}
-        {headerLinks.map((link) => (
-          <li>
-            <a href={link.href} class={linkClass}>{link.label}</a>
-          </li>
-        ))}
-      </ul>
-    </div>
-
-    <div class="flex items-center gap-2">
-      <a href={REPO_URL} target="_blank" rel="noopener noreferrer" class:list={[linkClass, "h-9 gap-1.5 max-lg:hidden"]}>
-        <GitHubMark />
-        Open source
-        <span data-github-stars class="tabular-nums text-ink-10"></span>
-      </a>
-      <a href={APP_URL} target="_blank" rel="noopener noreferrer" data-sign-in class:list={[buttonClass.secondary, "max-sm:hidden"]}>
-        Sign in
-      </a>
-      <a href={APP_URL} target="_blank" rel="noopener noreferrer" class={buttonClass.primary}>
-        Start free
-      </a>
-      {showSidebar && (
-        <button
-          type="button"
-          aria-label="Open menu"
-          data-menu-btn
-          class:list={["-mr-2 grid size-9 place-items-center rounded-md text-ink-11 md:hidden", focusRing]}
-        >
-          <Icon name="lucide:menu" class="size-5" />
-        </button>
-      )}
-    </div>
+        );
+      })}
+    </ol>
   </nav>
-  {/* Phones: the docs' two parts and the site's nav live in the menu drawer (DocsLayout). */}
+
+  <div class="flex shrink-0 items-center gap-2">
+    <a href={REPO_URL} target="_blank" rel="noopener noreferrer" aria-label="Openinary on GitHub" class:list={[buttonClass.secondary, "max-lg:hidden"]}>
+      <GitHubMark />
+      <span data-github-stars class="tabular-nums">GitHub</span>
+    </a>
+    <a href={APP_URL} target="_blank" rel="noopener noreferrer" data-signed-in="sign-in" class:list={[buttonClass.secondary, "max-sm:hidden"]}>
+      Sign in
+    </a>
+    <a href={APP_URL} target="_blank" rel="noopener noreferrer" data-signed-in="start" class={buttonClass.primary}>
+      Start free
+    </a>
+  </div>
 </header>
 
 <script>
   import "./header.client";
+</script>
+
+<script>
+  // Signed in to Openinary Cloud (the hint cookie the app writes on
+  // .openinary.dev, as the marketing site reads it): "Sign in" becomes
+  // "Log out" and "Start free" opens the dashboard.
+  import { isSignedIn } from "@openinary/site";
+
+  const apply = () => {
+    if (!isSignedIn(document.cookie)) return;
+    document.querySelectorAll<HTMLAnchorElement>("[data-signed-in=sign-in]").forEach((a) => {
+      // The link already points at the dashboard (APP_URL); its sign-out sits beside it.
+      a.href = new URL("/sign-out", a.href).href;
+      a.removeAttribute("target");
+      a.textContent = "Log out";
+    });
+    document.querySelectorAll<HTMLAnchorElement>("[data-signed-in=start]").forEach((a) => {
+      a.textContent = "Open dashboard";
+    });
+  };
+  apply();
+  document.addEventListener("astro:page-load", apply);
 </script>

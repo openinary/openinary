@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 
 import { GitHubMark } from "@/components/site/header";
-import { FinalCta, PageHero, SiteShell, SplitHeading } from "@/components/site/shell";
-import { ButtonLink, Container, TextLink } from "@/components/site/ui";
+import { FinalCta, PageHero, SiteShell } from "@/components/site/shell";
+import { ButtonLink, Container, H2, TextLink } from "@/components/site/ui";
 import { APP_URL, REPO_URL } from "@openinary/site";
 import { cn } from "@/lib/utils";
 import { getTransparency, type Month } from "@/lib/transparency";
+import { StartLabel } from "@/components/site/signed-in";
 
 export const metadata: Metadata = {
   title: "Transparency | Openinary",
@@ -32,16 +33,11 @@ export default async function TransparencyPage() {
   return (
     <SiteShell>
       <PageHero
-        title={
-          <>
-            Our numbers,
-            <br /> in the open.
-          </>
-        }
-        lede="The code is public, so are the figures behind it: how the project grows on GitHub, who uses it, and what it earns. Straight from the source, refreshed every hour."
+        title="Our numbers, in the open."
+        lede="Growth, usage and revenue, live from the source."
         location="transparency_hero"
         actions={
-          <div className="mt-7 flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
             <ButtonLink href={REPO_URL} variant="secondary" data-track-event="github_star_clicked" data-track-prop-location="transparency_hero">
               <GitHubMark /> Star on GitHub
             </ButtonLink>
@@ -49,11 +45,7 @@ export default async function TransparencyPage() {
         }
       />
 
-      <Section
-        title="Community."
-        muted="From GitHub."
-        aside="Everything lives in one public repository under the AGPL-3.0: the engine, the dashboard and the hosted version."
-      >
+      <Section title="Community" source="GitHub">
         <Tiles>
           <Stat label="Stars" value={github && number.format(github.stars)} />
           <Stat label="Contributors" value={github && number.format(github.contributors)} />
@@ -65,9 +57,9 @@ export default async function TransparencyPage() {
       </Section>
 
       <Section
-        title="Self-hosted."
-        muted="From telemetry."
-        aside="Each server sends one anonymous heartbeat a day: version and storage type, no content, no IPs. Servers with OPENINARY_TELEMETRY=false aren't counted, so these are floors."
+        title="Self-hosted"
+        source="Telemetry"
+        note="One anonymous heartbeat per server per day: version and storage type, no content, no IPs. Servers with OPENINARY_TELEMETRY=false aren't counted, so these are floors."
       >
         <Tiles>
           <Stat label="Servers installed" value={selfHosted && number.format(selfHosted.installs)} />
@@ -81,11 +73,7 @@ export default async function TransparencyPage() {
         </div>
       </Section>
 
-      <Section
-        title="Usage."
-        muted="From PostHog and Railway."
-        aside="People who read about Openinary and use Cloud, plus the servers deployed from our Railway template."
-      >
+      <Section title="Usage" source="PostHog and Railway">
         <Tiles>
           <Stat label="Visitors, last 30 days" value={usage && number.format(usage.visitors30d)} />
           <Stat label="Cloud sign-ups, last 30 days" value={usage && number.format(usage.signups30d)} />
@@ -102,9 +90,9 @@ export default async function TransparencyPage() {
       </Section>
 
       <Section
-        title="Business."
-        muted="From Autumn and Railway."
-        aside="Cloud is pay as you go, so its revenue is what was collected each month, net of refunds. Railway also pays a share of what our template's deploys spend there."
+        title="Business"
+        source="Autumn and Railway"
+        note="Revenue is what was collected each month, net of refunds. Railway kickbacks are its share of what our template's deploys spend there."
       >
         <Tiles>
           <Stat label="Cloud customers" value={business && number.format(business.customers)} />
@@ -126,7 +114,6 @@ export default async function TransparencyPage() {
         Figures are refreshed every hour. A source that can&apos;t be reached shows n/a until it answers again.
       </Container>
 
-      <div className="pt-16" />
       <FinalCta location="transparency_cta" />
     </SiteShell>
   );
@@ -146,10 +133,10 @@ function NoRevenueYet() {
       <div className="mt-5 flex min-h-40 flex-col items-start justify-center">
         <p className="text-[20px] leading-7 tracking-[-0.02em] text-ink-12">No Cloud revenue yet.</p>
         <p className="mt-2 max-w-[400px] text-[13px] leading-5 text-ink-11">
-          Cloud opened this summer and bills only for what you use. This chart fills in as the first invoices come in.
+          This chart fills in with the first invoices.
         </p>
         <ButtonLink href={APP_URL} className="mt-5" data-track-event="cloud_cta_clicked" data-track-prop-location="transparency_revenue">
-          Start free
+          <StartLabel />
         </ButtonLink>
         <p className="mt-4 text-[13px] text-ink-10">
           Rather back the open source project?{" "}
@@ -162,21 +149,26 @@ function NoRevenueYet() {
   );
 }
 
+/** A title, the source in small type next to it, and fine print under the figures. */
 function Section({
   title,
-  muted,
-  aside,
+  source,
+  note,
   children,
 }: {
   title: string;
-  muted: string;
-  aside: string;
+  source: string;
+  note?: string;
   children: React.ReactNode;
 }) {
   return (
-    <Container className="pt-16 md:pt-24">
-      <SplitHeading title={title} muted={muted} aside={aside} />
+    <Container className="pt-[120px]">
+      <div className="flex items-baseline justify-between gap-4">
+        <H2>{title}</H2>
+        <span className="text-[12px] text-ink-10">From {source}</span>
+      </div>
       <div className="mt-8">{children}</div>
+      {note ? <p className="mt-3 max-w-[640px] text-[12px] leading-[18px] text-ink-10">{note}</p> : null}
     </Container>
   );
 }

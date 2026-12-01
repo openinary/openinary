@@ -62,7 +62,7 @@ const nimbusConfig = defineNimbusConfig({
       {
         label: "Documentation",
         items: [
-          group("Get started", "rocket", ["index", "agent-setup", "cloud/quickstart", "quickstart", "migrate-from-cloudinary"]),
+          group("Get started", "rocket", ["index", "agent-setup", "quickstart", "migrate-from-cloudinary"]),
           group("Transformations", "wand-magic-sparkles", [
             "media-transformations/overview",
             "media-transformations/image-transformations",
