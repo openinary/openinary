@@ -225,8 +225,11 @@ export function bucketsSuite(dialect: Dialect) {
 
       s3.requests.length = 0;
       assert.equal((await app.request(`/buckets/${bucket.id}`, { method: "DELETE", headers })).status, 200);
-      // Nothing deleted (a stats read from the upload above may still land here).
-      assert.deepEqual(s3.requests.filter((r) => !r.startsWith("HEAD ") && !r.startsWith("GET ")), []);
+      // Nothing deleted (the upload above's deferred stats read or write may still land here).
+      assert.deepEqual(
+        s3.requests.filter((r) => !r.startsWith("HEAD ") && !r.startsWith("GET ") && !r.includes("/.openinary/stats.json")),
+        [],
+      );
       assert.equal((await app.request(`/b/${bucket.id}/storage`, { headers })).status, 404);
       // Its keys went with it; the others stay.
       const left = (await (await app.request("/api-keys/list", { headers })).json()).keys;

@@ -71,6 +71,16 @@ export async function deleteFile(
   return { bytes: meta.size, jobsDeleted, cloudCacheFilesDeleted };
 }
 
+/**
+ * After an upload overwrote a file: drops what was derived from the old bytes
+ * (cached variants, video jobs), so nothing serves the previous version.
+ * Deferred like a move's purge: the upload already succeeded.
+ */
+export function forgetReplaced(bucket: R2Bucket, fullPath: string, defer: Defer): void {
+  purgeCache(bucket, fullPath, defer);
+  defer(deleteVideoJobs(fullPath).catch((error) => console.error("Failed to drop video jobs", error)));
+}
+
 /** Returns the bytes freed. */
 export async function deleteFolder(
   bucket: R2Bucket,

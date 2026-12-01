@@ -21,9 +21,9 @@ Examples on these pages use the Cloud host. Self-hosted, swap the origin and eve
 
 ## Authentication
 
-On Cloud, create keys in the dashboard at [app.openinary.dev](https://app.openinary.dev) under **Settings → API keys**. A key is shown once and is pinned to a single bucket, which is why no endpoint takes a bucket ID. Either header works, `Authorization: Bearer` or `x-api-key`.
+On Cloud, create keys in the dashboard at [app.openinary.dev](https://app.openinary.dev) under **Settings → API keys**. A key is shown once and is pinned to a single bucket, which is why no endpoint takes a bucket ID.
 
-Self-hosted, create them from the dashboard at `/api-keys` or through the [API Keys API](/api-reference/api-keys/create). In API-only mode the first key is printed to the server logs at startup. Every API-key endpoint also accepts a dashboard session cookie, which is how the dashboard calls storage and upload without minting a key for itself.
+Self-hosted, create them from the dashboard at `/api-keys` or through the [API Keys API](/api-reference/api-keys/create). In API-only mode the first key is printed to the server logs at startup. Either header works on both, `Authorization: Bearer` or `x-api-key`. Every API-key endpoint also accepts a dashboard session cookie, which is how the dashboard calls storage and upload without minting a key for itself.
 
 **These endpoints work on both Cloud and self-hosted**, with the same request and response shapes. The pages that do not are marked **Self-hosted only** at the top and use `https://media.example.com` in their examples. For the full list of what Cloud does not have, see [what differs on Cloud](/cloud/api).
 

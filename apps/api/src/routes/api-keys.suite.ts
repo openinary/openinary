@@ -36,6 +36,8 @@ export function apiKeysSuite(dialect: Dialect) {
 
       const list = await apiKeys.request("/list", { headers });
       assert.equal(list.status, 200);
+      // The dashboard offers x-api-key too: it must not answer 401.
+      assert.equal((await apiKeys.request("/list", { headers: { "x-api-key": key } })).status, 200);
       const { keys } = (await list.json()) as {
         keys: { id: string; enabled: unknown; rateLimitEnabled: unknown; createdAt: unknown }[];
       };

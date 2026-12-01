@@ -143,9 +143,10 @@ export async function authenticateRequest(
   }
   const authHeader = c.req.header("Authorization");
   const cookieHeader = c.req.header("Cookie");
-  const token = authHeader?.startsWith("Bearer ")
+  // x-api-key too: the dashboard and Cloud both offer it.
+  const token = c.req.header("x-api-key") || (authHeader?.startsWith("Bearer ")
     ? authHeader.substring(7)
-    : authHeader;
+    : authHeader);
 
   if (token) {
     try {
@@ -224,7 +225,7 @@ export async function apiKeyAuth(c: Context<AuthVariables>, next: Next) {
     {
       error: "Authentication required",
       message:
-        "Please provide a valid API key (Authorization: Bearer <key>) or valid session cookie",
+        "Please provide a valid API key (Authorization: Bearer <key> or x-api-key) or valid session cookie",
     },
     401,
   );
