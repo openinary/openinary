@@ -64,6 +64,15 @@ export interface DashboardAdapter {
     hasUploaded: boolean | undefined;
     hasDelivered: boolean | undefined;
   };
+  /**
+   * The setup guide's account steps, Cloud only (omitted, the guide has none).
+   * Each is undefined while loading, and null when this person can't do it
+   * (a member can't invite or pay), which leaves the step out.
+   */
+  useAccountSignals?: () => {
+    hasTeammate: boolean | null | undefined;
+    onPayAsYouGo: boolean | null | undefined;
+  };
   /** The Integrate page's agent prompt with absolute URLs, null until they are known. */
   useAiPrompt: () => string | null;
   /** The same prompt over placeholder values, the shape its skeleton draws. */

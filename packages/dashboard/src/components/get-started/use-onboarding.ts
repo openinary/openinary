@@ -1,6 +1,7 @@
 "use client";
 
-import { useOpeninary } from "@openinary/ui";
+import { useOpeninary, useStorageLevel } from "@openinary/ui";
+import { useSyncExternalStore } from "react";
 
 import { useDashboard } from "../../adapter";
 
@@ -13,76 +14,193 @@ export interface OnboardingStep {
   action: string;
   /** For steps only the user's app can complete: what is being waited on. */
   waiting?: string;
+  /** For agent steps: what to ask the agent, with a copy button. */
+  prompt?: string;
   done: boolean;
 }
 
+export type SetupPath = "agent" | "code";
+
+const PATH_KEY = "openinary:setup-path";
+const listeners = new Set<() => void>();
+const readPath = () => localStorage.getItem(PATH_KEY) as SetupPath | null;
+
+/** The chosen path, kept per browser and shared by every caller. */
+function useStoredPath() {
+  const stored = useSyncExternalStore(
+    (notify) => {
+      listeners.add(notify);
+      return () => listeners.delete(notify);
+    },
+    readPath,
+    () => null,
+  );
+  const setPath = (path: SetupPath) => {
+    localStorage.setItem(PATH_KEY, path);
+    for (const notify of listeners) notify();
+  };
+  return [stored, setPath] as const;
+}
+
 /**
- * The onboarding checklist: three steps, all of them things the user's own app
- * does. Uploading a file here and playing with a playground are the dashboard
- * demonstrating the product, not an app having integrated it, so each app's
- * signals have to tell the two apart (see its useOnboardingSignals).
+ * The setup guide, in two paths that end the same way. "With an agent"
+ * (Cloud only, it hosts the MCP server) has the agent do the work; "In your
+ * code" wires the app up by hand. Then, either way, the account steps.
  *
- * A read-only account (a self-hosted viewer) can neither create an API key
- * nor upload, so it only gets the step it can do; Cloud is never read-only.
+ * Upload and delivery tick only from outside the dashboard: an agent's upload
+ * goes through a signed URL like the app's, and the dashboard's own traffic
+ * is never counted (see each app's useOnboardingSignals). Setup is complete
+ * once either path is done, whichever one is showing.
+ *
+ * A read-only account (a self-hosted viewer) can only try a transformation.
  */
 export function useOnboarding(): {
+  /** The steps of the path showing, then the shared ones. */
   steps: OnboardingStep[];
+  /** How many of `steps` come from the path; the rest are shared. */
+  pathLength: number;
+  path: SetupPath;
+  /** Null when there is only one path (self-hosted, read-only). */
+  setPath: ((path: SetupPath) => void) | null;
   completed: number;
   total: number;
   isComplete: boolean;
   /** False until every source has answered - don't render a 0/3 flash. */
   isReady: boolean;
 } {
-  const { useHasApiKey, useOnboardingSignals } = useDashboard();
+  const { useHasApiKey, useOnboardingSignals, useConnectedAgents, useAccountSignals } =
+    useDashboard();
   const hasKey = useHasApiKey();
   const { hasUploaded, hasDelivered } = useOnboardingSignals();
+  const agents = useConnectedAgents?.().agents;
+  const account = useAccountSignals?.();
+  const { data: root } = useStorageLevel("");
   const { readOnly } = useOpeninary();
+  const [stored, storePath] = useStoredPath();
 
-  const allSteps: OnboardingStep[] = [
+  const hasAgentPath = !!useConnectedAgents && !readOnly;
+  const hasAgent = agents === undefined ? undefined : agents.length > 0;
+  const hasFolder = root === undefined ? undefined : root.folders.length > 0;
+
+  const transform: OnboardingStep = {
+    id: "transform",
+    title: "Transform an asset",
+    description: "Resize, crop or convert from the URL. The original stays untouched.",
+    href: "/get-started/images",
+    action: "Try a transformation",
+    waiting: "Waiting for your first delivery",
+    done: hasDelivered ?? false,
+  };
+
+  const agentPath: OnboardingStep[] = [
     {
-      id: "connect",
-      title: "Connect your app",
+      id: "agent",
+      title: "Connect your AI agent",
       description:
-        "Create an API key, then install the uploader and its secure signing route.",
-      href: "/get-started/integrate",
-      action: "Connect your app",
-      done: hasKey ?? false,
+        "Add the MCP server to Claude, Cursor or any MCP client. It signs in with your account.",
+      href: "/get-started",
+      action: "Connect your agent",
+      done: hasAgent ?? false,
     },
     {
-      id: "upload",
-      title: "Send your first upload",
-      description: "From your own app, not from here.",
-      href: "/get-started/integrate",
-      action: "See how to upload",
-      waiting: "Waiting for your first upload",
+      id: "agent-upload",
+      title: "Ask it to upload a file",
+      description: "Your agent puts it in your bucket and hands back the URL.",
+      href: "/get-started",
+      action: "Copy the prompt",
+      prompt: "Upload ./hero.jpg to Openinary in a folder called launch",
       done: hasUploaded ?? false,
     },
     {
-      id: "deliver",
-      title: "Serve it back",
-      description: readOnly
-        ? "Open a file's link, then add a transformation to it."
-        : "Render the URL you stored, then add a transformation to it.",
+      id: "agent-transform",
+      title: "Ask it for a variant",
+      description: "It builds the transformation URL for you.",
       href: "/get-started/images",
-      action: "Try a transformation",
-      waiting: "Waiting for your first delivery",
+      action: "Copy the prompt",
+      prompt: "Give me hero.jpg at 800px wide, as AVIF",
       done: hasDelivered ?? false,
     },
   ];
-  const steps = readOnly
-    ? allSteps.filter((step) => step.id !== "connect" && step.id !== "upload")
-    : allSteps;
 
+  const codePath: OnboardingStep[] = readOnly
+    ? [transform]
+    : [
+        {
+          id: "key",
+          title: "Create an API key",
+          description: "Shown once, so keep it in your environment variables.",
+          href: "/settings/api-keys",
+          action: "Create a key",
+          done: hasKey ?? false,
+        },
+        {
+          id: "upload",
+          title: "Send an upload from your app",
+          description:
+            "Install the uploader: one component and a signing route, so your key never reaches the browser.",
+          href: "/get-started/integrate",
+          action: "See how to upload",
+          waiting: "Waiting for your first upload",
+          done: hasUploaded ?? false,
+        },
+        {
+          id: "folder",
+          title: "Create a folder",
+          description: "Group files by project. Folders show up in every file path.",
+          href: "/",
+          action: "Open your files",
+          done: hasFolder ?? false,
+        },
+        transform,
+      ];
+
+  const shared: OnboardingStep[] = [];
+  if (account && account.hasTeammate !== null) {
+    shared.push({
+      id: "invite",
+      title: "Invite a teammate",
+      description: "Share the account, with a role each.",
+      href: "/settings/team",
+      action: "Invite",
+      done: account.hasTeammate ?? false,
+    });
+  }
+  if (account && account.onPayAsYouGo !== null) {
+    shared.push({
+      id: "payg",
+      title: "Switch to pay as you go",
+      description: "A $5 minimum each month, then you pay for what you use.",
+      href: "/settings/billing",
+      action: "See pricing",
+      done: account.onPayAsYouGo ?? false,
+    });
+  }
+
+  // Someone who already wired their app by hand lands on that path.
+  const path: SetupPath = !hasAgentPath
+    ? "code"
+    : (stored ?? (hasKey && !hasAgent ? "code" : "agent"));
+  const pathSteps = path === "agent" ? agentPath : codePath;
+  const steps = [...pathSteps, ...shared];
   const completed = steps.filter((step) => step.done).length;
+  const allDone = (list: OnboardingStep[]) => list.every((step) => step.done);
 
   return {
     steps,
+    pathLength: pathSteps.length,
+    path,
+    setPath: hasAgentPath ? storePath : null,
     completed,
     total: steps.length,
-    isComplete: completed === steps.length,
+    isComplete:
+      allDone(shared) && (allDone(codePath) || (hasAgentPath && allDone(agentPath))),
     isReady:
       hasKey !== undefined &&
       hasUploaded !== undefined &&
-      hasDelivered !== undefined,
+      hasDelivered !== undefined &&
+      (readOnly || hasFolder !== undefined) &&
+      (!hasAgentPath || hasAgent !== undefined) &&
+      (!account ||
+        (account.hasTeammate !== undefined && account.onPayAsYouGo !== undefined)),
   };
 }
