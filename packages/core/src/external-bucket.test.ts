@@ -54,7 +54,7 @@ test("the Cloud only takes a public https host", () => {
 test("fields are refused with the sentence the form shows", () => {
   const cases: [Record<string, unknown>, string][] = [
     [{ name: " " }, "Give the bucket a name"],
-    [{ provider: "gcs" }, "Unknown provider"],
+    [{ provider: "dropbox" }, "Unknown provider"],
     [{ region: "EU West" }, "Invalid region"],
     [{ bucketName: "-x" }, "Invalid bucket name"],
     [{ prefix: "a/../b" }, "Invalid folder"],
