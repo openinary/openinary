@@ -24,6 +24,11 @@ function loadedCache(role: Role) {
   seed(orpc.usage.get.queryOptions(), { features: { cdn_requests: { used: 0 } } });
   seed(orpc.usage.onboarding.queryOptions(), { uploaded: false });
   seed(orpc.agent.list.queryOptions(), []);
+  seed(orpc.team.members.queryOptions(), {
+    members: [{ id: null, userId: "acc", role: "owner" }],
+    invitations: [],
+    seats: { used: 1, limit: 1 },
+  });
   if (role !== "member") seed(orpc.apiKey.list.queryOptions(), []);
   return client;
 }
@@ -39,6 +44,10 @@ function readAdapter(role: Role) {
     values.workspaceName = adapter.useWorkspaceName();
     values.aiPrompt = adapter.useAiPrompt();
     values.agents = adapter.useConnectedAgents?.().agents;
+    // null (not offered to this role) is settled too: only undefined waits.
+    const account = adapter.useAccountSignals?.();
+    values.hasTeammate = account?.hasTeammate;
+    values.onPayAsYouGo = account?.onPayAsYouGo;
     return null;
   }
   renderToString(

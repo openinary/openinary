@@ -16,6 +16,7 @@ import { useAccount } from "@/hooks/use-account";
 import { useActiveBucket } from "@/hooks/use-active-bucket";
 import { dashboardAnalytics } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
+import { isMeteredPlan } from "@/lib/usage";
 import { client, orpc } from "@/utils/orpc";
 
 export const FILE_UPLOADER_DOCS = `${DOCS_SITE_URL}/cloud/file-uploader`;
@@ -121,6 +122,29 @@ function useConnectedAgents() {
   };
 }
 
+/**
+ * The setup guide's last two steps. Members can read the team but can't invite
+ * or pay, so for them both are null and the guide leaves them out.
+ */
+function useAccountSignals() {
+  const account = useAccount();
+  const canInvite = account.can("member.manage");
+  const canPay = account.can("billing");
+  const team = useQuery({
+    ...orpc.team.members.queryOptions(),
+    enabled: canInvite,
+  });
+  const usage = useQuery({ ...orpc.usage.get.queryOptions(), enabled: canPay });
+  return {
+    hasTeammate: canInvite
+      ? team.data && team.data.members.length + team.data.invitations.length > 1
+      : null,
+    onPayAsYouGo: canPay
+      ? usage.data && isMeteredPlan(usage.data.planId)
+      : null,
+  };
+}
+
 function useAiPrompt() {
   const { bucket } = useActiveBucket();
   return bucket
@@ -145,6 +169,7 @@ export const adapter: DashboardAdapter = {
   useHasApiKey,
   useCanManageApiKeys,
   useOnboardingSignals,
+  useAccountSignals,
   useAiPrompt,
   aiPromptSample: integrationPrompt({
     product: "cloud",
