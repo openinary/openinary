@@ -169,7 +169,7 @@ export function useOnboarding(): {
     shared.push({
       id: "payg",
       title: "Switch to pay as you go",
-      description: "A $5 minimum each month, then you pay for what you use.",
+      description: "A monthly minimum, then you pay for what you use.",
       href: "/settings/billing",
       action: "See pricing",
       done: account.onPayAsYouGo ?? false,
