@@ -21,6 +21,11 @@ export {
 } from "./components/buckets/bucket-dialog";
 export { providerById } from "./components/buckets/providers";
 export {
+  type BucketStorage,
+  CopyValue,
+  StorageMeter,
+} from "./components/buckets/storage-meter";
+export {
   type BucketView,
   useBuckets,
 } from "./components/buckets/use-buckets";
