@@ -9,7 +9,6 @@ import {
   SolarKey,
   SolarLogs,
   SolarPalette,
-  SolarStorage,
   useBuckets,
   WorkspaceTile,
 } from "@openinary/dashboard";
@@ -40,7 +39,6 @@ const mainItems = [
   { title: "Assets", icon: SolarAssets, url: "/" },
   { title: "Buckets", icon: SolarBuckets, url: "/settings/buckets" },
   { title: "Logs", icon: SolarLogs, url: "/settings/logs" },
-  { title: "Storage", icon: SolarStorage, url: "/settings/storage" },
   { title: "API keys", icon: SolarKey, url: "/settings/api-keys" },
 ];
 
@@ -88,7 +86,7 @@ function Account() {
         <>
           <DropdownMenuLabel>{name}</DropdownMenuLabel>
           <DropdownMenuItem asChild>
-            <Link href={managesWorkspace ? "/settings/workspace" : "/settings/storage"}>
+            <Link href={managesWorkspace ? "/settings/workspace" : "/settings/buckets"}>
               <Settings />
               Workspace settings
             </Link>

@@ -1,11 +1,10 @@
 "use client";
 
 import { SettingsPage, type SettingsPageEntry } from "@openinary/dashboard";
-import { AppearanceTab, StorageTab } from "@openinary/ui";
+import { AppearanceTab } from "@openinary/ui";
 import {
   Building2,
   Database,
-  HardDrive,
   KeyRound,
   Palette,
   ScrollText,
@@ -73,16 +72,10 @@ export const SETTINGS_PAGES: WebSettingsPage[] = [
   {
     value: "buckets",
     label: "Buckets",
-    description: "Where your files live, and which bucket you are browsing.",
+    description: "Where your files live, what they store, and which bucket you are browsing.",
     icon: Database,
     content: BucketsTab,
-  },
-  {
-    value: "storage",
-    label: "Storage",
-    description: "Storage used by your files and by cached transformations.",
-    icon: HardDrive,
-    content: StorageTab,
+    wide: true,
   },
   {
     value: "logs",

@@ -1,11 +1,10 @@
 "use client";
 
 import { SettingsPage, type SettingsPageEntry } from "@openinary/dashboard";
-import { AppearanceTab, StorageTab } from "@openinary/ui";
+import { AppearanceTab } from "@openinary/ui";
 import {
   Boxes,
   CreditCard,
-  HardDrive,
   KeyRound,
   Palette,
   ScrollText,
@@ -30,16 +29,10 @@ export const SETTINGS_PAGES = [
   {
     value: "buckets",
     label: "Buckets",
-    description: "The buckets your files live in, and which one is active.",
+    description: "The buckets your files live in, what they store, and which one is active.",
     icon: Boxes,
     content: BucketsTab,
-  },
-  {
-    value: "storage",
-    label: "Storage",
-    description: "Storage used by your files and by cached transformations.",
-    icon: HardDrive,
-    content: StorageTab,
+    wide: true,
   },
   {
     value: "api-keys",

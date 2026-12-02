@@ -146,6 +146,7 @@ assert.deepEqual(steps, [
   "kv delete b1",
   "kv delete b2",
   "sql delete bucket",
+  "sql delete bucket_environment",
   "api.useautumn.com POST /v1/customers.delete",
   "api.attio.com POST /v2/objects/people/records/query",
   "app.loops.so POST /api/v1/contacts/delete",

@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+
 import { Settings } from "@/components/settings/settings-pages";
 
 export default async function Page({
@@ -5,5 +7,8 @@ export default async function Page({
 }: {
   params: Promise<{ tab: string }>;
 }) {
-  return <Settings tab={(await params).tab} />;
+  const { tab } = await params;
+  // Storage lives in each bucket's details now.
+  if (tab === "storage") redirect("/settings/buckets");
+  return <Settings tab={tab} />;
 }

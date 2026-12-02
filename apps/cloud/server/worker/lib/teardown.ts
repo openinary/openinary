@@ -17,6 +17,7 @@ import { deleteBucketKeys } from "./api-keys.js";
 import { deletePerson, findPersonByEmail } from "./attio.js";
 import { deleteCustomer } from "./billing.js";
 import { deleteAccountBuckets, deleteBucket, listBuckets } from "./bucket.js";
+import { deleteAccountEnvironments } from "./environment.js";
 import { unpublishConnection } from "./external-bucket.js";
 import { forgetContact } from "./loops.js";
 import { meterFor } from "./meter.js";
@@ -73,6 +74,7 @@ export async function deleteAccountEverywhere(
     buckets.map(({ id }) => id),
   );
   await deleteAccountBuckets(userId);
+  await deleteAccountEnvironments(userId);
 
   // Third parties last: each logs and continues, so a CRM outage can't leave
   // the account half-deleted in our own systems.

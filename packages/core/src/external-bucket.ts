@@ -9,6 +9,12 @@ export const STORAGE_PROVIDERS = [
   "hetzner",
   "digitalocean",
   "wasabi",
+  "gcs",
+  "scaleway",
+  "ovh",
+  "akamai",
+  "vultr",
+  "filebase",
   "other",
 ] as const;
 
