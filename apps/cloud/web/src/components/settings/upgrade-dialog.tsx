@@ -18,9 +18,10 @@ const GAINS = [
   { icon: SolarUsage, label: "No pauses at a limit" },
   {
     icon: SolarBuckets,
-    label: `${PAID.buckets} buckets or your S3`,
+    // Two lines at most in a third of the card.
+    label: `Your own S3, up to ${PAID.buckets} buckets`,
   },
-  { icon: SolarAccount, label: `${PAID.seats} seats` },
+  { icon: SolarAccount, label: `${PAID.seats} seats for your team` },
 ];
 
 /**
@@ -50,67 +51,54 @@ export function UpgradeDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[468px] gap-0 p-0 max-sm:top-auto max-sm:bottom-0 max-sm:translate-y-0 max-sm:rounded-t-[20px]!">
+      <DialogContent className="max-w-[440px] gap-0 p-0 max-sm:top-auto max-sm:bottom-0 max-sm:translate-y-0 max-sm:rounded-t-[20px]!">
         <div className="px-6 pt-6">
-          <Logo
-            markOnly
-            className="size-10 drop-shadow-[0_6px_10px_rgb(252_31_28/0.25)]"
-          />
-          <DialogTitle className="mt-4 whitespace-normal text-balance pr-6 font-semibold text-[22px]/7 tracking-[-0.02em]">
+          <Logo markOnly className="size-8" />
+          <DialogTitle className="mt-3 whitespace-normal text-balance pr-6 font-semibold text-[18px]/7">
             {title}
           </DialogTitle>
         </div>
 
         {hero && (
-          <div className="mx-6 mt-4 rounded-[14px] bg-ds-subtle p-4 shadow-[inset_0_0_0_1px_var(--ds-border)]">
+          <div className="mx-6 mt-4 rounded-[12px] bg-ds-subtle p-3.5 shadow-[inset_0_0_0_1px_var(--ds-border)]">
             {hero}
           </div>
         )}
         {note && (
-          <p className="mx-6 mt-2.5 text-[13px] text-muted-foreground tabular-nums">
-            {note}
-          </p>
+          <p className="mx-6 mt-2 text-[13px]/5 text-ds-muted tabular-nums">{note}</p>
         )}
 
-        <div className="mx-6 mt-4 rounded-[14px] px-4 py-3.5 shadow-[0_0_0_1.5px_var(--ds-text),0_4px_12px_-6px_rgb(0_0_0/0.18)]">
+        <div className="mx-6 mt-4 mb-6 rounded-[12px] px-3.5 py-3 shadow-[inset_0_0_0_1px_var(--ds-border-strong)]">
           <div className="flex items-baseline justify-between gap-3">
-            <span className="font-semibold text-[15px]">{PAID.name}</span>
-            <span className="whitespace-nowrap font-semibold text-xl tracking-[-0.02em]">
+            <span className="font-medium text-[14px]">{PAID.name}</span>
+            <span className="whitespace-nowrap font-semibold text-[15px]">
               ${PAID.monthlyUsd} per month
-              <span className="font-medium text-[12.5px] text-muted-foreground tracking-normal">
-                {" "}
-                plus tax
-              </span>
+              <span className="font-normal text-[12px] text-ds-muted"> plus tax</span>
             </span>
           </div>
-          <DialogDescription className="mt-0.5">
+          <DialogDescription className="mt-0.5 text-[13px]/5">
             Includes ${PAID.creditUsd} of usage a month.
           </DialogDescription>
-          <ul className="mt-3 grid grid-cols-3 gap-2">
+          <ul className="mt-3 grid grid-cols-3 gap-1.5">
             {GAINS.map(({ icon: Icon, label }) => (
               <li
                 key={label}
-                className="rounded-[10px] bg-ds-subtle p-2.5 text-[12.5px]/4 text-ds-secondary"
+                className="rounded-[9px] bg-ds-subtle px-2.5 py-2 text-[12px]/4 text-ds-secondary"
               >
-                <Icon className="mb-1.5 size-[18px] text-ds-blue" />
+                <Icon className="mb-1 size-4 text-ds-blue" />
                 {label}
               </li>
             ))}
           </ul>
         </div>
 
-        <div className="px-6 pt-4 pb-5">
-          <Button
-            className="h-11 w-full rounded-[11px] font-semibold text-[15px]"
-            disabled={pending}
-            onClick={onContinue}
-          >
+        <div className="flex items-center gap-4 border-ds-divider border-t px-6 py-4">
+          <p className="flex-1 text-pretty text-[12px]/4 text-ds-muted">
+            Renews monthly, extra usage billed after. Cancel anytime.
+          </p>
+          <Button className="shrink-0" disabled={pending} onClick={onContinue}>
             {pending ? "Redirecting..." : "Continue to payment"}
           </Button>
-          <p className="mt-2.5 text-balance text-center text-[12.5px]/5 text-muted-foreground">
-            ${PAID.monthlyUsd} plus tax today, renews monthly. Extra usage on
-            the next invoice. Cancel anytime.
-          </p>
         </div>
       </DialogContent>
     </Dialog>

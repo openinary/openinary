@@ -10,10 +10,20 @@ import {
   renameBucket,
   updateExternalBucket,
 } from "../lib/bucket.js";
+import {
+  createEnvironment,
+  deleteEnvironment,
+  listEnvironments,
+  setBucketEnvironment,
+  updateEnvironment,
+} from "../lib/environment.js";
 import { probeConnection, publishConnection } from "../lib/external-bucket.js";
+import { ENVIRONMENT_COLORS } from "../../shared/db/schema/bucket.js";
 import { accountProcedure, protectedProcedure } from "./orpc.js";
 
 const bucketName = z.string().trim().min(1).max(60);
+const environmentName = z.string().trim().min(1).max(24);
+const environmentColor = z.enum(ENVIRONMENT_COLORS);
 
 // Wire types only: the rules are core's, applied in externalInput.
 const connection = z.object({
@@ -133,6 +143,43 @@ export const bucketRouter = {
     .input(z.object({ bucketId: z.string() }))
     .handler(async ({ context, input }) => {
       await selectBucketFor(context.account, input.bucketId);
+      return { success: true };
+    }),
+
+  /** The labels this account files its buckets under, oldest first. */
+  environments: protectedProcedure.handler(({ context }) =>
+    listEnvironments(context.account.accountId),
+  ),
+
+  createEnvironment: accountProcedure("bucket.manage")
+    .input(z.object({ name: environmentName, color: environmentColor }))
+    .handler(({ context, input }) => createEnvironment(context.account.accountId, input)),
+
+  updateEnvironment: accountProcedure("bucket.manage")
+    .input(
+      z.object({
+        environmentId: z.string(),
+        name: environmentName.optional(),
+        color: environmentColor.optional(),
+      }),
+    )
+    .handler(async ({ context, input: { environmentId, ...input } }) => {
+      await updateEnvironment(context.account.accountId, environmentId, input);
+      return { success: true };
+    }),
+
+  deleteEnvironment: accountProcedure("bucket.manage")
+    .input(z.object({ environmentId: z.string() }))
+    .handler(async ({ context, input }) => {
+      await deleteEnvironment(context.account.accountId, input.environmentId);
+      return { success: true };
+    }),
+
+  /** Files a bucket under an environment, or under none (null). */
+  setEnvironment: accountProcedure("bucket.manage")
+    .input(z.object({ bucketId: z.string(), environmentId: z.string().nullable() }))
+    .handler(async ({ context, input }) => {
+      await setBucketEnvironment(context.account.accountId, input.bucketId, input.environmentId);
       return { success: true };
     }),
 

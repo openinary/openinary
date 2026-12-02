@@ -15,6 +15,13 @@ export type Bucket = {
   /** Cached footprint, refreshed only by POST /storage/stats/recalculate - see shared/db/schema/bucket.ts. */
   storageBytes: number;
   storageFileCount: number;
+  /** Cached transformations, measured with the footprint. */
+  cacheBytes: number;
+  cacheFileCount: number;
+  /** When the footprint above was last measured, null if never. */
+  statsUpdatedAt: string | null;
+  /** The account's environment this bucket is filed under (lib/environment.ts). */
+  environmentId: string | null;
   /** Where originals live. Connection details for "external", never the secret key. */
   storage: "managed" | "external";
   connection: {
@@ -36,6 +43,10 @@ const bucketColumns = {
   createdAt: bucket.createdAt,
   storageBytes: bucket.storageBytes,
   storageFileCount: bucket.storageFileCount,
+  cacheBytes: bucket.cacheBytes,
+  cacheFileCount: bucket.cacheFileCount,
+  statsUpdatedAt: bucket.statsUpdatedAt,
+  environmentId: bucket.environmentId,
   storage: bucket.storage,
   provider: bucket.provider,
   endpoint: bucket.endpoint,
@@ -61,6 +72,10 @@ function shape({
   createdAt: Date;
   storageBytes: number;
   storageFileCount: number;
+  cacheBytes: number;
+  cacheFileCount: number;
+  statsUpdatedAt: Date | null;
+  environmentId: string | null;
   storage: string;
   provider: string | null;
   endpoint: string | null;
@@ -73,6 +88,7 @@ function shape({
   return {
     ...row,
     createdAt: row.createdAt.toISOString(),
+    statsUpdatedAt: row.statsUpdatedAt?.toISOString() ?? null,
     storage: external ? "external" : "managed",
     connection: external
       ? {

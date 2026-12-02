@@ -27,7 +27,6 @@ const mainItems = [
 // The settings pages the sidebar does not already list above.
 const settingsPages = [
   { title: "Buckets", url: "/settings/buckets" },
-  { title: "Storage", url: "/settings/storage" },
   { title: "Appearance", url: "/settings/appearance" },
 ];
 

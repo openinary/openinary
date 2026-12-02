@@ -53,4 +53,31 @@ export const bucket = pgTable("bucket", {
   accessKeyId: text("access_key_id"),
   /** AES-GCM sealed (shared/bucket-secrets.ts), never the key itself. */
   secretEnc: text("secret_enc"),
+  /** A bucketEnvironment of the same account, or null. Not an FK, as above. */
+  environmentId: text("environment_id"),
 });
+
+/**
+ * A label an account files its buckets under ("Production", "Archive"), with
+ * one of ENVIRONMENT_COLORS. Purely for the dashboard: nothing is served or
+ * billed differently. Deleting one leaves its buckets without an environment
+ * (worker/lib/environment.ts).
+ */
+export const bucketEnvironment = pgTable("bucket_environment", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  name: text("name").notNull(),
+  color: text("color").notNull().default("blue"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const ENVIRONMENT_COLORS = [
+  "blue",
+  "green",
+  "amber",
+  "red",
+  "violet",
+  "pink",
+  "cyan",
+  "grey",
+] as const;

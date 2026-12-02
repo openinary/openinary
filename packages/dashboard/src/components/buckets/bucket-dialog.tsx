@@ -87,7 +87,12 @@ export type BucketChange = BucketConnection | { name: string } | { managed: true
  * Cloud only: buckets can also be managed by Openinary (the default), and the
  * customer's own bucket depends on the plan.
  */
-export type ManagedOption = { externalAllowed: boolean; onUpgrade: () => void };
+export type ManagedOption = {
+  externalAllowed: boolean;
+  onUpgrade: () => void;
+  /** Where managed buckets are stored, said once in the form ("Western Europe (WEUR)"). */
+  region?: string;
+};
 
 export function BucketDialog({
   open,
@@ -95,12 +100,15 @@ export function BucketDialog({
   bucket,
   onSave,
   managed,
+  extra,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   bucket: BucketView | null;
   onSave: (change: BucketChange) => Promise<unknown>;
   managed?: ManagedOption;
+  /** More fields under the name, for what only the caller knows about (Cloud: the environment). */
+  extra?: React.ReactNode;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -111,6 +119,7 @@ export function BucketDialog({
             bucket={bucket}
             onSave={onSave}
             managed={bucket ? undefined : managed}
+            extra={extra}
             onDone={() => onOpenChange(false)}
           />
         )}
@@ -123,11 +132,13 @@ function BucketForm({
   bucket,
   onSave,
   managed,
+  extra,
   onDone,
 }: {
   bucket: BucketView | null;
   onSave: (change: BucketChange) => Promise<unknown>;
   managed?: ManagedOption;
+  extra?: React.ReactNode;
   onDone: () => void;
 }) {
   const initial = draftOf(bucket);
@@ -143,7 +154,7 @@ function BucketForm({
   };
 
   const provider = providerById(draft.provider);
-  const region = draft.region.trim();
+  const region = provider.fixedRegion ?? draft.region.trim();
   const derived = region ? provider.endpointFor(region) : null;
   const endpoint = draft.customEndpoint ?? derived;
   const showEndpointField = draft.customEndpoint !== null || provider.id === "other";
@@ -228,7 +239,8 @@ function BucketForm({
 
         {isManaged && (
           <p className="text-[13px]/5 text-ds-muted">
-            Openinary stores the files for you. They count towards your plan's storage.
+            Openinary stores the files for you{managed?.region ? ` in ${managed.region}` : ""}. They
+            count towards your plan's storage.
           </p>
         )}
 
@@ -270,7 +282,7 @@ function BucketForm({
           </div>
         </fieldset>
 
-        {provider.id !== "other" && (
+        {provider.id !== "other" && !provider.fixedRegion && (
           <Field label={provider.regionLabel}>
             <Input
               className="font-mono"
@@ -370,6 +382,8 @@ function BucketForm({
           />
         </Field>
         )}
+
+        {!locked && extra}
 
         {error && (
           <p role="alert" className="rounded-[10px] bg-ds-red/10 px-3 py-2 text-[13px]/5 text-ds-red">
