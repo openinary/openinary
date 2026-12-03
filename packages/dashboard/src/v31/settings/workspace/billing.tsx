@@ -14,7 +14,7 @@ import { SettingsPage } from "../account/frame";
 import { axis, BarChart } from "./chart";
 import { Table } from "./table";
 
-const HATCH = "repeating-linear-gradient(135deg,#dcdcd7 0 2px,#f1f1ee 2px 5px)";
+const HATCH = "repeating-linear-gradient(135deg,var(--line3) 0 2px,var(--soft) 2px 5px)";
 const COLORS: Record<string, [string, string]> = {
   storage_mb: ["#9db7ef", "#6f93e4"],
   image_transformations: ["#2257c7", "#173f96"],

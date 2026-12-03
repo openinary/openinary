@@ -395,10 +395,10 @@ export function UploadModal({
       ) : (
         <>
           {failed.length > 0 && (
-            <div className="callout" style={{ alignItems: "center", borderColor: "#f6d0d0", background: "#fef6f6", margin: 0 }}>
+            <div className="callout" style={{ alignItems: "center", borderColor: "var(--red-line)", background: "var(--red-soft)", margin: 0 }}>
               <I n="alert" className="as-red" />
               <div style={{ fontSize: 12 }}>
-                <b style={{ color: "#9b1c1c" }}>
+                <b style={{ color: "var(--red)" }}>
                   {failed.length === 1 ? "1 file couldn’t be uploaded" : `${failed.length} files couldn’t be uploaded`}
                 </b>
               </div>

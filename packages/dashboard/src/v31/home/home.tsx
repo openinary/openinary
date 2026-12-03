@@ -89,8 +89,8 @@ function useRecent() {
 }
 
 const TONES = {
-  red: { background: "var(--red-bg)", borderColor: "#f6d0d0", color: "var(--red)" },
-  amber: { background: "var(--amber-bg)", borderColor: "#f3dcb8", color: "var(--amber)" },
+  red: { background: "var(--red-bg)", borderColor: "var(--red-line)", color: "var(--red)" },
+  amber: { background: "var(--amber-bg)", borderColor: "var(--amber-line)", color: "var(--amber)" },
 };
 
 function Retry({ what, onRetry }: { what: string; onRetry: () => unknown }) {

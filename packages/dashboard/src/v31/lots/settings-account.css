@@ -8,8 +8,8 @@
 .sa .sa-wslogo .wslogo{border-radius:10px}
 
 /* Real inputs inside the prototype's .input boxes. */
-.sa-input:focus-within,.sa-select:focus-visible,.sa-chips:focus-within{border-color:var(--acc);box-shadow:0 0 0 2px rgba(34,87,199,.14);outline:none}
-.sa-input.bad:focus-within,.sa-chips.bad:focus-within{border-color:#f0b4b4;box-shadow:0 0 0 3px #fdeeee}
+.sa-input:focus-within,.sa-select:focus-visible,.sa-chips:focus-within{border-color:var(--acc);box-shadow:0 0 0 2px rgb(34 87 199 / .14);outline:none}
+.sa-input.bad:focus-within,.sa-chips.bad:focus-within{border-color:var(--red-line);box-shadow:0 0 0 3px var(--red-bg)}
 .input.sa-ro{background:var(--frame);color:var(--ink2)}
 .input.sa-ro .v31-bare{color:var(--ink2)}
 .sa-note{font-family:inherit;font-size:12px;flex:none}
@@ -35,29 +35,29 @@
 /* Appearance › Mode. */
 .sa-label{font-weight:500;font-size:12px;color:var(--ink2);margin-bottom:8px}
 .sa-themes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.sa-theme{text-align:left;padding:8px;border-radius:9px;border:1px solid var(--line);background:#fff;cursor:pointer;font:inherit;color:var(--ink);transition:border-color .15s var(--v31-out),box-shadow .15s var(--v31-out),background-color .15s var(--v31-out)}
+.sa-theme{text-align:left;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card);cursor:pointer;font:inherit;color:var(--ink);transition:border-color .15s var(--v31-out),box-shadow .15s var(--v31-out),background-color .15s var(--v31-out)}
 .sa-theme:hover{border-color:var(--line3)}
 .sa-theme.on{border-color:var(--acc);background:var(--acc-bg);box-shadow:0 0 0 1px var(--acc)}
 .sa-theme:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .sa-theme-l{display:flex;align-items:center;gap:8px;margin-top:9px;padding:0 2px;font-size:13px}
-.sa-mini{height:84px;border-radius:6px;border:1px solid var(--line);background:#f6f6f4;display:grid;grid-template-columns:28% 1fr;overflow:hidden}
+.sa-mini{height:84px;border-radius:6px;border:1px solid var(--line);background:var(--hover);display:grid;grid-template-columns:28% 1fr;overflow:hidden}
 .sa-mini.dark{border-color:#000;background:#111}
 .sa-mini i{display:block;border-radius:2px}
 .sa-mini-side{padding:8px 6px;display:flex;flex-direction:column;gap:5px}
-.sa-mini-side i{height:4px;background:#e1e1dd}
-.sa-mini-side i.dot{width:7px;height:7px;border-radius:50%;background:#d4d4d0}
+.sa-mini-side i{height:4px;background:var(--line)}
+.sa-mini-side i.dot{width:7px;height:7px;border-radius:50%;background:var(--line3)}
 .sa-mini.dark .sa-mini-side i{background:#333}
 .sa-mini.dark .sa-mini-side i.dot{background:#444}
-.sa-mini-main{margin:8px 8px 0 0;background:#fff;border-radius:5px 5px 0 0;padding:10px;display:flex;flex-direction:column;gap:7px}
-.sa-mini-main i{height:5px;border-radius:3px;background:#ededea}
+.sa-mini-main{margin:8px 8px 0 0;background:var(--card);border-radius:5px 5px 0 0;padding:10px;display:flex;flex-direction:column;gap:7px}
+.sa-mini-main i{height:5px;border-radius:3px;background:var(--soft2)}
 .sa-mini.dark .sa-mini-main{background:#000}
 .sa-mini.dark .sa-mini-main i{background:#222}
 .sa-mini-split{position:absolute;inset:0;clip-path:polygon(60% 0,100% 0,100% 100%,40% 100%)}
 
 /* General › Danger zone and its confirmation. */
-.sa-danger{border-color:#f1cfcf}
+.sa-danger{border-color:var(--red-line)}
 .okmark.sa-dangermark{background:var(--red-bg);color:var(--red)}
-.btn.sa-danger-fill{background:var(--red);border-color:#b91c1c;color:#fff}
+.btn.sa-danger-fill{background:var(--red);border-color:var(--red-ink);color:#fff}
 .btn.sa-danger-fill .i{color:#fff}
 .btn.sa-danger-fill:disabled{opacity:.45;cursor:not-allowed}
 .btn.sa-danger-fill:not(:disabled):hover{background:#c81e1e}

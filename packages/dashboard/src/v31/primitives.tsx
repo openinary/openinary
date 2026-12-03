@@ -225,7 +225,7 @@ export function WsLogo({ name, logo, size }: { name: string; logo?: string | nul
   return logo ? (
     <img className="wslogo" src={logo} alt="" style={{ ...style, objectFit: "cover" }} />
   ) : (
-    <span className="wslogo" style={{ background: "#1b1b1a", ...style }}>
+    <span className="wslogo" style={{ background: "var(--ink)", color: "var(--bg)", ...style }}>
       {name.trim()[0]?.toUpperCase() ?? "?"}
     </span>
   );

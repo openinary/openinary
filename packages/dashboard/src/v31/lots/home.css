@@ -5,7 +5,7 @@
 .hm-rows .tr > span{display:flex;align-items:center;gap:10px;min-width:0}
 .hm-rows .tr > span.r{justify-content:flex-end}
 .hm-when{font-size:12px;white-space:nowrap}
-.hm-done{background:var(--green-bg,#e9f7ef);border-color:#cdebd8;color:var(--green)}
+.hm-done{background:var(--green-bg,var(--green-bg));border-color:var(--green-line);color:var(--green)}
 .hm-link{font:inherit;color:var(--acc);cursor:pointer}
 .hm-link:hover{text-decoration:underline}
 .hm-err{color:var(--ink3)}
@@ -45,3 +45,4 @@
 @media (prefers-reduced-motion:reduce){
   .hm-chart-sk{animation:none}
 }
+.dark .hm-col.on::before{background:rgb(255 255 255 / .04)}

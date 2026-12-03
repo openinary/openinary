@@ -62,7 +62,7 @@ export function DayChart({
           {values.map((v, i) => (
             <div key={starts[i]} className={cx("hm-col", hi === i && "on")} onMouseEnter={() => max && setHi(i)}>
               <div className="bar" style={{ height: `${(v / top) * 100}%` }}>
-                <i style={{ flex: 1, background: i === n - 1 ? "var(--acc)" : "#c9d6f4" }} />
+                <i style={{ flex: 1, background: i === n - 1 ? "var(--acc)" : "var(--bar)" }} />
               </div>
             </div>
           ))}

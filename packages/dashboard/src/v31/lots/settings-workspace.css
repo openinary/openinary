@@ -1,10 +1,10 @@
 /* Lot styles: settings-workspace. Additions to v31.css for this lot only. */
 
 /* Environment colours v31.css doesn't have (blue, amber, grey, green are there). */
-.tag.red{background:var(--red-bg);color:#b91c1c}
-.tag.violet{background:#f3effe;color:#6d4bd1}
-.tag.pink{background:#fdeef6;color:#be185d}
-.tag.cyan{background:#e8f9fc;color:#0e7490}
+.tag.red{background:var(--red-bg);color:var(--red-ink)}
+.tag.violet{background:var(--violet-bg);color:#6d4bd1}
+.tag.pink{background:var(--pink-bg);color:#be185d}
+.tag.cyan{background:var(--cyan-bg);color:#0e7490}
 .tag.ws-env{max-width:100%;overflow:hidden;text-overflow:ellipsis;display:inline-block;line-height:17px}
 
 /* Tables */
@@ -38,14 +38,14 @@
 .ws-link{color:var(--acc);font-size:inherit;white-space:nowrap}
 .ws-link:hover{text-decoration:underline}
 .ws-provlist{max-height:280px;overflow-y:auto}
-.callout.ws-bad{border-color:#f6d0d0;background:#fef6f6;margin:0;align-items:center}
+.callout.ws-bad{border-color:var(--red-line);background:var(--red-soft);margin:0;align-items:center}
 .callout.ws-bad > .i{margin-top:0;color:var(--red)}
-.callout.ws-bad b{color:#9b1c1c}
-.btn.ws-danger-solid{background:var(--red);border-color:#b91c1c;color:#fff}
+.callout.ws-bad b{color:var(--red-ink)}
+.btn.ws-danger-solid{background:var(--red);border-color:var(--red-ink);color:#fff}
 .btn.ws-danger-solid:hover:not(:disabled){background:#c81e1e}
 .btn.ws-danger-solid:disabled{opacity:.45}
-.ficon.ws-upmark{width:28px;height:28px;padding:5px;border:1px solid var(--line);border-radius:8px;background:#fff;display:inline-flex;align-items:center;justify-content:center}
-.plogo.ws-oi{background:#fff}
+.ficon.ws-upmark{width:28px;height:28px;padding:5px;border:1px solid var(--line);border-radius:8px;background:var(--card);display:inline-flex;align-items:center;justify-content:center}
+.plogo.ws-oi{background:var(--card)}
 
 /* Environments: the "New environment" form inside the menu, the colour picker, the manage dialog */
 .ws-envnew{display:flex;flex-direction:column;gap:10px;padding:8px}
@@ -53,10 +53,10 @@
 .ws-colors{display:flex;flex-wrap:wrap;gap:4px}
 .ws-colors button{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:6px;border:1px solid transparent}
 .ws-colors button:hover{background:var(--hover)}
-.ws-colors button.on{border-color:var(--line3,var(--line));background:#fff;box-shadow:0 0 0 2px var(--acc-bg)}
+.ws-colors button.on{border-color:var(--line3,var(--line));background:var(--card);box-shadow:0 0 0 2px var(--acc-bg)}
 .ws-colors .bdot{width:10px;height:10px}
 .ws-envrow{align-items:center;gap:8px}
-.ws-swatch{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:6px;border:1px solid var(--line);background:#fff}
+.ws-swatch{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:6px;border:1px solid var(--line);background:var(--card)}
 .ws-swatch .bdot{width:10px;height:10px}
 
 /* Hold to clear: a fill that runs for the hold's length, then the action fires. */
@@ -70,7 +70,7 @@
 @keyframes ws-grow{from{transform:scaleY(0)}}
 .ws-chart-empty{position:absolute;inset:0 0 22px 34px;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .ws-chart-empty .badge{box-shadow:0 1px 2px rgba(0,0,0,.04)}
-.ws-hatch{background:repeating-linear-gradient(135deg,#dcdcd7 0 2px,#f1f1ee 2px 5px)!important}
+.ws-hatch{background:repeating-linear-gradient(135deg,var(--line3) 0 2px,var(--soft) 2px 5px)!important}
 
 @media (prefers-reduced-motion: reduce){
   .ws-bar{animation:none}

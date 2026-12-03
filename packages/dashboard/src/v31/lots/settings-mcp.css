@@ -18,7 +18,7 @@ button.toggle{border:0;padding:0}
 button.toggle:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .mcp-a{color:var(--acc);cursor:pointer;background:none;border:0;padding:0;font:inherit}
 .mcp-a:hover{text-decoration:underline}
-.btn.mcp-danger{background:var(--red);border-color:#b91c1c;color:#fff}
+.btn.mcp-danger{background:var(--red);border-color:var(--red-ink);color:#fff}
 .btn.mcp-danger:hover{background:#b91c1c}
 .btn.mcp-danger .spin{border-color:rgb(255 255 255 / .4);border-top-color:#fff}
 
@@ -36,7 +36,7 @@ button.toggle:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
 /* ---------- consent ---------- */
 .mcp-logos{display:flex;align-items:center;gap:10px;margin-bottom:22px}
-.mcp-mark{width:40px;height:40px;background:#fff}
+.mcp-mark{width:40px;height:40px;background:var(--card)}
 .mcp-consent .card{margin-top:0}
 .mcp-ctx{margin-top:26px!important}
 .mcp-k{width:84px;flex:none}

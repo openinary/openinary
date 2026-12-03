@@ -23,7 +23,7 @@
 .th.pg-ch{display:flex;align-items:center;justify-content:space-between;gap:8px;height:36px;padding:0 4px 0 2px;color:var(--ink)}
 .pg-ch-acts{display:flex;gap:6px;flex:none}
 .pg-pre{margin:0;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:20px;min-height:44px}
-.pg-t0{background:#e8effd;color:#1c4bb0}.pg-t1{background:#fdf1e4;color:#9a5205}.pg-t2{background:#e6f6f3;color:#0f766e}.pg-t3{background:#f3ecfd;color:#6d28d9}.pg-t4{background:#fde8ef;color:#be185d}
+.pg-t0{background:#e8effd;color:var(--acc2)}.pg-t1{background:#fdf1e4;color:var(--amber-ink)}.pg-t2{background:#e6f6f3;color:#0f766e}.pg-t3{background:#f3ecfd;color:#6d28d9}.pg-t4{background:#fde8ef;color:#be185d}
 .pg-sizes{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding-right:4px}
 
 /* Toolbar asset chip */
@@ -34,7 +34,7 @@
 /* Image stage */
 .pg-stage{min-height:320px}
 .pg-fig{margin:0;display:flex;flex-direction:column;align-items:center;min-width:0}
-.pg-fig img{display:block;max-width:100%;max-height:420px;height:auto;border-radius:4px;box-shadow:0 2px 8px rgb(0 0 0 / .18);background:#fff}
+.pg-fig img{display:block;max-width:100%;max-height:420px;height:auto;border-radius:4px;box-shadow:0 2px 8px rgb(0 0 0 / .18);background:var(--card)}
 .pg-busy{opacity:.55;transition:opacity .2s var(--v31-out,ease)}
 .pg-gate{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;max-width:340px;padding:12px}
 .pg-gate > .i{color:var(--ink3);margin-bottom:4px}
@@ -47,7 +47,7 @@
 .pg-num input{width:100%;min-width:0;text-align:right}
 .pg-focus-row{display:flex;align-items:center;gap:10px;margin-top:12px}
 .pg-focus{margin-left:auto}
-.pg-focus button{width:11px;height:11px;border-radius:3px;background:#ececea;border:0;padding:0;cursor:pointer}
+.pg-focus button{width:11px;height:11px;border-radius:3px;background:var(--soft2);border:0;padding:0;cursor:pointer}
 .pg-focus button:hover{background:var(--line3)}
 .pg-focus button.on{background:var(--acc)}
 .pg-focus .pg-nofocus{background:transparent;box-shadow:inset 0 0 0 1px var(--line2)}
@@ -84,14 +84,14 @@ button.badge{cursor:pointer;font:inherit;font-size:12px}
 .pg-dark .q,.pg-dark .f{color:#9c9c97}
 .pg-dark .pg-gate > .i{color:#9c9c97}
 .pg-proc{display:flex;align-items:center;gap:8px;font-size:12.5px}
-.pg-frame{flex:1;background:linear-gradient(90deg,#ececea,#f4f4f2);border-right:1px solid #fff}
+.pg-frame{flex:1;background:linear-gradient(90deg,var(--soft2),var(--soft));border-right:1px solid var(--card)}
 .tl-head span{will-change:transform}
 .tray.pg-rend .th,.tray.pg-rend .tr{grid-template-columns:minmax(0,1.6fr) 1fr 1fr minmax(0,1.2fr)}
 .pg-status{display:flex;align-items:center;min-width:0}
 
 /* Uploader */
 .pg-kinds{display:flex;gap:4px;flex-wrap:wrap}
-.pg-kind{height:25.5px;padding:0 7px;background:#fff}
+.pg-kind{height:25.5px;padding:0 7px;background:var(--card)}
 .th.pg-win{display:flex;align-items:center;gap:10px}
 .pg-dots{display:flex;gap:5px}
 .pg-dots i{width:8px;height:8px;border-radius:50%;display:block}
@@ -107,7 +107,7 @@ button.badge{cursor:pointer;font:inherit;font-size:12px}
 .pg-files{border-top:1px solid var(--line2)}
 .tr.pg-frow{grid-template-columns:28px minmax(0,1fr) auto;min-height:52px}
 .pg-frow .thumb,.pg-frow .ficon{width:28px;height:28px}
-.pg-ferr{background:var(--red-bg);border-color:#f6d0d0;color:var(--red)}
+.pg-ferr{background:var(--red-bg);border-color:var(--red-line);color:var(--red)}
 .pg-fname{display:flex;flex-direction:column;gap:6px;min-width:0}
 .pg-stored{font-size:11.5px;margin-top:-4px}
 .pg-fr{display:flex;align-items:center;gap:6px;justify-content:flex-end;min-width:0;max-width:260px}
@@ -157,3 +157,4 @@ button.badge{cursor:pointer;font:inherit;font-size:12px}
 @media (prefers-reduced-motion:reduce){
   .pg-busy,.pg-drop{transition:none}
 }
+.dark .pg-t0{background:#e8effd;color:var(--acc)}.dark .pg-t1{background:#261d0d;color:#e9b44c}.dark .pg-t2{background:#0f2522;color:#4fd1bf}.dark .pg-t3{background:#221a33;color:#b98cff}.dark .pg-t4{background:#2b1622;color:#f07aa8}

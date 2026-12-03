@@ -312,7 +312,8 @@ export function AuWs({ name, logo, size = 32 }: { name: string; logo?: string | 
     height: size,
     fontSize: Math.round(size * 0.42),
     borderRadius: Math.round(size * 0.28),
-    background: "#2257c7",
+    background: "var(--acc)",
+    color: "var(--on-acc)",
   };
   return logo ? (
     <img className="au-ws" src={logo} alt="" style={{ ...style, objectFit: "cover" }} />

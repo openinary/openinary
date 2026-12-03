@@ -2,7 +2,7 @@
 
 /* Real inputs inside the prototype's .au-in boxes. */
 .au-in:focus-within{border-color:var(--acc);box-shadow:0 0 0 2px rgb(34 87 199 / .14)}
-.au-in.err:focus-within{border-color:#f0b4b4;box-shadow:0 0 0 2px #fdeeee}
+.au-in.err:focus-within{border-color:var(--red-line);box-shadow:0 0 0 2px var(--red-bg)}
 .au-in > input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;padding:0;font:inherit;color:var(--ink)}
 .au-in > input::placeholder{color:var(--ink4)}
 .au-in > input:disabled{cursor:not-allowed}
@@ -46,12 +46,12 @@ span.ob-pick{display:block}
 .ob-join{margin:0}
 .ob-joint{min-width:0;flex:1}
 .ob-pair .au-f{flex:1;min-width:0}
-.ob-role{width:100%;color:var(--ink);background:#fff}
+.ob-role{width:100%;color:var(--ink);background:var(--card)}
 .ob-inv .au-f{min-width:0}
 .ob-badge{height:18px;font-size:11px;font-weight:500;color:var(--ink2)}
 .ob-badge.on{background:var(--green-bg);border-color:#bfe5cc;color:var(--green)}
 .ob-acc .ob-whot b{flex-wrap:wrap}
-.ob-seats.over{background:var(--red-bg);border-color:#f6cccc;color:var(--red)}
+.ob-seats.over{background:var(--red-bg);border-color:var(--red-line);color:var(--red)}
 .ob-seats > span:first-child{text-wrap:pretty}
 .ob-c{text-align:center}
 .ob-note code{font-family:var(--mono);font-size:11px}

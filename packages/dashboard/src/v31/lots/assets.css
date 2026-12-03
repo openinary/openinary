@@ -1,7 +1,7 @@
 /* Lot styles: assets. Additions to v31.css for this lot only. */
 
 /* Thumbnails: an icon until the preview has loaded, then a short fade (no jump in, previews arrive late). */
-.as-tw{position:relative;overflow:hidden;display:inline-flex;background:#f4f4f2}
+.as-tw{position:relative;overflow:hidden;display:inline-flex;background:var(--soft)}
 .as-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ink4)}
 .as-ph .i.s{width:12px;height:12px}
 .at .pic .as-ph .i.s{width:22px;height:22px}
@@ -17,27 +17,27 @@
 .as-cell{display:flex;align-items:center;gap:10px;min-width:0}
 button.check{padding:0;cursor:pointer}
 .check.mixed{background:var(--acc);border-color:var(--acc)}
-.check .dash{display:block;width:7px;height:1.5px;border-radius:1px;background:#fff}
+.check .dash{display:block;width:7px;height:1.5px;border-radius:1px;background:var(--card)}
 .check:focus-visible,.as-th:focus-visible,.tr.click:focus-visible,.at:focus-visible,.ft:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .as-th{display:inline-flex;align-items:center;gap:5px;color:inherit;font:inherit;padding:0;cursor:pointer}
 .as-th:hover,.as-th.on{color:var(--ink2)}
 .as-th .as-up{transform:rotate(180deg)}
 .pager button:disabled{opacity:.4;pointer-events:none}
-.tag.red{background:var(--red-bg);color:#b91c1c}
+.tag.red{background:var(--red-bg);color:var(--red-ink)}
 
 /* Page head: folder crumbs, and the toolbar's live search field. */
 .as-crumb{font:inherit;padding:0;cursor:pointer;min-width:0}
 .as-crumb:hover{color:var(--ink)}
-.as-search:focus-within{border-color:var(--acc);box-shadow:var(--focus-ring,0 0 0 2px rgba(34,87,199,.14))}
+.as-search:focus-within{border-color:var(--acc);box-shadow:var(--focus-ring,0 0 0 2px rgb(34 87 199 / .14))}
 .as-search input{font-size:12px}
 .as-clear{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:4px;color:var(--ink3);cursor:pointer}
 .as-clear:hover{background:var(--hover);color:var(--ink)}
 .btn.as-on{border-color:var(--acc);color:var(--acc2)}
 .btn.as-on .i{color:var(--acc2)}
-.as-count{display:inline-flex;align-items:center;justify-content:center;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--acc);color:#fff;font-size:10.5px}
+.as-count{display:inline-flex;align-items:center;justify-content:center;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--acc);color:var(--on-acc);font-size:10.5px}
 
 /* Grid: a folder's menu on hover, a footer under the tiles. */
-.ft .as-fmore{position:absolute;top:9px;right:9px;z-index:2;opacity:0;background:#fff;border-radius:6px;box-shadow:0 1px 3px rgb(0 0 0 / .18)}
+.ft .as-fmore{position:absolute;top:9px;right:9px;z-index:2;opacity:0;background:var(--card);border-radius:6px;box-shadow:0 1px 3px rgb(0 0 0 / .18)}
 .ft:hover .as-fmore,.ft:focus-within .as-fmore,.as-fmore:has([data-state=open]){opacity:1}
 button.ft.newf{font:inherit;text-align:left;width:100%}
 .as-gfoot{margin-top:14px;padding:0}
@@ -67,16 +67,16 @@ button.ft.newf{font:inherit;text-align:left;width:100%}
 .as-red{color:var(--red)}
 
 /* Dialogs. */
-.btn.as-danger{background:var(--red);border-color:#b91c1c;color:#fff}
+.btn.as-danger{background:var(--red);border-color:var(--red-ink);color:#fff}
 .btn.as-danger:hover{background:#c81e1e}
 .btn.as-danger .i{color:#fff}
-.input.as-field:focus-within{border-color:var(--acc);box-shadow:var(--focus-ring,0 0 0 2px rgba(34,87,199,.14))}
+.input.as-field:focus-within{border-color:var(--acc);box-shadow:var(--focus-ring,0 0 0 2px rgb(34 87 199 / .14))}
 .input.as-field input{font-size:12px}
 .as-mvpath{display:flex;align-items:center;gap:4px;min-width:0;font-size:12px;color:var(--ink3)}
 .as-mvpath button{font:inherit;cursor:pointer;padding:0;min-width:0}
 .as-mvpath button:hover{color:var(--ink)}
 .as-mvlist{max-height:280px}
-.as-mvlist button.urow{width:100%;font:inherit;text-align:left;cursor:pointer;background:#fff}
+.as-mvlist button.urow{width:100%;font:inherit;text-align:left;cursor:pointer;background:var(--card)}
 .as-mvlist button.urow:hover{background:var(--hover)}
 .as-mvlist button.urow:disabled{opacity:.45;cursor:default}
 
