@@ -322,6 +322,8 @@ export function HomePage({
   // Until every step is known, hold the section's space if it showed last visit.
   const setupShown = known ? showSetup : !hidden && last.setup;
   const next = steps.findIndex((st) => !st.done);
+  // One primary per screen: when Get started asks for another step first (Connect bucket), Upload steps back.
+  const uploadPri = !setupShown || steps[next]?.title === "Upload a first file";
   // A new account: nothing stored, nothing delivered yet.
   const fresh = fileCount === 0 && (series ? series.total === 0 && !series.prev : true);
 
@@ -785,7 +787,7 @@ export function HomePage({
     <div className="page hm">
       <PageHead icon="home" title="Home">
         {!readOnly && (
-          <Btn v="pri" icon="upload" onClick={upload}>
+          <Btn v={uploadPri ? "pri" : undefined} icon="upload" onClick={upload}>
             Upload
           </Btn>
         )}
