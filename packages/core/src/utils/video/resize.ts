@@ -58,6 +58,35 @@ export const applyResize: TransformFunction = (
       ],
       outputVideoStream: "resizesar",
     };
+  } else if ((crop === "fit" || crop === "pad") && valid(width) && valid(height)) {
+    // Contain behavior (no stretching): scale until the whole picture fits
+    // the box; pad then fills the rest of the box with black.
+    const filters = [
+      {
+        filter: "scale",
+        options: `${width}:${height}:force_original_aspect_ratio=decrease:force_divisible_by=2`,
+        inputs: outputVideoStream,
+        outputs: "scaled",
+      },
+    ];
+    let last = "scaled";
+    if (crop === "pad") {
+      const even = (n: number): number => Math.round(n / 2) * 2;
+      filters.push({
+        filter: "pad",
+        options: `${even(width)}:${even(height)}:(ow-iw)/2:(oh-ih)/2:black`,
+        inputs: "scaled",
+        outputs: "padded",
+      });
+      last = "padded";
+    }
+    filters.push({
+      filter: "setsar",
+      options: "1",
+      inputs: last,
+      outputs: "resizesar",
+    });
+    return { complexFilters: filters, outputVideoStream: "resizesar" };
   } else {
     // Backwards-compatible behavior: simple resize to exact dimensions,
     // which may stretch to fit
