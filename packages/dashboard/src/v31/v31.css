@@ -971,33 +971,6 @@ button.chip{cursor:pointer;font:inherit;font-size:12px}
   .sheet.drawer > .side{height:100%;overflow-y:auto;overscroll-behavior:contain}
   .sheet.drawer{width:264px;max-width:84vw;height:100%;background:var(--bg);box-shadow:10px 0 40px rgb(0 0 0 / .12);overflow-y:auto;overscroll-behavior:contain;padding-top:max(10px,env(safe-area-inset-top))}
   .sov-left::before{opacity:calc(var(--p) * .8)}
-  /* tables turned into lists: two lines at most, value on the right */
-  .mtab .mt{display:flex!important;align-items:center;gap:12px;min-height:56px;padding:8px 8px 8px 12px}
-  .mt-i{flex:none;display:inline-flex;align-items:center}
-  .mt-i .ficon,.mt-i > img,.mt-i .thumb{width:32px;height:32px;border-radius:8px}
-  .mt-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-  .mt-p{display:flex;align-items:center;gap:6px;min-width:0;font-size:14px;line-height:20px;white-space:nowrap}
-  .mt-pt{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden}
-  .mt-pt > *{min-width:0}
-  .mt-pt > span:not([class]),.mt-pt .trunc,.mt-pt.mono,.mt-pt > .mono{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .mt-pt .mono{font-size:12.5px}
-  .mt-p > .tag,.mt-p > .badge{flex:none}
-  .mt-m{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;white-space:nowrap;font-size:12.5px;color:var(--ink3);line-height:18px}
-  .mt-m .mc{display:inline-flex;align-items:center;gap:5px;min-width:0;flex:none}
-  .mt-m .mc:last-child{flex:0 1 auto;overflow:hidden}
-  .mt-m .mc > *{min-width:0;overflow:hidden;text-overflow:ellipsis}
-  .mt-m .q,.mt-m .mono,.mt-m .f{font-size:12px;color:var(--ink3)}
-  .mt-m .av{width:16px!important;height:16px!important;font-size:7px!important}
-  .mt-m .badge{height:18px;font-size:11px;padding:0 5px}
-  .msep{color:var(--ink4);flex:none}
-  .mt-r{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px;max-width:40%;text-align:right}
-  .mt-rv{display:flex;align-items:center;font-size:13.5px}
-  .mt-rv .badge{height:20px}
-  .mt-rs{font-size:12px;color:var(--ink3);white-space:nowrap}
-  .mt-rs .mono,.mt-rs .q,.mt-rs .f{font-size:12px;color:var(--ink3)}
-  .mt-t{flex:none;display:flex;align-items:center;gap:4px}
-  .mt-t .more{width:32px;height:32px;margin-right:-4px}
-  .mtab .tf{padding:8px 12px;height:auto;min-height:40px;flex-wrap:wrap;gap:8px}
   .lpanel{width:400px}
   .lpanel > .logsb{zoom:1.1;flex:1;min-height:0;overflow-y:auto;padding:4px}
   .lpanel .logd{position:static;border:0;background:none;padding:0}
@@ -1005,6 +978,33 @@ button.chip{cursor:pointer;font:inherit;font-size:12px}
   .stage img,.stage video{max-width:100%!important;height:auto}
   .stage > div{min-width:0;max-width:100%}
 }
+/* tables turned into lists (phones, tablets, and any table too narrow for its columns) */
+.mtab .mt{display:flex!important;align-items:center;gap:12px;min-height:56px;padding:8px 8px 8px 12px}
+.mt-i{flex:none;display:inline-flex;align-items:center}
+.mt-i .ficon,.mt-i > img,.mt-i .thumb{width:32px;height:32px;border-radius:8px}
+.mt-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mt-p{display:flex;align-items:center;gap:6px;min-width:0;font-size:14px;line-height:20px;white-space:nowrap}
+.mt-pt{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden}
+.mt-pt > *{min-width:0}
+.mt-pt > span:not([class]),.mt-pt .trunc,.mt-pt.mono,.mt-pt > .mono{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt-pt .mono{font-size:12.5px}
+.mt-p > .tag,.mt-p > .badge{flex:none}
+.mt-m{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;white-space:nowrap;font-size:12.5px;color:var(--ink3);line-height:18px}
+.mt-m .mc{display:inline-flex;align-items:center;gap:5px;min-width:0;flex:none}
+.mt-m .mc:last-child{flex:0 1 auto;overflow:hidden}
+.mt-m .mc > *{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.mt-m .q,.mt-m .mono,.mt-m .f{font-size:12px;color:var(--ink3)}
+.mt-m .av{width:16px!important;height:16px!important;font-size:7px!important}
+.mt-m .badge{height:18px;font-size:11px;padding:0 5px}
+.msep{color:var(--ink4);flex:none}
+.mt-r{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px;max-width:40%;text-align:right}
+.mt-rv{display:flex;align-items:center;font-size:13.5px}
+.mt-rv .badge{height:20px}
+.mt-rs{font-size:12px;color:var(--ink3);white-space:nowrap}
+.mt-rs .mono,.mt-rs .q,.mt-rs .f{font-size:12px;color:var(--ink3)}
+.mt-t{flex:none;display:flex;align-items:center;gap:4px}
+.mt-t .more{width:32px;height:32px;margin-right:-4px}
+.mtab .tf{padding:8px 12px;height:auto;min-height:40px;flex-wrap:wrap;gap:8px}
 
 @media (max-width:640px){
   :root{--secgap:30px}

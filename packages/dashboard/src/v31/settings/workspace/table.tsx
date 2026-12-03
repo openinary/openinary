@@ -6,7 +6,7 @@
  * becomes a list line: an icon, a title, a grey line of details, a value on
  * the right and the row's actions, as `mobile` picks them.
  */
-import { Fragment } from "react";
+import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import { Skeleton } from "skullet/react";
 
 import { Btn, cx, Sk } from "../../primitives";
@@ -77,8 +77,23 @@ export function Table<T>({
 }) {
   const vp = useViewport();
   const list = loading && sample ? sample : (rows ?? []);
-  const asList = !!mobile && (vp === "mobile" || (vp === "tablet" && cols.length >= wideAt));
   const grid = cols.map((c) => c.w).join(" ");
+  // Narrower than its columns need (a sidebar beside it, a small window): the list layout too.
+  // ponytail: 120px per flexible column is a guess, pass a measure per table if one needs more.
+  const need = cols.reduce((a, c) => a + (/^\d+px$/.test(c.w) ? parseInt(c.w) : 120), 0) + 16 * (cols.length - 1) + 30;
+  const trayRef = useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = useState(false);
+  useLayoutEffect(() => {
+    const el = trayRef.current;
+    if (!mobile || !el) return;
+    // 0 while skullet holds it out of the layout: keep the last answer.
+    const check = () => el.clientWidth > 0 && setNarrow(el.clientWidth < need);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [mobile, need]);
+  const asList = !!mobile && (vp === "mobile" || (vp === "tablet" && cols.length >= wideAt) || narrow);
 
   const body = loading && !sample ? (
     Array.from({ length: skRows }, (_, i) =>
@@ -184,7 +199,7 @@ export function Table<T>({
 
   return (
     <Skeleton loading={!!loading} id={id && (asList ? `${id}-list` : id)} label={label}>
-    <div className={cx("tray", asList && "nohead mtab", className)}>
+    <div ref={trayRef} className={cx("tray", asList && "nohead mtab", className)}>
       {!asList && (
         <div className="th" style={{ gridTemplateColumns: grid }}>
           {cols.map((c, k) => (
