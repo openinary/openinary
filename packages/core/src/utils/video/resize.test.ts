@@ -52,6 +52,21 @@ test('crop=fill with both dimensions covers then crops, with setsar', () => {
   );
 });
 
+test('crop=fit with both dimensions keeps the aspect ratio inside the box', () => {
+  assert.equal(
+    run({ width: 640, height: 360, crop: 'fit' }).videoFilters,
+    'scale=640:360:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1',
+  );
+});
+
+test('crop=pad fits the video and pads the box with black', () => {
+  assert.equal(
+    run({ width: 640, height: 360, crop: 'pad' }).videoFilters,
+    'scale=640:360:force_original_aspect_ratio=decrease:force_divisible_by=2,' +
+      'pad=640:360:(ow-iw)/2:(oh-ih)/2:black,setsar=1',
+  );
+});
+
 test('crop with a single dimension falls back to plain scale', () => {
   assert.equal(run({ width: 300, crop: 'crop' }).videoFilters, 'scale=300:-2,setsar=1');
 });
