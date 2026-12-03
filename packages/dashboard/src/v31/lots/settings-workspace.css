@@ -23,7 +23,7 @@
 /* Copyable mono value */
 .ws-copy{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;color:var(--ink);font-size:12px;border-radius:4px;padding:1px 4px;margin:-1px -4px}
 .ws-copy .i{color:var(--ink4);flex:none}
-.ws-copy:hover{background:var(--hover)} .ws-copy:hover .i{color:var(--ink2)}
+.ws-copy:hover{background:var(--hov-ghost)} .ws-copy:hover .i{color:var(--ink2)}
 
 /* Fields that open menus */
 .ws-field{cursor:pointer;text-align:left}
@@ -31,12 +31,12 @@
 .ws-secret{padding-right:4px}
 .ws-secret input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;color:inherit;padding:0;height:100%}
 .ws-secret button{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:4px}
-.ws-secret button:hover{background:var(--hover)}
+.ws-secret button:hover{background:var(--hov-ghost)}
 .ws-form{display:flex;flex-direction:column;gap:14px}
 .ws-endpoint{display:flex;align-items:center;gap:8px}
 .ws-endpoint .input{flex:1}
 .ws-link{color:var(--acc);font-size:inherit;white-space:nowrap}
-.ws-link:hover{text-decoration:underline}
+.ws-link:hover{color:var(--acc2)}
 .ws-provlist{max-height:280px;overflow-y:auto}
 .callout.ws-bad{border-color:var(--red-line);background:var(--red-soft);margin:0;align-items:center}
 .callout.ws-bad > .i{margin-top:0;color:var(--red)}
@@ -52,7 +52,7 @@
 .ws-envnew-f{display:flex;justify-content:flex-end;gap:6px}
 .ws-colors{display:flex;flex-wrap:wrap;gap:4px}
 .ws-colors button{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:6px;border:1px solid transparent}
-.ws-colors button:hover{background:var(--hover)}
+.ws-colors button:hover{background:var(--hov-ghost)}
 .ws-colors button.on{border-color:var(--line3,var(--line));background:var(--card);box-shadow:0 0 0 2px var(--acc-bg)}
 .ws-colors .bdot{width:10px;height:10px}
 .ws-envrow{align-items:center;gap:8px}

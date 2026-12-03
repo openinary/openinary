@@ -71,7 +71,7 @@ button.badge{cursor:pointer;font:inherit;font-size:12px}
 /* Asset picker */
 .pg-crumbs{display:flex;align-items:center;flex-wrap:wrap;gap:2px;margin-bottom:8px;font-size:12.5px}
 .pg-crumbs button{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 6px;border-radius:5px;color:var(--ink2)}
-.pg-crumbs button:hover{background:var(--hover);color:var(--ink)}
+.pg-crumbs button:hover{background:var(--hov-ghost);color:var(--ink)}
 .pg-crumbs button.on{color:var(--ink);font-weight:500}
 .pg-crumb{display:inline-flex;align-items:center;gap:2px;color:var(--ink4)}
 .pg-search{margin-bottom:10px}
@@ -140,7 +140,7 @@ button.badge{cursor:pointer;font:inherit;font-size:12px}
 .pg-guide .tb{display:flex;align-items:center;gap:10px;padding:12px 14px}
 .pg-guide b{font-weight:500}
 .pg-guide .tb > .i:last-child{margin-left:auto}
-.pg-guide:hover .tb{background:var(--hover)}
+.pg-guide:hover .tb{background:var(--hov-tint)}
 
 @media (max-width:1024px){
   .pg-then{margin-left:0;flex-basis:100%}

@@ -8,7 +8,7 @@
 .au-in > input:disabled{cursor:not-allowed}
 .au-in > .i{color:var(--ink3)}
 .au-lbl label{cursor:default}
-.au-btn{cursor:pointer;transition:background-color .12s ease}
+.au-btn{cursor:pointer}
 .au-btn .spin{width:12px;height:12px}
 .au-a{cursor:pointer}
 .au-a:disabled{color:var(--ink4);cursor:default;text-decoration:none}
@@ -68,7 +68,7 @@ span.ob-pick{display:block}
 @media (prefers-reduced-motion:reduce){
   .ob-step,.ob-step.back{animation-name:fade}
   .ob-shake{animation:none}
-  .ob-bars i,.au-btn{transition:none}
+  .ob-bars i{transition:none}
 }
 @media (max-width:640px){
   .au-in > input{font-size:16px}

@@ -289,7 +289,7 @@ export function SidebarSettings({
     .filter((g) => g.items.length);
   return (
     <aside className="side">
-      <Link className="nav" href={backHref} style={{ color: "var(--ink2)" }}>
+      <Link className="nav" href={backHref}>
         <I n="back" />
         Back to app
       </Link>

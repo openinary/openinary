@@ -7,7 +7,7 @@
 .hm-when{font-size:12px;white-space:nowrap}
 .hm-done{background:var(--green-bg,var(--green-bg));border-color:var(--green-line);color:var(--green)}
 .hm-link{font:inherit;color:var(--acc);cursor:pointer}
-.hm-link:hover{text-decoration:underline}
+.hm-link:hover{color:var(--acc2)}
 .hm-err{color:var(--ink3)}
 .hm-na{font-size:13px;font-weight:400;color:var(--ink3);letter-spacing:0}
 

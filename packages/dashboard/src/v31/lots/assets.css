@@ -31,7 +31,7 @@ button.check{padding:0;cursor:pointer}
 .as-search:focus-within{border-color:var(--acc);box-shadow:var(--focus-ring,0 0 0 2px rgb(34 87 199 / .14))}
 .as-search input{font-size:12px}
 .as-clear{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:4px;color:var(--ink3);cursor:pointer}
-.as-clear:hover{background:var(--hover);color:var(--ink)}
+.as-clear:hover{background:var(--hov-ghost);color:var(--ink)}
 .btn.as-on{border-color:var(--acc);color:var(--acc2)}
 .btn.as-on .i{color:var(--acc2)}
 .as-count{display:inline-flex;align-items:center;justify-content:center;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--acc);color:var(--on-acc);font-size:10.5px}
@@ -77,7 +77,7 @@ button.ft.newf{font:inherit;text-align:left;width:100%}
 .as-mvpath button:hover{color:var(--ink)}
 .as-mvlist{max-height:280px}
 .as-mvlist button.urow{width:100%;font:inherit;text-align:left;cursor:pointer;background:var(--card)}
-.as-mvlist button.urow:hover{background:var(--hover)}
+.as-mvlist button.urow:hover{background:var(--hov-tint)}
 .as-mvlist button.urow:disabled{opacity:.45;cursor:default}
 
 /* Detail: path with a copy button, the renditions table. */
@@ -86,7 +86,7 @@ button.ft.newf{font:inherit;text-align:left;width:100%}
 .as-dname{font-weight:500;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .as-path{display:flex;align-items:center;gap:4px;min-width:0;overflow-wrap:anywhere}
 .as-copy{display:inline-flex;flex:none;align-items:center;justify-content:center;width:18px;height:18px;border-radius:4px;color:var(--ink3);cursor:pointer}
-.as-copy:hover{background:var(--hover);color:var(--ink)}
+.as-copy:hover{background:var(--hov-ghost);color:var(--ink)}
 .as-rend .th,.as-rend .tr{grid-template-columns:minmax(0,1fr) auto 54px 58px;column-gap:8px;padding:0 10px;font-size:12px}
 .as-rend .tr{min-height:36px}
 .as-rend .r{text-align:right;justify-content:flex-end}
