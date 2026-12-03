@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { type CustomerData, trackFeature } from "../shared/autumn.js";
 import { getFeatureBalance, storageMbDelta } from "./lib/billing.js";
-import { seenRecently } from "@openinary/core/url";
+import { seenRecently, splitTransformPath } from "@openinary/core/url";
 import {
   appendCapped,
   type DeliveryEvent,
@@ -47,6 +47,14 @@ const TRANSFORM_RECHECK_MS = 30_000;
 // past it the oldest are dropped unbilled, which is the safe direction.
 const MAX_UNCONFIRMED = 500;
 
+const DAY_MS = 86_400_000;
+// The Home's "Most delivered": one storage value per UTC day, file -> count,
+// merged in at each persist tick (never per delivery). Capped so a value stays
+// far inside the 128 KiB a Durable Object value may hold; past the cap the
+// least delivered files of that day are dropped, which never touches the top.
+const TOP_PATHS_PER_DAY = 400;
+const TOP_RETENTION_DAYS = 35;
+
 /** Counters that have to outlive an eviction; written as one row. */
 type MeterState = { count: number; flushDueAt: number };
 
@@ -80,6 +88,9 @@ export class UsageMeter extends DurableObject<Env> {
   // charge worth a fraction of a cent, which is not worth the storage write per
   // delivery that the rest of this class goes out of its way to avoid.
   #seen = new Map<string, number>();
+  // Deliveries per UTC day and "bucket\npath" not yet merged into storage.
+  #paths = new Map<number, Map<string, number>>();
+  #prunedTopDay = 0;
   #flushDueAt = 0;
   #flushMs = FLUSH_INTERVAL_MS;
   /** When the alarm is currently set for, or null if none is pending. */
@@ -186,6 +197,14 @@ export class UsageMeter extends DurableObject<Env> {
       // customer has to be able to see them) but must never reach Autumn.
       this.#count += event.cdn;
       this.#pending = appendCapped(this.#pending, event, MAX_EVENTS);
+      if (event.cdn > 0) {
+        const day = Math.floor(event.t / DAY_MS) * DAY_MS;
+        const file = splitTransformPath(event.p).filePath || event.p;
+        const key = `${event.b}\n${file}`;
+        let today = this.#paths.get(day);
+        if (!today) this.#paths.set(day, (today = new Map()));
+        today.set(key, (today.get(key) ?? 0) + 1);
+      }
     }
     const first = !quiet && event.cdn > 0 && !this.#delivered;
     if (first) {
@@ -256,6 +275,31 @@ export class UsageMeter extends DurableObject<Env> {
   }
 
   /**
+   * The files delivered most since `since` (epoch ms), most first, from the
+   * stored days plus what this window has not persisted yet.
+   */
+  async topPaths(since: number, limit: number): Promise<{ b: string; p: string; n: number }[]> {
+    const from = Math.floor(since / DAY_MS) * DAY_MS;
+    const stored = await this.ctx.storage.list<Record<string, number>>({
+      prefix: "top:",
+      start: `top:${from}`,
+    });
+    const totals = new Map<string, number>();
+    const add = (key: string, n: number) => totals.set(key, (totals.get(key) ?? 0) + n);
+    for (const counts of stored.values()) for (const [key, n] of Object.entries(counts)) add(key, n);
+    for (const [day, counts] of this.#paths) {
+      if (day >= from) for (const [key, n] of counts) add(key, n);
+    }
+    return [...totals]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, limit)
+      .map(([key, n]) => {
+        const at = key.indexOf("\n");
+        return { b: key.slice(0, at), p: key.slice(at + 1), n };
+      });
+  }
+
+  /**
    * Just the count Autumn has not been told about yet. Separate from recent()
    * because the plan tab asks for this on every open and needs none of the
    * log: answering from memory avoids listing 500 stored events for a
@@ -315,6 +359,7 @@ export class UsageMeter extends DurableObject<Env> {
     this.#quiet = [];
     this.#buckets = [];
     this.#seen.clear();
+    this.#paths.clear();
     this.#unconfirmed = {};
     this.#apiUpload = false;
     this.#onboarded = false;
@@ -393,6 +438,7 @@ export class UsageMeter extends DurableObject<Env> {
       count: this.#count,
       flushDueAt: this.#flushDueAt,
     });
+    await this.#persistPaths();
     if (events.length === 0) return;
     await this.ctx.storage.put(`log:${Date.now()}`, events);
 
@@ -409,6 +455,35 @@ export class UsageMeter extends DurableObject<Env> {
         return;
       }
       kept += segments.get(keys[i])?.length ?? 0;
+    }
+  }
+
+  // One read and one write per day touched in this window, whatever the
+  // traffic. Old days go once per day, here rather than on a timer.
+  async #persistPaths(): Promise<void> {
+    if (this.#paths.size === 0) return;
+    const windows = this.#paths;
+    this.#paths = new Map();
+    for (const [day, counts] of windows) {
+      const key = `top:${day}`;
+      const merged = (await this.ctx.storage.get<Record<string, number>>(key)) ?? {};
+      for (const [path, n] of counts) merged[path] = (merged[path] ?? 0) + n;
+      const entries = Object.entries(merged);
+      await this.ctx.storage.put(
+        key,
+        entries.length > TOP_PATHS_PER_DAY
+          ? Object.fromEntries(entries.sort((a, b) => b[1] - a[1]).slice(0, TOP_PATHS_PER_DAY))
+          : merged,
+      );
+    }
+    const today = Math.floor(Date.now() / DAY_MS) * DAY_MS;
+    if (today !== this.#prunedTopDay) {
+      this.#prunedTopDay = today;
+      const old = await this.ctx.storage.list({
+        prefix: "top:",
+        end: `top:${today - TOP_RETENTION_DAYS * DAY_MS}`,
+      });
+      if (old.size) await this.ctx.storage.delete([...old.keys()]);
     }
   }
 

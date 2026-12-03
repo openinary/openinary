@@ -4,6 +4,7 @@ import type { NextRequest } from "next/server";
 const publicPaths = [
   "/login",
   "/setup",
+  "/invite/",
   "/api/auth",
   "/api/check-setup",
   "/api/version",

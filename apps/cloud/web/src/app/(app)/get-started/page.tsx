@@ -1,15 +1,74 @@
 "use client";
 
-import { GetStartedHome } from "@openinary/dashboard";
-import { authClient } from "@/lib/auth-client";
+import { type HomeAlert, HomePage } from "@openinary/dashboard";
+import { useQuery } from "@tanstack/react-query";
+
+import { useActiveBucket } from "@/hooks/use-active-bucket";
+import { FEATURES } from "@/lib/usage";
+import { orpc } from "@/utils/orpc";
+
+const MB = 1024 * 1024;
+const DAY_MS = 86_400_000;
 
 export default function Page() {
-  const { data: session, isPending } = authClient.useSession();
+  const { bucket } = useActiveBucket();
+  const summary = useQuery({
+    ...orpc.home.summary.queryOptions(),
+    select: (h) => {
+      const since30 = Date.now() - 30 * DAY_MS;
+      return {
+        deliveries: h.days?.map((d) => ({ t: d.day, n: d.deliveries })) ?? null,
+        transformations30: h.days
+          ? h.days.filter((d) => d.day >= since30).reduce((a, d) => a + d.transformations, 0)
+          : null,
+        top: h.top,
+        failedJobs: h.alerts.failedJobs,
+        unreachable: h.alerts.unreachable,
+      };
+    },
+  });
+  const events = useQuery({
+    ...orpc.home.events.queryOptions({ input: { limit: 5 } }),
+    select: (r) => r.events,
+  });
+  const usage = useQuery(orpc.usage.get.queryOptions());
+
+  const storage = usage.data?.features.storage_mb;
+  const storagePlan =
+    storage && !storage.unlimited && storage.granted > 0 ? { used: storage.used * MB, cap: storage.granted * MB } : null;
+
+  // A plan limit close (90 % and up), or a payment that didn't go through.
+  const alerts: HomeAlert[] = [];
+  if (usage.data?.pastDue) {
+    alerts.push({
+      key: "past-due",
+      tone: "red",
+      icon: "card",
+      text: "Your last payment didn’t go through",
+      action: { label: "Update", href: "/settings/billing" },
+    });
+  }
+  for (const f of FEATURES) {
+    const b = usage.data?.features[f.id as keyof typeof usage.data.features];
+    if (!b || b.unlimited || b.granted <= 0 || b.used / b.granted < 0.9) continue;
+    const pct = Math.min(100, Math.round((b.used / b.granted) * 100));
+    alerts.push({
+      key: `limit-${f.id}`,
+      tone: "amber",
+      icon: "gauge",
+      text: `${f.label} at ${pct}% of your plan`,
+      when: f.resets && b.resetsAt ? `Resets ${new Date(b.resetsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : undefined,
+      action: { label: "Review", href: "/settings/billing" },
+    });
+  }
+
   return (
-    <GetStartedHome
-      userName={session?.user.name}
-      loading={isPending && !session}
-      description="Connect your app so it can send us files, then show them anywhere with one link. Need one smaller, cropped or in another format? Tweak the link, that's all."
+    <HomePage
+      summary={summary}
+      events={events}
+      bucket={bucket?.id ?? ""}
+      storagePlan={storagePlan}
+      alerts={alerts}
     />
   );
 }

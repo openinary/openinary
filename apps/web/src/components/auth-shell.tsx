@@ -1,66 +1,34 @@
-import Image from "next/image";
+"use client";
 
-import { useTabTitle } from "@openinary/dashboard";
-import { AuthSplit } from "@openinary/dashboard/ui/auth-split";
-import { VersionBadge } from "@/components/ui/version-badge";
+import { AuSplit, Sk } from "@openinary/dashboard";
 
-/**
- * The frame of every signed-out page: the wordmark, one card with a title and
- * a sentence over the form, and the footer line.
- */
-export function AuthShell({
-  title,
-  description,
-  children,
-}: {
-  title: string;
-  description: string;
-  children: React.ReactNode;
-}) {
-  useTabTitle(`${title} · Openinary`);
+import { useVersion } from "@/components/sidebar/version-display";
+
+/** The signed-out frame of self-hosted: the instance's version on the right. */
+export function SelfAuthSplit({ title, children }: { title: string; children: React.ReactNode }) {
+  const version = useVersion();
   return (
-    <AuthSplit>
-    <div className="flex flex-1 flex-col items-center px-4">
-      <VersionBadge />
-      <div className="my-auto w-full max-w-[356px] py-10">
-        <div className="mb-12 flex items-center justify-center gap-2">
-          <Image
-            src="/icon.svg"
-            alt=""
-            width={20}
-            height={20}
-            className="dark:invert"
-          />
-          <span className="font-semibold text-[17px]/6 tracking-[-0.02em]">
-            Openinary
-          </span>
-        </div>
-        <main>
-          <h1 className="font-semibold text-[18px]/6 tracking-[-0.01em]">
-            {title}
-          </h1>
-          <p className="mt-1.5 text-[13.5px]/5 text-ds-muted text-pretty">
-            {description}
-          </p>
-          <div className="mt-6">{children}</div>
-        </main>
-        <p className="mt-6 text-center text-[12px]/4 text-ds-faint">
-          © Openinary {new Date().getFullYear()}
-        </p>
-      </div>
-    </div>
-    </AuthSplit>
+    <AuSplit title={title} version={version} shot="/auth-shot.webp" foot={<span>© Openinary {new Date().getFullYear()}</span>}>
+      {children}
+    </AuSplit>
   );
 }
 
-/** What went wrong, as a tinted line above the submit button. */
-export function AuthError({ children }: { children: React.ReactNode }) {
+/** The form's shape while the setup check runs. */
+export function AuthSkeleton({ fields }: { fields: number }) {
   return (
-    <p
-      role="alert"
-      className="rounded-[10px] bg-ds-red/10 px-3.5 py-2.5 text-[13px]/5 text-ds-red"
-    >
-      {children}
-    </p>
+    <div aria-busy="true" aria-label="Loading">
+      <Sk w={120} h={20} />
+      <div className="au-stack" style={{ marginTop: 20 }}>
+        {Array.from({ length: fields }, (_, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: fixed shapes
+          <div key={i} className="au-f">
+            <Sk w={60} h={10} />
+            <Sk w="100%" h={28} r={6} />
+          </div>
+        ))}
+        <Sk w="100%" h={28} r={6} />
+      </div>
+    </div>
   );
 }

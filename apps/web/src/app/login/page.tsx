@@ -1,31 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { AuBig, AuBtn, AuHead, AuInput, AuLink, AuOr, LastUsed } from "@openinary/dashboard";
 import { useRouter } from "next/navigation";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
-import { authClient } from "@/lib/auth-client";
-import {
-  Button,
-  Input,
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@openinary/ui";
-import { Skeleton } from "skullet/react";
-import logger from "@/lib/logger";
-import {
-  type AuthOptions,
-  PASSWORD_ONLY,
-  validateAuthConfig,
-} from "@/lib/validate-auth-config";
-import { callbackErrorMessage, describeAuthError } from "@/lib/auth-errors";
-import { AuthError, AuthShell } from "@/components/auth-shell";
-import { AuthSeparator, LastUsedBadge } from "@openinary/dashboard/ui/social-button";
+import { useEffect, useState } from "react";
+
+import { AuthSkeleton, SelfAuthSplit } from "@/components/auth-shell";
 import {
   confirmPendingLoginMethod,
   forgetPendingLoginMethod,
@@ -33,28 +12,26 @@ import {
   SsoButtons,
   useLastLoginMethod,
 } from "@/components/sso-buttons";
+import { authClient } from "@/lib/auth-client";
+import { callbackErrorMessage, describeAuthError } from "@/lib/auth-errors";
+import logger from "@/lib/logger";
+import { type AuthOptions, PASSWORD_ONLY, validateAuthConfig } from "@/lib/validate-auth-config";
 
-const loginFormSchema = z.object({
-  email: z
-    .string()
-    .min(1, { message: "Email is required" })
-    .email("Please enter a valid email address"),
-  password: z.string().min(1, {
-    message: "Password is required",
-  }),
-});
-
-type LoginFormValues = z.infer<typeof loginFormSchema>;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginPage() {
   const router = useRouter();
   const [error, setError] = useState("");
   const [checkingSetup, setCheckingSetup] = useState(true);
   const [configError, setConfigError] = useState<string | null>(null);
-  // Password only until the server says otherwise: what every instance drew
-  // before SSO, and the shape the skeleton measures.
+  // Password only until the server says otherwise: what every instance drew before SSO.
   const [authOptions, setAuthOptions] = useState<AuthOptions>(PASSWORD_ONLY);
   const lastMethod = useLastLoginMethod();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [fieldErr, setFieldErr] = useState<{ email?: string; password?: string }>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [forgot, setForgot] = useState(false);
 
   // A failed SSO callback lands back here with ?error=<code>. Read once, then
   // dropped from the address bar so a reload doesn't show it again.
@@ -69,80 +46,43 @@ export default function LoginPage() {
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);
   }, []);
 
-  const form = useForm<LoginFormValues>({
-    resolver: zodResolver(loginFormSchema),
-    defaultValues: {
-      email: "",
-      password: "",
-    },
-  });
-
   useEffect(() => {
     let isMounted = true;
+    const toSetupOrForm = async () => {
+      const response = await fetch("/api/check-setup", { signal: AbortSignal.timeout(3000) });
+      const data = await response.json();
+      if (!isMounted) return;
+      if (!data.setupComplete) router.push("/setup");
+      else setCheckingSetup(false);
+    };
 
     const checkAuthAndSetup = async () => {
       try {
         const configValidation = await validateAuthConfig();
-        
         if (!isMounted) return;
-
-        if (configValidation.authOptions) {
-          setAuthOptions(configValidation.authOptions);
-        }
-        
+        if (configValidation.authOptions) setAuthOptions(configValidation.authOptions);
         if (!configValidation.isValid) {
           setConfigError(configValidation.error || "Configuration error");
           setCheckingSetup(false);
           return;
         }
-        
-        const session = await authClient.getSession({
-          fetchOptions: { signal: AbortSignal.timeout(3000) },
-        });
-        
+        const session = await authClient.getSession({ fetchOptions: { signal: AbortSignal.timeout(3000) } });
         if (!isMounted) return;
-        
         if (session?.data?.session) {
           confirmPendingLoginMethod();
           router.push("/");
           return;
         }
-
-        const response = await fetch("/api/check-setup", {
-          signal: AbortSignal.timeout(3000),
-        });
-        const data = await response.json();
-        
-        if (!isMounted) return;
-        
-        if (!data.setupComplete) {
-          router.push("/setup");
-        } else {
-          setCheckingSetup(false);
-        }
+        await toSetupOrForm();
       } catch (err) {
         logger.error("Error checking auth/setup", { error: err });
         if (!isMounted) return;
-        
-        // On error, still check setup status to avoid being stuck
+        // On error, still check setup status to avoid being stuck.
         try {
-          const response = await fetch("/api/check-setup", {
-            signal: AbortSignal.timeout(3000),
-          });
-          const data = await response.json();
-          if (!isMounted) return;
-          
-          if (!data.setupComplete) {
-            router.push("/setup");
-          } else {
-            setCheckingSetup(false);
-          }
+          await toSetupOrForm();
         } catch (setupErr) {
           logger.error("Error checking setup", { error: setupErr });
-          // Always unblock the UI after timeout/error to prevent infinite loading
-          if (isMounted) {
-            setCheckingSetup(false);
-          }
+          if (isMounted) setCheckingSetup(false);
         }
       }
     };
@@ -153,151 +93,130 @@ export default function LoginPage() {
         setCheckingSetup(false);
       }
     }, 5000);
-
     checkAuthAndSetup().finally(() => {
-      if (isMounted) {
-        clearTimeout(timeoutId);
-      }
+      if (isMounted) clearTimeout(timeoutId);
     });
-
     return () => {
       isMounted = false;
       clearTimeout(timeoutId);
     };
   }, [router]);
 
-  const onSubmit = async (values: LoginFormValues) => {
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     setError("");
+    const errs = {
+      email: !email.trim() ? "Email is required." : !EMAIL.test(email.trim()) ? "Enter a valid email address." : undefined,
+      password: !password ? "Password is required." : undefined,
+    };
+    setFieldErr(errs);
+    if (errs.email || errs.password) return;
 
+    setSubmitting(true);
     try {
-      const result = await authClient.signIn.email({
-        email: values.email,
-        password: values.password,
-      });
-
-      if (result && result.data) {
+      const result = await authClient.signIn.email({ email: email.trim(), password });
+      if (result?.data) {
         // An SSO click this tab abandoned earlier mustn't win once we land.
         forgetPendingLoginMethod();
         rememberLoginMethod("email");
         // The session cookie is stored before signIn resolves; a full load
         // makes the middleware see it on the first request.
         window.location.href = "/";
-      } else {
-        logger.error("[Login] Sign in failed - no data in result", { result });
-        setError(describeAuthError(result?.error, "Sign in failed - please try again"));
         return;
       }
+      logger.error("[Login] Sign in failed - no data in result", { result });
+      setError(
+        result?.error?.status === 429
+          ? "Too many attempts. Wait a minute, then try again."
+          : describeAuthError(result?.error, "Sign in failed. Try again."),
+      );
     } catch (err) {
       logger.error("[Login] Sign in error", { error: err });
-      setError(
-        err instanceof Error && err.message
-          ? err.message
-          : "Incorrect email or password",
-      );
+      setError(err instanceof Error && err.message ? err.message : "Incorrect email or password.");
     }
+    setSubmitting(false);
   };
 
   const { providers, passwordLogin } = authOptions;
   const hasSso = providers.length > 0;
 
-  // The form itself, measured into a skeleton while the setup check runs.
+  if (forgot) {
+    return (
+      <SelfAuthSplit title="Forgot password">
+        <AuBig icon="lock" />
+        <AuHead title="Forgot your password?" sub="Ask an admin of this instance. They reset it from Settings › Members." />
+        <div className="au-stack" style={{ marginTop: 20 }}>
+          <AuBtn onClick={() => setForgot(false)}>Back to sign in</AuBtn>
+        </div>
+      </SelfAuthSplit>
+    );
+  }
+
   return (
-    <Skeleton loading={checkingSetup} label="Loading sign in">
-      <AuthShell
-        title="Sign in"
-        description={
-          passwordLogin
-            ? "Welcome back. Sign in to your account on this instance."
-            : "Welcome back. Sign in with your organization's account."
-        }
-      >
-          {configError && (
-            <pre className="mb-4 whitespace-pre-wrap rounded-[10px] bg-ds-red/10 px-3.5 py-2.5 font-mono text-ds-red text-xs">
-              {configError}
-            </pre>
+    <SelfAuthSplit title="Sign in">
+      {checkingSetup ? (
+        <AuthSkeleton fields={2} />
+      ) : (
+        <>
+          <AuHead title="Sign in" />
+          {configError && <pre className="au-pre">{configError}</pre>}
+          {hasSso && (
+            <div className={configError ? "au-dim" : undefined} style={{ marginTop: configError ? 16 : 20 }}>
+              <SsoButtons
+                providers={providers}
+                returnTo="/login"
+                lastMethod={lastMethod}
+                disabled={!!configError}
+                onError={setError}
+              />
+            </div>
           )}
-
-          <div className="grid gap-5">
-            <SsoButtons
-              providers={providers}
-              returnTo="/login"
-              lastMethod={lastMethod}
-              disabled={!!configError}
-              onError={setError}
-            />
-
-            {hasSso && passwordLogin && <AuthSeparator />}
-
-            {passwordLogin ? (
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
-                  <div className="space-y-4">
-                    <FormField
-                      control={form.control}
-                      name="email"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Email</FormLabel>
-                          <LastUsedBadge show={hasSso && lastMethod === "email"}>
-                            <FormControl>
-                              <Input
-                                type="email"
-                                placeholder="you@example.com"
-                                autoComplete="email"
-                                {...field}
-                              />
-                            </FormControl>
-                          </LastUsedBadge>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="password"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Password</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="password"
-                              placeholder="••••••••"
-                              autoComplete="current-password"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-
-                  {error && <AuthError>{error}</AuthError>}
-
-                  <Button
-                    type="submit"
-                    disabled={form.formState.isSubmitting || !!configError}
-                    className="w-full"
-                  >
-                    {form.formState.isSubmitting ? "Signing in…" : "Sign in"}
-                  </Button>
-                </form>
-              </Form>
-            ) : (
-              <>
-                {error && <AuthError>{error}</AuthError>}
-                {!hasSso && !configError && (
-                  // Password sign-in off and no provider: nothing to offer.
-                  <AuthError>
-                    No sign-in method is configured on this instance. Set
-                    AUTH_PROVIDERS, or turn AUTH_PASSWORD_LOGIN back on.
-                  </AuthError>
-                )}
-              </>
-            )}
-          </div>
-      </AuthShell>
-    </Skeleton>
+          {hasSso && passwordLogin && <AuOr />}
+          {passwordLogin ? (
+            <form noValidate className={configError ? "au-stack au-dim" : "au-stack"} onSubmit={onSubmit}>
+              <AuInput
+                label="Email"
+                type="email"
+                autoComplete="email"
+                placeholder="you@company.com"
+                value={email}
+                err={fieldErr.email || !!error}
+                badge={hasSso && lastMethod === "email" ? <LastUsed /> : null}
+                disabled={!!configError}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+              <AuInput
+                label="Password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                side={<AuLink onClick={() => setForgot(true)}>Forgot password?</AuLink>}
+                err={fieldErr.password || error || null}
+                disabled={!!configError}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <AuBtn pri type="submit" loading={submitting} disabled={!!configError}>
+                Sign in
+              </AuBtn>
+            </form>
+          ) : (
+            <div className="au-stack" style={{ marginTop: 16 }}>
+              {error && (
+                <span className="au-err" role="alert">
+                  {error}
+                </span>
+              )}
+              {!hasSso && !configError && (
+                // Password sign-in off and no provider: nothing to offer.
+                <pre className="au-pre">
+                  No sign-in method is configured on this instance.{"\n"}Set AUTH_PROVIDERS, or turn AUTH_PASSWORD_LOGIN
+                  back on.
+                </pre>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </SelfAuthSplit>
   );
 }

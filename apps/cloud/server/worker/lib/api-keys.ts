@@ -4,9 +4,9 @@
 // the team. Read and changed straight off the table, since better-auth's own
 // list/update/delete endpoints only reach the caller's personal keys.
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "../../shared/db/index.js";
-import { apikey } from "../../shared/db/schema/auth.js";
+import { apikey, user } from "../../shared/db/schema/auth.js";
 import { bucketIdOf } from "./bucket.js";
 
 /** better-auth stores apikey.metadata as a JSON string; drizzle hands it back raw. */
@@ -35,8 +35,18 @@ export async function listAccountKeys(accountId: string) {
     .from(apikey)
     .where(eq(apikey.referenceId, accountId));
 
+  // Who minted each key (metadata.createdBy), by name: keys made before it was recorded have none.
+  const creators = new Map<string, string>();
+  const ids = [...new Set(rows.map((r) => createdByOf(parseMetadata(r.metadata))).filter((x): x is string => !!x))];
+  if (ids.length) {
+    for (const u of await db.select({ id: user.id, name: user.name, email: user.email }).from(user).where(inArray(user.id, ids))) {
+      creators.set(u.id, u.name || u.email);
+    }
+  }
+
   return rows.map((row) => ({
     id: row.id,
+    createdBy: creators.get(createdByOf(parseMetadata(row.metadata)) ?? "") ?? null,
     name: row.name,
     start: row.start,
     enabled: row.enabled ?? false,
@@ -61,6 +71,15 @@ export async function setAccountKeyEnabled(
     .set({ enabled, updatedAt: new Date() })
     .where(ownKey(accountId, keyId));
 }
+
+export async function renameAccountKey(accountId: string, keyId: string, name: string): Promise<void> {
+  await db.update(apikey).set({ name, updatedAt: new Date() }).where(ownKey(accountId, keyId));
+}
+
+const createdByOf = (metadata: unknown) => {
+  const id = (metadata as { createdBy?: unknown } | null)?.createdBy;
+  return typeof id === "string" ? id : null;
+};
 
 export async function deleteAccountKey(
   accountId: string,

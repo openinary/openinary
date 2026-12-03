@@ -23,6 +23,7 @@ export type Bindings = {
       markOnboarded(): Promise<void>;
       trackStorage(bytes: number, customer?: CustomerData): Promise<void>;
       forgetBucket(bucketId: string): Promise<void>;
+      topPaths(since: number, limit: number): Promise<{ b: string; p: string; n: number }[]>;
       wipe(): Promise<void>;
     };
   };

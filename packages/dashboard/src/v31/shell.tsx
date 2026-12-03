@@ -1,0 +1,477 @@
+"use client";
+
+/**
+ * The shell of the prototype: sidebarApp(), sidebarSettings(), crumbs() and
+ * renderApp() / shellNarrow(). Desktop is a three-column grid (sidebar,
+ * frame, optional detail panel); tablet and mobile put the frame alone on
+ * screen and the sidebar in a drawer.
+ */
+import { createContext, forwardRef, useContext, useEffect, useState } from "react";
+
+import { useDashboard } from "../adapter";
+import { Avatar, cx, I } from "./primitives";
+import { Menu } from "./overlays";
+import { Drawer, useSheetClose } from "./sheet";
+import { useViewport } from "./viewport";
+
+interface ShellState {
+  openNav: () => void;
+  /** Desktop: the sidebar folded away (the panel button). */
+  folded: boolean;
+  setFolded: (folded: boolean) => void;
+}
+const ShellContext = createContext<ShellState>({ openNav: () => {}, folded: false, setFolded: () => {} });
+export const useShell = () => useContext(ShellContext);
+
+export type ShellDetail = { node: React.ReactNode; onClose: () => void };
+const ShellDetailContext = createContext<(detail: ShellDetail | null) => void>(() => {});
+/** A page fills the detail slot itself (Assets' asset panel); the app's `detail` prop wins. */
+export const useShellDetail = () => useContext(ShellDetailContext);
+
+const FOLD_KEY = "oi-sidebar-folded";
+
+export function Shell({
+  sidebar,
+  top,
+  detail: detailProp,
+  children,
+}: {
+  sidebar: React.ReactNode;
+  top: React.ReactNode;
+  /** The asset detail: a floating column on desktop, a panel or a sheet below. */
+  detail?: { node: React.ReactNode; onClose: () => void } | null;
+  children: React.ReactNode;
+}) {
+  const vp = useViewport();
+  const [pageDetail, setPageDetail] = useState<ShellDetail | null>(null);
+  const detail = detailProp ?? pageDetail;
+  const [nav, setNav] = useState(false);
+  const [folded, setFoldedState] = useState(false);
+  // Column transitions start after the stored fold has painted, so a folded sidebar does not fold on load.
+  const [anim, setAnim] = useState(false);
+  const { usePathname } = useDashboard();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    setFoldedState(localStorage.getItem(FOLD_KEY) === "1");
+    let raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame(() => setAnim(true));
+    });
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  // Following a link in the drawer closes it.
+  useEffect(() => setNav(false), [pathname]);
+  const setFolded = (f: boolean) => {
+    setFoldedState(f);
+    localStorage.setItem(FOLD_KEY, f ? "1" : "0");
+    // The button pressed is gone (inert or unmounted): hand focus to its counterpart.
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>(f ? '[aria-label="Show sidebar"]' : '[aria-label="Hide sidebar"]')?.focus(),
+    );
+  };
+  const ctx = { openNav: () => setNav(true), folded, setFolded };
+
+  if (vp !== "desktop") {
+    return (
+      <ShellContext.Provider value={ctx}>
+      <ShellDetailContext.Provider value={setPageDetail}>
+        <div className={cx("app nar", vp === "mobile" ? "is-m" : "is-t")}>
+          <main className="frame mok">
+            {top}
+            {children}
+          </main>
+        </div>
+        {nav && (
+          <Drawer dir="left" cls="drawer" onClose={() => setNav(false)} label="Navigation">
+            {sidebar}
+          </Drawer>
+        )}
+        {detail &&
+          (vp === "mobile" ? (
+            <Drawer cls="dsheet" onClose={detail.onClose} label="Details">
+              {detail.node}
+            </Drawer>
+          ) : (
+            <Drawer dir="right" cls="tpanel" onClose={detail.onClose} label="Details">
+              {detail.node}
+            </Drawer>
+          ))}
+      </ShellDetailContext.Provider>
+      </ShellContext.Provider>
+    );
+  }
+
+  return (
+    <ShellContext.Provider value={ctx}>
+      <ShellDetailContext.Provider value={setPageDetail}>
+      <div
+        className={cx("app", anim && "v31-anim")}
+        style={{ gridTemplateColumns: `${folded ? "0px" : "216px"} minmax(0,1fr) ${detail ? "342px" : "0"}` }}
+      >
+        <div className="v31-sidewrap" inert={folded || undefined}>
+          {sidebar}
+        </div>
+        <main className="frame" style={folded ? { marginLeft: 12 } : undefined}>
+          {top}
+          {children}
+        </main>
+        {detail ? detail.node : <span />}
+      </div>
+    </ShellDetailContext.Provider>
+      </ShellContext.Provider>
+  );
+}
+
+/** A sidebar link (.nav), active when the current path matches. */
+export function NavLink({
+  href,
+  icon,
+  children,
+  tag,
+  external,
+  exact,
+  onClick,
+}: {
+  href: string;
+  icon: string;
+  children: React.ReactNode;
+  tag?: React.ReactNode;
+  external?: boolean;
+  /** Active only on this exact path (default: this path and below). */
+  exact?: boolean;
+  onClick?: () => void;
+}) {
+  const { Link, usePathname } = useDashboard();
+  const pathname = usePathname();
+  external ??= /^https?:/.test(href);
+  const on = !external && (exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
+  const body = (
+    <>
+      <I n={icon} />
+      {children}
+      {tag}
+      {external && (
+        <span style={{ marginLeft: "auto", color: "var(--ink4)", display: "inline-flex" }}>
+          <I n="ext" s="s" />
+        </span>
+      )}
+    </>
+  );
+  if (external)
+    return (
+      <a className="nav" href={href} target="_blank" rel="noreferrer">
+        {body}
+      </a>
+    );
+  return (
+    <Link className={cx("nav", on && "on")} href={href} aria-current={on ? "page" : undefined} onClick={onClick}>
+      {body}
+    </Link>
+  );
+}
+
+/** "Build" and the like: a group title that folds its links away. */
+export function NavGroup({ label, id, children }: { label: string; id: string; children: React.ReactNode }) {
+  const key = `oi-nav-${id}`;
+  const [open, setOpen] = useState(true);
+  // Animate only a fold the user asked for, not the stored state applied on load.
+  const [anim, setAnim] = useState(false);
+  useEffect(() => setOpen(localStorage.getItem(key) !== "0"), [key]);
+  return (
+    <>
+      <button
+        type="button"
+        className={cx("grp", anim && "v31-anim")}
+        aria-expanded={open}
+        onClick={() => {
+          setAnim(true);
+          setOpen(!open);
+          localStorage.setItem(key, open ? "0" : "1");
+        }}
+        style={{ width: "100%", textAlign: "left" }}
+      >
+        {label}
+        <I n="down" className={open ? undefined : "v31-rot"} />
+      </button>
+      <div className={cx("v31-fold", anim && "v31-anim")} data-open={open} inert={!open || undefined}>
+        <div>{children}</div>
+      </div>
+    </>
+  );
+}
+
+/** The app sidebar: brand with search and fold, the product's links, a footer. */
+export function SidebarApp({
+  brand,
+  onSearch,
+  children,
+  notice,
+  footer,
+  account,
+}: {
+  brand: React.ReactNode;
+  onSearch: () => void;
+  children: React.ReactNode;
+  notice?: React.ReactNode;
+  footer: React.ReactNode;
+  account: React.ReactNode;
+}) {
+  const { Link } = useDashboard();
+  const { setFolded } = useShell();
+  const closeDrawer = useSheetClose();
+  const vp = useViewport();
+  return (
+    <aside className="side">
+      <div className="brand">
+        <Link href="/get-started" style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+          {brand}
+          <b>Openinary</b>
+        </Link>
+        <span className="tools">
+          <button type="button" className="iconbtn" aria-label="Search" onClick={onSearch}>
+            <I n="search" s="s" />
+          </button>
+          <button
+            type="button"
+            className="iconbtn"
+            aria-label={vp === "desktop" ? "Hide sidebar" : "Close menu"}
+            onClick={() => (vp === "desktop" ? setFolded(true) : closeDrawer?.())}
+          >
+            <I n="panel" s="s" />
+          </button>
+        </span>
+      </div>
+      <div style={{ height: 10 }} />
+      {children}
+      <div className="foot">
+        {notice}
+        {footer}
+        {account}
+      </div>
+    </aside>
+  );
+}
+
+export interface SettingsNavItem {
+  href: string;
+  title: string;
+  icon: string;
+  tag?: React.ReactNode;
+}
+
+/** Settings mode: Back to app, a search over the pages, then the groups. */
+export function SidebarSettings({
+  backHref,
+  groups,
+  account,
+}: {
+  backHref: string;
+  groups: { label: string; items: SettingsNavItem[] }[];
+  account: React.ReactNode;
+}) {
+  const { Link } = useDashboard();
+  const [q, setQ] = useState("");
+  const match = (t: string) => t.toLowerCase().includes(q.trim().toLowerCase());
+  const shown = groups
+    .map((g) => ({ ...g, items: g.items.filter((i) => match(i.title) || match(g.label)) }))
+    .filter((g) => g.items.length);
+  return (
+    <aside className="side">
+      <Link className="nav" href={backHref} style={{ color: "var(--ink2)" }}>
+        <I n="back" />
+        Back to app
+      </Link>
+      <label className="searchf">
+        <I n="search" s="s" />
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search settings"
+          aria-label="Search settings"
+          className="v31-bare"
+        />
+      </label>
+      {shown.map((g) => (
+        <div key={g.label}>
+          <div className="grp">{g.label}</div>
+          {g.items.map((i) => (
+            <NavLink key={i.href} href={i.href} icon={i.icon} tag={i.tag}>
+              {i.title}
+            </NavLink>
+          ))}
+        </div>
+      ))}
+      {!shown.length && <div className="f" style={{ padding: "10px", fontSize: 12 }}>No settings match</div>}
+      <div className="foot">{account}</div>
+    </aside>
+  );
+}
+
+/** The account row at the bottom of the sidebar, opening the account menu upward. */
+export function AccountRow({
+  name,
+  email,
+  image,
+  children,
+}: {
+  name: string;
+  email?: string | null;
+  image?: string | null;
+  children: React.ReactNode;
+}) {
+  return (
+    <Menu
+      align="start"
+      side="top"
+      width={240}
+      trigger={
+        <button type="button" className="acct" style={{ width: "100%", textAlign: "left" }}>
+          <Avatar name={name} image={image} />
+          <div style={{ flex: 1, minWidth: 0, lineHeight: 1.3 }}>
+            <div className="trunc" style={{ fontWeight: 500 }}>
+              {name}
+            </div>
+            {email && (
+              <div className="f trunc" style={{ fontSize: 12 }}>
+                {email}
+              </div>
+            )}
+          </div>
+          <span className="f">
+            <I n="updown" s="s" />
+          </span>
+        </button>
+      }
+    >
+      {children}
+    </Menu>
+  );
+}
+
+/** The sticky breadcrumb bar: crumbs separated by "/", page actions on the right. */
+export function TopBar({
+  crumbs,
+  mobileCrumbs,
+  onSearch,
+  end,
+}: {
+  crumbs: React.ReactNode[];
+  /** Phones: the short trail (workspace and bucket only), then a search button. */
+  mobileCrumbs?: React.ReactNode[];
+  onSearch?: () => void;
+  end?: React.ReactNode;
+}) {
+  const vp = useViewport();
+  const { openNav, folded, setFolded } = useShell();
+  const mobile = vp === "mobile" && mobileCrumbs;
+  const parts = (mobile ? mobileCrumbs : crumbs).filter(Boolean);
+  if (mobile && onSearch)
+    end = (
+      <button type="button" className="iconbtn" aria-label="Search" onClick={onSearch}>
+        <I n="search" s="s" />
+      </button>
+    );
+  return (
+    <div className="top">
+      {vp !== "desktop" ? (
+        <button type="button" className="iconbtn navbtn" aria-label="Menu" onClick={openNav}>
+          <I n="menu" />
+        </button>
+      ) : (
+        folded && (
+          <button
+            type="button"
+            className="iconbtn v31-fadein"
+            aria-label="Show sidebar"
+            onClick={() => setFolded(false)}
+            style={{ marginRight: 4 }}
+          >
+            <I n="panel" s="s" />
+          </button>
+        )
+      )}
+      {parts.map((c, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: crumbs are positional
+        <span key={i} style={{ display: "contents" }}>
+          {i > 0 && <span className="sep">/</span>}
+          {c}
+        </span>
+      ))}
+      {end && (
+        <>
+          <span className="tsp" style={{ flex: 1 }} />
+          {end}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** A crumb: a link, a menu trigger, or the current page. */
+export const Crumb = forwardRef<
+  HTMLButtonElement,
+  { href?: string; cur?: boolean; children: React.ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>
+>(function Crumb({ href, cur, children, ...rest }, ref) {
+  const { Link } = useDashboard();
+  if (href)
+    return (
+      <Link className={cx("crumb", cur && "cur")} href={href}>
+        {children}
+      </Link>
+    );
+  if (!rest.onClick && !rest.onPointerDown && !rest["aria-haspopup"])
+    return (
+      <span className={cx("crumb", cur && "cur")} aria-current={cur ? "page" : undefined}>
+        {children}
+      </span>
+    );
+  return (
+    <button ref={ref} type="button" className={cx("crumb", cur && "cur")} {...rest}>
+      {children}
+    </button>
+  );
+});
+
+/**
+ * The card above the sidebar's footer ("Update available"). Dismissed per
+ * `id` (a release, say), remembered in this browser.
+ */
+export function SidebarNotice({
+  id,
+  title,
+  children,
+  action,
+}: {
+  id: string;
+  title: React.ReactNode;
+  children: React.ReactNode;
+  action: React.ReactNode;
+}) {
+  const key = `oi-notice-${id}`;
+  const [shown, setShown] = useState(false);
+  useEffect(() => setShown(localStorage.getItem(key) !== "1"), [key]);
+  if (!shown) return null;
+  return (
+    <div className="notice v31-in">
+      <div style={{ display: "flex", alignItems: "center" }}>
+        <b>{title}</b>
+        <button
+          type="button"
+          className="iconbtn"
+          aria-label="Dismiss"
+          style={{ marginLeft: "auto", width: 20, height: 20 }}
+          onClick={() => {
+            localStorage.setItem(key, "1");
+            setShown(false);
+          }}
+        >
+          <I n="x" s="xs" />
+        </button>
+      </div>
+      <div className="q" style={{ margin: "3px 0 10px" }}>
+        {children}
+      </div>
+      {action}
+    </div>
+  );
+}

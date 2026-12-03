@@ -6,6 +6,9 @@ import type { Context } from "./context.js";
 
 const o = os.$context<Context>();
 
+/** No session needed: only for what a link's holder may see (an invitation's preview). */
+export const publicProcedure = o;
+
 export const protectedProcedure = o.use(async ({ context, next }) => {
   if (!context.session?.user) {
     throw new ORPCError("UNAUTHORIZED");

@@ -81,8 +81,19 @@ export const DEFAULT_MAX_SIZE = 50 * 1024 * 1024;
 export interface UseFileUploadOptions {
   /** Base URL of the Openinary API, e.g. https://media.example.com. */
   baseUrl?: string;
-  /** Returns a presigned upload signature. Called once per upload batch and again per retry. */
-  sign: () => Promise<SignedUpload> | SignedUpload;
+  /**
+   * Returns a presigned upload signature. Called once per upload batch and
+   * again per retry. Omit it only on the Openinary dashboard's own origin,
+   * where the session cookie authorizes the upload (sent to `folder`).
+   */
+  sign?: () => Promise<SignedUpload> | SignedUpload;
+  /** Destination folder of a session upload (no `sign`). Ignored when signing: the signature names it. */
+  folder?: string;
+  /**
+   * "random" stores each file under a random ID (`k3f9x2m1q8zt.jpg`) instead
+   * of its own name, keeping the extension. Default "original".
+   */
+  fileNames?: "original" | "random";
   transformations?: string[];
   accept?: Record<string, string[]>;
   maxSize?: number;
@@ -98,6 +109,12 @@ export interface UseFileUploadOptions {
 
 function createId(): string {
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
+}
+
+/** A 12-character lowercase ID from the platform's CSPRNG. */
+export function randomFileId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  return Array.from(bytes, (b) => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
 }
 
 function extensionOf(name: string): string {
@@ -134,7 +151,10 @@ export function validateFile(
 interface XhrUploadArgs {
   file: FileUploadState;
   baseUrl: string;
-  signed: SignedUpload;
+  /** Null: a session upload to `folder`, the cookie is the authorization. */
+  signed: SignedUpload | null;
+  folder?: string;
+  fileNames?: "original" | "random";
   transformations?: string[];
   onProgress: (progress: number) => void;
   registerXhr: (xhr: XMLHttpRequest) => void;
@@ -144,16 +164,23 @@ function uploadViaXhr({
   file,
   baseUrl,
   signed,
+  folder,
+  fileNames,
   transformations,
   onProgress,
   registerXhr,
 }: XhrUploadArgs): Promise<UploadedFile> {
   return new Promise<UploadedFile>((resolve, reject) => {
     const form = new FormData();
-    form.append("files", file.file, file.name);
-    form.append("folder", signed.folder);
-    form.append("signature", signed.signature);
-    form.append("expires", String(signed.expires));
+    // Both APIs store a file under its multipart filename.
+    const name =
+      fileNames === "random" ? `${randomFileId()}${extensionOf(file.name)}` : file.name;
+    form.append("files", file.file, name);
+    form.append("folder", signed ? signed.folder : (folder ?? ""));
+    if (signed) {
+      form.append("signature", signed.signature);
+      form.append("expires", String(signed.expires));
+    }
     if (transformations) {
       for (const t of transformations) form.append("transformations", t);
     }
@@ -161,6 +188,7 @@ function uploadViaXhr({
     const xhr = new XMLHttpRequest();
     registerXhr(xhr);
     xhr.open("POST", `${baseUrl.replace(/\/$/, "")}/upload`);
+    if (!signed) xhr.withCredentials = true;
 
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) {
@@ -315,7 +343,7 @@ export function useFileUpload(options: UseFileUploadOptions) {
   const uploadOne = React.useCallback(
     async (
       fileState: FileUploadState,
-      signed: SignedUpload,
+      signed: SignedUpload | null,
     ): Promise<UploadedFile | null> => {
       updateFile(fileState.id, {
         status: "uploading",
@@ -327,6 +355,8 @@ export function useFileUpload(options: UseFileUploadOptions) {
           file: fileState,
           baseUrl: resolvedBaseUrl,
           signed,
+          folder: optionsRef.current.folder,
+          fileNames: optionsRef.current.fileNames,
           transformations: optionsRef.current.transformations,
           onProgress: (progress) => {
             updateFile(fileState.id, { progress });
@@ -358,7 +388,7 @@ export function useFileUpload(options: UseFileUploadOptions) {
   const runQueue = React.useCallback(
     async (
       queue: FileUploadState[],
-      signed: SignedUpload,
+      signed: SignedUpload | null,
     ): Promise<UploadedFile[]> => {
       const limit = Math.max(1, concurrency);
       const results: UploadedFile[] = [];
@@ -396,7 +426,7 @@ export function useFileUpload(options: UseFileUploadOptions) {
 
     setIsUploading(true);
     try {
-      const signed = await sign();
+      const signed = sign ? await sign() : null;
       const results = await runQueue(pending, signed);
       if (results.length > 0) optionsRef.current.onSuccess?.(results);
       return results;
@@ -418,7 +448,7 @@ export function useFileUpload(options: UseFileUploadOptions) {
       if (!target) return null;
       setIsUploading(true);
       try {
-        const signed = await sign();
+        const signed = sign ? await sign() : null;
         const result = await uploadOne(target, signed);
         if (result) optionsRef.current.onSuccess?.([result]);
         return result;

@@ -16,7 +16,7 @@ import { legacyCloudKey } from "@openinary/core/url";
 import type { videoJob } from "../../shared/db/schema/video-job.js";
 import { resolveStatusTarget } from "../cdn/overlay.js";
 import { videoProcessingEstimate } from "../processing-eta.js";
-import { findVideoJob, tenantVideoJobs } from "../video-jobs.js";
+import { fileVideoJobs, findVideoJob, tenantVideoJobs } from "../video-jobs.js";
 import { decodeSegment } from "../cdn/path.js";
 import { type App, requireTenant } from "./tenant.js";
 
@@ -247,4 +247,27 @@ export function videoRoutes(app: App): void {
   app.get("/queue/events", requireTenant, (c) =>
     queueEventsStream(c.get("tenantRoot")),
   );
+
+  // GET /queue/jobs?path= : one file's video jobs, in the self-hosted
+  // /queue/jobs shape (snake_case rows under "jobs"). Only ?path= is served:
+  // the Cloud dashboard has no queue page.
+  app.get("/queue/jobs", requireTenant, async (c) => {
+    const path = c.req.query("path");
+    if (!path) return c.json({ error: "path is required" }, 400);
+    const limit = Math.min(200, Math.max(1, Number(c.req.query("limit")) || 50));
+    const rows = await fileVideoJobs(`${c.get("tenantRoot")}/${path}`, limit);
+    const jobs = rows.map((j) => ({
+      id: j.id,
+      file_path: path,
+      params_json: j.paramsJson,
+      status: j.status,
+      priority: j.priority,
+      progress: j.progress,
+      error: j.error,
+      created_at: j.createdAt,
+      started_at: j.startedAt,
+      completed_at: j.completedAt,
+    }));
+    return c.json({ jobs, limit, offset: 0, count: jobs.length });
+  });
 }

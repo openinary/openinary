@@ -69,6 +69,16 @@ export function tenantVideoJobs(tenantRoot: string) {
     .limit(200);
 }
 
+/** One file's jobs, newest first: its renditions, for the asset detail. */
+export function fileVideoJobs(fullPath: string, limit = 50) {
+  return db
+    .select()
+    .from(videoJob)
+    .where(eq(videoJob.filePath, fullPath))
+    .orderBy(desc(videoJob.createdAt))
+    .limit(limit);
+}
+
 export async function deleteVideoJobs(fullPath: string): Promise<number> {
   const deleted = await db
     .delete(videoJob)

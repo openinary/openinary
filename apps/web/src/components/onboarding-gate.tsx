@@ -1,17 +1,11 @@
 "use client";
 
-import {
-  Onboarding,
-  OnboardingBackdrop,
-  rememberOnboarded,
-  useOpeninary,
-  assertOk,
-} from "@openinary/ui";
+import { rememberOnboarded, useOpeninary, assertOk } from "@openinary/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-import { useDocumentTitle } from "@openinary/dashboard";
+import { Onboarding, OnboardingBackdrop, useDocumentTitle } from "@openinary/dashboard";
 
 import { can } from "shared/permissions";
 
@@ -128,7 +122,7 @@ export function OnboardingGate({ onboardedHint }: { onboardedHint: boolean }) {
         });
         if (!res.ok) throw new Error("Could not save your answers");
 
-        router.push(answers.thenAddPeople ? "/settings/users" : "/get-started");
+        router.push(answers.thenAddPeople ? "/settings/members" : "/get-started");
         queryClient.setQueryData<OnboardingState>(
           onboardingStateKey(apiBaseUrl),
           { ...data, completed: true, workspace },

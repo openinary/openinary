@@ -26,6 +26,8 @@ import {
   isExternal,
   mediaOf,
   meterStorage,
+  recordRequestEvent,
+  refuseReadOnly,
   setTenant,
   tenantOf,
 } from "./tenant.js";
@@ -90,6 +92,9 @@ export function uploadRoutes(app: App): void {
       );
     } else if (!(await applySessionTenant(c))) {
       return c.json({ success: false, error: "Unauthorized" }, 401);
+    } else {
+      const refused = refuseReadOnly(c);
+      if (refused) return refused;
     }
 
     const destFolder = normalizeFolder(token ? token.folder : formData.get("folder"));
@@ -203,6 +208,8 @@ export function uploadRoutes(app: App): void {
           via: token ? "presigned" : apiKeyFrom(c.req.raw.headers) ? "api_key" : "dashboard",
         }),
       );
+      // The feed's line, named by the first file; more fold into its count.
+      if (uploaded.length) recordRequestEvent(c, "upload", uploaded[0].path, uploaded.length);
       return c.json({ success: true, files: uploaded });
     } catch (error) {
       return c.json(

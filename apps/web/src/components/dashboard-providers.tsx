@@ -4,6 +4,7 @@ import {
   type DashboardAdapter,
   DashboardProvider,
   useDeliveryBase,
+  useHydrated,
 } from "@openinary/dashboard";
 import { DOCS_SITE_URL } from "@openinary/site";
 import { integrationPrompt } from "@openinary/site/integration-prompt";
@@ -87,7 +88,9 @@ function useOnboardingSignals() {
 function useAiPrompt() {
   const { apiBaseUrl } = useOpeninary();
   const deliveryBase = useDeliveryBase();
-  return deliveryBase
+  // Both URLs are resolved against window.location: wait for hydration so the server's HTML matches.
+  const hydrated = useHydrated();
+  return hydrated && deliveryBase
     ? integrationPrompt({
         product: "self-hosted",
         apiBaseUrl: toAbsoluteUrl(apiBaseUrl),

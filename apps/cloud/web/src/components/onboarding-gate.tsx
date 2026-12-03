@@ -1,6 +1,13 @@
 "use client";
 
-import { useDocumentTitle } from "@openinary/dashboard";
+import {
+  Onboarding,
+  type OnboardingAnswers,
+  OnboardingBackdrop,
+  type OnboardingPlan,
+  type OnboardingStepId,
+  useDocumentTitle,
+} from "@openinary/dashboard";
 import {
   FEATURES,
   formatAmount,
@@ -10,14 +17,7 @@ import {
   planOf,
   UPGRADE_PLAN,
 } from "@openinary/plans";
-import {
-  Onboarding,
-  type OnboardingAnswers,
-  OnboardingBackdrop,
-  type OnboardingPlan,
-  type OnboardingStepId,
-  rememberOnboarded,
-} from "@openinary/ui";
+import { rememberOnboarded } from "@openinary/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -92,9 +92,6 @@ function planCard(id: PlanId, paid: boolean): OnboardingPlan {
 }
 
 const PLAN_CARDS = [planCard("free", false), planCard(UPGRADE_PLAN.id, true)];
-
-const PAID = PLANS[UPGRADE_PLAN.id];
-const PLAN_NOTE = `${PLANS.free.name} costs nothing and stops at its limits. ${PAID.name} is $${PAID.monthlyUsd} minimum usage, $${PAID.creditUsd} of usage included every month, and you only pay for extra usage.`;
 
 /**
  * Covers the dashboard with the first-run questionnaire until the account has
@@ -215,12 +212,11 @@ export function OnboardingGate({ onboardedHint }: { onboardedHint: boolean }) {
       workspace={{ name: bucket.name }}
       joining={
         joining && {
-          name: joining.name,
+          name: joining.name ?? "Workspace",
           detail: `You join as ${joining.role === "admin" ? "an admin" : "a member"}.`,
         }
       }
       plans={onFreePlan && !joining ? PLAN_CARDS : undefined}
-      planNote={PLAN_NOTE}
       preferredPlan={wantsPaidPlan() ? UPGRADE_PLAN.id : undefined}
       seatLimit={planOf(planId).seats}
       onMoreSeats={openSupport}

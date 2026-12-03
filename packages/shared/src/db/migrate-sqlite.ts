@@ -67,6 +67,50 @@ const STEPS: { version: number; up: (db: RawDb) => void }[] = [
   // base above, as released before schema versions: every volume gets it
   // whatever its marker says, so there is nothing left to do here.
   { version: 2, up: () => {} },
+  // Version 3: the Home's per-file daily deliveries and its activity feed.
+  {
+    version: 3,
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS delivery_paths (
+          day INTEGER NOT NULL,
+          bucket TEXT NOT NULL,
+          path TEXT NOT NULL,
+          delivered INTEGER NOT NULL,
+          transformed INTEGER NOT NULL,
+          PRIMARY KEY (day, bucket, path)
+        );
+        CREATE TABLE IF NOT EXISTS workspace_events (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          t INTEGER NOT NULL,
+          actor_id TEXT,
+          actor_name TEXT NOT NULL,
+          actor_kind TEXT NOT NULL,
+          action TEXT NOT NULL,
+          target TEXT NOT NULL,
+          count INTEGER NOT NULL DEFAULT 1,
+          bucket_id TEXT NOT NULL DEFAULT ''
+        );
+      `),
+  },
+  // Version 4: invitations to a self-hosted instance (apps/api routes/invitations.ts).
+  {
+    version: 4,
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS invitation (
+          id TEXT PRIMARY KEY,
+          token_hash TEXT NOT NULL UNIQUE,
+          email TEXT NOT NULL,
+          role TEXT NOT NULL,
+          invited_by TEXT,
+          created_at INTEGER NOT NULL,
+          expires_at INTEGER NOT NULL,
+          accepted_at INTEGER,
+          revoked_at INTEGER
+        );
+      `),
+  },
 ];
 
 /**
@@ -229,6 +273,8 @@ export function migrateSqliteHandle(db: RawDb): void {
     if (!hasColumn("session", "impersonatedBy")) {
       db.exec("ALTER TABLE session ADD COLUMN impersonatedBy TEXT");
     }
+    // A log line's details (Activity > Logs): one JSON column, see apps/api activity-log.ts.
+    if (!hasColumn("delivery_log", "meta")) db.exec("ALTER TABLE delivery_log ADD COLUMN meta TEXT");
 
     // The first account is the admin, however it was created (/setup,
     // OPENINARY_ADMIN_*, or a first SSO sign-in). Done in the database since

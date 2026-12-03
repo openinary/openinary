@@ -4,13 +4,14 @@
 // See lib/account.ts for what an account is.
 
 import { ORPCError } from "@orpc/server";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, gt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../../shared/db/index.js";
 import {
   invitation,
   member,
   organization,
+  session,
   user,
 } from "../../shared/db/schema/auth.js";
 import { teamsEnabledFor } from "../config.js";
@@ -18,14 +19,18 @@ import { findMembership, roleOnTeam } from "../lib/account.js";
 import { can } from "../../shared/permissions.js";
 import { auth } from "../lib/auth.js";
 import { getPlan } from "../lib/billing.js";
-import { protectedProcedure, teamProcedure } from "./orpc.js";
+import { protectedProcedure, publicProcedure, teamProcedure } from "./orpc.js";
 
 /** Never "owner": there is exactly one, the account itself. */
-const inviteRole = z.enum(["admin", "member"]);
+const inviteRole = z.enum(["admin", "member", "viewer"]);
 
-async function orgOf(accountId: string) {
+/** When someone last used a session: their "Last active". */
+const lastActiveOf = (userId: typeof member.userId | typeof user.id) =>
+  sql<string | null>`(select max(${session.updatedAt}) from ${session} where ${session.userId} = ${userId})`;
+
+export async function orgOf(accountId: string) {
   const [row] = await db
-    .select({ id: organization.id, name: organization.name })
+    .select({ id: organization.id, name: organization.name, logo: organization.logo })
     .from(organization)
     .where(eq(organization.ownerUserId, accountId));
   return row;
@@ -55,7 +60,7 @@ async function rethrow<T>(call: Promise<T>): Promise<T> {
  * naming the team while onboarding. Only the owner gets here on a solo
  * account, since admins exist only in a team.
  */
-async function ensureOrg(accountId: string, name?: string) {
+export async function ensureOrg(accountId: string, name?: string) {
   const existing = await orgOf(accountId);
   if (existing) return existing;
   const [owner] = await db
@@ -74,10 +79,45 @@ async function ensureOrg(accountId: string, name?: string) {
     }),
   );
   if (!created) throw new ORPCError("INTERNAL_SERVER_ERROR");
-  return { id: created.id, name: created.name };
+  return { id: created.id, name: created.name, logo: null as string | null };
 }
 
 export const teamRouter = {
+  /**
+   * What the invitation page shows before anyone signs in: the team, who
+   * invited, the role and the address it went to (so the right account signs
+   * in). The id is the secret: it only travels in the email sent to that
+   * address. Null once it is accepted, declined, revoked or expired.
+   */
+  invitationPreview: publicProcedure
+    .input(z.object({ id: z.string().min(1).max(100) }))
+    .handler(async ({ input }) => {
+      const [row] = await db
+        .select({
+          teamName: organization.name,
+          inviterName: user.name,
+          inviterEmail: user.email,
+          role: invitation.role,
+          email: invitation.email,
+        })
+        .from(invitation)
+        .innerJoin(organization, eq(organization.id, invitation.organizationId))
+        .innerJoin(user, eq(user.id, invitation.inviterId))
+        .where(
+          and(
+            eq(invitation.id, input.id),
+            eq(invitation.status, "pending"),
+            gt(invitation.expiresAt, new Date()),
+          ),
+        );
+      if (!row) return null;
+      return {
+        teamName: row.teamName,
+        inviterName: row.inviterName || row.inviterEmail,
+        role: row.role === "admin" || row.role === "viewer" ? row.role : ("member" as const),
+        email: row.email,
+      };
+    }),
   /** Everything the switcher and the Team tab need to decide what to show. */
   overview: protectedProcedure.handler(async ({ context }) => {
     const me = context.session.user;
@@ -85,19 +125,23 @@ export const teamRouter = {
       .select({
         accountId: organization.ownerUserId,
         name: organization.name,
+        logo: organization.logo,
         role: member.role,
       })
       .from(member)
       .innerJoin(organization, eq(organization.id, member.organizationId))
       .where(eq(member.userId, me.id));
+    const own = memberships.find((m) => m.accountId === me.id);
 
     const accounts = [
-      { accountId: me.id, name: me.name || me.email, role: "owner" as const },
+      // Null until the owner names it (General, onboarding): shown as "Personal".
+      { accountId: me.id, name: own?.name ?? null, logo: own?.logo ?? null, role: "owner" as const },
       ...memberships
         .filter((m) => m.accountId !== me.id && teamsEnabledFor(m.accountId))
         .map((m) => ({
           accountId: m.accountId,
-          name: m.name,
+          name: m.name as string | null,
+          logo: m.logo,
           role: roleOnTeam(m.role),
         })),
     ];
@@ -119,7 +163,7 @@ export const teamRouter = {
     if (!org) {
       // No team yet: the owner alone. The org is created on first invite.
       const [owner] = await db
-        .select({ name: user.name, email: user.email, image: user.image })
+        .select({ name: user.name, email: user.email, image: user.image, lastActive: lastActiveOf(user.id) })
         .from(user)
         .where(eq(user.id, accountId));
       return {
@@ -139,6 +183,7 @@ export const teamRouter = {
         name: user.name,
         email: user.email,
         image: user.image,
+        lastActive: lastActiveOf(member.userId),
       })
       .from(member)
       .innerJoin(user, eq(user.id, member.userId))
@@ -243,6 +288,28 @@ export const teamRouter = {
       );
       return { success: true };
     }),
+
+  /** Settings > General: the active account's name and logo, as everyone in it sees them. */
+  workspace: protectedProcedure.handler(async ({ context }) => {
+    const { accountId } = context.account;
+    const org = await orgOf(accountId);
+    return { name: org?.name ?? null, logo: org?.logo ?? null };
+  }),
+
+  /** Someone on another person's account leaves it. The owner can't: they delete it instead. */
+  leave: protectedProcedure.handler(async ({ context }) => {
+    const { accountId, memberId } = context.account;
+    if (!memberId) throw new ORPCError("BAD_REQUEST", { message: "You own this workspace." });
+    const org = await requireOrg(accountId);
+    await rethrow(
+      auth.api.leaveOrganization({ headers: context.headers, body: { organizationId: org.id } }),
+    );
+    // Back on their own account, as after a removal.
+    await rethrow(
+      auth.api.setActiveOrganization({ headers: context.headers, body: { organizationId: null } }),
+    );
+    return { success: true };
+  }),
 
   /** Switch the session to one's own account or a team account. */
   setActive: protectedProcedure

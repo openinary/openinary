@@ -164,6 +164,17 @@ export function storageRoutes(app: App): void {
     }
   });
 
+  // The Home's "Recent uploads" and "+N this week" (r2.listRecent).
+  app.get("/storage/recent", async (c) => {
+    const limit = Math.max(1, Math.min(20, Number(c.req.query("limit")) || 5));
+    try {
+      return c.json(await r2.listRecent(await mediaOf(c), c.get("tenantRoot"), limit));
+    } catch (error) {
+      console.error("Failed to list recent files", error);
+      return c.json({ error: "Failed to list recent files" }, 500);
+    }
+  });
+
   app.get("/storage/*", async (c) => {
     const requestPath = new URL(c.req.url).pathname;
     if (!requestPath.endsWith("/metadata")) return c.notFound();

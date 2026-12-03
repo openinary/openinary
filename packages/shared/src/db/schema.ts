@@ -178,6 +178,8 @@ export interface DeliveryLogTable {
   kind: string;
   /** HTTP status. */
   status: number;
+  /** JSON: bucket, cache outcome, size, duration, client, referrer, request id (apps/api activity-log.ts). Null on older lines. */
+  meta: string | null;
 }
 
 export interface DeliveryCountsTable {
@@ -186,6 +188,63 @@ export interface DeliveryCountsTable {
   kind: string;
   delivered: number;
   failed: number;
+}
+
+/**
+ * Public deliveries per UTC day and file: the Home's "Most delivered" and its
+ * transformations count. One row per file a day was delivered, upserted on
+ * delivery, kept 60 days.
+ */
+export interface DeliveryPathsTable {
+  /** Epoch ms, floored to the UTC day. */
+  day: number;
+  /** The bucket that served it: a storage_bucket id, "" for the default. */
+  bucket: string;
+  /** The original's path, transformation segment taken off. */
+  path: string;
+  delivered: number;
+  /** Deliveries that had to make a new derivative (not served from cache). */
+  transformed: number;
+}
+
+/**
+ * What people did in the workspace (uploads, folder changes, keys, members,
+ * buckets), newest last: the Home's activity feed. Recent entries only, the
+ * oldest are pruned past EVENTS_LIMIT (apps/api utils/events.ts).
+ */
+export interface WorkspaceEventsTable {
+  id: Generated<number>;
+  /** Epoch ms. */
+  t: number;
+  /** A user id, an API key id, or null for the instance itself. */
+  actor_id: string | null;
+  /** Shown as is: a person's name, an API key's name. */
+  actor_name: string;
+  /** user, key or system. */
+  actor_kind: string;
+  /** upload, delete, folder.create, key.create, member.join... */
+  action: string;
+  /** What it was done to: a folder, a file, a key or bucket name. */
+  target: string;
+  /** Uploads in a row to one folder by one actor fold into one line. */
+  count: WithDefault<number>;
+  bucket_id: WithDefault<string>;
+}
+
+/** Someone invited to the instance, by a link only its token opens (apps/api routes/invitations.ts). */
+export interface InvitationTable {
+  id: string;
+  /** SHA-256 of the link's token, hex: the token itself is never stored. */
+  token_hash: string;
+  email: string;
+  /** admin, member or viewer. */
+  role: string;
+  invited_by: string | null;
+  /** Epoch ms, as the rest. */
+  created_at: number;
+  expires_at: number;
+  accepted_at: number | null;
+  revoked_at: number | null;
 }
 
 /** Every table the instance owns, as Kysely sees them. */
@@ -200,4 +259,7 @@ export interface Schema {
   app_state: AppStateTable;
   delivery_log: DeliveryLogTable;
   delivery_counts: DeliveryCountsTable;
+  delivery_paths: DeliveryPathsTable;
+  workspace_events: WorkspaceEventsTable;
+  invitation: InvitationTable;
 }

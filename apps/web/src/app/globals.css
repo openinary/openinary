@@ -1,7 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "@openinary/dashboard/theme.css";
-@import "@openinary/dashboard/uploader-demo.css";
+@import "@openinary/dashboard/v31.css";
+@import "@openinary/dashboard/v31-lots.css";
 
 @source "../../../../packages/ui/src";
 @source "../../../../packages/dashboard/src";

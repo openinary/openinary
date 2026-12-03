@@ -61,38 +61,61 @@ export const agentRouter = {
    */
   disconnect: protectedProcedure
     .input(z.object({ clientId: z.string().min(1) }))
-    .handler(async ({ context, input }) => {
-      const userId = context.session.user.id;
-      await db
-        .update(oauthRefreshToken)
-        .set({ revoked: new Date() })
-        .where(
-          and(
-            eq(oauthRefreshToken.userId, userId),
-            eq(oauthRefreshToken.clientId, input.clientId),
-            onActiveAccount(oauthRefreshToken.referenceId, context.session),
-            isNull(oauthRefreshToken.revoked),
-          ),
-        );
-      await db
-        .update(oauthAccessToken)
-        .set({ revoked: new Date() })
-        .where(
-          and(
-            eq(oauthAccessToken.userId, userId),
-            eq(oauthAccessToken.clientId, input.clientId),
-            onActiveAccount(oauthAccessToken.referenceId, context.session),
-            isNull(oauthAccessToken.revoked),
-          ),
-        );
-      await db
-        .delete(oauthConsent)
-        .where(
-          and(
-            eq(oauthConsent.userId, userId),
-            eq(oauthConsent.clientId, input.clientId),
-            onActiveAccount(oauthConsent.referenceId, context.session),
-          ),
-        );
-    }),
+    .handler(({ context, input }) =>
+      revokeAgent(
+        context.session.user.id,
+        input.clientId,
+        context.session.session.activeOrganizationId ?? null,
+      ),
+    ),
 };
+
+/**
+ * Forgets one person's consent to an agent on one account (referenceId: the
+ * team, null for their own account) and revokes its tokens, so it has to ask
+ * again. The JWT access tokens it holds are not stored anywhere: /mcp refuses
+ * them because the consent is gone (mcp/token.ts).
+ */
+export async function revokeAgent(
+  userId: string,
+  clientId: string,
+  referenceId: string | null,
+) {
+  const sameAccount = (
+    column:
+      | typeof oauthConsent.referenceId
+      | typeof oauthRefreshToken.referenceId
+      | typeof oauthAccessToken.referenceId,
+  ) => (referenceId ? eq(column, referenceId) : isNull(column));
+  await db
+    .update(oauthRefreshToken)
+    .set({ revoked: new Date() })
+    .where(
+      and(
+        eq(oauthRefreshToken.userId, userId),
+        eq(oauthRefreshToken.clientId, clientId),
+        sameAccount(oauthRefreshToken.referenceId),
+        isNull(oauthRefreshToken.revoked),
+      ),
+    );
+  await db
+    .update(oauthAccessToken)
+    .set({ revoked: new Date() })
+    .where(
+      and(
+        eq(oauthAccessToken.userId, userId),
+        eq(oauthAccessToken.clientId, clientId),
+        sameAccount(oauthAccessToken.referenceId),
+        isNull(oauthAccessToken.revoked),
+      ),
+    );
+  await db
+    .delete(oauthConsent)
+    .where(
+      and(
+        eq(oauthConsent.userId, userId),
+        eq(oauthConsent.clientId, clientId),
+        sameAccount(oauthConsent.referenceId),
+      ),
+    );
+}

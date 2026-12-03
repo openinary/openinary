@@ -18,7 +18,10 @@ const codeOf = (promise: Promise<unknown>) =>
     (error) => (error instanceof ORPCError ? error.code : String(error)),
   );
 
+// The one public route: what an invitation link's holder may see before signing in.
+const PUBLIC = new Set(["invitationPreview"]);
 for (const [name, procedure] of Object.entries(teamRouter)) {
+  if (PUBLIC.has(name)) continue;
   assert.equal(
     await codeOf(call(procedure as never, {}, { context: context(null) })),
     "UNAUTHORIZED",

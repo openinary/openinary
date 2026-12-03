@@ -11,6 +11,7 @@ import {
   assertOwnsBucket,
   type Bucket,
   getActiveBucketId,
+  getDefaultBucketId,
   listBuckets,
   ownsBucket,
   selectBucket,
@@ -39,10 +40,11 @@ export type Membership = {
 /**
  * A plugin role on someone else's account. Only the account itself is ever
  * "owner": a second plugin-level owner gets admin rights, never billing on
- * someone else's card, and anything unknown is a member.
+ * someone else's card, and anything unknown gets the least, viewer.
  */
 export function roleOnTeam(pluginRole: string): Exclude<Role, "owner"> {
-  return pluginRole === "owner" || pluginRole === "admin" ? "admin" : "member";
+  if (pluginRole === "owner" || pluginRole === "admin") return "admin";
+  return pluginRole === "member" ? "member" : "viewer";
 }
 
 /**
@@ -116,8 +118,9 @@ export function chooseBucket(
  */
 export async function activeBucketFor(account: Account): Promise<string> {
   if (account.keyBucketId) return account.keyBucketId;
-  const fallback = await getActiveBucketId(account.accountId);
-  if (!account.memberId || !account.memberBucketId) return fallback;
+  if (!account.memberId) return getActiveBucketId(account.accountId);
+  const fallback = await getDefaultBucketId(account.accountId);
+  if (!account.memberBucketId) return fallback;
   return (await ownsBucket(account.accountId, account.memberBucketId))
     ? account.memberBucketId
     : fallback;
@@ -127,7 +130,8 @@ export async function activeBucketFor(account: Account): Promise<string> {
 export async function bucketsFor(account: Account): Promise<Bucket[]> {
   const buckets = await listBuckets(account.accountId);
   if (!account.memberId) return buckets;
-  const fallback = (buckets.find((b) => b.active) ?? buckets[0]).id;
+  // A member who hasn't picked one lands on the workspace's default.
+  const fallback = (buckets.find((b) => b.isDefault) ?? buckets[0]).id;
   const active = chooseBucket(
     buckets.map((b) => b.id),
     account.memberBucketId,

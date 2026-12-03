@@ -24,6 +24,19 @@ import { meterFor } from "./meter.js";
 
 type TeardownEnv = Pick<Bindings, "MEDIA_BUCKET" | "BUCKET_OWNERS" | "USAGE_METER">;
 
+/** Where a person's avatar and their workspace's logo live (routes/account.ts). */
+export const accountImagesRootFor = (userId: string) => `account-images/${userId}/`;
+
+/** Every object under one prefix, a page at a time. */
+async function deletePrefix(bucket: TeardownEnv["MEDIA_BUCKET"], prefix: string): Promise<void> {
+  let cursor: string | undefined;
+  do {
+    const page = await bucket.list({ prefix, cursor });
+    if (page.objects.length) await bucket.delete(page.objects.map((o) => o.key));
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+}
+
 /**
  * One bucket and everything under it. Returns the bytes of originals freed,
  * for the caller to credit back. The R2 binding itself, never the bucket's
@@ -49,7 +62,7 @@ export async function deleteBucketEverywhere(
 }
 
 /**
- * Erases an account from R2, Postgres, the KV owner cache, its UsageMeter,
+ * Erases an account (its avatar and logo included) from R2, Postgres, the KV owner cache, its UsageMeter,
  * Autumn (and Stripe), Attio and Loops. The `user` row is left to the caller,
  * which removes it through better-auth (sessions, keys and memberships go with
  * it through their foreign keys) once this has returned.
@@ -64,6 +77,7 @@ export async function deleteAccountEverywhere(
     await deleteTenant(env.MEDIA_BUCKET, tenantRootFor(userId, id));
     await unpublishConnection(env.BUCKET_OWNERS, id);
   }
+  await deletePrefix(env.MEDIA_BUCKET, accountImagesRootFor(userId));
   // Rows of buckets that no longer exist, if any were left behind.
   await deleteDurationsUnder(accountRootFor(userId));
   await deleteVideoJobsUnder(accountRootFor(userId));

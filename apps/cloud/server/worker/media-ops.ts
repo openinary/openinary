@@ -16,6 +16,8 @@ import * as r2 from "./r2-storage.js";
 import { signUploadToken } from "./upload-token.js";
 
 /** One bucket, as the request (or the agent) acting on it sees it. */
+import type { EventAction } from "./lib/events.js";
+
 export type MediaTenant = {
   accountId: string;
   bucketId: string;
@@ -25,6 +27,8 @@ export type MediaTenant = {
   meterStorage: (bytes: number) => void;
   /** Runs a promise past the response (ctx.waitUntil). */
   defer: (promise: Promise<unknown>) => void;
+  /** Writes the activity feed's line for a change that succeeded (lib/events.ts). */
+  event?: (action: EventAction, target: string) => void;
 };
 
 export type Refusal = { refused: { status: 400 | 404 | 409; message: string } };
@@ -83,6 +87,7 @@ export async function deletePath(t: MediaTenant, rawPath: string) {
   const deleted = await deleteFile(bucket, t.tenantRoot, filePath);
   if (deleted) {
     t.meterStorage(-deleted.bytes);
+    t.event?.("delete", filePath);
     return {
       success: true,
       message: "Asset deleted successfully",
@@ -96,6 +101,7 @@ export async function deletePath(t: MediaTenant, rawPath: string) {
   if (!(await r2.folderExists(bucket, t.tenantRoot, filePath)))
     return refuse(404, "File not found");
   t.meterStorage(-(await deleteFolder(bucket, t.tenantRoot, filePath, t.defer)));
+  t.event?.("delete", filePath);
   // Same shape as self-hosted's folder delete, which reports no counters.
   return {
     success: true,
@@ -125,6 +131,7 @@ export async function renamePath(t: MediaTenant, rawPath: string, rawName: unkno
     if (taken) return refuse(409, "A file or folder with that name already exists");
   }
   await moveAsset(bucket, t.tenantRoot, filePath, newPath, { folder: isFolder }, t.defer);
+  t.event?.("rename", newPath);
   return { success: true, path: newPath };
 }
 
@@ -138,6 +145,7 @@ export async function copyPath(t: MediaTenant, rawPath: string) {
   const dir = path.dirname(filePath);
   const copied = await copyFile(bucket, t.tenantRoot, filePath, dir === "." ? "" : dir);
   t.meterStorage(copied.bytes);
+  t.event?.("copy", copied.path);
   return { success: true, path: copied.path };
 }
 
@@ -161,6 +169,7 @@ export async function movePath(t: MediaTenant, rawPath: string, destination: unk
   const candidate = targetDir ? `${targetDir}/${baseName}` : baseName;
   const newPath = isFolder ? candidate : await uniquePath(bucket, t.tenantRoot, candidate);
   await moveAsset(bucket, t.tenantRoot, filePath, newPath, { folder: isFolder }, t.defer);
+  t.event?.("move", newPath);
   return { success: true, path: newPath };
 }
 
@@ -169,6 +178,7 @@ export async function createFolder(t: MediaTenant, rawFolder: unknown) {
   if (folderPath === null) return refuse(400, "Invalid folder");
   if (!folderPath) return refuse(400, "Folder name is required");
   await r2.createFolder(await t.media(), t.tenantRoot, folderPath);
+  t.event?.("folder.create", folderPath);
   return { success: true, folder: folderPath };
 }
 

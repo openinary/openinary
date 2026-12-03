@@ -1,6 +1,6 @@
 "use client";
 
-import { providerIcon, SocialButton } from "@openinary/dashboard/ui/social-button";
+import { AuSocial, providerIcon } from "@openinary/dashboard";
 import { useEffect, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
@@ -56,7 +56,7 @@ export function useLastLoginMethod() {
 }
 
 /**
- * One "Login with <name>" button per configured provider. Generic OIDC
+ * One "Continue with <name>" button per configured provider. Generic OIDC
  * providers register as social providers in Better Auth 1.7, so every one of
  * them signs in the same way. A failed callback comes back to `returnTo`
  * with `?error=<code>`, which that page turns into a sentence.
@@ -79,12 +79,12 @@ export function SsoButtons({
   if (providers.length === 0) return null;
 
   return (
-    <div className="grid gap-3">
+    <div className="au-stack">
       {providers.map((provider) => (
-        <SocialButton
+        <AuSocial
           key={provider.id}
           icon={providerIcon(provider.type)}
-          label={`Login with ${provider.name}`}
+          label={`Continue with ${provider.name}`}
           loading={pending === provider.id}
           disabled={disabled || (!!pending && pending !== provider.id)}
           lastUsed={lastMethod === provider.id}

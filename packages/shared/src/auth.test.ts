@@ -418,6 +418,28 @@ for (const dialect of testDialects()) {
       assert.equal(await roleOf(db, "owner@acme.com"), "admin");
     });
 
+    test("other admins can't touch the owner, the owner can touch them", async () => {
+      const { db, auth } = await instanceOn(dialect);
+      const { user: owner } = await createUser(auth, "owner@acme.com");
+      const { user: second } = await createUser(auth, "second@acme.com");
+      const ownerCookie = cookieOf(await signIn(auth, "owner@acme.com"));
+      assert.equal((await http(auth, "/admin/set-role", { userId: second.id, role: "admin" }, ownerCookie)).status, 200);
+      const secondCookie = cookieOf(await signIn(auth, "second@acme.com"));
+      for (const [path, body] of [
+        ["/admin/set-role", { userId: owner.id, role: "viewer" }],
+        ["/admin/ban-user", { userId: owner.id }],
+        ["/admin/remove-user", { userId: owner.id }],
+        ["/admin/set-user-password", { userId: owner.id, newPassword: "another-password-1" }],
+      ] as const) {
+        const res = await http(auth, path, body, secondCookie);
+        assert.equal(res.status, 403, path);
+        assert.equal(await errorCode(res), "OWNER_PROTECTED", path);
+      }
+      assert.equal(await roleOf(db, "owner@acme.com"), "admin");
+      const res = await http(auth, "/admin/set-user-password", { userId: second.id, newPassword: "another-password-1" }, ownerCookie);
+      assert.equal(res.status, 200);
+    });
+
     test("sign-ups racing on a fresh instance: exactly one gets an account", async () => {
       const { db, auth } = await instanceOn(dialect);
       const results = await Promise.all(["a", "b", "c", "d"].map((n) => signUp(auth, `${n}@acme.com`)));

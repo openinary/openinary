@@ -4,9 +4,11 @@ import { auth } from "../lib/auth.js";
 import {
   deleteAccountKey,
   listAccountKeys,
+  renameAccountKey,
   setAccountKeyEnabled,
 } from "../lib/api-keys.js";
 import { assertOwnsBucket } from "../lib/bucket.js";
+import { recordEvent, userActor } from "../lib/events.js";
 import { accountProcedure } from "./orpc.js";
 
 const DAY_SECONDS = 24 * 60 * 60;
@@ -31,6 +33,8 @@ type ApiKeySummary = {
   expiresAt: string | null;
   createdAt: string;
   lastRequest: string | null;
+  /** Who on the team minted it, by name; null for keys from before that was kept. */
+  createdBy: string | null;
 };
 
 export const apiKeyRouter = {
@@ -70,6 +74,12 @@ export const apiKeyRouter = {
       await captureEvent("api_key_created", context.session.user.id, {
         expires_in_days: input.expiresInDays,
       });
+      await recordEvent(accountId, {
+        actor: userActor(context.session.user),
+        action: "key.create",
+        target: input.name,
+        bucketId: input.bucketId,
+      });
       // The only time the plaintext key is ever readable.
       return { key: created.key };
     }),
@@ -85,10 +95,25 @@ export const apiKeyRouter = {
       return { success: true };
     }),
 
+  rename: accountProcedure("apiKey.manage")
+    .input(z.object({ keyId: z.string(), name: z.string().trim().min(1).max(32) }))
+    .handler(async ({ context, input }) => {
+      await renameAccountKey(context.account.accountId, input.keyId, input.name);
+      return { success: true };
+    }),
+
   delete: accountProcedure("apiKey.manage")
     .input(z.object({ keyId: z.string() }))
     .handler(async ({ context, input }) => {
-      await deleteAccountKey(context.account.accountId, input.keyId);
+      const { accountId } = context.account;
+      const gone = (await listAccountKeys(accountId)).find((k) => k.id === input.keyId);
+      await deleteAccountKey(accountId, input.keyId);
+      await recordEvent(accountId, {
+        actor: userActor(context.session.user),
+        action: "key.revoke",
+        target: gone?.name ?? "API key",
+        bucketId: gone?.bucketId ?? "",
+      });
       return { success: true };
     }),
 };

@@ -1,0 +1,77 @@
+/* Lot styles: settings-mcp. Additions to v31.css for this lot only. */
+/* One file per lot, so lots built in parallel never edit the same stylesheet. */
+
+/* ---------- Settings > AI & MCP ---------- */
+.mcp-page .card .row .t .f{display:block}
+.mcp-page .mcp-url-field{width:280px;flex:none}
+.mcp-page .mcp-url-field > .trunc{flex:1;min-width:0}
+.mcp-code{font-size:12px}
+.mcp-page .tlist{font-size:13px;list-style:disc}
+.mcp-terms-foot{background:var(--frame);border-radius:0 0 calc(var(--r3) - 1px) calc(var(--r3) - 1px)}
+.mcp-terms-foot > .q{flex:1;font-size:12px}
+.mcp-err{display:flex;align-items:center;gap:12px;padding:14px 16px}
+.mcp-err > .i{color:var(--red)}
+.mcp-err .t{flex:1;min-width:0;display:flex;flex-direction:column}
+.mcp-err .t b{font-weight:500}
+.mcp-err .t .f{font-size:12px}
+button.toggle{border:0;padding:0}
+button.toggle:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.mcp-a{color:var(--acc);cursor:pointer;background:none;border:0;padding:0;font:inherit}
+.mcp-a:hover{text-decoration:underline}
+.btn.mcp-danger{background:var(--red);border-color:#b91c1c;color:#fff}
+.btn.mcp-danger:hover{background:#b91c1c}
+.btn.mcp-danger .spin{border-color:rgb(255 255 255 / .4);border-top-color:#fff}
+
+/* ---------- Connect an agent: the line to copy and the chips ---------- */
+.mcp-connect{display:flex;flex-direction:column;gap:10px}
+.mcp-line{height:34px;gap:10px;padding:0 10px 0 4px}
+.mcp-line > .trunc{flex:1;min-width:0}
+.mcp-line > .mono{font-size:12px}
+.mcp-url{color:var(--acc)}
+.mcp-chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mcp-chips .chip .ficon{border-radius:4px}
+.mcp-or{font-size:12px;margin-right:4px}
+.mcp-then{font-size:12px;margin-left:auto}
+.chip.mcp-on{border-color:var(--acc);color:var(--acc2)}
+
+/* ---------- consent ---------- */
+.mcp-logos{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+.mcp-mark{width:40px;height:40px;background:#fff}
+.mcp-consent .card{margin-top:0}
+.mcp-ctx{margin-top:26px!important}
+.mcp-k{width:84px;flex:none}
+.mcp-v{display:flex;align-items:center;gap:8px;min-width:0}
+.mcp-bks{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+.mcp-bks .chip{max-width:220px}
+.mcp-clabel{display:flex;align-items:center;gap:8px}
+.mcp-clabel .tag{margin-left:0}
+.mcp-acts{display:flex;align-items:center;gap:8px;margin-top:22px;flex-wrap:wrap}
+.mcp-acts .btn{min-width:0;max-width:100%}
+.mcp-consent > .mcp-acts:has(+ .mcp-fine){margin-top:22px}
+.mcp-fine{border-top:1px solid var(--line2);padding-top:16px;margin-top:30px!important}
+.mcp-sr{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.cacc:has(.mcp-sr:focus-visible) .check{outline:2px solid var(--acc);outline-offset:2px}
+
+/* Arrival: the consent's content rises in once, like the prototype's page swap. */
+@media (prefers-reduced-motion:no-preference){
+  .mcp-consent > *{animation:mcp-in .24s var(--v31-out,cubic-bezier(.23,1,.32,1)) both}
+  .mcp-consent > :nth-child(2){animation-delay:30ms}
+  .mcp-consent > :nth-child(3){animation-delay:60ms}
+  .mcp-consent > :nth-child(n+4){animation-delay:90ms}
+  .mcp-consent .pulse{animation:mcp-pulse 1.8s ease-out infinite}
+}
+@media (prefers-reduced-motion:reduce){
+  .mcp-consent > *{animation:mcp-fade .2s ease-out both}
+}
+@keyframes mcp-in{from{opacity:0;transform:translateY(6px)}}
+@keyframes mcp-fade{from{opacity:0}}
+@keyframes mcp-pulse{0%{box-shadow:0 0 0 0 rgb(21 128 61/.35)}100%{box-shadow:0 0 0 7px rgb(21 128 61/0)}}
+
+@media (max-width:640px){
+  .mcp-page .mcp-url-field{width:100%;flex:1 1 100%}
+  .mcp-then{margin-left:0;width:100%}
+  .mcp-consent{padding:20px 0 32px}
+  .mcp-consent h1{font-size:22px}
+  .mcp-k{width:72px}
+  .mcp-acts .btn{flex:1;justify-content:center;height:36px}
+}

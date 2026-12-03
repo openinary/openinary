@@ -1,0 +1,790 @@
+"use client";
+
+/**
+ * Home, the prototype's layout C: four stat tiles, what needs a look (or the
+ * Get started checklist on a new account), then a two-column grid of cards:
+ * deliveries, most delivered (guides on a new account), recent uploads and
+ * the activity feed. Each product's page hands over what only it can read
+ * (summary, feed, plan); storage and recent uploads are read here, through
+ * the same /storage routes on both.
+ */
+import { assertOk, getMediaType, useOpeninary, useStorageStats } from "@openinary/ui";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSyncExternalStore, useState } from "react";
+
+import { useDashboard } from "../../adapter";
+import { useDocumentTitle } from "../../hooks/use-document-title";
+import { UploadModal, useUploads } from "../assets/upload";
+import { ROUTES } from "../nav";
+import { docs, PageHead, Thumb } from "../playgrounds/common";
+import { FWLOGO } from "../playgrounds/integrate";
+import { Avatar, Btn, cx, I, Meter, Sec, Sk } from "../primitives";
+import { AgentLogo, copyWithToast } from "../settings/mcp/agents";
+import { useViewport } from "../viewport";
+import { DayChart } from "./chart";
+import {
+  actorLabel,
+  ago,
+  change,
+  daySeries,
+  eventText,
+  fmtCount,
+  fmtShort,
+  type HomeEvent,
+  type HomeSummary,
+  type Query,
+  shortDate,
+  sizeParts,
+} from "./data";
+
+export type HomeAlert = {
+  key: string;
+  tone: "red" | "amber";
+  icon: string;
+  text: string;
+  /** "12 min ago", "Since 2 Dec". */
+  when?: string;
+  action: { label: string; href: string };
+};
+
+type Recent = {
+  files: { name: string; path: string; size: number; mtime: string }[];
+  week: number;
+  /** Count and bytes of every file; past the listing's cap (truncated) only of those read. */
+  total: number;
+  size: number;
+  truncated?: boolean;
+};
+
+const HIDE_KEY = "openinary:home-setup-hidden";
+const hideListeners = new Set<() => void>();
+function useSetupHidden() {
+  const hidden = useSyncExternalStore(
+    (cb) => {
+      hideListeners.add(cb);
+      return () => hideListeners.delete(cb);
+    },
+    () => localStorage.getItem(HIDE_KEY) === "1",
+    () => true,
+  );
+  const hide = () => {
+    localStorage.setItem(HIDE_KEY, "1");
+    for (const cb of hideListeners) cb();
+  };
+  return [hidden, hide] as const;
+}
+
+/** The five newest files of the bucket, how many arrived this week, and the count. */
+function useRecent() {
+  const { apiBaseUrl, transformBaseUrl, fetch } = useOpeninary();
+  return useQuery({
+    // Under @openinary/ui's storageKeys.all, so an upload or delete anywhere refreshes it.
+    queryKey: ["openinary", "storage-tree", "recent", apiBaseUrl, transformBaseUrl],
+    queryFn: async (): Promise<Recent> => {
+      const res = await fetch(`${apiBaseUrl}/storage/recent?limit=5`);
+      assertOk(res);
+      return res.json();
+    },
+  });
+}
+
+const TONES = {
+  red: { background: "var(--red-bg)", borderColor: "#f6d0d0", color: "var(--red)" },
+  amber: { background: "var(--amber-bg)", borderColor: "#f3dcb8", color: "var(--amber)" },
+};
+
+function Retry({ what, onRetry }: { what: string; onRetry: () => unknown }) {
+  return (
+    <div className="empty hm-err">
+      Couldn’t load {what}.{" "}
+      <button type="button" className="hm-link" onClick={() => onRetry()}>
+        Try again
+      </button>
+    </div>
+  );
+}
+
+/** A tray of rows; each row's cells sit on the prototype's flex line. */
+function Rows({ cols, children, fill = true }: { cols: string; children: React.ReactNode; fill?: boolean }) {
+  return (
+    <div className={cx("tray nohead hm-rows", fill && "hfill")} style={{ ["--cols" as string]: cols }}>
+      <div className="tb">{children}</div>
+    </div>
+  );
+}
+
+function SkRows({ cols, n, icon = true }: { cols: string; n: number; icon?: boolean }) {
+  return (
+    <Rows cols={cols}>
+      {Array.from({ length: n }, (_, i) => (
+        <div key={i} className="tr" aria-hidden>
+          {icon && <Sk w={22} h={22} r={6} />}
+          <span>
+            <Sk w={`${70 - i * 8}%`} />
+          </span>
+          <span className="r">
+            <Sk w={44} />
+          </span>
+        </div>
+      ))}
+    </Rows>
+  );
+}
+
+export function HomePage({
+  summary,
+  events,
+  bucket,
+  storagePlan,
+  alerts: extraAlerts = [],
+  hasBucket,
+}: {
+  summary: Query<HomeSummary>;
+  events: Query<HomeEvent[]>;
+  /** The bucket browsed now ("" for the default): Most delivered links and previews only its files. */
+  bucket: string;
+  /** Cloud on a plan with a storage allowance: the account's bytes stored and allowed. */
+  storagePlan?: { used: number; cap: number } | null;
+  /** What else needs a look (Cloud: a plan limit near, a failed payment). */
+  alerts?: HomeAlert[];
+  /** Self-hosted: whether a bucket is set up (undefined while loading). */
+  hasBucket?: boolean;
+}) {
+  useDocumentTitle("Home");
+  const ad = useDashboard();
+  const { Link } = ad;
+  const cloud = ad.storageNoun === "bucket";
+  const { readOnly, apiBaseUrl: apiBase } = useOpeninary();
+  const mobile = useViewport() === "mobile";
+  const workspace = ad.useWorkspaceName();
+  const stats = useStorageStats();
+  const recent = useRecent();
+  const hasKey = ad.useHasApiKey();
+  const { hasUploaded, hasDelivered } = ad.useOnboardingSignals();
+  const agents = ad.useConnectedAgents?.().agents;
+  const aiPrompt = ad.useAiPrompt();
+  const [hidden, hide] = useSetupHidden();
+  const uploads = useUploads();
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const router = ad.useRouter();
+  const qc = useQueryClient();
+
+  const s = summary.data;
+  const series = s?.deliveries ? daySeries(s.deliveries) : null;
+  // A complete listing is exact; the stored stats can lag behind it, and take over past its cap.
+  const exact = recent.data && !recent.data.truncated ? recent.data : null;
+  const totals = exact
+    ? { fileCount: exact.total, size: exact.size }
+    : recent.data || recent.isError
+      ? stats.data?.storage
+      : undefined;
+  const totalsErr = !totals && stats.isError && (recent.isError || !!recent.data);
+  const totalsQ = {
+    refetch: () => {
+      stats.refetch();
+      recent.refetch();
+    },
+  };
+  const fileCount = totals?.fileCount;
+  const uploaded = (fileCount ?? 0) > 0 || !!hasUploaded;
+
+  // Get started: what each product asks of a new account.
+  const upload = () => setUploadOpen(true);
+  const steps: { title: string; done: boolean | undefined; act: (pri: boolean) => React.ReactNode }[] = cloud
+    ? [
+        { title: "Create the workspace", done: true, act: () => null },
+        {
+          title: "Upload a first file",
+          done: fileCount === undefined ? undefined : uploaded,
+          act: (pri) => (
+            <Btn v={cx("sm", pri && "pri")} icon="upload" onClick={upload} disabled={readOnly}>
+              Upload
+            </Btn>
+          ),
+        },
+        {
+          title: "Connect an agent",
+          done: agents === undefined ? undefined : agents.length > 0,
+          act: (pri) => (
+            <Btn
+              v={cx("sm", pri && "pri")}
+              icon="copy"
+              onClick={() => ad.agentSetupPrompt && copyWithToast(ad.agentSetupPrompt, "Prompt copied")}
+            >
+              Copy prompt
+            </Btn>
+          ),
+        },
+        {
+          title: "Add Openinary to your app",
+          done: hasKey === undefined || hasDelivered === undefined ? undefined : hasKey || hasDelivered,
+          act: (pri) => (
+            <Link href={ROUTES.integrate} className={cx("btn sm", pri && "pri")}>
+              Guides
+            </Link>
+          ),
+        },
+      ]
+    : [
+        { title: "Create the admin account", done: true, act: () => null },
+        {
+          title: "Connect your S3 bucket",
+          done: hasBucket,
+          act: (pri) => (
+            <Link href="/settings/buckets" className={cx("btn sm", pri && "pri")}>
+              <I n="plus" />
+              Connect bucket
+            </Link>
+          ),
+        },
+        {
+          title: "Upload a first file",
+          done: fileCount === undefined ? undefined : uploaded,
+          act: (pri) => (
+            <Btn v={cx("sm", pri && "pri")} icon="upload" onClick={upload} disabled={readOnly}>
+              Upload
+            </Btn>
+          ),
+        },
+        {
+          title: "Set up with your agent",
+          done: hasKey === undefined || hasDelivered === undefined ? undefined : hasKey || hasDelivered,
+          act: (pri) => (
+            <Btn
+              v={cx("sm", pri && "pri")}
+              icon="copy"
+              disabled={!aiPrompt}
+              onClick={() => aiPrompt && copyWithToast(aiPrompt, "Prompt copied")}
+            >
+              Copy prompt
+            </Btn>
+          ),
+        },
+      ];
+  const known = steps.every((st) => st.done !== undefined);
+  const doneN = steps.filter((st) => st.done).length;
+  const showSetup = known && doneN < steps.length && !hidden;
+  const next = steps.findIndex((st) => !st.done);
+  // A new account: nothing stored, nothing delivered yet.
+  const fresh = fileCount === 0 && (series ? series.total === 0 && !series.prev : true);
+
+  const alerts: HomeAlert[] = s
+    ? [
+        ...(s.failedJobs.count
+          ? [
+              {
+                key: "jobs",
+                tone: "red" as const,
+                icon: "film",
+                text: `${s.failedJobs.count} video job${s.failedJobs.count > 1 ? "s" : ""} failed`,
+                when: s.failedJobs.last ? ago(s.failedJobs.last) : undefined,
+                action: { label: "Open", href: "/settings/activity" },
+              },
+            ]
+          : []),
+        ...s.unreachable.map((b) => ({
+          key: `b-${b.id}`,
+          tone: "amber" as const,
+          icon: "key",
+          text: mobile ? `${b.name} can’t be reached` : `${b.name} can’t be reached with its keys`,
+          when: `Since ${shortDate(b.since)}`,
+          action: { label: "Check keys", href: "/settings/buckets" },
+        })),
+        ...extraAlerts,
+      ]
+    : extraAlerts;
+
+  // Stat tiles.
+  const dim = fresh ? { color: "var(--ink3)" } : undefined;
+  const statErr = (q: { refetch: () => unknown }) => (
+    <>
+      <div className="v hm-na">Unavailable</div>
+      <div className="s">
+        <button type="button" className="hm-link" onClick={() => q.refetch()}>
+          Try again
+        </button>
+      </div>
+    </>
+  );
+  const skStat = (
+    <>
+      <div className="v">
+        <Sk w={64} h={16} />
+      </div>
+      <div className="s">
+        <Sk w={80} />
+      </div>
+    </>
+  );
+  // On a capped plan the tile shows the account against its allowance, else this bucket.
+  const storageCap = storagePlan?.cap;
+  const size = storagePlan ? storagePlan.used : (totals?.size ?? 0);
+  const [sv, su] = sizeParts(size);
+  const capPct = storageCap ? Math.min(100, (size / storageCap) * 100) : 0;
+
+  const tiles = (
+    <div className="card stats">
+      <div className="stat">
+        <div className="k">Assets</div>
+        {totalsErr ? (
+          statErr(totalsQ)
+        ) : totals ? (
+          <>
+            <div className="v" style={dim}>
+              {(fileCount ?? 0).toLocaleString("en-US")}
+            </div>
+            {!fileCount ? (
+              <div className="s">No uploads yet</div>
+            ) : recent.data?.week ? (
+              <div className="s" style={{ color: "var(--green)" }}>
+                +{recent.data.week.toLocaleString("en-US")} this week
+              </div>
+            ) : (
+              <div className="s">{recent.data ? "None new this week" : <Sk w={80} />}</div>
+            )}
+          </>
+        ) : (
+          skStat
+        )}
+      </div>
+      <div className="stat">
+        <div className="k">
+          Storage
+          {storageCap && totals ? <span className="f num">{Math.round(capPct)}%</span> : null}
+        </div>
+        {totalsErr ? (
+          statErr(totalsQ)
+        ) : totals ? (
+          <>
+            <div className="v" style={size ? undefined : { color: "var(--ink3)" }}>
+              {sv} <small>{storageCap ? `${su} of ${sizeParts(storageCap).join(" ")}` : su}</small>
+            </div>
+            {storageCap ? (
+              <div className="s smeter">
+                <Meter p={capPct} />
+              </div>
+            ) : !cloud && hasBucket === false ? (
+              <div className="s">No bucket yet</div>
+            ) : (
+              <div className="s trunc">{workspace ? `In ${workspace}` : <Sk w={80} />}</div>
+            )}
+          </>
+        ) : (
+          skStat
+        )}
+      </div>
+      <div className="stat">
+        <div className="k">Deliveries</div>
+        {summary.isError || (s && !series) ? (
+          statErr(summary)
+        ) : series ? (
+          <>
+            <div className="v" style={series.total ? undefined : { color: "var(--ink3)" }}>
+              {fmtCount(series.total)}
+            </div>
+            <div className="s">Last 30 days</div>
+          </>
+        ) : (
+          skStat
+        )}
+      </div>
+      <div className="stat">
+        <div className="k">Transformations</div>
+        {summary.isError || (s && s.transformations30 === null) ? (
+          statErr(summary)
+        ) : s ? (
+          <>
+            <div className="v" style={s.transformations30 ? undefined : { color: "var(--ink3)" }}>
+              {fmtCount(s.transformations30 ?? 0)}
+            </div>
+            <div className="s">Last 30 days</div>
+          </>
+        ) : (
+          skStat
+        )}
+      </div>
+    </div>
+  );
+
+  // Deliveries card.
+  const pct = series ? change(series.total, series.prev) : null;
+  const deliveries = (
+    <div className="tray nohead hfill">
+      <div className="tb" style={{ padding: "14px 16px 12px" }}>
+        {summary.isError || (s && !series) ? (
+          <Retry what="deliveries" onRetry={summary.refetch} />
+        ) : series ? (
+          <>
+            <div className="hm-total">
+              <span className="num" style={series.total ? undefined : { color: "var(--ink3)" }}>
+                {fmtCount(series.total)}
+              </span>
+              {pct && (
+                <span className="num" style={{ color: pct.startsWith("-") ? "var(--red)" : "var(--green)" }}>
+                  {pct}
+                </span>
+              )}
+            </div>
+            <DayChart
+              starts={series.starts}
+              values={series.values}
+              empty={series.total ? undefined : "Shows up after the first delivery"}
+            />
+          </>
+        ) : (
+          <div aria-hidden>
+            <div className="hm-total">
+              <Sk w={52} h={14} />
+            </div>
+            <div className="hm-chart-sk" />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  // Most delivered.
+  const topCols = "minmax(0,1fr) 90px 52px";
+  const top = summary.isError ? (
+    <Rows cols={topCols}>
+      <Retry what="the most delivered files" onRetry={summary.refetch} />
+    </Rows>
+  ) : !s ? (
+    <SkRows cols={topCols} n={5} />
+  ) : !s.top?.length ? (
+    <Rows cols={topCols}>
+      <div className="empty">
+        {s.top ? "Your most delivered files show up here." : "Counts aren’t available right now."}
+      </div>
+    </Rows>
+  ) : (
+    <Rows cols={topCols}>
+      {s.top.map((t) => {
+        const here = t.bucket === bucket;
+        const type = getMediaType(t.path);
+        const name = t.path.slice(t.path.lastIndexOf("/") + 1);
+        const cells = (
+          <>
+            <span>
+              {here && type ? (
+                <Thumb file={{ id: t.path, name, path: t.path, type }} size={24} />
+              ) : (
+                <span className="ficon">
+                  <I n={type === "video" ? "film" : type === "image" ? "image" : "file"} s="xs" />
+                </span>
+              )}
+              <span className="trunc" title={t.path}>
+                {name}
+              </span>
+            </span>
+            <span>
+              <span style={{ flex: 1 }}>
+                <Meter p={Math.round((t.n / s.top![0].n) * 100)} color="var(--acc)" />
+              </span>
+            </span>
+            <span className="r">
+              <span className="q num">{t.n >= 1000 && t.n < 1e6 ? `${(t.n / 1000).toFixed(1)}K` : fmtShort(t.n)}</span>
+            </span>
+          </>
+        );
+        return here ? (
+          <Link key={`${t.bucket}\n${t.path}`} href={`${ROUTES.assets}?asset=${encodeURIComponent(t.path)}`} className="tr click">
+            {cells}
+          </Link>
+        ) : (
+          <div key={`${t.bucket}\n${t.path}`} className="tr">
+            {cells}
+          </div>
+        );
+      })}
+    </Rows>
+  );
+
+  // Recent uploads.
+  const upCols = "minmax(0,1fr) auto";
+  const drop = (
+    <div
+      className="hm-drop"
+      onDragOver={(e) => {
+        if (!readOnly) e.preventDefault();
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        if (readOnly || !e.dataTransfer.files.length) return;
+        uploads.add([...e.dataTransfer.files], "");
+        setUploadOpen(true);
+      }}
+    >
+      <span className="f">
+        <I n="upload" s="l" />
+      </span>
+      <div style={{ marginTop: 8 }}>{readOnly ? "No files yet" : "Drop files here"}</div>
+      {!readOnly && (
+        <div style={{ marginTop: 12 }}>
+          <Btn v="pri sm" icon="upload" onClick={upload}>
+            Upload
+          </Btn>
+        </div>
+      )}
+    </div>
+  );
+  const recentCard = recent.isError ? (
+    <Rows cols={upCols}>
+      <Retry what="recent uploads" onRetry={recent.refetch} />
+    </Rows>
+  ) : !recent.data ? (
+    <SkRows cols={upCols} n={5} />
+  ) : !recent.data.files.length ? (
+    <div className="tray nohead hfill">
+      <div className="tb" style={{ display: "flex", flexDirection: "column" }}>
+        {drop}
+      </div>
+    </div>
+  ) : (
+    <Rows cols={upCols}>
+      {recent.data.files.map((f) => {
+        const type = getMediaType(f.name);
+        return (
+          <Link key={f.path} href={`${ROUTES.assets}?asset=${encodeURIComponent(f.path)}`} className="tr click">
+            <span>
+              {type ? (
+                <Thumb file={{ id: f.path, name: f.name, path: f.path, type }} size={24} />
+              ) : (
+                <span className="ficon">
+                  <I n="file" s="xs" />
+                </span>
+              )}
+              <span className="trunc" title={f.path}>
+                {f.name}
+              </span>
+            </span>
+            <span className="r">
+              <span className="q num">{ago(Date.parse(f.mtime))}</span>
+            </span>
+          </Link>
+        );
+      })}
+    </Rows>
+  );
+
+  // Activity.
+  const feedCols = "24px minmax(0,1fr) auto";
+  const feed = events.isError ? (
+    <Rows cols={feedCols}>
+      <Retry what="activity" onRetry={events.refetch} />
+    </Rows>
+  ) : !events.data ? (
+    <SkRows cols={feedCols} n={5} />
+  ) : !events.data.length ? (
+    <Rows cols={feedCols}>
+      <div className="empty">Uploads, folders, keys and new members show up here.</div>
+    </Rows>
+  ) : (
+    <Rows cols={feedCols}>
+      {events.data.slice(0, 5).map((e) => {
+        const line = `${actorLabel(e.actor)} ${eventText(e, workspace ?? "the workspace")}`;
+        return (
+          <div key={e.id} className="tr">
+            <span>
+              {e.actor.kind === "user" ? (
+                <Avatar name={e.actor.name} size={22} />
+              ) : e.actor.kind === "agent" ? (
+                <AgentLogo name={e.actor.name} size={22} />
+              ) : (
+                <span className="ficon" style={{ width: 22, height: 22 }}>
+                  <I n={e.actor.kind === "key" ? "key" : "code"} s="xs" />
+                </span>
+              )}
+            </span>
+            <span>
+              <span className="trunc" title={line}>
+                {line}
+              </span>
+            </span>
+            <span className="r">
+              <span className="f num hm-when">{ago(e.t)}</span>
+            </span>
+          </div>
+        );
+      })}
+    </Rows>
+  );
+
+  const guides = (
+    <Rows cols="20px minmax(0,1fr) auto" fill={false}>
+      {(
+        [
+          ["next", "Next.js", docs("guides/integrate/nextjs")],
+          ["react", "React", docs("guides/integrate/react")],
+          ["http", "HTTP API", docs(cloud ? "cloud/api" : "media-transformations/overview")],
+        ] as const
+      ).map(([k, t, href]) => (
+        <a key={k} href={href} target="_blank" rel="noreferrer" className="tr click">
+          <span>{FWLOGO[k](18)}</span>
+          <span>{t}</span>
+          <span className="r f">
+            <I n="ext" s="s" />
+          </span>
+        </a>
+      ))}
+    </Rows>
+  );
+
+  const setup = (
+    <div className="gs">
+      <Sec
+        title="Get started"
+        meta={`${doneN} of ${steps.length}`}
+        acts={
+          <button type="button" className="btn ghost sm gshide" onClick={hide}>
+            Hide
+          </button>
+        }
+      />
+      <Rows cols={mobile ? "32px minmax(0,1fr) auto" : "28px minmax(0,1fr) auto auto"} fill={false}>
+        {steps.map((st, i) => (
+          <div key={st.title} className="tr">
+            <span>
+              {st.done ? (
+                <span className="ficon hm-done">
+                  <I n="check" s="s" />
+                </span>
+              ) : (
+                <span className="ficon num" style={{ fontSize: 11.5, color: "var(--ink2)" }}>
+                  {i + 1}
+                </span>
+              )}
+            </span>
+            <span>
+              <span className={cx("trunc", st.done && "f")} style={st.done ? { textDecoration: "line-through" } : undefined}>
+                {st.title}
+              </span>
+            </span>
+            {!mobile && <span />}
+            <span className="r">{st.done ? null : st.act(i === next)}</span>
+          </div>
+        ))}
+      </Rows>
+    </div>
+  );
+
+  const needsLook = alerts.length > 0 && (
+    <>
+      <Sec title="Needs a look" meta={alerts.length} />
+      <Rows cols={mobile ? "28px minmax(0,1fr) auto" : "28px minmax(0,1fr) auto auto"} fill={false}>
+        {alerts.map((a) => (
+          <div key={a.key} className="tr">
+            <span>
+              <span className="ficon" style={TONES[a.tone]}>
+                <I n={a.icon} s="s" />
+              </span>
+            </span>
+            {mobile ? (
+              <span>
+                <span className="two">
+                  <span className="trunc">{a.text}</span>
+                  {a.when && <span className="f">{a.when}</span>}
+                </span>
+              </span>
+            ) : (
+              <>
+                <span>
+                  <span className="trunc" title={a.text}>
+                    {a.text}
+                  </span>
+                </span>
+                <span>
+                  <span className="f num" style={{ fontSize: 12 }}>
+                    {a.when}
+                  </span>
+                </span>
+              </>
+            )}
+            <span className="r">
+              <Link href={a.action.href} className="btn sm">
+                {a.action.label}
+              </Link>
+            </span>
+          </div>
+        ))}
+      </Rows>
+    </>
+  );
+
+  return (
+    <div className="page hm">
+      <PageHead icon="home" title="Home">
+        {!readOnly && (
+          <Btn v="pri" icon="upload" onClick={upload}>
+            Upload
+          </Btn>
+        )}
+      </PageHead>
+      {tiles}
+      {showSetup && setup}
+      {needsLook}
+      <div className="hgrid">
+        <div className="hcol">
+          <Sec title="Deliveries" meta="30 days" />
+          {deliveries}
+        </div>
+        {fresh ? (
+          <>
+            <div className="hcol">
+              <Sec title="Recent uploads" />
+              {recentCard}
+            </div>
+            <div className="hcol">
+              <Sec title="Activity" />
+              {feed}
+            </div>
+            <div className="hcol">
+              <Sec title="Guides" />
+              {guides}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="hcol">
+              <Sec title="Most delivered" meta="30 days" />
+              {top}
+            </div>
+            <div className="hcol">
+              <Sec
+                title="Recent uploads"
+                acts={
+                  <Link href={ROUTES.assets} className="btn ghost sm">
+                    All assets
+                  </Link>
+                }
+              />
+              {recentCard}
+            </div>
+            <div className="hcol">
+              <Sec
+                title="Activity"
+                acts={
+                  <Link href="/settings/activity" className="btn ghost sm">
+                    Logs
+                  </Link>
+                }
+              />
+              {feed}
+            </div>
+          </>
+        )}
+      </div>
+      <UploadModal
+        open={uploadOpen}
+        onOpenChange={(open) => {
+          setUploadOpen(open);
+          // The tiles' count and size (useStorageStats's key), not under storage-tree.
+          if (!open) qc.invalidateQueries({ queryKey: ["openinary", "storage-stats", apiBase] });
+        }}
+        folder=""
+        uploads={uploads}
+        onView={(folder) => router.push(folder ? `${ROUTES.assets}?folder=${encodeURIComponent(folder)}` : ROUTES.assets)}
+      />
+    </div>
+  );
+}

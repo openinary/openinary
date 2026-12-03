@@ -9,7 +9,8 @@
     ".": "./src/index.ts",
     "./ui/*": "./src/ui/*.tsx",
     "./theme.css": "./src/theme.css",
-    "./uploader-demo.css": "./src/uploader-demo.css"
+    "./v31.css": "./src/v31/v31.css",
+    "./v31-lots.css": "./src/v31/lots.css"
   },
   "scripts": {
     "type-check": "tsc --noEmit",

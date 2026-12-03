@@ -1,4 +1,4 @@
-import { ONBOARDED_COOKIE, SIDEBAR_COOKIE } from "@openinary/ui/server";
+import { ONBOARDED_COOKIE } from "@openinary/ui/server";
 import { cookies } from "next/headers";
 
 import { AppShell } from "@/components/app-shell";
@@ -13,8 +13,6 @@ export default async function AppLayout({
   children: React.ReactNode;
 }) {
   const cookieStore = await cookies();
-  const sidebarOpen = cookieStore.get(SIDEBAR_COOKIE)?.value !== "false";
-
   // Hint written by AppShell once the session is known, so the first paint
   // can guess which screen is coming (shell skeleton or sign-in form).
   const signedIn = cookieStore.get(SIGNED_IN_HINT_COOKIE)?.value === "1";
@@ -27,7 +25,6 @@ export default async function AppLayout({
 
   return (
     <AppShell
-      sidebarDefaultOpen={sidebarOpen}
       signedInHint={signedIn}
       onboardedHint={onboarded}
       lastMethodHint={lastMethod}

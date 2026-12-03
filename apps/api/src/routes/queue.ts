@@ -36,8 +36,16 @@ export function createQueueRoute(deps: RouteDeps) {
         return c.json({ error: `Unknown status (one of ${JOB_STATUSES.join(", ")})` }, 400);
       }
 
+      // One file's jobs (its renditions, for the asset detail).
+      // ponytail: filters the 500 newest jobs in memory; add a
+      // getJobsByFilePath to VideoJobStore if a busy bucket ever hides one.
+      const path = c.req.query("path");
       let jobs;
-      if (status) {
+      if (path) {
+        jobs = (await store.getRecentJobs(500, 0))
+          .filter((job) => job.file_path === path)
+          .slice(0, limit);
+      } else if (status) {
         jobs = await store.getJobsByStatus(status as JobStatus, limit);
       } else {
         jobs = await store.getRecentJobs(limit, offset);

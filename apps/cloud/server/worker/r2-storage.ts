@@ -363,3 +363,34 @@ export async function deleteCachedTransformations(
   }
   return keysToDelete.length;
 }
+
+/**
+ * The newest originals of one tenant and how many arrived in the last seven
+ * days: the Home's "Recent uploads" and "+N this week". Reads at most
+ * RECENT_MAX_PAGES pages of the listing; past that `truncated` is set and the
+ * answer covers the files read.
+ */
+const RECENT_MAX_PAGES = 20;
+export async function listRecent(bucket: R2Bucket, tenantRoot: string, limit: number) {
+  const prefix = publicPrefix(tenantRoot, "");
+  const weekAgo = Date.now() - 7 * 86_400_000;
+  const files: { name: string; path: string; size: number; mtime: string }[] = [];
+  let week = 0;
+  let size = 0;
+  let cursor: string | undefined;
+  let pages = 0;
+  do {
+    const page = await bucket.list({ prefix, cursor, limit: 1000 });
+    for (const obj of page.objects) {
+      if (obj.key.endsWith("/")) continue;
+      const path = obj.key.slice(prefix.length);
+      const uploaded = obj.uploaded ?? new Date(0);
+      if (uploaded.getTime() >= weekAgo) week++;
+      size += obj.size;
+      files.push({ name: path.slice(path.lastIndexOf("/") + 1), path, size: obj.size, mtime: uploaded.toISOString() });
+    }
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor && ++pages < RECENT_MAX_PAGES);
+  files.sort((a, b) => b.mtime.localeCompare(a.mtime));
+  return { files: files.slice(0, limit), week, total: files.length, size, truncated: !!cursor };
+}

@@ -27,6 +27,9 @@ export const bucket = pgTable("bucket", {
   userId: text("user_id").notNull(),
   name: text("name").notNull(),
   active: boolean("active").notNull().default(false),
+  // The workspace's default bucket, shared by everyone on it (members land
+  // there). None marked: the oldest one is (worker/lib/bucket.ts).
+  isDefault: boolean("is_default").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   // Cached storage/cache footprint for this bucket alone - "cache/" has no
   // per-tenant R2 prefix (see r2-storage.ts's listCacheForTenant), so

@@ -1,7 +1,8 @@
 import { Hono } from "hono";
 import fs from "fs";
 import { type Dialect, getDatabase, resolveDbPath, sql } from "shared";
-import { apiKeyAuth, AuthVariables } from "../middleware/auth";
+import { apiKeyAuth, AuthVariables, requirePermission } from "../middleware/auth";
+import { enginePaths } from "../config/buckets";
 import { logger, serializeError } from "@openinary/core";
 
 const health = new Hono<AuthVariables>();
@@ -12,6 +13,21 @@ health.get("/", (c) => {
     timestamp: new Date().toISOString(),
     service: "openinary-api",
   });
+});
+
+/**
+ * The disk the API stores files and cache on (its working directory), for
+ * the dashboard's Instance page. Bytes; null where the platform can't say.
+ */
+health.get("/disk", apiKeyAuth, requirePermission("settings:manage"), (c) => {
+  try {
+    const s = fs.statfsSync(fs.existsSync(enginePaths.public) ? enginePaths.public : process.cwd());
+    const total = s.blocks * s.bsize;
+    const free = s.bavail * s.bsize;
+    return c.json({ total, free, used: total - free });
+  } catch {
+    return c.json({ total: null, free: null, used: null });
+  }
 });
 
 health.get("/database", apiKeyAuth, async (c) => {

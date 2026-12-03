@@ -1,0 +1,78 @@
+/* Lot styles: auth. Additions to v31.css for this lot only. */
+
+/* Real inputs inside the prototype's .au-in boxes. */
+.au-in:focus-within{border-color:var(--acc);box-shadow:0 0 0 2px rgb(34 87 199 / .14)}
+.au-in.err:focus-within{border-color:#f0b4b4;box-shadow:0 0 0 2px #fdeeee}
+.au-in > input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;padding:0;font:inherit;color:var(--ink)}
+.au-in > input::placeholder{color:var(--ink4)}
+.au-in > input:disabled{cursor:not-allowed}
+.au-in > .i{color:var(--ink3)}
+.au-lbl label{cursor:default}
+.au-btn{cursor:pointer;transition:background-color .12s ease}
+.au-btn .spin{width:12px;height:12px}
+.au-a{cursor:pointer}
+.au-a:disabled{color:var(--ink4);cursor:default;text-decoration:none}
+.au-brand{color:var(--ink)}
+.au-brand svg{width:18px;height:18px;flex:none}
+.au-ic svg{display:block}
+.au-ic .i{width:13px;height:13px}
+.au-row .f{font-variant-numeric:tabular-nums}
+.au-err{text-wrap:pretty}
+.au-form > .au-err.au-c,.au-c{text-align:center}
+.au-pre{overflow-x:auto}
+.au-card > div{min-width:0}
+.au-card b{display:block}
+.au-turnstile{display:flex;justify-content:center;margin-top:16px}
+.au-turnstile.off{height:0;margin:0;overflow:hidden}
+
+/* The code: one transparent input over six boxes. */
+.au-otpw{position:relative}
+.au-otpin{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;font-size:16px;cursor:text;z-index:1}
+.au-otpin:disabled{cursor:default}
+
+/* No WebGL: a still wash of the brand blue where the lines would be. */
+.au-wind[data-off]{background:radial-gradient(ellipse 80% 60% at 50% 20%,rgb(77 108 243 / .5),transparent 70%)}
+
+/* Onboarding over the app: fixed so the shell behind never scrolls into view. */
+.ob-fixed{position:fixed;inset:0;z-index:60;overflow-y:auto}
+.ob-brand svg{width:18px;height:18px;flex:none}
+.ob-acts{display:flex;gap:6px}
+.ob-next[aria-disabled]{opacity:.55}
+.ob-img{display:block;width:100%;height:100%;object-fit:cover}
+.ob-pick > .au-ws,.ob-pick > .av{width:100%!important;height:100%!important;border-radius:0!important}
+span.ob-pick{display:block}
+.ob-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.ob-up:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.ob-join{margin:0}
+.ob-joint{min-width:0;flex:1}
+.ob-pair .au-f{flex:1;min-width:0}
+.ob-role{width:100%;color:var(--ink);background:#fff}
+.ob-inv .au-f{min-width:0}
+.ob-badge{height:18px;font-size:11px;font-weight:500;color:var(--ink2)}
+.ob-badge.on{background:var(--green-bg);border-color:#bfe5cc;color:var(--green)}
+.ob-acc .ob-whot b{flex-wrap:wrap}
+.ob-seats.over{background:var(--red-bg);border-color:#f6cccc;color:var(--red)}
+.ob-seats > span:first-child{text-wrap:pretty}
+.ob-c{text-align:center}
+.ob-note code{font-family:var(--mono);font-size:11px}
+.ob-bars i{transition:background-color .2s ease}
+
+/* Step change: the new step slides in from the side it comes from (first-run only). */
+.ob-step{animation:obIn .22s var(--v31-out)}
+.ob-step.back{animation-name:obBack}
+@keyframes obIn{from{opacity:0;transform:translateX(10px)}}
+@keyframes obBack{from{opacity:0;transform:translateX(-10px)}}
+/* A Continue with something missing points at it. */
+.ob-shake{animation:obShake .32s var(--v31-out)}
+@keyframes obShake{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-2px)}80%{transform:translateX(2px)}}
+@media (prefers-reduced-motion:reduce){
+  .ob-step,.ob-step.back{animation-name:fade}
+  .ob-shake{animation:none}
+  .ob-bars i,.au-btn{transition:none}
+}
+@media (max-width:640px){
+  .au-in > input{font-size:16px}
+  .au-otpin{font-size:16px}
+}
+/* Worst cases: long names and unbroken addresses wrap instead of overflowing. */
+.au-h,.ob-h,.au-sub b,.au-err,.ob-joint .f,.au-card .f{overflow-wrap:anywhere}

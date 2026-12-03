@@ -44,9 +44,10 @@ assert.equal(
   "admin",
   "a second plugin-level owner never gets billing",
 );
+assert.equal(pickAccount("me", membership({ role: "viewer" }), on).role, "viewer");
 assert.equal(
   pickAccount("me", membership({ role: "superuser" }), on).role,
-  "member",
+  "viewer",
   "unknown roles get the least",
 );
 assert.deepEqual(

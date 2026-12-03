@@ -4,6 +4,7 @@ import { getAuth } from "shared/auth";
 import { apiKeyAuth, AuthVariables, bucketIdOfKey, requirePermission } from "../middleware/auth";
 import { DEFAULT_BUCKET } from "../config/buckets";
 import { logger, serializeError } from "@openinary/core";
+import { actorOf, recordEvent } from "../utils/events";
 
 /**
  * /api-keys, documented in apps/docs/api-reference/api-keys. Better Auth's own
@@ -79,6 +80,7 @@ apiKeys.post("/create", async (c) => {
     });
 
     if (result && "key" in result) {
+      void recordEvent({ actor: actorOf(c), action: "key.create", target: result.name ?? "API Key" });
       return c.json({
         success: true,
         apiKey: {
@@ -122,6 +124,7 @@ apiKeys.get("/list", async (c) => {
         "remaining",
         "rateLimitEnabled",
         "metadata",
+        "lastRequest",
       ])
       .where("referenceId", "=", c.get("user")!.id)
       .orderBy("createdAt", "desc")
@@ -135,6 +138,9 @@ apiKeys.get("/list", async (c) => {
       expiresAt: isoOrNull(row.expiresAt),
       createdAt: isoOrNull(row.createdAt),
       updatedAt: isoOrNull(row.updatedAt),
+      lastRequest: isoOrNull(row.lastRequest),
+      // A key belongs to whoever made it, so this list is theirs alone.
+      createdBy: c.get("user")!.name || c.get("user")!.email,
     }));
 
     return c.json({
@@ -156,7 +162,10 @@ apiKeys.delete("/:keyId", async (c) => {
     const denied = await ownershipError(c, keyId, c.get("user")!.id, "delete");
     if (denied) return denied;
 
-    await (await getDatabase()).deleteFrom("apiKey").where("id", "=", keyId).execute();
+    const db = await getDatabase();
+    const gone = await db.selectFrom("apiKey").select("name").where("id", "=", keyId).executeTakeFirst();
+    await db.deleteFrom("apiKey").where("id", "=", keyId).execute();
+    void recordEvent({ actor: actorOf(c), action: "key.revoke", target: gone?.name ?? "API Key" });
     return c.json({ success: true, message: "API key deleted successfully" });
   } catch (error) {
     return serverError(c, error, "Error deleting API key");

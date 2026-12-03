@@ -2,10 +2,12 @@
 
 import type { Context, Hono, Next } from "hono";
 import type { CustomerData } from "../../shared/autumn.js";
+import { can, isWriteMethod, type Role } from "../../shared/permissions.js";
 import { tenantRootFor } from "../../shared/tenant.js";
 import { activeBucketFor } from "../lib/account.js";
 import { sealedConnection } from "../lib/external-bucket.js";
 import { mediaBucketFor } from "../lib/external-media.js";
+import { actorOfRequest, type EventAction, recordEvent } from "../lib/events.js";
 import { identify } from "../lib/identity.js";
 import { meterFor } from "../lib/meter.js";
 import type { MediaTenant } from "../media-ops.js";
@@ -17,6 +19,8 @@ type TenantVars = {
   customerData: CustomerData;
   /** Set on first use by mediaOf. */
   media?: Promise<R2Bucket>;
+  /** The caller's role, from applySessionTenant (unset for presigned uploads). */
+  role?: Role;
 };
 export type AppEnv = { Bindings: Env; Variables: TenantVars };
 export type App = Hono<AppEnv>;
@@ -78,7 +82,19 @@ export function tenantOf(c: Ctx): MediaTenant {
     media: () => mediaOf(c),
     meterStorage: (bytes) => meterStorage(c, bytes),
     defer: (promise) => c.executionCtx.waitUntil(promise),
+    event: (action, target) => recordRequestEvent(c, action, target),
   };
+}
+
+/** The activity feed's line for this request's change, written past the response. */
+export function recordRequestEvent(c: Ctx, action: EventAction, target: string, count?: number): void {
+  const accountId = c.get("userId");
+  const bucketId = c.get("bucketId");
+  c.executionCtx.waitUntil(
+    actorOfRequest(c.req.raw).then((actor) =>
+      recordEvent(accountId, { actor, action, target, count, bucketId }),
+    ),
+  );
 }
 
 /**
@@ -90,13 +106,28 @@ export function tenantOf(c: Ctx): MediaTenant {
 export async function applySessionTenant(c: Ctx): Promise<boolean> {
   const identity = await identify(c.req.raw);
   if (!identity) return false;
-  // Any role may work with media, so no permission check: only which account.
   setTenant(c, identity.accountId, await activeBucketFor(identity), identity.customerData);
+  c.set("role", identity.role);
   return true;
+}
+
+/**
+ * A viewer's write, refused: viewers browse and copy links, nothing else.
+ * Undefined when the request may go on. Call after applySessionTenant.
+ */
+export function refuseReadOnly(c: Ctx): Response | undefined {
+  const role = c.get("role");
+  if (role && isWriteMethod(c.req.method) && !can(role, "media.write"))
+    return c.json(
+      { error: "Forbidden", message: "Your role can only browse files and copy links." },
+      403,
+    );
 }
 
 export async function requireTenant(c: Ctx, next: Next) {
   if (!(await applySessionTenant(c)))
     return c.json({ error: "Unauthorized" }, 401);
+  const refused = refuseReadOnly(c);
+  if (refused) return refused;
   await next();
 }

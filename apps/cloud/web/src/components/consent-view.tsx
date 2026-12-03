@@ -1,13 +1,13 @@
 "use client";
 
-import { PageHeader, Sheet, useDocumentTitle } from "@openinary/dashboard";
-import { Button, Spinner } from "@openinary/ui";
+import { ConsentScreen, type ConsentStep, useDashboard, useDocumentTitle } from "@openinary/dashboard";
+import { SITE_URL } from "@openinary/site";
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
+import { client, orpc } from "@/utils/orpc";
 
 /**
  * Where the OAuth server sends someone to approve an agent (Claude Code,
@@ -15,22 +15,20 @@ import { authClient } from "@/lib/auth-client";
  * AppShell signs them in first. The query string is the server's signed
  * authorization request; the client plugin sends it back with the answer.
  *
- * The agent acts on the account active right now (the sidebar switcher), and
- * keeps that account even if they switch later. Same layout as Cloud's Home,
- * which is where this flow started.
+ * The agent acts on the workspace active right now, in the bucket picked here
+ * (rpc mcp.prepareConsent records it with the terms, just before the consent).
+ * `?preview=1` is Settings > AI & MCP's preview: drawn, never sent.
  */
 export function ConsentView() {
-  const [busy, setBusy] = useState<"allow" | "deny" | null>(null);
+  const { Link } = useDashboard();
   const [answered, setAnswered] = useState<"allowed" | "denied" | null>(null);
-  const clientId =
-    typeof window === "undefined"
-      ? null
-      : new URLSearchParams(window.location.search).get("client_id");
-  const activeTeam = authClient.useActiveOrganization();
+  const params = typeof window === "undefined" ? null : new URLSearchParams(window.location.search);
+  const clientId = params?.get("client_id") ?? null;
+  const preview = params?.get("preview") === "1";
 
-  const client = useQuery({
+  const oauthClient = useQuery({
     queryKey: ["oauth-client", clientId],
-    enabled: !!clientId,
+    enabled: !!clientId && !preview,
     queryFn: async () => {
       const { data, error } = await authClient.oauth2.publicClient({
         query: { client_id: clientId as string },
@@ -40,17 +38,31 @@ export function ConsentView() {
     },
     retry: false,
   });
+  const context = useQuery(orpc.mcp.consentContext.queryOptions());
 
-  const name = client.data?.client_name || "An agent";
-  const account = activeTeam.data?.name ?? "your account";
+  const name = preview ? "Claude Code" : oauthClient.data?.client_name || "An agent";
   useDocumentTitle(`Connect ${name}`);
 
+  const step: ConsentStep = answered
+    ? answered
+    : preview
+      ? context.isError
+        ? "error"
+        : context.data
+          ? "ask"
+          : "loading"
+      : !clientId || oauthClient.isError
+        ? "expired"
+        : context.isError
+          ? "error"
+          : oauthClient.isLoading || !context.data
+            ? "loading"
+            : "ask";
+
   const respond = async (accept: boolean) => {
-    setBusy(accept ? "allow" : "deny");
     const { data, error } = await authClient.oauth2.consent({ accept });
     if (error) {
       toast.error(error.message ?? "Something went wrong");
-      setBusy(null);
       return;
     }
     // Answered: say so here first. The redirect below hands the code to the
@@ -61,110 +73,28 @@ export function ConsentView() {
     if (url) window.location.assign(url);
   };
 
-  const unavailable = !clientId || client.isError;
-
   return (
-    <Sheet>
-      <PageHeader />
-      <div className="@container/main min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <div className="flex justify-center px-4 pt-16 pb-12 sm:px-8 md:pt-32">
-          <div className="flex w-full max-w-[560px] flex-col">
-            {answered === "allowed" ? (
-              <>
-                <p className="mb-2.5 flex items-center gap-2 font-medium text-[13px]/5 text-ds-green">
-                  <span className="size-[7px] rounded-full bg-ds-green shadow-[0_0_0_3px_rgb(21_128_61/0.15)]" />
-                  Connected to {account}
-                </p>
-                <h1 className="font-semibold text-[28px]/9 tracking-[-0.01em]">
-                  {name} is connected.
-                  <br />
-                  <span className="font-medium text-ds-muted">
-                    Head back to your editor.
-                  </span>
-                </h1>
-                <p className="mt-3.5 text-pretty text-[14px]/5 text-ds-muted">
-                  You can close this tab. Your agent can now set Openinary up in
-                  your project, and you'll find it on Home, where you can
-                  disconnect it whenever you want.
-                </p>
-                <div className="mt-7">
-                  <Button asChild variant="outline">
-                    <Link href="/get-started">Go to Home</Link>
-                  </Button>
-                </div>
-              </>
-            ) : answered === "denied" ? (
-              <>
-                <p className="mb-2.5 text-[13px]/5 text-ds-muted">
-                  Connect an agent
-                </p>
-                <h1 className="font-semibold text-[28px]/9 tracking-[-0.01em]">
-                  Denied.
-                  <br />
-                  <span className="font-medium text-ds-muted">
-                    Nothing was shared with {name}.
-                  </span>
-                </h1>
-                <p className="mt-3.5 text-pretty text-[14px]/5 text-ds-muted">
-                  You can close this tab.
-                </p>
-              </>
-            ) : client.isLoading ? (
-              <Spinner className="size-4" />
-            ) : unavailable ? (
-              <>
-                <p className="mb-2.5 text-[13px]/5 text-ds-muted">
-                  Connect an agent
-                </p>
-                <h1 className="font-semibold text-[28px]/9 tracking-[-0.01em]">
-                  This request expired.
-                </h1>
-                <p className="mt-3.5 text-pretty text-[14px]/5 text-ds-muted">
-                  Start the connection again from your agent. It opens a fresh
-                  one in your browser.
-                </p>
-              </>
-            ) : (
-              <>
-                <p className="mb-2.5 text-[13px]/5 text-ds-muted">
-                  Connect an agent
-                </p>
-                <h1 className="font-semibold text-[28px]/9 tracking-[-0.01em]">
-                  {name}
-                  <br />
-                  <span className="font-medium text-ds-muted">
-                    wants to connect to {account}.
-                  </span>
-                </h1>
-                <p className="mt-3.5 text-pretty text-[14px]/5 text-ds-muted">
-                  It will list, upload, move, rename and delete files there, as
-                  you, and set Openinary up in your project. It never sees your
-                  API keys, and you can disconnect it from Home at any time.
-                </p>
-                <div className="mt-7 flex items-center gap-2">
-                  <Button
-                    disabled={busy !== null}
-                    onClick={() => respond(true)}
-                  >
-                    {busy === "allow" ? "Connecting…" : `Allow ${name}`}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    disabled={busy !== null}
-                    onClick={() => respond(false)}
-                  >
-                    Deny
-                  </Button>
-                </div>
-                <p className="mt-8 border-t pt-5 text-[12.5px]/5 text-ds-faint">
-                  Didn't start this from your editor? Deny it: nothing is
-                  shared.
-                </p>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
-    </Sheet>
+    <ConsentScreen
+      step={step}
+      agentName={name}
+      context={context.data}
+      error={context.error?.message}
+      onRetry={() => context.refetch()}
+      preview={preview}
+      termsUrl={`${SITE_URL}/terms`}
+      settingsHref="/settings/mcp"
+      homeHref="/get-started"
+      Link={Link}
+      onAllow={async (bucketId) => {
+        try {
+          await client.mcp.prepareConsent({ clientId: clientId as string, bucketId, acceptTerms: true });
+        } catch (e) {
+          toast.error((e as Error).message || "Something went wrong");
+          return;
+        }
+        await respond(true);
+      }}
+      onDeny={() => respond(false)}
+    />
   );
 }

@@ -83,6 +83,11 @@ export interface UseFileUploadOptions {
   baseUrl?: string;
   /** Returns a presigned upload signature. Called once per upload batch and again per retry. */
   sign: () => Promise<SignedUpload> | SignedUpload;
+  /**
+   * "random" stores each file under a random ID (`k3f9x2m1q8zt.jpg`) instead
+   * of its own name, keeping the extension. Default "original".
+   */
+  fileNames?: "original" | "random";
   transformations?: string[];
   accept?: Record<string, string[]>;
   maxSize?: number;
@@ -98,6 +103,12 @@ export interface UseFileUploadOptions {
 
 function createId(): string {
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
+}
+
+/** A 12-character lowercase ID from the platform's CSPRNG. */
+export function randomFileId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  return Array.from(bytes, (b) => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
 }
 
 function extensionOf(name: string): string {
@@ -135,6 +146,7 @@ interface XhrUploadArgs {
   file: FileUploadState;
   baseUrl: string;
   signed: SignedUpload;
+  fileNames?: "original" | "random";
   transformations?: string[];
   onProgress: (progress: number) => void;
   registerXhr: (xhr: XMLHttpRequest) => void;
@@ -144,13 +156,17 @@ function uploadViaXhr({
   file,
   baseUrl,
   signed,
+  fileNames,
   transformations,
   onProgress,
   registerXhr,
 }: XhrUploadArgs): Promise<UploadedFile> {
   return new Promise<UploadedFile>((resolve, reject) => {
     const form = new FormData();
-    form.append("files", file.file, file.name);
+    // The API stores a file under its multipart filename.
+    const name =
+      fileNames === "random" ? `${randomFileId()}${extensionOf(file.name)}` : file.name;
+    form.append("files", file.file, name);
     form.append("folder", signed.folder);
     form.append("signature", signed.signature);
     form.append("expires", String(signed.expires));
@@ -327,6 +343,7 @@ export function useFileUpload(options: UseFileUploadOptions) {
           file: fileState,
           baseUrl: resolvedBaseUrl,
           signed,
+          fileNames: optionsRef.current.fileNames,
           transformations: optionsRef.current.transformations,
           onProgress: (progress) => {
             updateFile(fileState.id, { progress });

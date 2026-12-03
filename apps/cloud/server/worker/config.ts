@@ -85,6 +85,7 @@ export const dashboardUrl = {
   getStarted: `${DASHBOARD_ORIGIN}/get-started`,
   apiKeys: `${DASHBOARD_ORIGIN}/settings/api-keys`,
   oauthConsent: `${DASHBOARD_ORIGIN}/oauth/consent`,
+  mcpSettings: `${DASHBOARD_ORIGIN}/settings/mcp`,
   invitation: (id: string) => `${DASHBOARD_ORIGIN}/invite/${id}`,
 };
 

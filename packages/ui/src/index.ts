@@ -132,26 +132,18 @@ export {
   type ApiKeyItem,
 } from "./settings/api-keys-card";
 
-// First-run onboarding (cloud and self-hosted)
+// Onboarding helpers (the questionnaire is in @openinary/dashboard)
 export {
   ImagePicker,
-  Onboarding,
-  OnboardingBackdrop,
   rememberOnboarded,
-  onboardingSteps,
-  type OnboardingAnswers,
-  type OnboardingInvite,
-  type OnboardingInviteRole,
-  type OnboardingPlan,
-  type OnboardingProps,
-  type OnboardingStepId,
-  type OnboardingVariant,
+  toSquareDataUrl,
 } from "./onboarding/onboarding";
 
 // File uploader (presigned direct upload)
 export { FileUploader, type FileUploaderProps } from "./file-uploader/file-uploader";
 export {
   useFileUpload,
+  randomFileId,
   validateFile,
   DEFAULT_ACCEPT,
   DEFAULT_MAX_SIZE,

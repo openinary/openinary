@@ -14,6 +14,13 @@ import {
   magicLink,
   organization,
 } from "better-auth/plugins";
+import { createAccessControl } from "better-auth/plugins/access";
+import {
+  adminAc,
+  defaultStatements,
+  memberAc,
+  ownerAc,
+} from "better-auth/plugins/organization/access";
 import { DOCS_SITE_URL } from "@openinary/site";
 import { count, eq } from "drizzle-orm";
 import { db } from "../../shared/db/index.js";
@@ -39,6 +46,9 @@ import { captureEvent, signupAttribution } from "./analytics.js";
 import { currentSessionKv, invitationEmail, sendEmail } from "./auth.js";
 import { identifyContact } from "./loops.js";
 import { notify } from "./push.js";
+
+/** The team plugin's own permissions (who may invite, remove...), with viewer as a fourth role. */
+const teamAc = createAccessControl(defaultStatements);
 
 // Stated in the email, so it lives next to the value it describes.
 const OTP_EXPIRY_MINUTES = 10;
@@ -137,6 +147,13 @@ export const authInstance = betterAuth({
   // Two dashboards on two subdomains share this auth server: the customer app
   // (CORS_ORIGIN) and the admin panel (ADMIN_ORIGIN).
   trustedOrigins: DASHBOARD_ORIGINS,
+  // Settings > Profile links Google and GitHub to the signed-in person. Their
+  // address there may differ (GitHub's often does): linking is their own
+  // action, made while signed in. Unlinking the last one is fine, since the
+  // emailed code always signs them in.
+  account: {
+    accountLinking: { enabled: true, allowDifferentEmails: true, allowUnlinkingAll: true },
+  },
   user: {
     additionalFields: {
       // Mirrors the column in shared/db/schema/auth.ts. Declaring it here is what
@@ -241,7 +258,23 @@ export const authInstance = betterAuth({
       expiresIn: OTP_EXPIRY_MINUTES * 60,
       // Default is "plain" - a leaked DB read would hand over live codes.
       storeOTP: "hashed",
-      async sendVerificationOTP({ email, otp }) {
+      // Settings > Profile: a code to the new address proves it before the
+      // switch. The session itself is the proof for the current one.
+      changeEmail: { enabled: true },
+      async sendVerificationOTP({ email, otp, type }) {
+        if (type === "change-email") {
+          await sendEmail({
+            to: email,
+            subject: `${otp} is your Openinary code to change your email`,
+            text: `Your code to make ${email} your Openinary sign-in email is ${otp}\n\nIt expires in ${OTP_EXPIRY_MINUTES} minutes. If you didn't ask for this, ignore this email.`,
+            html: `<div style="font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:420px;margin:0 auto;padding:24px;color:#111">
+  <p style="margin:0 0 16px;font-size:15px">Use this code to make this address your Openinary sign-in email:</p>
+  <p style="margin:0 0 16px;font-size:32px;font-weight:700;letter-spacing:8px">${otp}</p>
+  <p style="margin:0;font-size:13px;color:#666">It expires in ${OTP_EXPIRY_MINUTES} minutes. If you didn't ask for this, ignore this email.</p>
+</div>`,
+          });
+          return;
+        }
         await sendEmail({
           to: email,
           // Code in the subject too: it shows up in the notification, so the
@@ -319,6 +352,15 @@ export const authInstance = betterAuth({
      * the member count in case the plan dropped meanwhile.
      */
     organization({
+      // The plugin's three roles plus viewer, which it treats as a member
+      // (no team rights); what a viewer may do with media is can()'s.
+      ac: teamAc,
+      roles: {
+        owner: teamAc.newRole(ownerAc.statements),
+        admin: teamAc.newRole(adminAc.statements),
+        member: teamAc.newRole(memberAc.statements),
+        viewer: teamAc.newRole(memberAc.statements),
+      },
       allowUserToCreateOrganization: false,
       membershipLimit: (_user, org) => seatLimitOf(org.id),
       invitationLimit: async ({ organization: org }) =>
@@ -338,6 +380,13 @@ export const authInstance = betterAuth({
               message: "The account owner can't be changed.",
             });
           }
+        },
+        // The Home's activity feed: "Ines joined Northwind".
+        afterAcceptInvitation: async ({ user, organization: org }) => {
+          const owner = (org as { ownerUserId?: string }).ownerUserId;
+          if (!owner) return;
+          const { recordEvent, userActor } = await import("./events.js");
+          await recordEvent(owner, { actor: userActor(user), action: "member.join", target: org.name });
         },
       },
       // Inviting the same email again replaces the old link instead of stacking.
