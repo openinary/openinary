@@ -349,7 +349,7 @@ export function BucketsScreen({
             </span>
           ),
           sub: [(b) => (envOf(b) ? <EnvTag env={envOf(b)} /> : null), (b) => providerName(b.provider)],
-          tr: (b) => (b.stats ? fmtBytes(b.stats.bytes) : null),
+          tr: (b) => (b.stats === undefined ? <Sk w={56} h={11} /> : b.stats ? fmtBytes(b.stats.bytes) : null),
           trs: (b) => <StatusBadge b={b} />,
           act: (b) => rowMenu(b),
         }}

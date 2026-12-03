@@ -379,8 +379,9 @@ export function AssetsView({
       <Btn onClick={clearSel}>Done</Btn>
     ) : (
       <>
-        {!loading && total > 0 && (
-          <Btn v="ghost" onClick={() => setSelMode(true)}>
+        {/* Held while the folder loads, so the buttons beside it stay put. */}
+        {(loading || total > 0) && (
+          <Btn v="ghost" disabled={loading} onClick={() => setSelMode(true)}>
             Select
           </Btn>
         )}

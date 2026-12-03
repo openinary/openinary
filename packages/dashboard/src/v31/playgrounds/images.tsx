@@ -105,6 +105,8 @@ export function ImagesPage() {
   const url = base && file && valid ? deliveryUrl(base, toks.join(","), file.path) : null;
   const out = useTransformed(url);
   const origUrl = base && file ? deliveryUrl(base, "", file.path) : null;
+  const origOut = useTransformed(origUrl);
+  const origSrc = origOut.src ?? (origOut.status === "error" ? origUrl : null);
   const saved = savedPct(file?.size, out.bytes);
   const cropping = !!(s.w && s.h);
 
@@ -121,22 +123,28 @@ export function ImagesPage() {
           </span>
         )}
       </span>
-    ) : file && out.status !== "error" ? (
+    ) : (file || asset.loading) && out.status !== "error" ? (
       <Sk w={120} />
     ) : null;
 
   // Side by side scales the result against the original, so its size reads at a glance.
   const BOX = vp === "mobile" ? 260 : 380;
-  const resW = res && orig ? Math.max(48, Math.min(BOX, Math.round((BOX * res.w) / orig.w))) : 120;
+  const oDim = origOut.w && origOut.h ? { w: origOut.w, h: origOut.h } : orig;
+  const rDim = out.w && out.h ? { w: out.w, h: out.h } : res;
+  const resW = rDim && oDim ? Math.max(48, Math.min(BOX, Math.round((BOX * rDim.w) / oDim.w))) : 120;
 
-  const original = origUrl && (
+  const original = origUrl && !origSrc ? (
+    <FramePlaceholder label="Loading…" />
+  ) : origSrc ? (
     <figure className="pg-fig">
-      <img src={origUrl} alt="Original" style={{ width: view === "side" ? BOX : undefined }} onLoad={(e) => setOrig({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} />
+      <div className="pg-imgframe">
+        <img src={origSrc} alt="Original" style={fit(oDim, view === "side" ? BOX : undefined)} onLoad={(e) => setOrig({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} />
+      </div>
       <figcaption className="cap">
-        Original{orig && ` · ${orig.w}×${orig.h}`} · {extLabel(file?.path ?? "")}
+        Original{oDim && ` · ${oDim.w}×${oDim.h}`} · {extLabel(file?.path ?? "")}
       </figcaption>
     </figure>
-  );
+  ) : null;
   const result =
     out.status === "error" ? (
       <div className="pg-gate sm">
@@ -144,24 +152,23 @@ export function ImagesPage() {
         <b>This transformation failed</b>
         <span className="q mono pg-err">{out.error}</span>
       </div>
-    ) : out.src ? (
+    ) : out.src && (view !== "side" || oDim) ? (
       <figure className={cx("pg-fig", out.status !== "ready" && "pg-busy")}>
-        <img
-          src={out.src}
-          alt="Result"
-          style={{ width: view === "side" ? resW : undefined }}
-          onLoad={(e) => setRes({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
-        />
+        <div className="pg-imgframe">
+          <img
+            src={out.src}
+            alt="Result"
+            style={fit(rDim, view === "side" ? resW : undefined)}
+            onLoad={(e) => setRes({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
+          />
+        </div>
         <figcaption className="cap">
-          Result{res && ` · ${res.w}×${res.h}`} · {FMT_LABEL[out.type ?? ""] ?? out.type}
+          Result{rDim && ` · ${rDim.w}×${rDim.h}`} · {FMT_LABEL[out.type ?? ""] ?? out.type}
           {out.status === "processing" && " · processing"}
         </figcaption>
       </figure>
     ) : (
-      <div className="pg-fig">
-        <Sk w={view === "side" ? 140 : 320} h={view === "side" ? 90 : 200} r={4} />
-        <div className="cap">{out.status === "processing" ? "Processing…" : "Loading…"}</div>
-      </div>
+      <FramePlaceholder label={out.status === "processing" ? "Processing…" : "Loading…"} />
     );
 
   return (
@@ -299,10 +306,13 @@ export function ImagesPage() {
               />
               {sizeLine}
             </div>
-            <div className="tb stage pg-stage">
+            <div className={cx("tb stage pg-stage", view === "side" && "pg-side")}>
               {!file ? (
                 asset.loading ? (
-                  <Sk w={380} h={200} r={4} />
+                  <>
+                    {view !== "result" && <FramePlaceholder label="Original" />}
+                    {view !== "original" && <FramePlaceholder label="Result" />}
+                  </>
                 ) : (
                   <AssetGate kind="image" state={asset} onPick={() => setPicker(true)} />
                 )
@@ -322,7 +332,7 @@ export function ImagesPage() {
             emptyText={asset.loading ? null : "Pick an image to see its URL."}
             tab={tab}
             onTab={setTab}
-            snippets={(u) => imageSnippets(u, res ?? (s.w ? { w: s.w, h: s.h ?? 0 } : null))}
+            snippets={(u) => imageSnippets(u, rDim ?? (s.w ? { w: s.w, h: s.h ?? 0 } : null))}
             onCopied={(t) => analytics?.playgroundUrlCopied({ surface: "images", op: t, asset: "own" })}
           />
         </div>
@@ -370,5 +380,26 @@ function NumField({ k, value, onChange }: { k: string; value: number | null; onC
         }}
       />
     </label>
+  );
+}
+
+/**
+ * An image's box from its known pixel size: the picture's final size from the
+ * first frame, within the frame (--fh tall) and `cap` wide.
+ */
+function fit(d: { w: number; h: number } | null, cap?: number): React.CSSProperties | undefined {
+  if (!d) return cap ? { maxWidth: cap } : undefined;
+  return { width: `min(100%, ${Math.min(cap ?? d.w, d.w)}px, calc(var(--fh) * ${d.w / d.h}))`, height: "auto", aspectRatio: `${d.w} / ${d.h}` };
+}
+
+/** A figure still loading: the same frame and caption line as the loaded one. */
+function FramePlaceholder({ label }: { label: string }) {
+  return (
+    <div className="pg-fig">
+      <div className="pg-imgframe">
+        <Sk w="70%" h={140} r={4} />
+      </div>
+      <div className="cap">{label}</div>
+    </div>
   );
 }

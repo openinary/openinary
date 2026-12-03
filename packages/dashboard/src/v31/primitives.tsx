@@ -246,5 +246,10 @@ export { cx };
 
 /** A loading placeholder bar for small spots outside a measured <Skeleton>: skullet's box, so it shimmers in step. */
 export function Sk({ w, h = 10, r = 4 }: { w: number | string; h?: number; r?: number }) {
-  return <SkeletonBox className="v31-sk" width={w} height={h} radius={r} />;
+  // In a box one line tall, so the text that replaces it takes the same height.
+  return (
+    <span className="v31-skl" style={typeof w === "string" && w.endsWith("%") ? { width: w } : undefined}>
+      <SkeletonBox className="v31-sk" width={typeof w === "string" && w.endsWith("%") ? "100%" : w} height={h} radius={r} />
+    </span>
+  );
 }

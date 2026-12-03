@@ -32,8 +32,13 @@
 .chip.pg-asset .thumb,.chip.pg-asset .ficon{border-radius:4px}
 
 /* Image stage */
-.pg-stage{min-height:320px}
-.pg-fig{margin:0;display:flex;flex-direction:column;align-items:center;min-width:0}
+/* A fixed stage: the images fit inside it, so their unknown sizes never move what's around. */
+.pg-stage{height:420px;min-height:0;overflow:hidden}
+/* Each image sits in a frame of known size, so its arrival moves nothing. */
+.pg-imgframe{display:flex;align-items:center;justify-content:center;width:720px;max-width:100%;--fh:340px;height:var(--fh)}
+.pg-side .pg-imgframe{width:380px;max-width:100%;--fh:300px}
+.pg-imgframe img{max-width:100%;max-height:100%!important;width:auto;height:auto}
+.pg-fig{margin:0;display:flex;flex-direction:column;align-items:center;min-width:0;max-width:100%}
 .pg-fig img{display:block;max-width:100%;max-height:420px;height:auto;border-radius:4px;box-shadow:0 2px 8px rgb(0 0 0 / .18);background:var(--card)}
 .pg-busy{opacity:.55;transition:opacity .2s var(--v31-out,ease)}
 .pg-gate{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;max-width:340px;padding:12px}
@@ -78,7 +83,8 @@ button.badge{cursor:pointer;font:inherit;font-size:12px}
 .pg-empty > .i{color:var(--ink3)}
 
 /* Videos */
-.vstage video,.vstage > img{height:100%;max-width:100%;object-fit:contain}
+/* The element fills the stage and the picture letterboxes inside, so its unknown size moves nothing. */
+.vstage video,.vstage > img{width:100%;height:100%;max-width:100%;object-fit:contain}
 .pg-vbadge{position:absolute;left:10px;top:10px}
 .pg-dark{color:#d6d6d3}
 .pg-dark .q,.pg-dark .f{color:#9c9c97}
@@ -87,7 +93,7 @@ button.badge{cursor:pointer;font:inherit;font-size:12px}
 .pg-frame{flex:1;background:linear-gradient(90deg,var(--soft2),var(--soft));border-right:1px solid var(--card)}
 .tl-head span{will-change:transform}
 .tray.pg-rend .th,.tray.pg-rend .tr{grid-template-columns:minmax(0,1.6fr) 1fr 1fr minmax(0,1.2fr)}
-.pg-status{display:flex;align-items:center;min-width:0}
+.pg-status{display:flex;align-items:center;min-width:0;min-height:34px}
 
 /* Uploader */
 .pg-kinds{display:flex;gap:4px;flex-wrap:wrap}
@@ -138,6 +144,9 @@ button.badge{cursor:pointer;font:inherit;font-size:12px}
 
 @media (max-width:1024px){
   .pg-then{margin-left:0;flex-basis:100%}
+  .pg-stage{height:440px}
+  .pg-imgframe{--fh:340px}
+  .pg-side .pg-imgframe{width:260px;--fh:150px}
 }
 @media (max-width:640px){
   .th.pg-ch{flex-wrap:wrap;height:auto;padding:4px;gap:4px 8px}
@@ -152,7 +161,9 @@ button.badge{cursor:pointer;font:inherit;font-size:12px}
   .pg-fr{max-width:150px}
   .pg-pct{width:auto}
   .vstage{height:220px}
+  /* Its own line, whatever the name's length, so Presets never moves. */
   .chip.pg-asset{max-width:100%}
+  .pg-assetwrap{flex-basis:100%}
 }
 @media (prefers-reduced-motion:reduce){
   .pg-busy,.pg-drop{transition:none}

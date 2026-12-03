@@ -179,6 +179,8 @@ export function VideosPage() {
   const frames = useFilmstrip(srcUrl, dur);
 
   const pc = (t: number) => (D ? (t / D) * 100 : 0);
+  // Until the duration is known the selection spans the whole strip, as it will once it is.
+  const endPc = D ? pc(eoEff) : 100;
   const paintHead = useCallback(
     (t: number) => {
       ph.current = t;
@@ -351,7 +353,7 @@ export function VideosPage() {
         </Btn>
       </PageHead>
       <div className="toolbar">
-        <AssetChip kind="video" file={file} loading={asset.loading} meta={D ? mmss(D) : undefined} onClick={() => setPicker(true)} />
+        <AssetChip kind="video" file={file} loading={asset.loading} meta={D ? mmss(D) : file ? <Sk w={26} h={11} /> : undefined} onClick={() => setPicker(true)} />
         <span className="f pg-tl">Presets</span>
         <Seg<VPreset>
           label="Presets"
@@ -514,8 +516,8 @@ export function VideosPage() {
                         : Array.from({ length: 12 }, (_, i) => <span key={i} className="pg-frame" />)}
                     </div>
                     <div className="tl-dim l" style={{ width: `${pc(s.so)}%` }} />
-                    <div className="tl-dim r" style={{ width: `${100 - pc(eoEff)}%` }} />
-                    <div className="tl-sel" data-drag="range" style={{ left: `${pc(s.so)}%`, right: `${100 - pc(eoEff)}%` }}>
+                    <div className="tl-dim r" style={{ width: `${100 - endPc}%` }} />
+                    <div className="tl-sel" data-drag="range" style={{ left: `${pc(s.so)}%`, right: `${100 - endPc}%` }}>
                       <span className="hd l" data-drag="so" title="Trim start">
                         <i />
                       </span>

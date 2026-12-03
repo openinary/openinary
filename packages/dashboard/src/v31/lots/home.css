@@ -39,6 +39,6 @@
 }
 
 /* Hide sits on hover on desktop; touch screens have no hover. */
-@media (hover:none){.gs .gshide{opacity:1}}
+@media (hover:none){.gs .gshide{opacity:1!important}}
 
 .dark .hm-col.on::before{background:rgb(255 255 255 / .04)}

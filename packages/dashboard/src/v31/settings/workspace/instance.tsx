@@ -48,7 +48,8 @@ const SAMPLE_VERSION: InstanceVersion = {
   version: "v0.10.0",
   latest: "v0.10.0",
   updateAvailable: false,
-  releaseUrl: null,
+  // A release links its changelog: the sample draws that button too.
+  releaseUrl: "https://github.com/openinary/openinary/releases",
   releasedAt: "2026-11-28T00:00:00Z",
 };
 const SAMPLE_HEALTH: InstanceHealth = {

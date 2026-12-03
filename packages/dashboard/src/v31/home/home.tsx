@@ -10,7 +10,7 @@
  */
 import { assertOk, getMediaType, useOpeninary, useStorageStats } from "@openinary/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useSyncExternalStore, useState } from "react";
+import { useEffect, useMemo, useSyncExternalStore, useState } from "react";
 import { Skeleton } from "skullet/react";
 
 import { useDashboard } from "../../adapter";
@@ -73,6 +73,24 @@ function useSetupHidden() {
     for (const cb of hideListeners) cb();
   };
   return [hidden, hide] as const;
+}
+
+// What the conditional sections looked like last visit, so their space is held while the data loads.
+const SHAPE_KEY = "openinary:home-shape";
+type Shape = { setup: boolean; alerts: number };
+function useLastShape(): Shape {
+  const raw = useSyncExternalStore(
+    () => () => {},
+    () => localStorage.getItem(SHAPE_KEY),
+    () => null,
+  );
+  return useMemo(() => {
+    try {
+      return { setup: true, alerts: 0, ...(raw ? JSON.parse(raw) : {}) };
+    } catch {
+      return { setup: true, alerts: 0 };
+    }
+  }, [raw]);
 }
 
 /** The five newest files of the bucket, how many arrived this week, and the count. */
@@ -194,6 +212,7 @@ export function HomePage({
   const agents = ad.useConnectedAgents?.().agents;
   const aiPrompt = ad.useAiPrompt();
   const [hidden, hide] = useSetupHidden();
+  const last = useLastShape();
   const uploads = useUploads();
   const [uploadOpen, setUploadOpen] = useState(false);
   const router = ad.useRouter();
@@ -300,6 +319,8 @@ export function HomePage({
   const known = steps.every((st) => st.done !== undefined);
   const doneN = steps.filter((st) => st.done).length;
   const showSetup = known && doneN < steps.length && !hidden;
+  // Until every step is known, hold the section's space if it showed last visit.
+  const setupShown = known ? showSetup : !hidden && last.setup;
   const next = steps.findIndex((st) => !st.done);
   // A new account: nothing stored, nothing delivered yet.
   const fresh = fileCount === 0 && (series ? series.total === 0 && !series.prev : true);
@@ -329,6 +350,23 @@ export function HomePage({
         ...extraAlerts,
       ]
     : extraAlerts;
+
+  const alertsKnown = !!s || summary.isError;
+  useEffect(() => {
+    if (!known || !alertsKnown) return;
+    localStorage.setItem(SHAPE_KEY, JSON.stringify({ setup: showSetup, alerts: alerts.length }));
+  }, [known, alertsKnown, showSetup, alerts.length]);
+  // Last visit's alerts, drawn under a skeleton until this visit's arrive.
+  const shownAlerts: HomeAlert[] = alertsKnown
+    ? alerts
+    : Array.from({ length: Math.min(last.alerts, 5) }, (_, i) => ({
+        key: `sample-${i}`,
+        tone: "amber" as const,
+        icon: "key",
+        text: "sample-bucket can’t be reached with its keys",
+        when: "Since 1 Dec",
+        action: { label: "Check keys", href: "/settings/buckets" },
+      }));
 
   // Stat tiles.
   const dim = fresh ? { color: "var(--ink3)" } : undefined;
@@ -666,8 +704,10 @@ export function HomePage({
         title="Get started"
         meta={`${doneN} of ${steps.length}`}
         acts={
-          <button type="button" className="btn ghost sm gshide" onClick={hide}>
-            Hide
+          // Not drawn in the skeleton (hover only, see .gshide in v31.css).
+          <button type="button" className="btn ghost sm gshide" skullet-ignore="" onClick={hide}>
+            {/* Its own element: skullet fades it in on reveal, also under a hovering pointer. */}
+            <span>Hide</span>
           </button>
         }
       />
@@ -698,11 +738,11 @@ export function HomePage({
     </div>
   );
 
-  const needsLook = alerts.length > 0 && (
-    <>
-      <Sec title="Needs a look" meta={alerts.length} />
+  const needsLook = shownAlerts.length > 0 && (
+    <Skeleton loading={!alertsKnown} id="home-alerts" label="Loading alerts">
+      <Sec title="Needs a look" meta={shownAlerts.length} />
       <Rows cols={mobile ? "28px minmax(0,1fr) auto" : "28px minmax(0,1fr) auto auto"} fill={false}>
-        {alerts.map((a) => (
+        {shownAlerts.map((a) => (
           <div key={a.key} className="tr">
             <span>
               <span className="ficon" style={TONES[a.tone]}>
@@ -738,7 +778,7 @@ export function HomePage({
           </div>
         ))}
       </Rows>
-    </>
+    </Skeleton>
   );
 
   return (
@@ -751,7 +791,11 @@ export function HomePage({
         )}
       </PageHead>
       {tiles}
-      {showSetup && setup}
+      {setupShown && (
+        <Skeleton loading={!known} id="home-setup" label="Loading setup">
+          {setup}
+        </Skeleton>
+      )}
       {needsLook}
       <div className="hgrid">
         <div className="hcol">

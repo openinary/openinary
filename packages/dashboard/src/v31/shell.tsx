@@ -9,6 +9,7 @@
 import { createContext, forwardRef, useContext, useEffect, useState } from "react";
 
 import { useDashboard } from "../adapter";
+import { useHydrated } from "../hooks/use-hydrated";
 import { Avatar, cx, I } from "./primitives";
 import { Menu } from "./overlays";
 import { Drawer, useSheetClose } from "./sheet";
@@ -43,6 +44,10 @@ export function Shell({
   children: React.ReactNode;
 }) {
   const vp = useViewport();
+  // The crumbs and the page mount on the client only: their skeletons then come
+  // from the shapes remembered last visit (localStorage), not the server's guess,
+  // so nothing moves when the browser takes over.
+  const hydrated = useHydrated();
   const [pageDetail, setPageDetail] = useState<ShellDetail | null>(null);
   const detail = detailProp ?? pageDetail;
   const [nav, setNav] = useState(false);
@@ -77,8 +82,8 @@ export function Shell({
       <ShellDetailContext.Provider value={setPageDetail}>
         <div className={cx("app nar", vp === "mobile" ? "is-m" : "is-t")}>
           <main className="frame mok">
-            {top}
-            {children}
+            {hydrated && top}
+            {hydrated && children}
           </main>
         </div>
         {nav && (
@@ -112,14 +117,19 @@ export function Shell({
           {sidebar}
         </div>
         <main className="frame" style={folded ? { marginLeft: 12 } : undefined}>
-          {top}
-          {children}
+          {hydrated && top}
+          {hydrated && children}
         </main>
         {detail ? detail.node : <span />}
       </div>
     </ShellDetailContext.Provider>
       </ShellContext.Provider>
   );
+}
+
+/** Children mounted on the client only, so their skeletons recall last visit's shape. */
+function OnClient({ children }: { children: React.ReactNode }) {
+  return useHydrated() ? children : null;
 }
 
 /** A sidebar link (.nav), active when the current path matches. */
@@ -246,7 +256,9 @@ export function SidebarApp({
       <div className="foot">
         {notice}
         {footer}
-        {account}
+        <div className="v31-acctslot">
+          <OnClient>{account}</OnClient>
+        </div>
       </div>
     </aside>
   );
@@ -302,7 +314,11 @@ export function SidebarSettings({
         </div>
       ))}
       {!shown.length && <div className="f" style={{ padding: "10px", fontSize: 12 }}>No settings match</div>}
-      <div className="foot">{account}</div>
+      <div className="foot">
+        <div className="v31-acctslot">
+          <OnClient>{account}</OnClient>
+        </div>
+      </div>
     </aside>
   );
 }

@@ -295,7 +295,7 @@ export function AssetChip({
 }) {
   return (
     // skullet wraps the chip in blocks: a block-level chip, so no line box adds height round it.
-    <Skeleton loading={!!loading} id={`pg-asset-${kind}`} label="Loading your files" style={{ minWidth: 0 }}>
+    <Skeleton loading={!!loading} id={`pg-asset-${kind}`} label="Loading your files" className="pg-assetwrap" style={{ minWidth: 0 }}>
       <button type="button" className="chip pg-asset" style={{ display: "flex" }} onClick={onClick} title={file?.path}>
         {loading ? <span className="ficon" style={{ width: 18, height: 18, borderRadius: 4 }} /> : file ? <Thumb file={file} /> : <I n="pick" />}
         <span className="trunc">{loading ? "sample-file-name.jpg" : file ? basename(file.path) : "Pick an asset"}</span>
@@ -469,6 +469,9 @@ export type Fetched = {
   bytes: number | null;
   type: string | null;
   error: string | null;
+  /** Pixel size of an image, read before it is shown so its box is sized from the first frame. */
+  w?: number;
+  h?: number;
 };
 
 /**
@@ -502,10 +505,13 @@ export function useTransformed(url: string | null): Fetched {
         }
         if (!res.ok) throw new Error(await errorText(res));
         const blob = await res.blob();
+        const bmp = blob.type.startsWith("image/") ? await createImageBitmap(blob).catch(() => null) : null;
+        const dims = bmp ? { w: bmp.width, h: bmp.height } : {};
+        bmp?.close();
         const src = URL.createObjectURL(blob);
         if (last.current) URL.revokeObjectURL(last.current);
         last.current = src;
-        setState({ status: "ready", src, bytes: blob.size, type: blob.type || res.headers.get("Content-Type"), error: null });
+        setState({ status: "ready", src, bytes: blob.size, type: blob.type || res.headers.get("Content-Type"), error: null, ...dims });
         return;
       }
       throw new Error("Still processing after a minute. Try again in a moment.");

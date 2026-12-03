@@ -25,10 +25,10 @@ import {
   WsLogo,
 } from "@openinary/dashboard";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Skeleton } from "skullet/react";
 
-import { can } from "shared/permissions";
+import { can, isRole } from "shared/permissions";
 
 import { useActiveBucket } from "@/components/active-bucket";
 import { useCanManageApiKeys } from "@/components/dashboard-providers";
@@ -53,9 +53,30 @@ function CrumbLabel({ id, loading, children }: { id: string; loading: boolean; c
   );
 }
 
+const ROLE_KEY = "openinary:last-role";
+const WS_NAME_KEY = "openinary:last-workspace-name";
+const BUCKET_NAME_KEY = "openinary:last-bucket-name";
+/**
+ * The role, or until the session answers the one seen last visit (admin on a
+ * first visit, as on a fresh instance), so the menu holds still while it loads.
+ * Only hides links: the server checks every page and action.
+ */
+function useSteadyRole() {
+  const role = useRole();
+  const last = useSyncExternalStore(
+    () => () => {},
+    () => localStorage.getItem(ROLE_KEY),
+    () => null,
+  );
+  useEffect(() => {
+    if (role) localStorage.setItem(ROLE_KEY, role);
+  }, [role]);
+  return role === undefined ? (isRole(last) ? last : "admin") : role;
+}
+
 /** The settings groups of a self-hosted instance, as this person may see them. */
 export function useSettingsGroups(): { label: string; items: SettingsNavItem[] }[] {
-  const role = useRole();
+  const role = useSteadyRole();
   const canKeys = useCanManageApiKeys();
   const manages = can(role, "settings:manage");
   const admin = role === "admin";
@@ -164,7 +185,16 @@ export function AppTopBar() {
   const hydrated = useHydrated();
   const ws = useOnboardingState().data?.workspace;
   const workspace = hydrated ? ws : undefined;
-  const wsName = workspace?.name?.trim() || "Workspace";
+  // Until it loads, the name seen last visit: the crumbs after it hold still.
+  const lastName = useSyncExternalStore(
+    () => () => {},
+    () => localStorage.getItem(WS_NAME_KEY),
+    () => null,
+  );
+  const wsName = workspace ? workspace.name?.trim() || "Workspace" : lastName || "Workspace";
+  useEffect(() => {
+    if (workspace) localStorage.setItem(WS_NAME_KEY, wsName);
+  }, [workspace, wsName]);
   const manages = can(useRole(), "settings:manage");
   const showBucket = !page.settings || pathname.startsWith("/settings/api-keys");
 
@@ -228,17 +258,39 @@ function BucketCrumb() {
   const { bucketId, setBucketId } = useActiveBucket();
   const [q, setQ] = useState("");
   const envs = useBucketEnvs().data;
+  const lastName = useSyncExternalStore(
+    () => () => {},
+    () => localStorage.getItem(BUCKET_NAME_KEY),
+    () => null,
+  );
+  // The name the loaded crumb shows (see `current` below), drawn next visit while the list loads.
+  const name = buckets?.length
+    ? (buckets.find((b) => b.id === bucketId && !b.isDefault) ?? buckets.find((b) => b.isDefault))?.name ?? "This server's disk"
+    : null;
+  useEffect(() => {
+    // "" when nothing is connected: the "Connect a bucket" crumb.
+    if (buckets) localStorage.setItem(BUCKET_NAME_KEY, name ?? "");
+  }, [buckets, name]);
   // A bucket disconnected (here or elsewhere) since this browser picked it.
   useEffect(() => {
     if (buckets && bucketId && !buckets.some((b) => b.id === bucketId && !b.isDefault)) setBucketId(null);
   }, [buckets, bucketId, setBucketId]);
 
+  if (!buckets && lastName === "")
+    return (
+      <Crumb>
+        <CrumbLabel id="crumb-bucket-connect" loading>
+          <I n="plus" s="xs" />
+          <span className="trunc">Connect a bucket</span>
+        </CrumbLabel>
+      </Crumb>
+    );
   if (!buckets)
     return (
       <Crumb cur>
         <CrumbLabel id="crumb-bucket" loading>
           <span className="bdot" style={{ background: "#16a34a" }} />
-          <span className="trunc">This server's disk</span>
+          <span className="trunc">{lastName || "This server's disk"}</span>
         </CrumbLabel>
         <I n="updown" s="xs" />
       </Crumb>

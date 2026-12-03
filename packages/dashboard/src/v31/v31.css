@@ -503,8 +503,11 @@ button.chip{cursor:pointer;font:inherit;font-size:12px}
 .hside > .sec:first-child,.hmain > .sec:first-child{margin-top:0}
 .hgrid > .hcol > .sec{margin-top:var(--secgap)}
 .hcol .tray.hfill > .tb > .empty{height:100%;display:flex;align-items:center;justify-content:center}
-.gs .gshide{opacity:0;transition:opacity .12s;color:var(--ink3)}
-.gs:hover .gshide,.gs.on .gshide{opacity:1}
+/* Hover only. !important: skullet's reveal fades each element in with opacity
+   animations, which beat normal rules; the transition still runs. Shown under a
+   pointer right as the section appears, the label inside still gets that fade. */
+.gs .gshide{opacity:0!important;transition:opacity .12s;color:var(--ink3)}
+.gs:hover .gshide,.gs.on .gshide{opacity:1!important}
 .gs .gshide:hover{color:var(--ink)}
 .gs{margin-top:var(--secgap)} .gs > .sec{margin-top:0}
 
@@ -1199,11 +1202,19 @@ a.mi{color:inherit}
 /* skullet (measured <Skeleton> and Sk) on the v31 palette. */
 :root{--skullet-base:var(--line2);--skullet-highlight:rgb(255 255 255/.7);--skullet-radius:4px}
 .dark{--skullet-base:#252525;--skullet-highlight:rgb(255 255 255/.06)}
-.v31-sk{display:inline-block;vertical-align:middle;flex:none}
+/* The account row's place, held before it mounts; its gap lives here so no margin collapses differently while it loads. */
+.v31-acctslot{padding-top:6px;min-height:50px;box-sizing:border-box}
+.v31-acctslot .acct{margin-top:0}
+.v31-skl{display:inline-flex;align-items:center;vertical-align:top;min-height:1lh;flex:none;max-width:100%}
+.v31-sk{display:inline-block;flex:none}
 /* Every skeleton (global, not only this lot): skullet gives empty elements a
    "000000" line to measure, which an icon (an empty <i>, sized by CSS) does not
    need. It overflowed: a horizontal scrollbar in the sidebar while the account loaded. */
 [skullet-loading] .i::before{content:none!important}
+/* A first child's margin (.gs, .sec) stays inside skullet's wrappers: when the
+   skeleton goes absolute to fade out, it is then drawn where it stood. Specific
+   enough to beat skullet's own [skullet-pane]{display:block}. */
+[skullet-reveal],[skullet-reveal] > [skullet-pane],[skullet-pane] > [skullet-loading],[skullet-loading] > [skullet-ghost]{display:flow-root}
 /* The sidebar's column on desktop (folds to 0); the .side inside fills it. */
 .v31-sidewrap{overflow:hidden;min-width:0;display:flex;flex-direction:column;height:100vh}
 .v31-sidewrap > .side{flex:1;min-height:0}
