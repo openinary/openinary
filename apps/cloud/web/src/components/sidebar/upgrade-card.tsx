@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { Skeleton } from "skullet/react";
 
 import { Btn, useHydrated, useOnboarding } from "@openinary/dashboard";
 import { useSettingsPage } from "@/components/settings/use-settings-page";
@@ -27,11 +28,25 @@ const UPSELL_COPY = `$${PAID.monthlyUsd} minimum usage, which includes $${PAID.c
  */
 export function UpgradeCard() {
   const hydrated = useHydrated();
+  const { isPending } = useQuery(orpc.usage.get.queryOptions());
+  const { isReady } = useOnboarding();
+  // Client-only, so the skeleton can recall its last shape. Mounted from the
+  // first paint: skullet remembers whether the card showed last time under
+  // this id, so the slot keeps its height (or none) instead of popping in.
+  if (!hydrated) return null;
+  return (
+    <Skeleton id="upgrade-card" loading={!isReady || isPending} label="Loading">
+      <UpgradeCardContent />
+    </Skeleton>
+  );
+}
+
+function UpgradeCardContent() {
   const { data } = useQuery(orpc.usage.get.queryOptions());
   const setSettingsTab = useSettingsPage();
   const { isComplete, isReady } = useOnboarding();
 
-  if (!hydrated || !isReady || !isComplete) return null;
+  if (!isReady || !isComplete) return null;
   const free = data && !isMeteredPlan(data.planId) ? data : null;
   if (!free || usageRatio(free.features) < UPSELL_AT) return null;
 

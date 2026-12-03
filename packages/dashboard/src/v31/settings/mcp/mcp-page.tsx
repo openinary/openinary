@@ -7,11 +7,12 @@
  * talks to an API itself.
  */
 import { useState } from "react";
+import { Skeleton } from "skullet/react";
 import { toast } from "sonner";
 
 import { useDashboard } from "../../../adapter";
 import { Modal } from "../../overlays";
-import { Avatar, Badge, Btn, cx, I, Sec, Sk, Tag } from "../../primitives";
+import { Avatar, Badge, Btn, cx, I, Sec, Tag } from "../../primitives";
 import { SettingsPage } from "../account/frame";
 import { type Col, type MobileRow, Table } from "../workspace/table";
 import { ago, shortDate } from "../workspace/util";
@@ -60,6 +61,33 @@ function callTime(at: string) {
   y.setDate(now.getDate() - 1);
   return d.toDateString() === y.toDateString() ? "Yesterday" : shortDate(d);
 }
+
+// Drawn under the skeletons while loading, never shown.
+const SAMPLE_AGENTS: Agent[] = [1, 2].map((i) => ({
+  id: `sample-${i}`,
+  clientId: `sample-${i}`,
+  name: "Claude Code",
+  connectedAt: "2026-11-27T12:00:00Z",
+  by: { name: "Sample Person", image: null, me: true },
+  bucket: null,
+  lastCallAt: null,
+  calls7d: 12,
+}));
+const SAMPLE_CALLS: Call[] = [1, 2, 3].map((i) => ({
+  id: `sample-${i}`,
+  at: "2026-11-27T12:00:00Z",
+  clientId: "sample",
+  agent: "Claude Code",
+  tool: "list_files",
+  target: "photos/",
+  ok: true,
+}));
+const SAMPLE_TOOLS: McpOverview["tools"] = Array.from({ length: 8 }, (_, i) => ({
+  name: `sample_tool_${i}`,
+  label: "List files and folders",
+  kind: "read",
+  enabled: true,
+}));
 
 const TERMS = [
   "An agent acts as the person who connected it, with their role.",
@@ -138,7 +166,6 @@ export function McpSettingsView({
     {
       h: "Agent",
       w: "minmax(0,1.6fr)",
-      sk: "60%",
       cell: (a) => (
         <>
           <AgentLogo name={a.name} />
@@ -171,8 +198,8 @@ export function McpSettingsView({
       ),
     },
     { h: "Last call", w: "110px", cell: (a) => <span className="q">{a.lastCallAt ? ago(a.lastCallAt) : "Never"}</span> },
-    { h: "Calls (7d)", w: "80px", r: true, sk: 24, cell: (a) => <span className="q num">{a.calls7d.toLocaleString("en-US")}</span> },
-    { h: "", w: "104px", r: true, sk: 0, cell: disconnectBtn },
+    { h: "Calls (7d)", w: "80px", r: true, cell: (a) => <span className="q num">{a.calls7d.toLocaleString("en-US")}</span> },
+    { h: "", w: "104px", r: true, cell: disconnectBtn },
   ];
 
   const callCols: Col<Call>[] = [
@@ -200,7 +227,6 @@ export function McpSettingsView({
     {
       h: "Result",
       w: "90px",
-      sk: 44,
       cell: (c) => (c.ok ? <Badge sq="var(--green)">Done</Badge> : <Badge dot="var(--red)">Failed</Badge>),
     },
   ];
@@ -230,15 +256,13 @@ export function McpSettingsView({
     {
       h: "Tool",
       w: "minmax(0,1fr)",
-      sk: "40%",
       cell: toolLabel,
     },
-    { h: "", w: "170px", r: true, sk: 90, cell: (t) => <span className="mono f mcp-code">{t.name}</span> },
+    { h: "", w: "170px", r: true, cell: (t) => <span className="mono f mcp-code">{t.name}</span> },
     {
       h: "",
       w: "40px",
       r: true,
-      sk: 28,
       cell: toolSwitch,
     },
   ];
@@ -273,23 +297,20 @@ export function McpSettingsView({
         </div>
       ) : (
         <>
+          <Skeleton loading={loading} id="mcp-allow" label="Loading AI & MCP">
           <div className="card">
             <div className="row" style={{ borderTop: 0 }}>
               <div className="t">
                 <b>Allow agents</b>
                 {!loading && !allow && <span className="f">Agents can't call Openinary in this workspace until this is on.</span>}
               </div>
-              {loading ? (
-                <Sk w={28} h={16} r={8} />
-              ) : (
-                <Toggle
-                  on={allow}
-                  disabled={!canManage}
-                  label="Allow agents"
-                  title={!canManage ? "Only an owner or admin can change this" : undefined}
-                  onChange={(v) => flip("allow", v, () => onAllowAgents(v))}
-                />
-              )}
+              <Toggle
+                on={allow}
+                disabled={!canManage}
+                label="Allow agents"
+                title={!canManage ? "Only an owner or admin can change this" : undefined}
+                onChange={(v) => flip("allow", v, () => onAllowAgents(v))}
+              />
             </div>
             <div className="row">
               <div className="t">
@@ -305,6 +326,7 @@ export function McpSettingsView({
               </div>
             </div>
           </div>
+          </Skeleton>
 
           <Sec title="Connected agents" meta={agents?.length ? String(agents.length) : undefined} />
           <Table
@@ -312,7 +334,9 @@ export function McpSettingsView({
             rows={agents}
             rowKey={(a) => a.id}
             loading={loading}
-            skRows={2}
+            sample={SAMPLE_AGENTS}
+            id="mcp-agents"
+            label="Loading agents"
             empty={
               <>
                 No agent connected yet.
@@ -335,7 +359,9 @@ export function McpSettingsView({
             rows={data?.calls}
             rowKey={(c) => c.id}
             loading={loading}
-            skRows={3}
+            sample={SAMPLE_CALLS}
+            id="mcp-calls"
+            label="Loading recent calls"
             empty="Nothing yet."
             mobile={{
               icon: (c) => <AgentLogo name={c.agent} />,
@@ -347,7 +373,7 @@ export function McpSettingsView({
           />
 
           <Sec title="Tools" meta={data ? String(data.tools.length) : undefined} />
-          <Table cols={toolCols} rows={data?.tools} rowKey={(t) => t.name} loading={loading} skRows={8} wideAt={99} mobile={toolMobile} />
+          <Table cols={toolCols} rows={data?.tools} rowKey={(t) => t.name} loading={loading} sample={SAMPLE_TOOLS} id="mcp-tools" label="Loading tools" wideAt={99} mobile={toolMobile} />
 
           <Sec title="Terms" />
           <div className="card">

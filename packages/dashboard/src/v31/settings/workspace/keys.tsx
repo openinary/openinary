@@ -26,6 +26,18 @@ export type WsKey = {
   expiresAt: string | null;
 };
 
+// Drawn under the skeleton while the keys load: the real rows, with sample values.
+const SAMPLE_KEYS: WsKey[] = [1, 2].map((i) => ({
+  id: `sample-${i}`,
+  name: "Production key",
+  start: "opn_live",
+  bucketId: "",
+  createdBy: "person@example.com",
+  lastUsed: null,
+  createdAt: "2026-01-01T00:00:00.000Z",
+  expiresAt: null,
+}));
+
 export type KeyBucket = { id: string; name: string; env?: WsEnv | null };
 
 const EXPIRES = [
@@ -160,7 +172,9 @@ export function KeysScreen({
         rows={keys}
         rowKey={(k) => k.id}
         loading={loading}
-        skRows={3}
+        sample={SAMPLE_KEYS}
+        id="api-keys"
+        label="Loading API keys"
         error={error}
         onRetry={onRetry}
         empty="No API key yet. Create one to upload and manage files from your own code."

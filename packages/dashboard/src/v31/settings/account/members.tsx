@@ -7,10 +7,11 @@
  * manager has on each. The server checks every action again.
  */
 import { useMemo, useState } from "react";
+import { Skeleton } from "skullet/react";
 import { toast } from "sonner";
 
 import { Menu, MenuItem, MenuLabel, MenuSep, Modal } from "../../overlays";
-import { Avatar, Badge, Btn, Chip, cx, I, Meter, More, Sk, Tag } from "../../primitives";
+import { Avatar, Badge, Btn, Chip, cx, I, Meter, More, Tag } from "../../primitives";
 import { useViewport } from "../../viewport";
 import { errText } from "./form";
 import { SettingsPage } from "./frame";
@@ -64,6 +65,16 @@ export interface MemberActions {
 }
 
 const PAGE = 50;
+// Drawn under the skeleton while the list loads: the real rows, with sample values.
+const SAMPLE_ROWS: MemberRow[] = [1, 2, 3].map((i) => ({
+  id: `sample-${i}`,
+  kind: "member",
+  name: "Sample person",
+  email: "person@example.com",
+  role: "member",
+  status: "Active",
+  lastActive: null,
+}));
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** "Now", "12 min ago", "2 h ago", "12 Nov". */
@@ -155,7 +166,8 @@ export function MembersView({
   }, [rows, q, role, status]);
   const pages = Math.max(1, Math.ceil(shown.length / PAGE));
   const at = Math.min(page, pages - 1);
-  const pageRows = shown.slice(at * PAGE, at * PAGE + PAGE);
+  const loading = !rows && !error;
+  const pageRows = loading ? SAMPLE_ROWS : shown.slice(at * PAGE, at * PAGE + PAGE);
   const owners = (rows ?? []).filter((r) => r.role === "owner" && r.kind === "member").length;
   const statuses: MemberStatus[] = product === "self" ? ["Active", "Invited", "Suspended"] : ["Active", "Invited"];
   const filtered = role !== "all" || status !== "all" || !!q.trim();
@@ -444,38 +456,30 @@ export function MembersView({
               <Meter p={(seats.used / seats.limit) * 100} color="var(--acc)" />
             </div>
           )}
-          <div className="tray nohead mlist">
-            <div className="tb">
-              {!rows && !error
-                ? [0, 1, 2].map((i) => (
-                    <div key={i} className="tr mrow" aria-hidden>
-                      <Sk w={32} h={32} r={16} />
-                      <span className="two">
-                        <Sk w="50%" h={12} />
-                        <Sk w="70%" />
-                      </span>
-                    </div>
-                  ))
-                : pageRows.length === 0
-                  ? empty
-                  : pageRows.map((r) => (
-                      <div key={r.id} className="tr mrow">
-                        <span className="mav">{pic(r, 32)}</span>
-                        <span className="two">
-                          <span className="trunc" style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                            <span className="trunc">{r.kind === "invite" ? r.email : who(r)}</span>
-                            {r.you && <span className="f" style={{ flex: "none" }}>(you)</span>}
-                            {r.status === "Invited" && <Tag c="amber">Invited</Tag>}
-                            {r.status === "Suspended" && <Tag c="grey">Suspended</Tag>}
+          <Skeleton loading={loading} id="members-mobile" label="Loading members">
+            <div className="tray nohead mlist">
+              <div className="tb">
+                {pageRows.length === 0
+                    ? empty
+                    : pageRows.map((r) => (
+                        <div key={r.id} className="tr mrow">
+                          <span className="mav">{pic(r, 32)}</span>
+                          <span className="two">
+                            <span className="trunc" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                              <span className="trunc">{r.kind === "invite" ? r.email : who(r)}</span>
+                              {r.you && <span className="f" style={{ flex: "none" }}>(you)</span>}
+                              {r.status === "Invited" && <Tag c="amber">Invited</Tag>}
+                              {r.status === "Suspended" && <Tag c="grey">Suspended</Tag>}
+                            </span>
+                            <span className="f trunc">{r.kind === "invite" ? expiresText(r.expiresAt) : r.email}</span>
                           </span>
-                          <span className="f trunc">{r.kind === "invite" ? expiresText(r.expiresAt) : r.email}</span>
-                        </span>
-                        {editable(r) ? roleCell(r) : <span className="f" style={{ fontSize: 12, flex: "none" }}>{ROLE_LABEL[r.role]}</span>}
-                        {moreCell(r)}
-                      </div>
-                    ))}
+                          {editable(r) ? roleCell(r) : <span className="f" style={{ fontSize: 12, flex: "none" }}>{ROLE_LABEL[r.role]}</span>}
+                          {moreCell(r)}
+                        </div>
+                      ))}
+              </div>
             </div>
-          </div>
+          </Skeleton>
         </>
       ) : (
         <>
@@ -484,83 +488,67 @@ export function MembersView({
             {search}
             {seatLine && <span className="f sa-seats">{seatLine}</span>}
           </div>
-          <div className="tray sa-members">
-            <div className="th">
-              <span>Member</span>
-              <span>Role</span>
-              <span>Status</span>
-              <span className="sa-c-last">Last active</span>
-              <span />
-            </div>
-            <div className="tb">
-              {!rows && !error
-                ? [0, 1, 2].map((i) => (
-                    <div key={i} className="tr" aria-hidden>
-                      <span className="sa-who">
-                        <Sk w={28} h={28} r={14} />
-                        <span className="two" style={{ gap: 4 }}>
-                          <Sk w={120} h={11} />
-                          <Sk w={160} />
-                        </span>
-                      </span>
-                      <Sk w={60} />
-                      <Sk w={60} />
-                      <span className="sa-c-last">
-                        <Sk w={50} />
-                      </span>
-                      <span />
-                    </div>
-                  ))
-                : pageRows.length === 0
-                  ? empty
-                  : pageRows.map((r) => (
-                      <div key={r.id} className="tr">
-                        <span className="sa-who">
-                          {pic(r, 28)}
-                          <span className="two">
-                            <span className="trunc">
-                              {r.kind === "invite" ? r.email : who(r)}
-                              {r.you && <span className="f"> (you)</span>}
-                            </span>
-                            <span className="f trunc">{r.kind === "invite" ? expiresText(r.expiresAt) : r.email}</span>
-                          </span>
-                        </span>
-                        <span className="sa-cell">{roleCell(r)}</span>
-                        <span className="sa-cell">{statusBadge(r.status)}</span>
-                        <span className="sa-cell sa-c-last">
-                          {r.kind === "invite" ? (
-                            <span className="f">Not yet</span>
-                          ) : (
-                            <span className="q">{lastActiveText(r.lastActive) ?? (r.lastActive === null && <span className="f">Never</span>)}</span>
-                          )}
-                        </span>
-                        <span className="sa-cell r">{moreCell(r)}</span>
-                      </div>
-                    ))}
-            </div>
-            {rows && shown.length > 0 && (
-              <div className="tf">
-                <span>
-                  Showing {at * PAGE + 1}-{at * PAGE + pageRows.length} of {shown.length}
-                </span>
-                {pages > 1 && (
-                  <div className="rows">
-                    <div className="pager">
-                      <button type="button" aria-label="Previous page" disabled={at === 0} onClick={() => setPage(at - 1)}>
-                        <I n="left" s="s" />
-                      </button>
-                      <span className="num">
-                        {at + 1} / {pages}
-                      </span>
-                      <button type="button" aria-label="Next page" disabled={at >= pages - 1} onClick={() => setPage(at + 1)}>
-                        <I n="right" s="s" />
-                      </button>
-                    </div>
-                  </div>
-                )}
+          <Skeleton loading={loading} id="members" label="Loading members">
+            <div className="tray sa-members">
+              <div className="th">
+                <span>Member</span>
+                <span>Role</span>
+                <span>Status</span>
+                <span className="sa-c-last">Last active</span>
+                <span />
               </div>
-            )}
-          </div>
+              <div className="tb">
+                {pageRows.length === 0
+                    ? empty
+                    : pageRows.map((r) => (
+                        <div key={r.id} className="tr">
+                          <span className="sa-who">
+                            {pic(r, 28)}
+                            <span className="two">
+                              <span className="trunc">
+                                {r.kind === "invite" ? r.email : who(r)}
+                                {r.you && <span className="f"> (you)</span>}
+                              </span>
+                              <span className="f trunc">{r.kind === "invite" ? expiresText(r.expiresAt) : r.email}</span>
+                            </span>
+                          </span>
+                          <span className="sa-cell">{roleCell(r)}</span>
+                          <span className="sa-cell">{statusBadge(r.status)}</span>
+                          <span className="sa-cell sa-c-last">
+                            {r.kind === "invite" ? (
+                              <span className="f">Not yet</span>
+                            ) : (
+                              <span className="q">{lastActiveText(r.lastActive) ?? (r.lastActive === null && <span className="f">Never</span>)}</span>
+                            )}
+                          </span>
+                          <span className="sa-cell r">{moreCell(r)}</span>
+                        </div>
+                      ))}
+              </div>
+              {!loading && shown.length > 0 && (
+                <div className="tf">
+                  <span>
+                    Showing {at * PAGE + 1}-{at * PAGE + pageRows.length} of {shown.length}
+                  </span>
+                  {pages > 1 && (
+                    <div className="rows">
+                      <div className="pager">
+                        <button type="button" aria-label="Previous page" disabled={at === 0} onClick={() => setPage(at - 1)}>
+                          <I n="left" s="s" />
+                        </button>
+                        <span className="num">
+                          {at + 1} / {pages}
+                        </span>
+                        <button type="button" aria-label="Next page" disabled={at >= pages - 1} onClick={() => setPage(at + 1)}>
+                          <I n="right" s="s" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </Skeleton>
         </>
       )}
 

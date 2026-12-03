@@ -6,9 +6,10 @@
  * passes its own data and actions, and its own sign-in rows.
  */
 import { useState } from "react";
+import { Skeleton } from "skullet/react";
 import { toast } from "sonner";
 
-import { Avatar, Btn, I, Sec, Sk } from "../../primitives";
+import { Avatar, Btn, I, Sec } from "../../primitives";
 import { errText, PickImage, TextField } from "./form";
 import { SettingsPage } from "./frame";
 
@@ -27,6 +28,11 @@ export interface SignInRow {
 }
 
 const NAME_MAX = 80;
+// Drawn under the skeletons while the session and sign-in methods load, never shown.
+const SAMPLE_USER: ProfileUser = { name: "Sample Person", email: "person@example.com", image: null };
+const SAMPLE_SIGNIN: SignInRow[] = [
+  { key: "sample", icon: "lock", label: "Password", detail: <span>Set</span>, action: <Btn v="sm">Change password</Btn> },
+];
 
 export function ProfileView({
   user,
@@ -58,7 +64,8 @@ export function ProfileView({
   const [saving, setSaving] = useState(false);
   const [avatarBusy, setAvatarBusy] = useState<"up" | "rm" | null>(null);
   const [signingOut, setSigningOut] = useState(false);
-  const name = draft ?? user?.name ?? "";
+  const u = user ?? SAMPLE_USER;
+  const name = draft ?? u.name;
   const trimmed = name.trim();
   const dirty = !!user && draft !== null && trimmed !== user.name;
   const invalid = draft !== null && !trimmed;
@@ -100,6 +107,7 @@ export function ProfileView({
         </Btn>
       }
     >
+      <Skeleton loading={!user} id="profile" label="Loading your profile">
       <form
         className="card"
         onSubmit={(e) => {
@@ -108,7 +116,7 @@ export function ProfileView({
         }}
       >
         <div className="row sa-pic">
-          {user ? <Avatar name={user.name || user.email} image={user.image} size={44} /> : <Sk w={44} h={44} r={22} />}
+          <Avatar name={u.name || u.email} image={u.image} size={44} />
           <div className="t">
             <b>Avatar</b>
             <span className="f">PNG, JPEG or WebP. Cropped to a square.</span>
@@ -131,46 +139,40 @@ export function ProfileView({
           )}
         </div>
         <div className="row sa-block">
-          {user ? (
-            <TextField
-              label="Name"
-              value={name}
-              maxLength={NAME_MAX}
-              autoComplete="name"
-              onChange={(e) => setDraft(e.target.value)}
-              error={invalid ? "Your name can't be empty." : undefined}
-            />
-          ) : (
-            <SkField label="Name" />
-          )}
+          <TextField
+            label="Name"
+            value={name}
+            maxLength={NAME_MAX}
+            autoComplete="name"
+            onChange={(e) => setDraft(e.target.value)}
+            error={invalid ? "Your name can't be empty." : undefined}
+          />
         </div>
         <div className="row sa-block">
-          {user ? (
-            <TextField
-              label="Email"
-              value={user.email}
-              readOnly
-              after={
-                onChangeEmail && (
-                  <button type="button" className="sa-link" onClick={onChangeEmail}>
-                    Change
-                  </button>
-                )
-              }
-            />
-          ) : (
-            <SkField label="Email" />
-          )}
+          <TextField
+            label="Email"
+            value={u.email}
+            readOnly
+            after={
+              onChangeEmail && (
+                <button type="button" className="sa-link" onClick={onChangeEmail}>
+                  Change
+                </button>
+              )
+            }
+          />
         </div>
       </form>
+      </Skeleton>
 
       <Sec title="Sign-in" />
+      <Skeleton loading={!signIn && !signInError} id="profile-signin" label="Loading sign-in methods">
       <div className="tray nohead">
         <div className="tb">
           {signInError ? (
             <div className="empty">{signInError}</div>
-          ) : signIn ? (
-            signIn.map((r) => (
+          ) : (
+            (signIn ?? SAMPLE_SIGNIN).map((r) => (
               <div key={r.key} className="tr sa-signin">
                 <span className="sa-sl">
                   <I n={r.icon} s="s" />
@@ -180,22 +182,10 @@ export function ProfileView({
                 <span className="sa-sa">{r.action}</span>
               </div>
             ))
-          ) : (
-            [0, 1].map((i) => (
-              <div key={i} className="tr sa-signin" aria-hidden>
-                <span className="sa-sl">
-                  <Sk w={14} h={14} r={4} />
-                  <Sk w={90} />
-                </span>
-                <span className="sa-sd">
-                  <Sk w={110} />
-                </span>
-                <span className="sa-sa" />
-              </div>
-            ))
           )}
         </div>
       </div>
+      </Skeleton>
 
       <Sec title="Sessions" />
       <div className="card">
@@ -226,17 +216,5 @@ export function ProfileView({
       </div>
       {children}
     </SettingsPage>
-  );
-}
-
-/** A field's skeleton: its label, then the input's box. */
-export function SkField({ label }: { label: string }) {
-  return (
-    <div aria-hidden>
-      <span className="lbl">{label}</span>
-      <div className="input">
-        <Sk w="40%" />
-      </div>
-    </div>
   );
 }

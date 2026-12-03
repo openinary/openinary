@@ -8,10 +8,11 @@
  */
 import { useOpeninary } from "@openinary/ui";
 import { useState } from "react";
+import { Skeleton } from "skullet/react";
 
 import { useDocumentTitle } from "../../hooks/use-document-title";
 import { type ConnectedAgent, useDashboard } from "../../adapter";
-import { Btn, cx, I, Sec, Sk } from "../primitives";
+import { Btn, cx, I, Sec } from "../primitives";
 import { AgentLine, DocsBtn, docs, PageHead } from "./common";
 
 type AgentKey = "prompt" | "claude" | "cursor" | "codex" | "vscode" | "other";
@@ -140,10 +141,11 @@ export function IntegratePage() {
 
 function SelfPrompt({ useAiPrompt, onCopied }: { useAiPrompt: () => string | null; onCopied: () => void }) {
   const prompt = useAiPrompt();
+  const { aiPromptSample } = useDashboard();
   return (
     <>
       <Sec title="Set up with your agent" />
-      <AgentLine text={prompt} onCopied={onCopied} />
+      <AgentLine text={prompt} sample={aiPromptSample} onCopied={onCopied} />
       <p className="q pg-hint">
         The prompt carries this instance's URLs, never an API key. Create one in{" "}
         <span className="mono">Settings, API keys</span> and keep it in your backend's <span className="mono">.env</span>.
@@ -209,7 +211,9 @@ function CloudAgents({
 function AgentsTable({ agents, disconnect }: { agents: ConnectedAgent[] | undefined; disconnect: (id: string) => Promise<void> }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const loading = agents === undefined;
   return (
+    <Skeleton loading={loading} id="pg-agents" label="Loading connected agents">
     <div className="tray pg-agents">
       <div className="th">
         <span>Agent</span>
@@ -217,24 +221,13 @@ function AgentsTable({ agents, disconnect }: { agents: ConnectedAgent[] | undefi
         <span />
       </div>
       <div className="tb">
-        {agents === undefined ? (
-          [0, 1].map((i) => (
-            <div key={i} className="tr">
-              <span className="pg-cell">
-                <Sk w={24} h={24} r={6} />
-                <Sk w={90} />
-              </span>
-              <Sk w={70} />
-              <span />
-            </div>
-          ))
-        ) : agents.length === 0 ? (
+        {!loading && agents.length === 0 ? (
           <div className="pg-empty">
             <I n="bot" />
             <span>No agent connected yet. Paste the prompt above into one, it signs in on its own.</span>
           </div>
         ) : (
-          agents.map((a) => (
+          (agents ?? SAMPLE_AGENTS).map((a) => (
             <div key={a.clientId} className="tr">
               <span className="pg-cell">
                 <AgLogo k={logoOf(a.name)} />
@@ -266,5 +259,11 @@ function AgentsTable({ agents, disconnect }: { agents: ConnectedAgent[] | undefi
         )}
       </div>
     </div>
+    </Skeleton>
   );
 }
+
+const SAMPLE_AGENTS: ConnectedAgent[] = [
+  { clientId: "sample-1", name: "Claude Code", connectedAt: "2026-11-02T10:00:00Z" },
+  { clientId: "sample-2", name: "Cursor", connectedAt: "2026-11-12T10:00:00Z" },
+];

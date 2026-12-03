@@ -9,6 +9,7 @@
 import { encodePath, getMediaType, useOpeninary } from "@openinary/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { Skeleton } from "skullet/react";
 
 import { useDashboard } from "../../adapter";
 import { ROUTES } from "../nav";
@@ -22,6 +23,19 @@ import { extOf, fmtDate, fmtDuration, fmtSize, renditionLabel } from "./format";
 import { Thumb } from "./thumb";
 
 type Tab = "deliver" | "transform" | "info";
+
+/* Drawn under the skeletons while the real data loads. Never shown. */
+const SAMPLE_META = { size: 1_240_000, createdAt: "2026-11-12T10:00:00Z" } as { size?: number; createdAt?: string; updatedAt?: string };
+const SAMPLE_JOBS: Job[] = [1, 2].map((i) => ({
+  id: `sample-${i}`,
+  params_json: JSON.stringify({ height: 720, format: "mp4" }),
+  status: "completed",
+  progress: 100,
+  error: null,
+  created_at: 0,
+  started_at: Date.parse("2026-11-12T10:00:00Z"),
+  completed_at: Date.parse("2026-11-12T10:00:12Z"),
+}));
 
 interface Job {
   id: string;
@@ -65,7 +79,9 @@ export function AssetDetail({ path, onClose }: { path: string; onClose: () => vo
 
   const close = () => (closeSheet ? closeSheet() : onClose());
   const Root = vp === "desktop" ? "aside" : "div";
-  const sub = [type === "video" ? "Video" : "Image", meta.data?.size != null ? fmtSize(meta.data.size) : null, extOf(name).toUpperCase()]
+  // While the metadata loads, sample values stand in under the skeletons.
+  const m = meta.isLoading ? SAMPLE_META : meta.data;
+  const sub = [type === "video" ? "Video" : "Image", m?.size != null ? fmtSize(m.size) : null, extOf(name).toUpperCase()]
     .filter(Boolean)
     .join(" / ");
 
@@ -91,9 +107,11 @@ export function AssetDetail({ path, onClose }: { path: string; onClose: () => vo
         <div className="as-dname" title={name}>
           {name}
         </div>
-        <div className="mono f" style={{ fontSize: 11.5, marginTop: 2 }}>
-          {meta.isLoading ? <Sk w={110} h={9} /> : sub}
-        </div>
+        <Skeleton loading={meta.isLoading} id="asset-sub" label="Loading file details">
+          <div className="mono f" style={{ fontSize: 11.5, marginTop: 2 }}>
+            {sub}
+          </div>
+        </Skeleton>
       </div>
       <div style={{ display: "flex", gap: 8 }}>
         <Btn icon="download" style={{ flex: 1, justifyContent: "center" }} onClick={() => act.downloadFile(path, name)}>
@@ -171,21 +189,22 @@ export function AssetDetail({ path, onClose }: { path: string; onClose: () => vo
       ) : (
         <div className="tray nohead">
           <div className="tb">
+            <Skeleton loading={meta.isLoading} id="asset-info" label="Loading file details">
             <dl className="kv">
               <dt>Type</dt>
               <dd>
                 <TypeBadge type={type === "video" ? "Video" : "Image"} />
               </dd>
               <dt>Size</dt>
-              <dd className="num">{meta.isLoading ? <Sk w={60} /> : fmtSize(meta.data?.size) || "Unknown"}</dd>
+              <dd className="num">{fmtSize(m?.size) || "Unknown"}</dd>
               <dt>Format</dt>
               <dd className="mono">{extOf(name).toUpperCase()}</dd>
               <dt>Uploaded</dt>
-              <dd className="num">{meta.isLoading ? <Sk w={90} /> : fmtDate(meta.data?.createdAt) || "Unknown"}</dd>
-              {meta.data?.updatedAt && meta.data.updatedAt !== meta.data.createdAt && (
+              <dd className="num">{fmtDate(m?.createdAt) || "Unknown"}</dd>
+              {m?.updatedAt && m.updatedAt !== m.createdAt && (
                 <>
                   <dt>Modified</dt>
-                  <dd className="num">{fmtDate(meta.data.updatedAt)}</dd>
+                  <dd className="num">{fmtDate(m.updatedAt)}</dd>
                 </>
               )}
               <dt>Path</dt>
@@ -196,6 +215,7 @@ export function AssetDetail({ path, onClose }: { path: string; onClose: () => vo
                 </button>
               </dd>
             </dl>
+            </Skeleton>
           </div>
         </div>
       )}
@@ -298,26 +318,18 @@ function Renditions({ path }: { path: string }) {
         <span className="r">Started</span>
       </div>
       <div className="tb">
-        {q.isLoading ? (
-          [0, 1].map((k) => (
-            <div key={k} className="tr">
-              <Sk w={k ? 70 : 96} />
-              <Sk w={44} h={14} />
-              <Sk w={30} />
-              <Sk w={44} />
-            </div>
-          ))
-        ) : q.error ? (
+        {q.error ? (
           <div className="empty">
             Couldn't load the renditions.{" "}
             <button type="button" className="q" style={{ textDecoration: "underline" }} onClick={() => q.refetch()}>
               Try again
             </button>
           </div>
-        ) : !q.data?.length ? (
+        ) : q.data && !q.data.length ? (
           <div className="empty">None yet. A rendition is made the first time its URL is requested.</div>
         ) : (
-          q.data.map((j) => {
+          <Skeleton loading={!q.data} id="asset-renditions" label="Loading renditions">
+          {(q.data ?? SAMPLE_JOBS).map((j) => {
             const [label, color] = STATUS[j.status] ?? ["Unknown", "grey"];
             const end = j.completed_at ?? (j.status === "processing" ? now : null);
             return (
@@ -335,7 +347,8 @@ function Renditions({ path }: { path: string }) {
                 </span>
               </div>
             );
-          })
+          })}
+          </Skeleton>
         )}
       </div>
     </div>

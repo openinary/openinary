@@ -7,10 +7,11 @@
  * Same screen on Cloud and self-hosted; the apps map their data in.
  */
 import { useEffect, useMemo, useState } from "react";
+import { Skeleton } from "skullet/react";
 import { toast } from "sonner";
 
 import { Menu, MenuItem, MenuLabel, MenuSep } from "../../overlays";
-import { Badge, Btn, Chip, cx, I, Sk } from "../../primitives";
+import { Badge, Btn, Chip, cx, I } from "../../primitives";
 import { Drawer } from "../../sheet";
 import { useViewport } from "../../viewport";
 import { SettingsPage } from "../account/frame";
@@ -54,6 +55,25 @@ const SERIES = [
 type SeriesKey = (typeof SERIES)[number]["k"];
 
 const DAY = 86_400_000;
+// Drawn under the skeletons while loading, never shown. Fixed days, so the server and the browser agree.
+const SAMPLE_DAYS: ActDay[] = Array.from({ length: 30 }, (_, i) => ({
+  day: Date.UTC(2026, 10, 1) + i * DAY,
+  deliveries: 400 + ((i * 37) % 120) * 8,
+  transforms: 100 + ((i * 53) % 90) * 3,
+  video: 600 + ((i * 29) % 60) * 20,
+}));
+const SAMPLE_LOGS: ActLog[] = Array.from({ length: 8 }, (_, i) => ({
+  id: `sample-${i}`,
+  t: Date.UTC(2026, 10, 30, 12, i),
+  status: 200,
+  path: "/t/w_640,f_auto/sample/photo.jpg",
+  file: "photo.jpg",
+  transform: "w_640,f_auto",
+  kind: "image",
+  bucket: "sample-bucket",
+  cache: "HIT",
+  size: 48_000,
+}));
 const dayLabel = (t: number) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const tone = (s: number) => (s >= 500 ? "var(--red)" : s >= 400 ? "var(--amber)" : "var(--green)");
 const statusWord = (s: number) => (s === 404 ? "Not found" : s >= 400 ? "Error" : s >= 300 ? "Redirect" : "OK");
@@ -203,7 +223,7 @@ function Overview({
   const [period, setPeriod] = useState<7 | 30>(30);
   const [by, setBy] = useState<"day" | "week">("day");
 
-  const list = (days ?? []).slice(-period);
+  const list = (daysLoading ? SAMPLE_DAYS : (days ?? [])).slice(-period);
   // Weeks: groups of seven days ending today.
   const groups = by === "day" ? list.map((d) => [d]) : chunkFromEnd(list, 7);
   const sum = (g: ActDay[], k: SeriesKey) => g.reduce((a, d) => a + d[k], 0);
@@ -310,15 +330,7 @@ function Overview({
           </span>
         ))}
       </div>
-      {daysLoading ? (
-        <div style={{ height: (vp === "mobile" ? 170 : 230) + 22, display: "flex", alignItems: "flex-end", gap: 7, paddingLeft: 34 }} aria-hidden>
-          {Array.from({ length: 30 }, (_, i) => (
-            <span key={i} style={{ flex: 1 }}>
-              <Sk w="100%" h={30 + ((i * 37) % 120)} r={2} />
-            </span>
-          ))}
-        </div>
-      ) : daysError ? (
+      {daysError && !daysLoading ? (
         <div className="tray nohead">
           <div className="tb">
             <div className="empty ws-err">
@@ -332,6 +344,7 @@ function Overview({
           </div>
         </div>
       ) : (
+        <Skeleton loading={daysLoading} id={`activity-chart-${vp === "mobile" ? "m" : "d"}`} label="Loading activity">
         <BarChart
           key={`${period}-${by}-${[...shown].join()}-${bucket ?? ""}`}
           series={series}
@@ -347,6 +360,7 @@ function Overview({
           titles={groups.map((g, i) => `${labels[i]}: ${SERIES.filter((s) => shown.has(s.k)).map((s) => `${s.l} ${fmt(s.k, sum(g, s.k))}`).join(", ")}`)}
           empty={empty ? "Nothing delivered in this period" : undefined}
         />
+        </Skeleton>
       )}
       <div style={{ marginTop: "var(--secgap)" }}>
         {vp === "mobile" ? (
@@ -354,6 +368,9 @@ function Overview({
             cols={[{ h: "Event", w: "1fr", cell: () => null }]}
             rows={daysLoading || daysError ? undefined : rows}
             loading={daysLoading}
+            sample={rows}
+            id="activity-days"
+            label="Loading activity"
             rowKey={(r) => r.k}
             mobile={{
               icon: (r) => <i className="ws-sq" style={{ background: r.c, width: 10, height: 10 }} />,
@@ -373,6 +390,7 @@ function Overview({
             }
           />
         ) : (
+          <Skeleton loading={daysLoading} id="activity-days" label="Loading activity">
           <div className="tray ws-daytable">
             <div className="th" style={{ gridTemplateColumns: tableCols }}>
               <span>Event</span>
@@ -384,18 +402,7 @@ function Overview({
               <span className="r">Total</span>
             </div>
             <div className="tb">
-              {daysLoading
-                ? SERIES.map((s) => (
-                    <div key={s.k} className="tr" style={{ gridTemplateColumns: `minmax(180px,1.8fr) repeat(7,minmax(0,1fr)) 80px` }} aria-hidden>
-                      <Sk w="60%" h={11} />
-                      {Array.from({ length: 8 }, (_, i) => (
-                        <span key={i} style={{ display: "flex", justifyContent: "flex-end" }}>
-                          <Sk w={28} h={11} />
-                        </span>
-                      ))}
-                    </div>
-                  ))
-                : rows.map((r) => (
+              {rows.map((r) => (
                     <div key={r.k} className="tr" style={{ gridTemplateColumns: tableCols }}>
                       <span className="ws-cell">
                         <i className="ws-sq" style={{ background: r.c, width: 10, height: 10 }} />
@@ -413,7 +420,7 @@ function Overview({
                         {fmt(r.k, r.total)}
                       </b>
                     </div>
-                  ))}
+                ))}
             </div>
             {!daysLoading && costs && (
               <div className="tr" style={{ gridTemplateColumns: tableCols, border: 0, color: "var(--ink2)", minHeight: 36 }}>
@@ -429,6 +436,7 @@ function Overview({
               </div>
             )}
           </div>
+          </Skeleton>
         )}
       </div>
     </>
@@ -579,7 +587,9 @@ function Logs({
           onRow={(l) => setOpen(open === l.id ? null : l.id)}
           selected={open}
           loading={logsLoading}
-          skRows={8}
+          sample={SAMPLE_LOGS}
+          id={side ? "activity-logs-side" : "activity-logs"}
+          label="Loading requests"
           error={logsError}
           onRetry={onRetryLogs}
           empty={filtered ? "No request matches these filters." : "No request yet. Deliveries show up here as they happen."}

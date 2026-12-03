@@ -1,10 +1,11 @@
 "use client";
 
-import { AuBig, AuBtn, AuHead, AuLink, AuSplit, AuWs, Sk } from "@openinary/dashboard";
+import { AuBig, AuBtn, AuHead, AuLink, AuSplit, AuWs } from "@openinary/dashboard";
 import { SITE_URL } from "@openinary/site";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Skeleton } from "skullet/react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
@@ -64,8 +65,11 @@ export function InviteView({ id }: { id: string }) {
   };
 
   const data = invitation.data;
-  const name = data?.organizationName ?? "";
-  const email = session?.user.email;
+  const loading = invitation.isPending;
+  // Sample values under the skeleton while the invitation loads, never shown.
+  const name = data?.organizationName ?? (loading ? "Sample team" : "");
+  const email = loading ? "person@example.com" : session?.user.email;
+  const inviter = loading ? "someone@example.com" : (preview.data?.inviterName ?? data?.inviterEmail);
   const foot = <span>© Openinary {new Date().getFullYear()}</span>;
 
   return (
@@ -77,26 +81,11 @@ export function InviteView({ id }: { id: string }) {
         shot="/auth-shot.webp"
         foot={foot}
       >
-        {invitation.isPending ? (
-          <div aria-busy="true" aria-label="Loading invitation">
-            <Sk w={44} h={44} r={12} />
-            <div style={{ height: 18 }} />
-            <Sk w={180} h={20} />
-            <div style={{ height: 8 }} />
-            <Sk w={220} h={12} />
-            <div className="au-stack" style={{ marginTop: 20 }}>
-              <Sk w="100%" h={28} r={6} />
-              <Sk w="100%" h={28} r={6} />
-            </div>
-          </div>
-        ) : data ? (
-          <>
+        {loading || data ? (
+          <Skeleton loading={loading} id="cloud-invite" label="Loading invitation">
             <AuWs name={name} size={44} />
             <div style={{ height: 18 }} />
-            <AuHead
-              title={`Join ${name}`}
-              sub={`${preview.data?.inviterName ?? data.inviterEmail} invited you as ${roleLabel(data.role)}.`}
-            />
+            <AuHead title={`Join ${name}`} sub={`${inviter} invited you as ${roleLabel(data?.role)}.`} />
             <div className="au-stack" style={{ marginTop: 20 }}>
               <AuBtn pri loading={busy === "accept"} disabled={!!busy} onClick={() => respond("accept")}>
                 Accept invitation
@@ -111,7 +100,7 @@ export function InviteView({ id }: { id: string }) {
                 Not you?
               </AuLink>
             </div>
-          </>
+          </Skeleton>
         ) : (
           <>
             <AuBig icon="mail" />

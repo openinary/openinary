@@ -7,8 +7,9 @@
  */
 import { MARK } from "@openinary/site";
 import { useEffect, useState } from "react";
+import { Skeleton } from "skullet/react";
 
-import { Avatar, Badge, Btn, cx, I, Sk, WsLogo } from "../../primitives";
+import { Avatar, Badge, Btn, cx, I, WsLogo } from "../../primitives";
 import { envDot } from "../workspace/util";
 import { AgentLogo } from "./agents";
 
@@ -25,6 +26,14 @@ export interface ConsentContext {
 }
 
 export type ConsentStep = "loading" | "ask" | "allowed" | "denied" | "expired" | "error";
+
+// Drawn under the skeleton while loading, never shown.
+const SAMPLE_CONTEXT: ConsentContext = {
+  workspace: "Sample workspace",
+  role: "owner",
+  user: { name: "Sample Person", image: null },
+  buckets: [1, 2].map((i) => ({ id: `sample-${i}`, name: "sample-bucket", active: i === 1, environment: null })),
+};
 
 const ROLE = { owner: "Owner", admin: "Admin", member: "Member", viewer: "Viewer" } as const;
 
@@ -161,6 +170,8 @@ export function ConsentScreen({
     );
 
   const loading = step === "loading" || !context;
+  const ctx = context ?? SAMPLE_CONTEXT;
+  const ctxBuckets = loading ? ctx.buckets : buckets;
   const allow = async () => {
     if (!bucketId || !accepted || preview) return;
     setBusy("allow");
@@ -208,25 +219,20 @@ export function ConsentScreen({
       </h1>
       <p className="lead">It will work in Openinary as you. It never sees your API keys.</p>
 
+      <Skeleton loading={loading} id="mcp-consent" label="Loading your workspace">
       <div className="card mcp-ctx">
         <div className="crow" style={{ borderTop: 0 }}>
           <span className="f mcp-k">Workspace</span>
-          {loading ? (
-            <Sk w={140} h={12} />
-          ) : (
-            <span className="mcp-v">
-              <WsLogo name={ws} />
-              <span className="trunc">{ws}</span>
-            </span>
-          )}
+          <span className="mcp-v">
+            <WsLogo name={ctx.workspace} />
+            <span className="trunc">{ctx.workspace}</span>
+          </span>
         </div>
         <div className="crow">
           <span className="f mcp-k">Bucket</span>
-          {loading ? (
-            <Sk w={180} h={20} />
-          ) : buckets.length ? (
+          {ctxBuckets.length ? (
             <div className="mcp-bks" role="radiogroup" aria-label="Bucket">
-              {buckets.map((b) => (
+              {ctxBuckets.map((b) => (
                 <button
                   key={b.id}
                   type="button"
@@ -247,17 +253,14 @@ export function ConsentScreen({
         </div>
         <div className="crow">
           <span className="f mcp-k">Acts as</span>
-          {loading ? (
-            <Sk w={160} h={12} />
-          ) : (
-            <span className="mcp-v">
-              <Avatar name={context.user.name} image={context.user.image} size={20} />
-              <span className="trunc">{context.user.name}</span>
-              <Badge>{ROLE[context.role]}</Badge>
-            </span>
-          )}
+          <span className="mcp-v">
+            <Avatar name={ctx.user.name} image={ctx.user.image} size={20} />
+            <span className="trunc">{ctx.user.name}</span>
+            <Badge>{ROLE[ctx.role]}</Badge>
+          </span>
         </div>
       </div>
+      </Skeleton>
 
       <div className="clabel">It will be able to</div>
       <div className="card">

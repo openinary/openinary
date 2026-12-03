@@ -7,6 +7,7 @@
  * the right and the row's actions, as `mobile` picks them.
  */
 import { Fragment } from "react";
+import { Skeleton } from "skullet/react";
 
 import { Btn, cx, Sk } from "../../primitives";
 import { useViewport } from "../../viewport";
@@ -17,7 +18,7 @@ export type Col<T> = {
   w: string;
   r?: boolean;
   cell: (row: T, i: number) => React.ReactNode;
-  /** The skeleton bar's width while loading. */
+  /** The fallback skeleton bar's width while loading, when the table has no `sample`. */
   sk?: number | string;
 };
 
@@ -39,6 +40,9 @@ export function Table<T>({
   rowClass,
   mobile,
   loading,
+  sample,
+  id,
+  label = "Loading",
   skRows = 3,
   error,
   onRetry,
@@ -55,6 +59,13 @@ export function Table<T>({
   rowClass?: (row: T) => string | undefined;
   mobile?: MobileRow<T>;
   loading?: boolean;
+  /** Rows drawn (never shown) under the skeleton while loading: the real markup, measured by skullet. */
+  sample?: T[];
+  /** skullet's key: remembers the last shape (the real row count) for the next visit. */
+  id?: string;
+  /** Read to screen readers while loading. */
+  label?: string;
+  /** Fallback bar rows while loading, when there is no `sample`. */
   skRows?: number;
   error?: string | null;
   onRetry?: () => void;
@@ -65,11 +76,11 @@ export function Table<T>({
   wideAt?: number;
 }) {
   const vp = useViewport();
-  const list = rows ?? [];
+  const list = loading && sample ? sample : (rows ?? []);
   const asList = !!mobile && (vp === "mobile" || (vp === "tablet" && cols.length >= wideAt));
   const grid = cols.map((c) => c.w).join(" ");
 
-  const body = loading ? (
+  const body = loading && !sample ? (
     Array.from({ length: skRows }, (_, i) =>
       asList ? (
         <div key={i} className="tr mt" aria-hidden>
@@ -92,7 +103,7 @@ export function Table<T>({
         </div>
       ),
     )
-  ) : error ? (
+  ) : error && !loading ? (
     <div className="empty ws-err">
       <span>{error}</span>
       {onRetry && (
@@ -172,6 +183,7 @@ export function Table<T>({
   );
 
   return (
+    <Skeleton loading={!!loading} id={id && (asList ? `${id}-list` : id)} label={label}>
     <div className={cx("tray", asList && "nohead mtab", className)}>
       {!asList && (
         <div className="th" style={{ gridTemplateColumns: grid }}>
@@ -185,5 +197,6 @@ export function Table<T>({
       <div className="tb">{body}</div>
       {!loading && !error && list.length > 0 && foot}
     </div>
+    </Skeleton>
   );
 }

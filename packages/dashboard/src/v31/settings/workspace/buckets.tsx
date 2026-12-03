@@ -6,6 +6,7 @@
  * maps its buckets to WsBucket and hands over what it can do (BucketOps).
  */
 import { useEffect, useRef, useState } from "react";
+import { Skeleton } from "skullet/react";
 import { toast } from "sonner";
 
 import { CloudIcon, PROVIDERS, providerById, type ProviderId } from "../../../components/buckets/providers";
@@ -74,6 +75,18 @@ export type AddOptions = {
   canAdd: boolean;
   onUpgrade?: () => void;
 };
+
+// Drawn under the skeletons while the list loads, never shown.
+const SAMPLE_BUCKETS: WsBucket[] = [1].map((i) => ({
+  id: `sample-${i}`,
+  name: "sample-bucket",
+  provider: "disk",
+  isDefault: true,
+  envId: null,
+  stats: { bytes: 1.2e9, files: 1234, cacheBytes: 0, cacheFiles: 0, at: null },
+  status: "ok",
+  details: [],
+}));
 
 const errorOf = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 const quietly = async (fn: () => Promise<unknown>, fail: string, ok?: string) => {
@@ -163,7 +176,7 @@ export function BucketsScreen({
   const [form, setForm] = useState<{ editing: WsBucket | null } | null>(null);
   const [renaming, setRenaming] = useState<WsBucket | null>(null);
   const [removing, setRemoving] = useState<WsBucket | null>(null);
-  const list = buckets ?? [];
+  const list = loading ? SAMPLE_BUCKETS : (buckets ?? []);
   const envOf = (b: WsBucket) => envs.find((e) => e.id === b.envId) ?? null;
   const shown = list.find((b) => b.id === detail) ?? null;
 
@@ -247,37 +260,30 @@ export function BucketsScreen({
         ) : undefined
       }
     >
+      <Skeleton loading={statsLoading} id="buckets-stats" label="Loading storage">
       <div className="card stats ws-stats" style={{ marginBottom: "var(--secgap)" }}>
         <div className="stat">
           <div className="k">Buckets</div>
           <div className="v">
-            {loading ? <Sk w={24} h={16} /> : list.length}
-            {quota && !loading && <small>of {quota.limit}</small>}
+            {list.length}
+            {quota && <small>of {quota.limit}</small>}
           </div>
         </div>
         <div className="stat">
           <div className="k">{quota?.freeBytes ? "Storage" : "Total storage"}</div>
           <div className="v">
-            {statsLoading ? (
-              <Sk w={64} h={16} />
-            ) : (
-              <>
-                {fmtBytes(total).split(" ")[0]} <small>{fmtBytes(total).split(" ")[1]}</small>
-                {quota?.freeBytes ? <small>of {fmtBytes(quota.freeBytes)}</small> : null}
-              </>
-            )}
+            {fmtBytes(total).split(" ")[0]} <small>{fmtBytes(total).split(" ")[1]}</small>
+            {quota?.freeBytes ? <small>of {fmtBytes(quota.freeBytes)}</small> : null}
           </div>
         </div>
         <div className="stat">
           <div className="k">Assets</div>
-          <div className="v">{statsLoading ? <Sk w={40} h={16} /> : fmtCount(files)}</div>
+          <div className="v">{fmtCount(files)}</div>
         </div>
         <div className="stat">
           <div className="k">Environments</div>
           <div className="ws-envtags">
-            {loading ? (
-              <Sk w={70} h={14} />
-            ) : usedEnvs.length ? (
+            {usedEnvs.length ? (
               usedEnvs.map((e) => <EnvTag key={e.id} env={e} />)
             ) : (
               <span className="f" style={{ fontSize: 12 }}>
@@ -287,6 +293,7 @@ export function BucketsScreen({
           </div>
         </div>
       </div>
+      </Skeleton>
 
       <Table
         cols={[
@@ -321,13 +328,15 @@ export function BucketsScreen({
           },
           { h: "Storage", w: "minmax(0,1.2fr)", cell: (b) => <StorageCell b={b} /> },
           { h: "Status", w: "130px", cell: (b) => <StatusBadge b={b} /> },
-          { h: "", w: "28px", sk: 0, cell: (b) => rowMenu(b) },
+          { h: "", w: "28px", cell: (b) => rowMenu(b) },
         ]}
         rows={buckets}
         rowKey={(b) => b.id}
         onRow={(b) => setDetail(b.id)}
         loading={loading}
-        skRows={2}
+        sample={SAMPLE_BUCKETS}
+        id="buckets"
+        label="Loading buckets"
         error={error}
         onRetry={onRetry}
         empty="No bucket yet."
@@ -366,7 +375,7 @@ export function BucketsScreen({
         add={add}
         addLabel={addLabel}
         ops={ops}
-        list={list}
+        list={buckets ?? []}
       />
       <RenameModal bucket={renaming} onClose={() => setRenaming(null)} onRename={(b, n) => ops.rename(b, n)} />
       <RemoveModal

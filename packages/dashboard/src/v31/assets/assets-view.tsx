@@ -11,17 +11,19 @@ import {
   type FolderSummary,
   getMediaType,
   type StorageFile,
+  type StorageLevel,
   useOpeninary,
   useStorageLevel,
 } from "@openinary/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Skeleton } from "skullet/react";
 
 import { useDashboard } from "../../adapter";
 import { baseName, useDocumentTitle } from "../../hooks/use-document-title";
 import { ROUTES } from "../nav";
 import { Menu, MenuItem, MenuLabel, MenuSep } from "../overlays";
-import { Btn, cx, I, More, Seg, Sk, Spin } from "../primitives";
+import { Btn, cx, I, More, Seg, Spin } from "../primitives";
 import { useShellDetail } from "../shell";
 import { useViewport } from "../viewport";
 import { type Entry, describe, parentOf, useAssetActions } from "./actions";
@@ -92,21 +94,41 @@ function usePref<T extends string>(key: string, fallback: T, allowed: readonly T
   return [value, set] as const;
 }
 
-/** How many rows this folder had last time, so the skeleton has as many. */
+/**
+ * How many folders and files this folder held last time, so the first
+ * skeleton of a visit (or one past what skullet stores) has as many rows
+ * and tiles, rebuilt from the real markup at today's width.
+ */
 const noSubscribe = () => () => {};
-function useRememberedCount(dir: string, count: number | undefined) {
+function useRememberedCounts(dir: string, level: StorageLevel | undefined) {
   const key = `openinary:media-counts:${dir}`;
+  const folders = level?.folders.length;
+  const files = level?.files.length;
   useEffect(() => {
-    if (count !== undefined) localStorage.setItem(key, JSON.stringify({ n: count }));
-  }, [key, count]);
+    if (folders !== undefined && files !== undefined) localStorage.setItem(key, JSON.stringify({ folders, files }));
+  }, [key, folders, files]);
   const raw = useSyncExternalStore(noSubscribe, () => localStorage.getItem(key), () => null);
   try {
     const v = JSON.parse(raw ?? "null");
-    if (typeof v?.n === "number") return v.n as number;
-    // The old media grid's shape.
-    if (typeof v?.files === "number") return (v.files + v.folders) as number;
+    if (typeof v?.files === "number") return { folders: v.folders as number, files: v.files as number };
+    if (typeof v?.n === "number") return { folders: 0, files: v.n as number };
   } catch {}
-  return 8;
+  return { folders: 0, files: 8 };
+}
+
+/** A folder level with sample names, drawn under the skeleton while the real one loads. */
+const SAMPLE_NAMES = ["hero-banner-2026.jpg", "product-shot.png", "team-offsite-recap.mp4", "logo-dark.svg", "landing-header-wide.webp", "avatar.jpg", "campaign-autumn-teaser.mp4", "photo-0142.jpg"];
+function sampleLevel(dir: string, counts: { folders: number; files: number }, max: number): StorageLevel {
+  const folders = Math.min(counts.folders, max);
+  const files = Math.min(counts.files, Math.max(0, max - folders));
+  return {
+    path: dir,
+    folders: Array.from({ length: folders }, (_, k) => ({ name: k % 2 ? "Campaigns" : "Product photos", path: `sample:folder-${k}` })),
+    files: Array.from({ length: files }, (_, k) => {
+      const name = SAMPLE_NAMES[k % SAMPLE_NAMES.length];
+      return { id: `sample-${k}`, name, path: `sample:${k}/${name}`, type: name.endsWith(".mp4") ? "video" : "image", size: 1_240_000, mtime: "2026-11-12T10:00:00Z" };
+    }),
+  };
 }
 
 const SORTS: { key: SortKey; label: string; dirs: [string, string] }[] = [
@@ -165,7 +187,14 @@ export function AssetsView({
   const [dragging, setDragging] = useState(false);
   const search = useRef<HTMLInputElement>(null);
 
-  const { data, isLoading, error, refetch, isRefetching } = useStorageLevel(dir);
+  const { data, error, refetch, isRefetching } = useStorageLevel(dir);
+  // Until the level lands, the real list draws sample rows under the skeleton.
+  const loading = !data && !error;
+  const { folders: nFolders, files: nFiles } = useRememberedCounts(dir, data);
+  const level = useMemo(
+    () => data ?? sampleLevel(dir, { folders: nFolders, files: nFiles }, pageSize),
+    [data, dir, nFolders, nFiles, pageSize],
+  );
 
   // A new folder starts on its first page, with nothing selected.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset on navigation
@@ -192,10 +221,10 @@ export function AssetsView({
   const { items, total, folderCount } = useMemo(() => {
     const needle = q.trim().toLowerCase();
     const match = (n: string) => !needle || n.toLowerCase().includes(needle);
-    const folders: FolderItem[] = (data?.folders ?? [])
+    const folders: FolderItem[] = level.folders
       .filter((f) => match(f.name))
       .map((f) => ({ kind: "folder", path: f.path, name: f.name }));
-    const files: FileItem[] = (data?.files ?? [])
+    const files: FileItem[] = level.files
       .map((f) => ({ ...f, kind: "file" as const }))
       .filter((f) => match(f.name) && (!types.size || types.has(fileType(f))));
     const [key, order] = sort.split("-") as [SortKey, "asc" | "desc"];
@@ -214,7 +243,7 @@ export function AssetsView({
     });
     const all: Item[] = [...folders, ...files];
     return { items: all, total: all.length, folderCount: folders.length };
-  }, [data, q, types, sort]);
+  }, [level, q, types, sort]);
 
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const cur = Math.min(page, pages - 1);
@@ -222,8 +251,9 @@ export function AssetsView({
   const shown = mobile ? items.slice(0, (cur + 1) * pageSize) : items.slice(cur * pageSize, (cur + 1) * pageSize);
   const shownFolders = shown.filter((i): i is FolderItem => i.kind === "folder");
   const shownFiles = shown.filter((i): i is FileItem => i.kind === "file");
-  const summaries = useSummaries(useMemo(() => shownFolders.map((f) => f.path), [shownFolders]));
-  const skeletonRows = Math.min(pageSize, useRememberedCount(dir, data ? data.folders.length + data.files.length : undefined));
+  const summaries = useSummaries(useMemo(() => (loading ? [] : shownFolders.map((f) => f.path)), [loading, shownFolders]));
+  // No requests for the sample's thumbnails.
+  const thumbOf: typeof act.thumbOf = (...a) => (loading ? "" : act.thumbOf(...a));
 
   /* ---------- selection ---------- */
   const entryOf = (i: Item): Entry => ({ path: i.path, name: i.name, kind: i.kind });
@@ -279,7 +309,7 @@ export function AssetsView({
       else if (asset && vp === "desktop") setAsset(null);
     } else if (typing) {
       return;
-    } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "a" && total) {
+    } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "a" && total && !loading) {
       e.preventDefault();
       selectAll(true);
     } else if ((e.key === "Delete" || e.key === "Backspace") && sel.size && !readOnly) {
@@ -349,7 +379,7 @@ export function AssetsView({
       <Btn onClick={clearSel}>Done</Btn>
     ) : (
       <>
-        {total > 0 && (
+        {!loading && total > 0 && (
           <Btn v="ghost" onClick={() => setSelMode(true)}>
             Select
           </Btn>
@@ -591,10 +621,12 @@ export function AssetsView({
     );
   };
   const countOf = (path: string) => {
+    if (loading) return "12";
     const s = summaries[path];
     return s ? `${s.itemCount}${s.truncated ? "+" : ""}` : null;
   };
   const itemsOf = (path: string) => {
+    if (loading) return "12 items";
     const s = summaries[path];
     return s ? `${countOf(path)} ${s.itemCount === 1 && !s.truncated ? "item" : "items"}` : "";
   };
@@ -633,7 +665,7 @@ export function AssetsView({
   );
   const quick = (f: FileItem) => (
     // biome-ignore lint/a11y/noStaticElementInteractions: stops the row's click
-    <span className="hov" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+    <span className="hov" skullet-ignore="" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
       <Btn v="ic ghost sm" title="Copy URL" aria-label={`Copy URL of ${f.name}`} onClick={() => act.copyUrls([f.path])}>
         <I n="link" s="s" />
       </Btn>
@@ -667,7 +699,7 @@ export function AssetsView({
       </span>
     ) : (
       <span className={cx("thumb as-tw", lg && "lg")}>
-        <Thumb src={act.thumbOf(i.path, i.type, "square")} type={i.type} />
+        <Thumb src={thumbOf(i.path, i.type, "square")} type={i.type} />
       </span>
     );
 
@@ -799,8 +831,6 @@ export function AssetsView({
         </div>
       </div>
     );
-  } else if (isLoading || !data) {
-    body = view === "grid" && !mobile ? <GridSkeleton n={skeletonRows} gsize={gsize} /> : <ListSkeleton n={skeletonRows} cols={cols} narrow={narrow} mobile={mobile} />;
   } else if (!total) {
     body = (
       <div className="tray nohead">
@@ -826,7 +856,7 @@ export function AssetsView({
                   onClick={(e) => open(f, e)}
                   onKeyDown={(e) => e.key === "Enter" && open(f)}
                 >
-                  <span className="tcheck">{check(f)}</span>
+                  <span className="tcheck" skullet-ignore="">{check(f)}</span>
                   <div className="fpic stack">
                     {pics.length ? (
                       pics
@@ -834,7 +864,7 @@ export function AssetsView({
                         .reverse()
                         .map((p, k) => (
                           <span key={p.path} style={{ "--k": pics.length === 1 ? 1 : 2 - k - (3 - pics.length) } as React.CSSProperties}>
-                            <img src={act.thumbOf(p.path, p.type, "square")} alt="" loading="lazy" />
+                            <img src={thumbOf(p.path, p.type, "square")} alt="" loading="lazy" />
                           </span>
                         ))
                     ) : (
@@ -846,7 +876,7 @@ export function AssetsView({
                     <span>{countOf(f.path) ?? ""}</span>
                   </div>
                   {/* biome-ignore lint/a11y/noStaticElementInteractions: stops the tile's click */}
-                  <span className="as-fmore" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                  <span className="as-fmore" skullet-ignore="" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                     {folderMenu(f, <More aria-label={`More for ${f.name}`} />)}
                   </span>
                 </div>
@@ -879,16 +909,16 @@ export function AssetsView({
                 onKeyDown={(e) => e.key === "Enter" && open(f)}
               >
                 <div className="pic">
-                  <Thumb src={act.thumbOf(f.path, f.type)} type={f.type} />
+                  <Thumb src={thumbOf(f.path, f.type)} type={f.type} />
                   {f.type === "video" && (
                     <span className="vdur">
                       <I n="play" s="xs" />
                       {mimeOf(f.name).split("/")[1]?.toUpperCase().replace("QUICKTIME", "MOV")}
                     </span>
                   )}
-                  <span className="tcheck">{check(f)}</span>
+                  <span className="tcheck" skullet-ignore="">{check(f)}</span>
                   <span className="tacts">{quick(f)}</span>
-                  <span className="ovl">
+                  <span className="ovl" skullet-ignore="">
                     <b className="trunc">{f.name}</b>
                     <span>{fmtSize(f.size)}</span>
                   </span>
@@ -1078,7 +1108,7 @@ export function AssetsView({
       {beforeGrid?.(dir || null)}
       {head}
       {toolbar}
-      {mobile && selecting && total > 0 && (
+      {mobile && selecting && !loading && total > 0 && (
         <div className="msel-h">
           <button type="button" className="selall" onClick={() => selectAll(!allOn)}>
             <span className={cx("check", allOn && "on")}>{allOn && <I n="check" />}</span>
@@ -1087,7 +1117,9 @@ export function AssetsView({
           <span className="f">{sel.size} selected</span>
         </div>
       )}
-      {body}
+      <Skeleton loading={loading} id={`assets:${mobile ? "m" : view === "grid" ? `grid-${gsize}` : narrow ? "list-narrow" : "list"}:${dir}`} label="Loading assets">
+        {body}
+      </Skeleton>
       {batch}
       {dragging && (
         <div className="as-dropzone" aria-hidden>
@@ -1204,88 +1236,6 @@ function State({
       <b>{title}</b>
       {sub && <span className="f">{sub}</span>}
       {children && <div className="as-eacts">{children}</div>}
-    </div>
-  );
-}
-
-const W = [62, 48, 70, 54, 40, 66, 58, 44];
-
-function ListSkeleton({ n, cols, narrow, mobile }: { n: number; cols: string; narrow: boolean; mobile: boolean }) {
-  const rows = Array.from({ length: Math.max(1, n) }, (_, k) => k);
-  if (mobile)
-    return (
-      <div className="tray nohead mlist" aria-busy aria-label="Loading assets">
-        <div className="tb">
-          {rows.map((k) => (
-            <div key={k} className="tr mrow">
-              <Sk w={38} h={38} r={7} />
-              <span className="two" style={{ gap: 6 }}>
-                <Sk w={`${W[k % 8]}%`} />
-                <Sk w={90} h={8} />
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  const style = { gridTemplateColumns: cols };
-  return (
-    <div className="tray alist lv3" aria-busy aria-label="Loading assets">
-      <div className="th" style={style}>
-        <span>
-          <span className="check" />
-        </span>
-        <span>Name</span>
-        {!narrow && <span>Type</span>}
-        <span>Size</span>
-        <span>Uploaded</span>
-        <span />
-      </div>
-      <div className="tb">
-        {rows.map((k) => (
-          <div key={k} className="tr" style={style}>
-            <span className="as-cell">
-              <Sk w={15} h={15} r={4} />
-            </span>
-            <span className="as-cell">
-              <Sk w={20} h={20} r={5} />
-              <Sk w={`${W[k % 8]}%`} />
-            </span>
-            {!narrow && (
-              <span className="as-cell">
-                <Sk w={70} h={9} />
-              </span>
-            )}
-            <span className="as-cell">
-              <Sk w={44} />
-            </span>
-            <span className="as-cell">
-              <Sk w={76} />
-            </span>
-            <span />
-          </div>
-        ))}
-      </div>
-      <div className="tf">
-        <Sk w={120} h={9} />
-      </div>
-    </div>
-  );
-}
-
-function GridSkeleton({ n, gsize }: { n: number; gsize: string }) {
-  return (
-    <div aria-busy aria-label="Loading assets">
-      <div className={`agrid agb gs-${gsize}`}>
-        {Array.from({ length: Math.max(4, n) }, (_, k) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: placeholders
-          <div key={k} className="at">
-            <div className="pic">
-              <span className="v31-sk" style={{ width: "100%", height: "100%", borderRadius: 0 }} />
-            </div>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }

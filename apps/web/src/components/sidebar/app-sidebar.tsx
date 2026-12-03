@@ -19,7 +19,6 @@ import {
   SidebarNotice,
   Btn,
   SidebarSettings,
-  Sk,
   TopBar,
   useBuckets,
   useHydrated,
@@ -27,6 +26,7 @@ import {
 } from "@openinary/dashboard";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Skeleton } from "skullet/react";
 
 import { can } from "shared/permissions";
 
@@ -39,6 +39,19 @@ import { signOut, useRole, useSession } from "@/lib/auth-client";
 
 export const UPLOADER_HREF = "/get-started/uploader";
 const DOCS_URL = "https://openinary.dev/docs";
+
+// Drawn under the account row's skeleton while the session loads, never shown.
+const SAMPLE_USER = { name: "Sample person", email: "person@example.com", image: null };
+
+/** A crumb's label under a remembered skeleton: it keeps its last width while the name loads. */
+function CrumbLabel({ id, loading, children }: { id: string; loading: boolean; children: React.ReactNode }) {
+  return (
+    // skullet wraps its content in two blocks: the row is laid out inside them, as the crumb would.
+    <Skeleton loading={loading} id={id} label="Loading" style={{ minWidth: 0 }}>
+      <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>{children}</span>
+    </Skeleton>
+  );
+}
 
 /** The settings groups of a self-hosted instance, as this person may see them. */
 export function useSettingsGroups(): { label: string; items: SettingsNavItem[] }[] {
@@ -72,29 +85,25 @@ export function useSettingsGroups(): { label: string; items: SettingsNavItem[] }
 
 function Account() {
   const router = useRouter();
-  const user = useSession().data?.user;
+  const session = useSession().data?.user;
   const version = useVersion();
   const settings = useSettingsGroups();
-  if (!user)
-    return (
-      <div className="acct">
-        <Sk w={28} h={28} r={14} />
-        <Sk w={100} />
-      </div>
-    );
+  const user = session ?? SAMPLE_USER;
   return (
-    <AccountMenu
-      name={user.name || user.email.split("@")[0]}
-      email={user.email}
-      image={user.image}
-      profileHref="/settings/profile"
-      settingsHref={settings[1].items[0]?.href ?? settings[0].items[0].href}
-      version={version && version !== "latest" ? version : null}
-      onSignOut={async () => {
-        await signOut();
-        router.push("/login");
-      }}
-    />
+    <Skeleton loading={!session} id="sidebar-account" label="Loading your account">
+      <AccountMenu
+        name={user.name || user.email.split("@")[0]}
+        email={user.email}
+        image={user.image}
+        profileHref="/settings/profile"
+        settingsHref={settings[1].items[0]?.href ?? settings[0].items[0].href}
+        version={version && version !== "latest" ? version : null}
+        onSignOut={async () => {
+          await signOut();
+          router.push("/login");
+        }}
+      />
+    </Skeleton>
   );
 }
 
@@ -166,17 +175,10 @@ export function AppTopBar() {
       width={240}
       trigger={
         <Crumb cur aria-haspopup="menu" aria-label={short ? wsName : undefined}>
-          {workspace ? (
-            <>
-              <WsLogo name={wsName} logo={workspace.logo} />
-              {!short && <span className="trunc">{wsName}</span>}
-            </>
-          ) : (
-            <>
-              <Sk w={16} h={16} r={5} />
-              {!short && <Sk w={80} />}
-            </>
-          )}
+          <CrumbLabel id={short ? "crumb-ws-short" : "crumb-ws"} loading={!workspace}>
+            <WsLogo name={wsName} logo={workspace?.logo} />
+            {!short && <span className="trunc">{wsName}</span>}
+          </CrumbLabel>
           <I n="updown" s="xs" />
         </Crumb>
       }
@@ -233,16 +235,22 @@ function BucketCrumb() {
 
   if (!buckets)
     return (
-      <span className="crumb">
-        <Sk w={90} />
-      </span>
+      <Crumb cur>
+        <CrumbLabel id="crumb-bucket" loading>
+          <span className="bdot" style={{ background: "#16a34a" }} />
+          <span className="trunc">This server's disk</span>
+        </CrumbLabel>
+        <I n="updown" s="xs" />
+      </Crumb>
     );
   // A fresh instance (files on this server's disk, nothing connected): the prototype's call to action.
   if (!buckets.length)
     return (
       <Crumb onClick={() => router.push("/settings/buckets?connect=1")}>
-        <I n="plus" s="xs" />
-        <span className="trunc">Connect a bucket</span>
+        <CrumbLabel id="crumb-bucket" loading={false}>
+          <I n="plus" s="xs" />
+          <span className="trunc">Connect a bucket</span>
+        </CrumbLabel>
       </Crumb>
     );
   // The default answers at the root: STORAGE_*, a default bucket, or the disk.
@@ -261,8 +269,10 @@ function BucketCrumb() {
       onOpenChange={(o) => !o && setQ("")}
       trigger={
         <Crumb cur aria-haspopup="menu">
-          <span className="bdot" style={{ background: "#16a34a" }} />
-          <span className="trunc">{current.name}</span>
+          <CrumbLabel id="crumb-bucket" loading={false}>
+            <span className="bdot" style={{ background: "#16a34a" }} />
+            <span className="trunc">{current.name}</span>
+          </CrumbLabel>
           <I n="updown" s="xs" />
         </Crumb>
       }

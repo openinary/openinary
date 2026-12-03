@@ -51,6 +51,7 @@ export function BarChart({
               <div
                 key={i}
                 className="bar ws-bar"
+                skullet-block=""
                 title={titles?.[i]}
                 style={{ height: `${ymax > 0 ? Math.min(100, (tot / ymax) * 100) : 0}%`, ["--i" as string]: i }}
               >

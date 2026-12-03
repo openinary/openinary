@@ -15,7 +15,6 @@
 .hm-total{display:flex;align-items:baseline;gap:8px;margin-bottom:12px;min-height:20px}
 .hm-total > span:first-child{font-size:15px;font-weight:500;letter-spacing:-.02em}
 .hm-total > span + span{font-size:12px}
-.hm-chart-sk{height:142px;border-radius:6px;background:var(--line2);animation:v31sk 1.4s ease-in-out infinite}
 .hm-chart-note{position:absolute;inset:0 0 22px 40px;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .hm-plot{outline:none}
 .hm-plot:focus-visible{box-shadow:0 0 0 2px var(--acc);border-radius:2px}
@@ -42,7 +41,4 @@
 /* Hide sits on hover on desktop; touch screens have no hover. */
 @media (hover:none){.gs .gshide{opacity:1}}
 
-@media (prefers-reduced-motion:reduce){
-  .hm-chart-sk{animation:none}
-}
 .dark .hm-col.on::before{background:rgb(255 255 255 / .04)}

@@ -351,7 +351,7 @@ export function VideosPage() {
         </Btn>
       </PageHead>
       <div className="toolbar">
-        <AssetChip file={file} loading={asset.loading} meta={D ? mmss(D) : undefined} onClick={() => setPicker(true)} />
+        <AssetChip kind="video" file={file} loading={asset.loading} meta={D ? mmss(D) : undefined} onClick={() => setPicker(true)} />
         <span className="f pg-tl">Presets</span>
         <Seg<VPreset>
           label="Presets"
@@ -598,10 +598,11 @@ export function VideosPage() {
             </div>
           </div>
           <UrlCard
+            id="pg-url-video"
             base={base}
             toks={toks}
             path={file?.path ?? null}
-            emptyText={asset.loading ? null : "Pick a video to see its URL."}
+            emptyText={asset.loading || file ? null : "Pick a video to see its URL."}
             tab={tab}
             onTab={setTab}
             disabled={dur == null}

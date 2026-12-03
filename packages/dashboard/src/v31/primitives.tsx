@@ -5,6 +5,7 @@
  * as React. They render the prototype's own class names, styled by v31.css.
  */
 import { forwardRef } from "react";
+import { SkeletonBox } from "skullet/react";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -211,7 +212,7 @@ export function Avatar({ name, image, size = 28 }: { name: string; image?: strin
       }}
     >
       {image ? (
-        <img src={image} alt="" referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        <img src={image} alt="" width={size} height={size} referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       ) : (
         initialsOf(name)
       )}
@@ -223,7 +224,7 @@ export function Avatar({ name, image, size = 28 }: { name: string; image?: strin
 export function WsLogo({ name, logo, size }: { name: string; logo?: string | null; size?: number }) {
   const style = size ? { width: size, height: size, fontSize: Math.round(size * 0.62) } : undefined;
   return logo ? (
-    <img className="wslogo" src={logo} alt="" style={{ ...style, objectFit: "cover" }} />
+    <img className="wslogo" src={logo} alt="" width={size ?? 16} height={size ?? 16} style={{ ...style, objectFit: "cover" }} />
   ) : (
     <span className="wslogo" style={{ background: "var(--ink)", color: "var(--bg)", ...style }}>
       {name.trim()[0]?.toUpperCase() ?? "?"}
@@ -243,7 +244,7 @@ export function Spin({ dark }: { dark?: boolean }) {
 
 export { cx };
 
-/** A loading placeholder bar, sized to the text it stands in for. */
-export function Sk({ w, h, r }: { w: number | string; h?: number; r?: number }) {
-  return <span className="v31-sk" style={{ width: w, height: h, borderRadius: r }} aria-hidden />;
+/** A loading placeholder bar for small spots outside a measured <Skeleton>: skullet's box, so it shimmers in step. */
+export function Sk({ w, h = 10, r = 4 }: { w: number | string; h?: number; r?: number }) {
+  return <SkeletonBox className="v31-sk" width={w} height={h} radius={r} />;
 }

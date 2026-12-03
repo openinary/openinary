@@ -155,7 +155,7 @@ export default function LoginPage() {
   return (
     <SelfAuthSplit title="Sign in">
       {checkingSetup ? (
-        <AuthSkeleton fields={2} />
+        <AuthSkeleton id="auth-login" fields={2} />
       ) : (
         <>
           <AuHead title="Sign in" />

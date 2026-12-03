@@ -1,6 +1,7 @@
 "use client";
 
-import { AuSplit, Sk } from "@openinary/dashboard";
+import { AuBtn, AuHead, AuInput, AuSplit } from "@openinary/dashboard";
+import { Skeleton } from "skullet/react";
 
 import { useVersion } from "@/components/sidebar/version-display";
 
@@ -14,21 +15,23 @@ export function SelfAuthSplit({ title, children }: { title: string; children: Re
   );
 }
 
-/** The form's shape while the setup check runs. */
-export function AuthSkeleton({ fields }: { fields: number }) {
+const SAMPLE_FIELDS = ["Your name", "Email", "Password", "Workspace name"];
+
+/**
+ * The form's shape while the setup check runs: the real form parts with
+ * sample labels, drawn by skullet (one per page, so each recalls its own).
+ */
+export function AuthSkeleton({ id, fields }: { id: string; fields: number }) {
+  const labels = fields === 2 ? ["Email", "Password"] : SAMPLE_FIELDS.slice(0, fields);
   return (
-    <div aria-busy="true" aria-label="Loading">
-      <Sk w={120} h={20} />
+    <Skeleton loading id={id} label="Loading">
+      <AuHead title="Sign in to Openinary" />
       <div className="au-stack" style={{ marginTop: 20 }}>
-        {Array.from({ length: fields }, (_, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: fixed shapes
-          <div key={i} className="au-f">
-            <Sk w={60} h={10} />
-            <Sk w="100%" h={28} r={6} />
-          </div>
+        {labels.map((l) => (
+          <AuInput key={l} label={l} readOnly />
         ))}
-        <Sk w="100%" h={28} r={6} />
+        <AuBtn pri>Continue</AuBtn>
       </div>
-    </div>
+    </Skeleton>
   );
 }

@@ -10,7 +10,8 @@
  */
 import { assertOk, getMediaType, useOpeninary, useStorageStats } from "@openinary/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSyncExternalStore, useState } from "react";
+import { useMemo, useSyncExternalStore, useState } from "react";
+import { Skeleton } from "skullet/react";
 
 import { useDashboard } from "../../adapter";
 import { useDocumentTitle } from "../../hooks/use-document-title";
@@ -104,32 +105,61 @@ function Retry({ what, onRetry }: { what: string; onRetry: () => unknown }) {
   );
 }
 
-/** A tray of rows; each row's cells sit on the prototype's flex line. */
-function Rows({ cols, children, fill = true }: { cols: string; children: React.ReactNode; fill?: boolean }) {
+/**
+ * A tray of rows; each row's cells sit on the prototype's flex line. With
+ * an `id`, the rows sit in a skeleton (inside .tb, so the tray still fills
+ * its column) while `loading`.
+ */
+function Rows({
+  cols,
+  children,
+  fill = true,
+  id,
+  loading = false,
+  label,
+}: {
+  cols: string;
+  children: React.ReactNode;
+  fill?: boolean;
+  id?: string;
+  loading?: boolean;
+  label?: string;
+}) {
   return (
     <div className={cx("tray nohead hm-rows", fill && "hfill")} style={{ ["--cols" as string]: cols }}>
-      <div className="tb">{children}</div>
+      <div className="tb">
+        {id ? (
+          <Skeleton loading={loading} id={id} label={label}>
+            {children}
+          </Skeleton>
+        ) : (
+          children
+        )}
+      </div>
     </div>
   );
 }
 
-function SkRows({ cols, n, icon = true }: { cols: string; n: number; icon?: boolean }) {
-  return (
-    <Rows cols={cols}>
-      {Array.from({ length: n }, (_, i) => (
-        <div key={i} className="tr" aria-hidden>
-          {icon && <Sk w={22} h={22} r={6} />}
-          <span>
-            <Sk w={`${70 - i * 8}%`} />
-          </span>
-          <span className="r">
-            <Sk w={44} />
-          </span>
-        </div>
-      ))}
-    </Rows>
-  );
-}
+/* Sample data, drawn under the skeletons while the real data loads. Never shown. */
+const SAMPLE_T = Date.parse("2026-11-12T10:00:00Z");
+const SAMPLE_NAMES = ["hero-banner-2026.jpg", "product-shot.png", "team-offsite-recap.mp4", "landing-header-wide.webp", "photo-0142.jpg"];
+const SAMPLE_TOP = SAMPLE_NAMES.map((name, i) => ({ bucket: "", path: `sample/${name}`, n: 1800 - i * 260 }));
+const SAMPLE_RECENT = SAMPLE_NAMES.map((name) => ({ name, path: `sample/${name}`, size: 1_240_000, mtime: "2026-11-12T10:00:00Z" }));
+const SAMPLE_EVENTS: HomeEvent[] = SAMPLE_NAMES.map((name, i) => ({
+  id: `sample-${i}`,
+  t: SAMPLE_T,
+  actor: { id: null, name: "Sample person", kind: "user" },
+  action: "upload",
+  target: `sample/${name}`,
+  count: 1,
+  bucket: "",
+}));
+/** A sample file's icon, the size of the Thumb it stands for. */
+const sampleIcon = (
+  <span className="ficon" style={{ width: 24, height: 24, borderRadius: 5 }}>
+    <I n="image" s="xs" />
+  </span>
+);
 
 export function HomePage({
   summary,
@@ -171,6 +201,12 @@ export function HomePage({
 
   const s = summary.data;
   const series = s?.deliveries ? daySeries(s.deliveries) : null;
+  // The chart drawn under the skeleton: the real days, sample counts.
+  const sampleSeries = useMemo(() => {
+    const d = daySeries([]);
+    const values = d.values.map((_, i) => 40 + ((i * 37) % 60));
+    return { ...d, values, total: values.reduce((a, b) => a + b, 0), prev: 2000 };
+  }, []);
   // A complete listing is exact; the stored stats can lag behind it, and take over past its cap.
   const exact = recent.data && !recent.data.truncated ? recent.data : null;
   const totals = exact
@@ -306,16 +342,14 @@ export function HomePage({
       </div>
     </>
   );
+  // A tile still loading: the loaded markup with sample values, under the row's skeleton.
   const skStat = (
     <>
-      <div className="v">
-        <Sk w={64} h={16} />
-      </div>
-      <div className="s">
-        <Sk w={80} />
-      </div>
+      <div className="v">1,284</div>
+      <div className="s">Last 30 days</div>
     </>
   );
+  const statsLoading = (!totals && !totalsErr) || (!s && !summary.isError);
   // On a capped plan the tile shows the account against its allowance, else this bucket.
   const storageCap = storagePlan?.cap;
   const size = storagePlan ? storagePlan.used : (totals?.size ?? 0);
@@ -323,6 +357,7 @@ export function HomePage({
   const capPct = storageCap ? Math.min(100, (size / storageCap) * 100) : 0;
 
   const tiles = (
+    <Skeleton loading={statsLoading} id="home-stats" label="Loading stats">
     <div className="card stats">
       <div className="stat">
         <div className="k">Assets</div>
@@ -404,6 +439,7 @@ export function HomePage({
         )}
       </div>
     </div>
+    </Skeleton>
   );
 
   // Deliveries card.
@@ -413,31 +449,27 @@ export function HomePage({
       <div className="tb" style={{ padding: "14px 16px 12px" }}>
         {summary.isError || (s && !series) ? (
           <Retry what="deliveries" onRetry={summary.refetch} />
-        ) : series ? (
-          <>
-            <div className="hm-total">
-              <span className="num" style={series.total ? undefined : { color: "var(--ink3)" }}>
-                {fmtCount(series.total)}
-              </span>
-              {pct && (
-                <span className="num" style={{ color: pct.startsWith("-") ? "var(--red)" : "var(--green)" }}>
-                  {pct}
-                </span>
-              )}
-            </div>
-            <DayChart
-              starts={series.starts}
-              values={series.values}
-              empty={series.total ? undefined : "Shows up after the first delivery"}
-            />
-          </>
         ) : (
-          <div aria-hidden>
-            <div className="hm-total">
-              <Sk w={52} h={14} />
-            </div>
-            <div className="hm-chart-sk" />
-          </div>
+          <Skeleton loading={!series} id="home-deliveries" label="Loading deliveries">
+            {(() => {
+              const sr = series ?? sampleSeries;
+              return (
+                <>
+                  <div className="hm-total">
+                    <span className="num" style={sr.total ? undefined : { color: "var(--ink3)" }}>
+                      {fmtCount(sr.total)}
+                    </span>
+                    {pct && (
+                      <span className="num" style={{ color: pct.startsWith("-") ? "var(--red)" : "var(--green)" }}>
+                        {pct}
+                      </span>
+                    )}
+                  </div>
+                  <DayChart starts={sr.starts} values={sr.values} empty={sr.total ? undefined : "Shows up after the first delivery"} />
+                </>
+              );
+            })()}
+          </Skeleton>
         )}
       </div>
     </div>
@@ -449,24 +481,24 @@ export function HomePage({
     <Rows cols={topCols}>
       <Retry what="the most delivered files" onRetry={summary.refetch} />
     </Rows>
-  ) : !s ? (
-    <SkRows cols={topCols} n={5} />
-  ) : !s.top?.length ? (
+  ) : s && !s.top?.length ? (
     <Rows cols={topCols}>
       <div className="empty">
         {s.top ? "Your most delivered files show up here." : "Counts aren’t available right now."}
       </div>
     </Rows>
   ) : (
-    <Rows cols={topCols}>
-      {s.top.map((t) => {
-        const here = t.bucket === bucket;
+    <Rows cols={topCols} id="home-top" loading={!s} label="Loading the most delivered files">
+      {(s?.top ?? SAMPLE_TOP).map((t, _, all) => {
+        const here = !!s && t.bucket === bucket;
         const type = getMediaType(t.path);
         const name = t.path.slice(t.path.lastIndexOf("/") + 1);
         const cells = (
           <>
             <span>
-              {here && type ? (
+              {!s ? (
+                sampleIcon
+              ) : here && type ? (
                 <Thumb file={{ id: t.path, name, path: t.path, type }} size={24} />
               ) : (
                 <span className="ficon">
@@ -479,7 +511,7 @@ export function HomePage({
             </span>
             <span>
               <span style={{ flex: 1 }}>
-                <Meter p={Math.round((t.n / s.top![0].n) * 100)} color="var(--acc)" />
+                <Meter p={Math.round((t.n / all[0].n) * 100)} color="var(--acc)" />
               </span>
             </span>
             <span className="r">
@@ -532,22 +564,22 @@ export function HomePage({
     <Rows cols={upCols}>
       <Retry what="recent uploads" onRetry={recent.refetch} />
     </Rows>
-  ) : !recent.data ? (
-    <SkRows cols={upCols} n={5} />
-  ) : !recent.data.files.length ? (
+  ) : recent.data && !recent.data.files.length ? (
     <div className="tray nohead hfill">
       <div className="tb" style={{ display: "flex", flexDirection: "column" }}>
         {drop}
       </div>
     </div>
   ) : (
-    <Rows cols={upCols}>
-      {recent.data.files.map((f) => {
+    <Rows cols={upCols} id="home-recent" loading={!recent.data} label="Loading recent uploads">
+      {(recent.data?.files ?? SAMPLE_RECENT).map((f) => {
         const type = getMediaType(f.name);
         return (
           <Link key={f.path} href={`${ROUTES.assets}?asset=${encodeURIComponent(f.path)}`} className="tr click">
             <span>
-              {type ? (
+              {!recent.data ? (
+                sampleIcon
+              ) : type ? (
                 <Thumb file={{ id: f.path, name: f.name, path: f.path, type }} size={24} />
               ) : (
                 <span className="ficon">
@@ -573,15 +605,13 @@ export function HomePage({
     <Rows cols={feedCols}>
       <Retry what="activity" onRetry={events.refetch} />
     </Rows>
-  ) : !events.data ? (
-    <SkRows cols={feedCols} n={5} />
-  ) : !events.data.length ? (
+  ) : events.data && !events.data.length ? (
     <Rows cols={feedCols}>
       <div className="empty">Uploads, folders, keys and new members show up here.</div>
     </Rows>
   ) : (
-    <Rows cols={feedCols}>
-      {events.data.slice(0, 5).map((e) => {
+    <Rows cols={feedCols} id="home-feed" loading={!events.data} label="Loading activity">
+      {(events.data ?? SAMPLE_EVENTS).slice(0, 5).map((e) => {
         const line = `${actorLabel(e.actor)} ${eventText(e, workspace ?? "the workspace")}`;
         return (
           <div key={e.id} className="tr">

@@ -5,6 +5,7 @@
 .sa .card .row.sa-pic{padding:16px}
 .sa .card .row.sa-block{display:block}
 .sa .card .row .t .f{display:block}
+.sa .sa-wslogo{display:flex}
 .sa .sa-wslogo .wslogo{border-radius:10px}
 
 /* Real inputs inside the prototype's .input boxes. */

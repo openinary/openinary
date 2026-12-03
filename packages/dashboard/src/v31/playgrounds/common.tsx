@@ -9,12 +9,13 @@ import { dashboardThumbSegment } from "@openinary/core/url/dashboard-thumbs";
 import { DOCS_SITE_URL } from "@openinary/site";
 import { encodePath, formatFileSize, type StorageFile, useStorageLevel } from "@openinary/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Skeleton } from "skullet/react";
 import { toast } from "sonner";
 
 import { useDashboard } from "../../adapter";
 import { useDeliveryBase } from "../../hooks/use-delivery-base";
 import { Modal } from "../overlays";
-import { Btn, cx, I, Seg, Sk } from "../primitives";
+import { Btn, cx, I, Seg } from "../primitives";
 import { useViewport } from "../viewport";
 
 export type PgKind = "image" | "video";
@@ -75,11 +76,16 @@ export function useCopy() {
   return { copied, copy };
 }
 
-/** A copy button and one line of text (a prompt, a command): the whole text is copied. */
-export function AgentLine({ text, mono, onCopied }: { text: string | null; mono?: boolean; onCopied?: () => void }) {
+/**
+ * A copy button and one line of text (a prompt, a command): the whole text is
+ * copied. While `text` is null it is drawn as a skeleton over `sample`.
+ */
+export function AgentLine({ text, sample, mono, onCopied }: { text: string | null; sample?: string; mono?: boolean; onCopied?: () => void }) {
   const { copied, copy } = useCopy();
-  const parts = !mono && text ? text.replace(/\s+/g, " ").split(/(https?:\/\/\S+)/) : null;
+  const shown = text ?? sample ?? "";
+  const parts = !mono && shown ? shown.replace(/\s+/g, " ").split(/(https?:\/\/\S+)/) : null;
   return (
+    <Skeleton loading={!text} id="pg-agent-line" label="Loading the prompt">
     <div className="input pg-line">
       <Btn
         v="sm"
@@ -91,8 +97,7 @@ export function AgentLine({ text, mono, onCopied }: { text: string | null; mono?
       >
         {copied ? "Copied" : "Copy"}
       </Btn>
-      {text ? (
-        <span className={cx("trunc", mono && "mono")} title={text}>
+      <span className={cx("trunc", mono && "mono")} title={text ?? undefined}>
           {parts
             ? parts.map((p, i) =>
                 i % 2 ? (
@@ -103,12 +108,10 @@ export function AgentLine({ text, mono, onCopied }: { text: string | null; mono?
                   p
                 ),
               )
-            : text}
-        </span>
-      ) : (
-        <Sk w="62%" />
-      )}
+            : shown}
+      </span>
     </div>
+    </Skeleton>
   );
 }
 
@@ -120,7 +123,11 @@ export type CodeTab = "url" | "next" | "react" | "html";
  * The delivery URL with its transformation in colour, and the same URL as
  * Next.js, React and HTML markup. `snippets` gets the URL and returns each tab.
  */
+const SAMPLE_BASE = "https://cdn.example.com";
+const SAMPLE_PATH = "folder/sample-file-name.jpg";
+
 export function UrlCard({
+  id,
   base,
   toks,
   path,
@@ -131,6 +138,8 @@ export function UrlCard({
   disabled,
   emptyText,
 }: {
+  /** Remembers the skeleton's shape (one per playground). */
+  id: string;
   base: string | null;
   toks: string[];
   path: string | null;
@@ -146,6 +155,9 @@ export function UrlCard({
   const ready = base && path && !disabled;
   const url = ready ? `${base}/t/${toks.length ? `${toks.join(",")}/` : ""}${encodePath(path)}` : null;
   const text = url ? (tab === "url" ? url : snippets(url)[tab]) : null;
+  const loading = !ready && !emptyText;
+  const show = loading ? { base: SAMPLE_BASE, path: SAMPLE_PATH } : { base, path };
+  const sampleUrl = `${SAMPLE_BASE}/t/${toks.length ? `${toks.join(",")}/` : ""}${SAMPLE_PATH}`;
   return (
     <div className="tray">
       <div className="th pg-ch">
@@ -184,12 +196,13 @@ export function UrlCard({
         </span>
       </div>
       <div className="tb">
+        <Skeleton loading={loading} id={id} label="Loading the URL">
         <pre className="mono pg-pre">
-          {!ready ? (
-            emptyText ? <span className="f">{emptyText}</span> : <Sk w="70%" />
+          {!ready && !loading ? (
+            <span className="f">{emptyText}</span>
           ) : tab === "url" ? (
             <>
-              <span className="f">{base}/t/</span>
+              <span className="f">{show.base}/t/</span>
               {toks.map((t, i) => (
                 <span key={i}>
                   {i > 0 && ","}
@@ -198,13 +211,14 @@ export function UrlCard({
               ))}
               <span>
                 {toks.length ? "/" : ""}
-                {path}
+                {show.path}
               </span>
             </>
           ) : (
-            text
+            (text ?? snippets(sampleUrl)[tab])
           )}
         </pre>
+        </Skeleton>
       </div>
     </div>
   );
@@ -266,22 +280,39 @@ export function usePlaygroundAsset(kind: PgKind) {
 }
 
 /** The toolbar chip naming the asset; opens the picker. */
-export function AssetChip({ file, meta, loading, onClick }: { file: StorageFile | null; meta?: React.ReactNode; loading?: boolean; onClick: () => void }) {
-  if (loading)
-    return (
-      <span className="chip">
-        <Sk w={120} />
-      </span>
-    );
+export function AssetChip({
+  kind,
+  file,
+  meta,
+  loading,
+  onClick,
+}: {
+  kind: PgKind;
+  file: StorageFile | null;
+  meta?: React.ReactNode;
+  loading?: boolean;
+  onClick: () => void;
+}) {
   return (
-    <button type="button" className="chip pg-asset" onClick={onClick} title={file?.path}>
-      {file ? <Thumb file={file} /> : <I n="pick" />}
-      <span className="trunc">{file ? basename(file.path) : "Pick an asset"}</span>
-      {meta && <span className="f nowrap">· {meta}</span>}
-      <I n="down" />
-    </button>
+    // skullet wraps the chip in blocks: a block-level chip, so no line box adds height round it.
+    <Skeleton loading={!!loading} id={`pg-asset-${kind}`} label="Loading your files" style={{ minWidth: 0 }}>
+      <button type="button" className="chip pg-asset" style={{ display: "flex" }} onClick={onClick} title={file?.path}>
+        {loading ? <span className="ficon" style={{ width: 18, height: 18, borderRadius: 4 }} /> : file ? <Thumb file={file} /> : <I n="pick" />}
+        <span className="trunc">{loading ? "sample-file-name.jpg" : file ? basename(file.path) : "Pick an asset"}</span>
+        {!loading && meta && <span className="f nowrap">· {meta}</span>}
+        <I n="down" />
+      </button>
+    </Skeleton>
   );
 }
+
+const SAMPLE_PICKS: StorageFile[] = ["holiday-photo.jpg", "team.png", "product-shot-front.webp", "hero.jpg", "screenshot-2026.png"].map((name) => ({
+  id: name,
+  name,
+  path: name,
+  type: "image",
+  size: 245_000,
+}));
 
 /** Browse storage folder by folder and pick a file of one kind. */
 export function AssetPicker({
@@ -308,8 +339,9 @@ export function AssetPicker({
   const level = useStorageLevel(path);
   const noun = kind === "image" ? "images" : "videos";
   const needle = q.trim().toLowerCase();
+  const loading = level.isPending;
   const folders = (level.data?.folders ?? []).filter((f) => f.name.toLowerCase().includes(needle));
-  const files = (level.data?.files ?? []).filter((f) => f.type === kind && f.name.toLowerCase().includes(needle));
+  const files = loading ? SAMPLE_PICKS : (level.data?.files ?? []).filter((f) => f.type === kind && f.name.toLowerCase().includes(needle));
   const crumbs = path ? path.split("/") : [];
 
   return (
@@ -332,17 +364,10 @@ export function AssetPicker({
         <I n="search" s="s" />
         <input className="v31-bare" placeholder="Filter this folder…" aria-label="Filter this folder" value={q} onChange={(e) => setQ(e.target.value)} />
       </label>
+      <Skeleton loading={loading} id={`pg-picker-${kind}:${path}`} label="Loading this folder">
       <div className="tray nohead">
         <div className="tb pg-list">
-          {level.isPending ? (
-            Array.from({ length: 5 }, (_, i) => (
-              <div key={i} className="tr pg-row">
-                <Sk w={24} h={24} r={6} />
-                <Sk w={`${40 + ((i * 17) % 40)}%`} />
-                <span />
-              </div>
-            ))
-          ) : level.isError ? (
+          {level.isError ? (
             <div className="pg-empty">
               <I n="alert" />
               <span>Couldn't load this folder.</span>
@@ -375,7 +400,7 @@ export function AssetPicker({
                     onOpenChange(false);
                   }}
                 >
-                  <Thumb file={f} size={24} />
+                  {loading ? <span className="ficon" style={{ width: 24, height: 24, borderRadius: 5 }} /> : <Thumb file={f} size={24} />}
                   <span className="trunc">{f.name}</span>
                   <span className="f num pg-sz">{f.size != null ? formatFileSize(f.size) : ""}</span>
                 </button>
@@ -384,6 +409,7 @@ export function AssetPicker({
           )}
         </div>
       </div>
+      </Skeleton>
     </Modal>
   );
 }

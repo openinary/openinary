@@ -173,7 +173,7 @@ export function ImagesPage() {
         </Btn>
       </PageHead>
       <div className="toolbar">
-        <AssetChip file={file} loading={asset.loading} meta={file?.size != null ? formatFileSize(file.size) : undefined} onClick={() => setPicker(true)} />
+        <AssetChip kind="image" file={file} loading={asset.loading} meta={file?.size != null ? formatFileSize(file.size) : undefined} onClick={() => setPicker(true)} />
         <span className="f pg-tl">Presets</span>
         <Seg<PresetKey>
           label="Presets"
@@ -315,6 +315,7 @@ export function ImagesPage() {
             </div>
           </div>
           <UrlCard
+            id="pg-url-image"
             base={base}
             toks={toks}
             path={file?.path ?? null}

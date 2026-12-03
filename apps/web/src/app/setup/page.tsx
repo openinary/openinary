@@ -132,7 +132,7 @@ export default function SetupPage() {
   return (
     <SelfAuthSplit title={passwordLogin ? "Create your account" : "Set up Openinary"}>
       {checkingSetup ? (
-        <AuthSkeleton fields={4} />
+        <AuthSkeleton id="auth-setup" fields={4} />
       ) : (
         <>
           <AuHead

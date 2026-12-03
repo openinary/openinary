@@ -3,10 +3,14 @@
 /** The Assets screen's small dialogs: a name (rename, new folder), a destination (move), a confirmation (delete). */
 import { useStorageLevel } from "@openinary/ui";
 import { useEffect, useRef, useState } from "react";
+import { Skeleton } from "skullet/react";
 
 import { Modal } from "../overlays";
-import { Btn, I, Sk } from "../primitives";
+import { Btn, I } from "../primitives";
 import { type Entry, describe, parentOf } from "./actions";
+
+/** Drawn under the skeleton while a level's folders load. Never shown. */
+const SAMPLE_FOLDERS = ["Product photos", "Campaigns", "Team"].map((name) => ({ name, path: `sample:${name}` }));
 
 const splitExt = (name: string) => {
   const dot = name.lastIndexOf(".");
@@ -126,7 +130,8 @@ export function MoveModal({
   useEffect(() => {
     if (open) setAt("");
   }, [open]);
-  const { data, isLoading, error, refetch } = useStorageLevel(at);
+  const { data, error, refetch } = useStorageLevel(at);
+  const loading = !data && !error;
   // A folder can't go inside itself or below it.
   const moving = new Set(entries.filter((e) => e.kind === "folder").map((e) => e.path));
   const inside = (p: string) => [...moving].some((m) => p === m || p.startsWith(`${m}/`));
@@ -175,6 +180,7 @@ export function MoveModal({
         ))}
       </div>
       <div className="ulist as-mvlist" role="group" aria-label="Folders">
+        <Skeleton loading={loading} id={`move-folders:${at}`} label="Loading folders">
         {at && (
           <button type="button" className="urow" onClick={() => setAt(parentOf(at))}>
             <span className="ficon">
@@ -183,24 +189,17 @@ export function MoveModal({
             <span className="q">Back</span>
           </button>
         )}
-        {isLoading ? (
-          [0, 1, 2].map((k) => (
-            <div key={k} className="urow">
-              <Sk w={24} h={24} r={6} />
-              <Sk w={120 + k * 30} />
-            </div>
-          ))
-        ) : error ? (
+        {error ? (
           <div className="empty">
             Couldn't load the folders.{" "}
             <button type="button" className="q" style={{ textDecoration: "underline" }} onClick={() => refetch()}>
               Try again
             </button>
           </div>
-        ) : !data?.folders.length ? (
+        ) : data && !data.folders.length ? (
           <div className="empty">No folders in here</div>
         ) : (
-          data.folders.map((f) => (
+          (data?.folders ?? SAMPLE_FOLDERS).map((f) => (
             <button
               key={f.path}
               type="button"
@@ -218,6 +217,7 @@ export function MoveModal({
             </button>
           ))
         )}
+        </Skeleton>
       </div>
     </Modal>
   );

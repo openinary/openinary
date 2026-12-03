@@ -70,7 +70,7 @@ export default function InvitePage() {
   if (preview.isPending || options.isPending)
     return (
       <SelfAuthSplit title="Join">
-        <AuthSkeleton fields={2} />
+        <AuthSkeleton id="auth-invite" fields={2} />
       </SelfAuthSplit>
     );
 

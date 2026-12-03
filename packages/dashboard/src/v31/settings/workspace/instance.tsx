@@ -5,10 +5,11 @@
  * running and how to update it, the server's health, and the video queue.
  */
 import { useState } from "react";
+import { Skeleton } from "skullet/react";
 import { toast } from "sonner";
 
 import { Menu, MenuItem } from "../../overlays";
-import { Badge, Btn, I, Meter, More, Sec, Sk } from "../../primitives";
+import { Badge, Btn, I, Meter, More, Sec } from "../../primitives";
 import { SettingsPage } from "../account/frame";
 import { Table } from "./table";
 import { copyText, fmtBytes, shortDate } from "./util";
@@ -42,6 +43,32 @@ export type InstanceHealth = {
   disk: { total: number; used: number } | null | undefined;
 };
 
+// Drawn under the skeletons while loading, never shown.
+const SAMPLE_VERSION: InstanceVersion = {
+  version: "v0.10.0",
+  latest: "v0.10.0",
+  updateAvailable: false,
+  releaseUrl: null,
+  releasedAt: "2026-11-28T00:00:00Z",
+};
+const SAMPLE_HEALTH: InstanceHealth = {
+  api: true,
+  worker: { running: true, processing: 0, max: 2 },
+  queue: { pending: 0, processing: 0, error: 0 },
+  disk: { total: 100e9, used: 40e9 },
+};
+const SAMPLE_JOBS: QueueJob[] = [1, 2, 3].map((i) => ({
+  id: `sample-${i}`,
+  file: "sample-video-file.mp4",
+  detail: "720p",
+  status: "completed",
+  progress: 100,
+  error: null,
+  startedAt: 1_764_000_000_000,
+  completedAt: 1_764_000_042_000,
+  createdAt: 1_764_000_000_000,
+}));
+
 const errorOf = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 const clock = (secs: number) => {
   const s = Math.round(secs);
@@ -66,11 +93,11 @@ function JobStatus({ j }: { j: QueueJob }) {
 }
 
 export function InstanceScreen({
-  version,
+  version: loadedVersion,
   versionLoading,
   versionError,
   onCheck,
-  health,
+  health: loadedHealth,
   jobs,
   jobsLoading,
   jobsError,
@@ -88,6 +115,9 @@ export function InstanceScreen({
   onRetryJobs?: () => void;
   ops: { retry: (id: string) => Promise<unknown>; cancel: (id: string) => Promise<unknown> };
 }) {
+  const version = versionLoading ? SAMPLE_VERSION : loadedVersion;
+  const healthLoading = Object.values(loadedHealth).some((v) => v === undefined);
+  const health = healthLoading ? SAMPLE_HEALTH : loadedHealth;
   // A source build or the "latest" image tag: no release number to compare.
   const dev = !!version && !/^v?\d/.test(version.version);
   const [checking, setChecking] = useState(false);
@@ -162,6 +192,7 @@ export function InstanceScreen({
         </Btn>
       }
     >
+      <Skeleton loading={versionLoading} id="instance-version" label="Loading the version">
       <div className="card">
         <div className="hd ws-inst">
           <span className="ficon ws-upmark">
@@ -169,18 +200,12 @@ export function InstanceScreen({
           </span>
           <div style={{ minWidth: 0 }}>
             <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-              {versionLoading ? (
-                <Sk w={110} h={14} />
-              ) : (
-                <b>{dev ? "Development build" : `Version ${version?.version ?? "unknown"}`}</b>
-              )}
+              <b>{dev ? "Development build" : `Version ${version?.version ?? "unknown"}`}</b>
               {version?.updateAvailable && <span className="tag amber">{version.latest} available</span>}
               {version && !dev && !version.updateAvailable && version.latest && <span className="tag green">Up to date</span>}
             </div>
             <div className="q" style={{ fontSize: 12 }}>
-              {versionLoading ? (
-                <Sk w={80} h={10} />
-              ) : versionError ? (
+              {versionError && !versionLoading ? (
                 "Couldn't read the version"
               ) : version?.latest === null ? (
                 "GitHub didn't answer: the latest release is unknown"
@@ -224,18 +249,18 @@ export function InstanceScreen({
           </div>
         )}
       </div>
+      </Skeleton>
 
       <Sec title="Health" />
+      <Skeleton loading={healthLoading} id="instance-health" label="Loading health">
       <div className="card stats">
         {health1(
           "API",
-          health.api === undefined ? <Sk w={70} h={18} /> : health.api ? <Badge dot="var(--green)">Healthy</Badge> : <Badge dot="var(--red)">Not answering</Badge>,
+          health.api ? <Badge dot="var(--green)">Healthy</Badge> : <Badge dot="var(--red)">Not answering</Badge>,
         )}
         {health1(
           "Video worker",
-          health.worker === undefined ? (
-            <Sk w={70} h={18} />
-          ) : !health.worker ? (
+          !health.worker ? (
             <Badge dot="var(--ink4)">Unknown</Badge>
           ) : health.worker.running ? (
             <Badge dot="var(--green)">
@@ -247,9 +272,7 @@ export function InstanceScreen({
         )}
         {health1(
           "Queue",
-          health.queue === undefined ? (
-            <Sk w={70} h={18} />
-          ) : !health.queue ? (
+          !health.queue ? (
             <Badge dot="var(--ink4)">Unknown</Badge>
           ) : health.queue.error ? (
             <Badge dot="var(--amber)">{health.queue.error} failed</Badge>
@@ -264,11 +287,7 @@ export function InstanceScreen({
             Disk
             <span className="f num">{health.disk ? `${diskP}%` : ""}</span>
           </div>
-          {health.disk === undefined ? (
-            <div style={{ marginTop: 16 }}>
-              <Sk w="100%" h={4} />
-            </div>
-          ) : health.disk ? (
+          {health.disk ? (
             <>
               <div style={{ marginTop: 16 }}>
                 <Meter p={diskP} color={diskP >= 90 ? "var(--red)" : diskP >= 75 ? "var(--amber)" : "var(--acc)"} />
@@ -284,6 +303,7 @@ export function InstanceScreen({
           )}
         </div>
       </div>
+      </Skeleton>
 
       <Sec
         title="Video queue"
@@ -325,11 +345,14 @@ export function InstanceScreen({
               ),
           },
           { h: "Started", w: "100px", r: true, cell: (j) => <span className="q num">{j.startedAt ? hhmm(j.startedAt) : "-"}</span> },
-          { h: "", w: "28px", sk: 0, cell: menu },
+          { h: "", w: "28px", cell: menu },
         ]}
         rows={jobs}
         rowKey={(j) => j.id}
         loading={jobsLoading}
+        sample={SAMPLE_JOBS}
+        id="instance-jobs"
+        label="Loading the video queue"
         error={jobsError}
         onRetry={onRetryJobs}
         empty="No video has been processed yet."

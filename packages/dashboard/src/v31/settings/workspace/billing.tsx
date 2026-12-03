@@ -7,6 +7,7 @@
  * Cloud computes the figures (Autumn, PAYG rules); this draws them.
  */
 import { useState } from "react";
+import { Skeleton } from "skullet/react";
 
 import { Btn, cx, I, Meter, Sec, Seg, Sk } from "../../primitives";
 import { useViewport } from "../../viewport";
@@ -21,6 +22,15 @@ const COLORS: Record<string, [string, string]> = {
   video_processing_seconds: ["#14b8a6", "#0f766e"],
   cdn_requests: ["#f59e0b", "#b45309"],
 };
+
+// Drawn under the skeletons while loading, never shown: a period half way through, with some usage each day.
+const SAMPLE_PERIOD: BillPeriod = {
+  labels: Array.from({ length: 30 }, (_, i) => `Nov ${i + 1}`),
+  today: 18,
+  start: "Nov 1",
+  end: "Nov 30",
+};
+const SAMPLE_DAILY = Array.from({ length: 19 }, (_, i) => 20 + ((i * 29) % 90));
 
 export const usd = (x: number) => (x > 0 && x < 0.01 ? "<$0.01" : `$${x.toFixed(2)}`);
 
@@ -89,9 +99,9 @@ export function BillingScreen({
   onRetry,
   plan,
   canBill,
-  period,
-  features,
-  spend,
+  period: loadedPeriod,
+  features: loadedFeatures,
+  spend: loadedSpend,
   payment,
   callout,
   paygEstimate,
@@ -121,6 +131,11 @@ export function BillingScreen({
   pricingUrl: string;
 }) {
   const vp = useViewport();
+  // While loading, the real markup is drawn from sample days under the skeleton.
+  const period = loading ? (loadedPeriod ?? SAMPLE_PERIOD) : loadedPeriod;
+  const features = loading ? loadedFeatures.map((f) => ({ ...f, daily: f.daily.length ? SAMPLE_DAILY : [] })) : loadedFeatures;
+  const spend =
+    loading && loadedSpend ? { ...loadedSpend, daily: Object.fromEntries(features.map((f) => [f.id, SAMPLE_DAILY])) } : loadedSpend;
   const tabs: [string, string][] = [...(plan.metered ? ([["spend", "Spend"]] as [string, string][]) : []), ...features.map((f) => [f.id, f.tab] as [string, string])];
   const tightest = [...features].filter((f) => f.granted && f.resets).sort((a, b) => b.used / (b.granted || 1) - a.used / (a.granted || 1))[0];
   const [picked, setPicked] = useState<string | null>(null);
@@ -249,33 +264,22 @@ export function BillingScreen({
     );
   };
 
-  const skStat = (k: number) => (
-    <div key={k} className="stat">
-      <Sk w="50%" h={11} />
-      <div style={{ marginTop: 8 }}>
-        <Sk w="40%" h={16} />
-      </div>
-      <div style={{ marginTop: 10 }}>
-        <Sk w="70%" h={10} />
-      </div>
-    </div>
-  );
-
   const planCard = (
+    <Skeleton loading={loading} id="billing-plan" label="Loading your plan">
     <div className="card">
       <div className="hd ws-planhd">
         <div style={{ minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            {loading ? <Sk w={90} h={15} /> : <b style={{ fontSize: 14, fontWeight: 600 }}>{plan.name}</b>}
-            {!loading && <span className="tag blue">Current plan</span>}
+            <b style={{ fontSize: 14, fontWeight: 600 }}>{plan.name}</b>
+            <span className="tag blue">Current plan</span>
           </div>
           <div className="q" style={{ marginTop: 4 }}>
-            {loading ? <Sk w={220} h={11} /> : plan.desc}
+            {plan.desc}
           </div>
         </div>
         <div className="ws-planacts">
-          {!loading && plan.aside && <span className="q">{plan.aside}</span>}
-          {!loading && !plan.metered && canBill && onUpgrade && !callout?.action && (
+          {plan.aside && <span className="q">{plan.aside}</span>}
+          {!plan.metered && canBill && onUpgrade && !callout?.action && (
             <Btn v="pri" onClick={onUpgrade}>
               Enable pay as you go
             </Btn>
@@ -283,9 +287,7 @@ export function BillingScreen({
         </div>
       </div>
       <div className="stats" style={{ borderTop: "1px solid var(--line2)" }}>
-        {loading
-          ? [0, 1, 2, 3].map(skStat)
-          : plan.metered && spend
+        {plan.metered && spend
             ? [
                 <div key="u" className="stat">
                   <div className="k">Usage so far</div>
@@ -328,6 +330,7 @@ export function BillingScreen({
             : features.map(freeCell)}
       </div>
     </div>
+    </Skeleton>
   );
 
   // ---- the feature table
@@ -346,7 +349,9 @@ export function BillingScreen({
       ]}
       rows={loading ? undefined : features}
       loading={loading}
-      skRows={4}
+      sample={features}
+      id="billing-features"
+      label="Loading usage"
       rowKey={(f) => f.id}
       onRow={(f) => setPicked(f.id)}
       foot={
@@ -393,7 +398,9 @@ export function BillingScreen({
       ]}
       rows={loading ? undefined : features}
       loading={loading}
-      skRows={4}
+      sample={features}
+      id="billing-limits"
+      label="Loading usage"
       rowKey={(f) => f.id}
       onRow={(f) => setPicked(f.id)}
       foot={
@@ -449,20 +456,10 @@ export function BillingScreen({
         meta={period ? `${period.start} to ${period.end}` : undefined}
         acts={tabs.length > 0 && <Seg options={tabs} value={tab} onChange={setPicked} label="Usage" className="ws-billseg" />}
       />
+      <Skeleton loading={loading} id="billing-chart" label="Loading usage">
       <div className="tray nohead">
         <div className="tb" style={{ padding: "16px 18px 12px" }}>
-          {loading ? (
-            <>
-              <Sk w={80} h={16} />
-              <div style={{ height: 170 + 22 + 24, display: "flex", alignItems: "flex-end", gap: 4, paddingLeft: 34, marginTop: 12 }} aria-hidden>
-                {Array.from({ length: 31 }, (_, i) => (
-                  <span key={i} style={{ flex: 1 }}>
-                    <Sk w="100%" h={i < 19 ? 20 + ((i * 29) % 90) : 6} r={2} />
-                  </span>
-                ))}
-              </div>
-            </>
-          ) : !period ? (
+          {!period ? (
             <div className="empty">The chart appears once this period has a day of usage.</div>
           ) : (
             <>
@@ -511,6 +508,7 @@ export function BillingScreen({
           )}
         </div>
       </div>
+      </Skeleton>
       <Sec title={plan.metered ? "By feature" : "Your limits"} />
       {featTable}
       <Sec title="Invoices" />
