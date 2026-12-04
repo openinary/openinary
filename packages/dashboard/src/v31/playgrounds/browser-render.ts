@@ -219,8 +219,8 @@ export function useBrowserPoster(src: string | null, at: number | null, width: n
  * One Videos playground rendition (w_, so_/eo_, f_), encoded in the browser
  * with Mediabunny (WebCodecs), the library the Cloud's video thumbnails use.
  * Reads the source by byte ranges from the URL the stage already streams.
- * Never uploaded: the copied URL still has the engine make the real one.
- * Same codec and constant quality as the engine's default, so its size is a fair estimate.
+ * The Cloud then stores it as that URL's rendition, so the container never runs for it.
+ * Same codecs as the engine, at bitrates near its default sizes.
  */
 export async function renditionInBrowser(
   src: string,
@@ -272,66 +272,35 @@ export async function renditionInBrowser(
   }
 }
 
-export type LocalRendition =
-  | { kind: "processing"; progress: number }
-  | { kind: "ready"; size: number; src: string }
-  | { kind: "failed"; error: string };
-
-const STORE = "playground-renditions";
-const storeKey = (scope: string, key: string) =>
-  `${location.origin}/__rendition?src=${encodeURIComponent(scope)}&seg=${encodeURIComponent(key)}`;
+export type LocalRendition = { kind: "processing"; progress: number } | { kind: "failed"; error: string };
 
 /**
- * Renditions encoded here, by transform segment, for the source at `scope`. Kept in this browser's
- * Cache Storage so they survive a reload; never uploaded.
+ * Renditions being encoded here, by transform segment, for the source at `scope`. `save` stores each
+ * finished one where its URL serves it; once saved the server's status takes over.
  */
-// ponytail: entries outlive a deleted or replaced file; add a sweep if the cache ever grows noticeably.
-export function useBrowserRenditions(scope: string | null) {
+export function useBrowserRenditions(scope: string | null, save: (key: string, blob: Blob) => Promise<void>) {
   const [byKey, setByKey] = useState<Record<string, LocalRendition>>({});
-  const live = useRef({ urls: [] as string[], ctrls: [] as AbortController[] });
+  const ctrls = useRef<AbortController[]>([]);
   useEffect(() => {
     setByKey({});
-    const cur = live.current;
-    let gone = false;
-    if (scope && typeof caches !== "undefined") {
-      void (async () => {
-        const cache = await caches.open(STORE);
-        for (const req of await cache.keys()) {
-          const u = new URL(req.url);
-          if (u.searchParams.get("src") !== scope) continue;
-          const blob = await (await cache.match(req))?.blob();
-          if (!blob || gone) continue;
-          const url = URL.createObjectURL(blob);
-          cur.urls.push(url);
-          const key = u.searchParams.get("seg") ?? "";
-          setByKey((m) => (m[key] ? m : { ...m, [key]: { kind: "ready", size: blob.size, src: url } }));
-        }
-      })().catch(() => {});
-    }
     return () => {
-      gone = true;
-      for (const c of cur.ctrls) c.abort();
-      for (const u of cur.urls) URL.revokeObjectURL(u);
-      live.current = { urls: [], ctrls: [] };
+      for (const c of ctrls.current) c.abort();
+      ctrls.current = [];
     };
   }, [scope]);
 
   const generate = async (key: string, opts: Parameters<typeof renditionInBrowser>[1]) => {
     if (!scope) return;
     const ctrl = new AbortController();
-    live.current.ctrls.push(ctrl);
-    const set = (r: LocalRendition) => !ctrl.signal.aborted && setByKey((m) => ({ ...m, [key]: r }));
+    ctrls.current.push(ctrl);
+    const set = (r: LocalRendition | null) =>
+      !ctrl.signal.aborted &&
+      setByKey(({ [key]: _, ...m }) => (r ? { ...m, [key]: r } : m));
     set({ kind: "processing", progress: 0 });
     try {
       const blob = await renditionInBrowser(scope, opts, (progress) => set({ kind: "processing", progress }), ctrl.signal);
-      if (typeof caches !== "undefined")
-        await caches
-          .open(STORE)
-          .then((c) => c.put(storeKey(scope, key), new Response(blob, { headers: { "content-type": blob.type } })))
-          .catch(() => {});
-      const url = URL.createObjectURL(blob);
-      live.current.urls.push(url);
-      set({ kind: "ready", size: blob.size, src: url });
+      await save(key, blob);
+      set(null);
     } catch (e) {
       set({ kind: "failed", error: e instanceof Error ? e.message : "Encoding failed" });
     }

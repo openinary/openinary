@@ -2,7 +2,9 @@
 // the client-generated dashboard thumbnails.
 
 import {
+  determineOutputFormat,
   extOf,
+  legacyCloudKey,
   FOLDER_SUMMARIES_MAX_PATHS,
   type FolderSummary,
   isTransformableImageExt,
@@ -25,6 +27,7 @@ import {
   DASHBOARD_THUMB_FORMAT,
   thumbnailCacheKey,
 } from "../cdn/dashboard-thumbs.js";
+import { resolveStatusTarget } from "../cdn/overlay.js";
 import * as r2 from "../r2-storage.js";
 import { parseLevelList, parseList, storageFilePath } from "./params.js";
 import { type App, type Ctx, mediaOf, tenantOf } from "./tenant.js";
@@ -205,6 +208,7 @@ export function storageRoutes(app: App): void {
   app.post("/storage/*", async (c) => {
     const requestPath = new URL(c.req.url).pathname;
     if (requestPath.endsWith("/thumbnail")) return uploadThumbnail(c, requestPath);
+    if (requestPath.endsWith("/rendition")) return uploadRendition(c, requestPath);
     const filePath = storageFilePath(requestPath, /\/(copy|move)$/);
     if (requestPath.endsWith("/copy")) return answer(c, await copyPath(tenantOf(c), filePath));
     if (!requestPath.endsWith("/move")) return c.notFound();
@@ -241,4 +245,43 @@ async function uploadThumbnail(c: Ctx, requestPath: string): Promise<Response> {
     customMetadata: { [ORIGINAL_PATH_METADATA]: encodeURIComponent(fullPath) },
   });
   return c.json({ success: true });
+}
+
+// The Videos playground's transforms and nothing else: its three widths, a
+// trim, a container format. Anything wider is a real transform, the engine's.
+const RENDITION_TOKEN = /^(w_(640|1280|1920)|so_\d{1,5}(\.\d)?|eo_\d{1,5}(\.\d)?|f_(mp4|webm))$/;
+const RENDITION_MAX_BYTES = 100 * 1024 * 1024;
+
+// POST /storage/*/rendition { segment, video } - a Videos playground rendition
+// the browser encoded (Mediabunny), written into the transform cache under
+// the key cdn/serve.ts and /video-status look up for that segment, so the
+// URL serves it from R2 and the container is never woken. Same footing as
+// /thumbnail: never metered, since no transform ran on our side.
+// ponytail: every trim is its own key, so a file can hold many of these;
+// count them per file if that is ever abused.
+async function uploadRendition(c: Ctx, requestPath: string): Promise<Response> {
+  const filePath = storageKey(storageFilePath(requestPath, /\/rendition$/));
+  if (isRefusal(filePath)) return badRequest(c, filePath.refused.message);
+  if (!isVideoExt(extOf(filePath))) return badRequest(c, "Unsupported file type");
+  const form = await c.req.formData();
+  const segment = form.get("segment");
+  const video = form.get("video");
+  if (typeof segment !== "string" || !segment.split(",").every((t) => RENDITION_TOKEN.test(t)))
+    return badRequest(c, "Unsupported rendition");
+  if (!(video instanceof File)) return badRequest(c, 'Missing "video" rendition');
+  const format = determineOutputFormat(extOf(filePath), /(?:^|,)f_(\w+)/.exec(segment)?.[1]).format;
+  if (video.type !== `video/${format}`) return badRequest(c, `The rendition must be ${format}`);
+  const bucket = await mediaOf(c);
+  const tenantRoot = c.get("tenantRoot");
+  const original = await r2.getOriginalMetadata(bucket, tenantRoot, filePath);
+  if (!original) return notFound(c, "File not found");
+  // A rendition never outweighs its source by much; this caps what one upload can store.
+  if (video.size === 0 || video.size > Math.min(RENDITION_MAX_BYTES, original.size * 2))
+    return badRequest(c, "Rendition too large");
+  const { filePath: fullPath, params } = resolveStatusTarget(tenantRoot, `${segment}/${filePath}`);
+  await bucket.put(legacyCloudKey(fullPath, params), await video.arrayBuffer(), {
+    httpMetadata: { contentType: video.type },
+    customMetadata: { [ORIGINAL_PATH_METADATA]: encodeURIComponent(fullPath) },
+  });
+  return c.json({ success: true, size: video.size });
 }

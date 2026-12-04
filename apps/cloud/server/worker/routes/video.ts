@@ -32,15 +32,12 @@ async function videoStatusResponse(
     tenantRoot,
     clientPath,
   );
+  // The derivative first: one in R2 is ready, whatever an older job says (a
+  // playground rendition the browser encoded has no job, or a failed one).
+  if (await env.MEDIA_BUCKET.head(legacyCloudKey(filePath, params)))
+    return Response.json(VIDEO_STATUS_CACHED);
   const job = await findVideoJob(filePath, jobParams);
-
-  if (!job) {
-    const cached = await env.MEDIA_BUCKET.head(
-      legacyCloudKey(filePath, params),
-    );
-    if (cached) return Response.json(VIDEO_STATUS_CACHED);
-    return Response.json(VIDEO_STATUS_NO_JOB, { status: 404 });
-  }
+  if (!job) return Response.json(VIDEO_STATUS_NO_JOB, { status: 404 });
 
   const estimate =
     job.status === "pending" || job.status === "processing"

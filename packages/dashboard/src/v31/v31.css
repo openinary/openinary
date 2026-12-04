@@ -562,7 +562,7 @@ button.chip{cursor:pointer;font:inherit;font-size:12px}
 .ph .btn .i,.sh1 .btn .i,.toolbar .btn .i,.modal .mf .btn .i,.ob .btn .i,.au .btn .i{width:13px;height:13px}
 .ph .btn.ic,.sh1 .btn.ic,.toolbar .btn.ic,.modal .mh .btn.ic,.ob .btn.ic,.au .btn.ic{width:25.5px;padding:0}
 
-/* Video timeline (2026-12-03): Cap's mechanics (trim grips, playhead label, trim to playhead, zoom, keys) in the dashboard's own style.
+/* Video timeline (2026-12-03): Cap's mechanics (trim grips, playhead label, trim to playhead, keys) in the dashboard's own style.
    One control row of 27 px items above a light filmstrip; the strip keeps the tray's 14 px inset on both sides. */
 .i-minus{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E")}
 .tl-bar{display:flex;align-items:center;gap:6px;height:47px;padding:0 14px;border-top:1px solid var(--line2)}
@@ -570,13 +570,11 @@ button.chip{cursor:pointer;font:inherit;font-size:12px}
 .tl-bar .btn.ic{width:27px;padding:0}
 .tl-bar .btn .i{width:13px;height:13px}
 .tl-time{min-width:96px;margin-left:4px;font-size:12px;line-height:27px}
-.tl-sep{width:1px;height:16px;background:var(--line);margin:0 6px 0 2px}
 .tl-kept{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:12px;line-height:27px}
 .tl-kept .f{font-size:12px}
 .tl-x{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:4px;color:var(--ink3)}
 .tl-x:hover{background:var(--hov-ghost);color:var(--ink)}
 .tl-x .i{width:12px;height:12px}
-.tl-zoom{margin-left:10px}
 .tl{display:block;padding:0;border-top:0}
 .tl-scroll{overflow-x:auto;overflow-y:hidden;padding:24px 14px 14px;scrollbar-width:thin;scrollbar-color:var(--line3) transparent}
 .tl-strip{height:44px;min-width:100%;transition:width .22s cubic-bezier(.2,.7,.2,1)}

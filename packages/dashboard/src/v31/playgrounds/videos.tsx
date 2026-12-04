@@ -93,13 +93,11 @@ export function VideosPage() {
   const [s, setS] = useState<VidState>({ preset: "web", rend: "720p", fmt: "auto", poster: false, tt: 5, so: 0, eo: null });
   const [tab, setTab] = useState<CodeTab>("url");
   const [dur, setDur] = useState<number | null>(null);
-  const [zoom, setZoomState] = useState(1);
   const [playing, setPlaying] = useState(false);
   const [dragging, setDragging] = useState(false);
 
   const vidRef = useRef<HTMLVideoElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
   const labRef = useRef<HTMLSpanElement>(null);
   const curRef = useRef<HTMLSpanElement>(null);
@@ -149,7 +147,15 @@ export function VideosPage() {
     })),
   });
   // On the Cloud, Generate encodes in the browser: a job would wake the container.
-  const local = useBrowserRenditions(previewInBrowser && base && file ? deliveryUrl(base, "", file.path) : null);
+  const local = useBrowserRenditions(previewInBrowser && base && file ? deliveryUrl(base, "", file.path) : null, async (seg, blob) => {
+    // Stored as the URL's rendition in the active bucket: every browser sees it Ready, and the URL serves it.
+    const form = new FormData();
+    form.append("segment", seg);
+    form.append("video", blob, `rendition.${blob.type.split("/")[1]}`);
+    const r = await fetchImpl(`${apiBaseUrl}/storage/${encodePath(file!.path)}/rendition`, { method: "POST", body: form });
+    if (!r.ok) throw new Error(((await r.json().catch(() => null)) as { message?: string } | null)?.message ?? "Saving the rendition failed");
+    await queryClient.invalidateQueries({ queryKey: statusKey(seg) });
+  });
   const [generating, setGenerating] = useState<string | null>(null);
   const generate = async (seg: string, rend: Rend) => {
     if (!base || !file) return;
@@ -181,12 +187,7 @@ export function VideosPage() {
   // and the source until then, which is what makes trimming instant.
   const outReady = !s.poster && current?.kind === "ready" && rendSegs[selIdx] === seg;
   const srcUrl = base && file ? deliveryUrl(base, "", file.path) : null;
-  const playUrl =
-    outReady && mineSel?.kind === "ready"
-      ? mineSel.src
-      : outReady && base && file
-        ? deliveryUrl(base, seg, file.path)
-        : srcUrl;
+  const playUrl = outReady && base && file ? deliveryUrl(base, seg, file.path) : srcUrl;
   const offset = outReady && trimmed ? s.so : 0;
   // On the Cloud the frame is drawn here from the source: extracting it would wake the container.
   const served = useTransformed(!previewInBrowser && s.poster && base && file ? deliveryUrl(base, seg, file.path) : null);
@@ -252,32 +253,17 @@ export function VideosPage() {
     }
   }, [eoEff, s.so, s.poster, seek]);
 
-  const setIn = () => {
-    const t = Math.floor(ph.current);
-    change({ so: Math.min(t, Math.floor(eoEff) - 1) }, "so", String(t));
+  // Whole seconds, at least one kept; an end at the video's end is no end at all.
+  const setStart = (t: number) => change({ so: clamp(Math.floor(t), 0, Math.floor(eoEff) - 1) }, "so", String(t));
+  const setEnd = (t: number) => {
+    const e = Math.ceil(t);
+    change({ eo: e >= Math.floor(D) ? null : Math.max(e, s.so + 1) }, "eo", String(t));
   };
-  const setOut = () => {
-    const t = Math.ceil(ph.current);
-    change({ eo: t >= Math.floor(D) ? null : Math.max(t, s.so + 1) }, "eo", String(t));
-  };
-  const setZoom = (z: number) => {
-    const strip = stripRef.current;
-    const sc = scrollRef.current;
-    setZoomState(z);
-    if (!strip || !sc || !D) return;
-    // Keep the playhead where it is on screen while the strip widens.
-    const anchor = (ph.current / D) * strip.offsetWidth - sc.scrollLeft;
-    const t0 = performance.now();
-    const keep = () => {
-      sc.scrollLeft = (ph.current / D) * strip.offsetWidth - anchor;
-      if (performance.now() - t0 < 260) requestAnimationFrame(keep);
-    };
-    requestAnimationFrame(keep);
-  };
-
-  // Keyboard: Space plays, I / O trim to the playhead, + / - zoom, arrows step a second.
-  const keys = useRef({ togglePlay, setIn, setOut, setZoom, seek, zoom, D });
-  keys.current = { togglePlay, setIn, setOut, setZoom, seek, zoom, D };
+  const setIn = () => setStart(ph.current);
+  const setOut = () => setEnd(ph.current);
+  // Keyboard: Space plays, I / O trim to the playhead, arrows step a second.
+  const keys = useRef({ togglePlay, setIn, setOut, seek, D });
+  keys.current = { togglePlay, setIn, setOut, seek, D };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
@@ -290,8 +276,6 @@ export function VideosPage() {
         k.togglePlay();
       } else if (e.key === "i" || e.key === "I") k.setIn();
       else if (e.key === "o" || e.key === "O") k.setOut();
-      else if (e.key === "+" || e.key === "=") k.setZoom(Math.min(4, k.zoom * 2));
-      else if (e.key === "-") k.setZoom(Math.max(1, k.zoom / 2));
       else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault();
         k.seek(clamp(ph.current + (e.key === "ArrowLeft" ? -1 : 1), 0, k.D));
@@ -400,6 +384,13 @@ export function VideosPage() {
               />
             </div>
             <div className="ctrl">
+              <div className="ch">Trim</div>
+              <div className="pg-two">
+                <TimeField k="Start" label="Trim start, I trims to the playhead" value={s.so} disabled={!D} onChange={setStart} />
+                <TimeField k="End" label="Trim end, O trims to the playhead" value={eoEff} disabled={!D} onChange={setEnd} />
+              </div>
+            </div>
+            <div className="ctrl">
               <div className="ch">Poster frame</div>
               <label className="pg-tg">
                 Return an image
@@ -487,13 +478,6 @@ export function VideosPage() {
                   <span ref={curRef}>0:00.00</span>
                   <span className="f"> / {D ? mmss(D) : "0:00"}</span>
                 </span>
-                <span className="tl-sep" />
-                <Btn title="Trim start to the playhead (I)" disabled={!D} onClick={setIn}>
-                  Start here
-                </Btn>
-                <Btn title="Trim end to the playhead (O)" disabled={!D} onClick={setOut}>
-                  End here
-                </Btn>
                 <span className="tl-kept">
                   <span className="f">Kept</span> <span className="mono num">{mmss(Math.max(0, eoEff - s.so))}</span>
                   {trimmed && (
@@ -502,25 +486,12 @@ export function VideosPage() {
                     </button>
                   )}
                 </span>
-                <span className="tl-zoom">
-                  <Seg
-                    label="Zoom"
-                    options={[
-                      ["1", "Fit"],
-                      ["2", "2×"],
-                      ["4", "4×"],
-                    ]}
-                    value={String(zoom)}
-                    onChange={(z) => setZoom(Number(z))}
-                  />
-                </span>
               </div>
               <div className="tl">
-                <div className="tl-scroll" ref={scrollRef}>
+                <div className="tl-scroll">
                   <div
                     ref={stripRef}
                     className={cx("tl-strip", dragging && "dragging", !D && "pg-off")}
-                    style={{ width: `${zoom * 100}%` }}
                     onPointerDown={onDown}
                     onPointerMove={onMove}
                     onPointerUp={onUp}
@@ -566,7 +537,7 @@ export function VideosPage() {
             <div className="tb">
               {rendKeys.map((r, i) => {
                 const q = statuses[i];
-                // Encoded here (Cloud) wins over the server's answer, which only covers real renditions.
+                // Being encoded here (Cloud) wins over the server's answer until it is saved.
                 const mine = local.get(rendSegs[i]);
                 const st = mine ?? q?.data;
                 const size = st?.kind === "ready" ? st.size : null;
@@ -593,7 +564,7 @@ export function VideosPage() {
                       ) : !mine && q?.isError ? (
                         <Badge dot="var(--red)">Unavailable</Badge>
                       ) : st?.kind === "ready" ? (
-                        <Badge dot="var(--green)">{mine ? "Ready · preview" : "Ready"}</Badge>
+                        <Badge dot="var(--green)">Ready</Badge>
                       ) : st?.kind === "processing" ? (
                         <Badge dot="var(--acc)" className="num">Processing · {String(Math.min(99, Math.round(st.progress))).padStart(2, "0")}%</Badge>
                       ) : st?.kind === "failed" ? (
@@ -699,4 +670,34 @@ function useFilmstrip(src: string | null, dur: number | null, n = 12) {
     };
   }, [src, dur, n]);
   return frames;
+}
+
+/** A time in m:ss (or plain seconds), committed on blur or Enter. */
+function TimeField({ k, label, value, disabled, onChange }: { k: string; label: string; value: number; disabled: boolean; onChange: (t: number) => void }) {
+  const [text, setText] = useState(mmss(value));
+  useEffect(() => setText(mmss(value)), [value]);
+  const commit = () => {
+    const [m, sec] = text.includes(":") ? text.split(":") : ["0", text];
+    const t = Number(m) * 60 + Number(sec);
+    if (text.trim() !== "" && Number.isFinite(t) && t !== value) onChange(t);
+    else setText(mmss(value));
+  };
+  return (
+    <label className="input pg-num">
+      <span className="k">{k}</span>
+      <input
+        className="v31-bare num mono"
+        inputMode="numeric"
+        aria-label={label}
+        title={label}
+        disabled={disabled}
+        value={disabled ? "" : text}
+        onChange={(e) => setText(e.target.value.replace(/[^\d:]/g, ""))}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") commit();
+        }}
+      />
+    </label>
+  );
 }

@@ -7,6 +7,7 @@
 .pg-hide{display:none}
 .pg-mt{margin-top:12px}
 .pg-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.pg-two:last-child{margin-bottom:0}
 .pg-tl{margin-left:8px;font-size:13px}
 .pg-tl0{font-size:13px}
 .pg-stack{display:flex;flex-direction:column;gap:16px;min-width:0}
