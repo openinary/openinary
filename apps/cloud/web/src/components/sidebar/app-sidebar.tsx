@@ -29,7 +29,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Skeleton } from "skullet/react";
 
-import { Logo } from "@/components/logo";
 import { useBucketSwitch } from "@/components/sidebar/bucket-switch-context";
 import { UpgradeCard } from "@/components/sidebar/upgrade-card";
 import { useAccount } from "@/hooks/use-account";
@@ -108,7 +107,7 @@ export function AppSidebar() {
     return <SidebarSettings backHref="/get-started" groups={groups} account={<Account />} />;
   return (
     <SidebarApp
-      brand={<Logo markOnly className="size-[18px]" />}
+      brand={<img src="/icon.svg" alt="" width={16} height={16} />}
       onSearch={openQuickActions}
       notice={<UpgradeCard />}
       footer={
