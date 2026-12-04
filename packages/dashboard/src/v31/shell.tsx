@@ -6,7 +6,7 @@
  * frame, optional detail panel); tablet and mobile put the frame alone on
  * screen and the sidebar in a drawer.
  */
-import { createContext, forwardRef, useContext, useEffect, useState } from "react";
+import { createContext, forwardRef, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { useDashboard } from "../adapter";
 import { useHydrated } from "../hooks/use-hydrated";
@@ -56,6 +56,7 @@ export function Shell({
   const [anim, setAnim] = useState(false);
   const { usePathname } = useDashboard();
   const pathname = usePathname();
+  useModeSwitch(pathname.startsWith("/settings"));
 
   useEffect(() => {
     setFoldedState(localStorage.getItem(FOLD_KEY) === "1");
@@ -125,6 +126,45 @@ export function Shell({
     </ShellDetailContext.Provider>
       </ShellContext.Provider>
   );
+}
+
+/**
+ * App to Settings and back: a drill-down, as iOS Settings or a nested menu. The
+ * two sidebars move as one strip across the column, the old one leaving as the
+ * new one arrives: Settings comes in from the right, the app comes back from the
+ * left. Reduced motion: a cross-fade in place. The page changes like any navigation.
+ */
+function useModeSwitch(settings: boolean) {
+  const prev = useRef(settings);
+  const snap = useRef<Element | null>(null);
+  useLayoutEffect(() => {
+    const wrap = document.querySelector(".v31-sidewrap");
+    const side = wrap?.querySelector(":scope > .side");
+    if (prev.current !== settings && wrap && side && snap.current) {
+      const old = snap.current as HTMLElement;
+      old.classList.add("v31-sideold");
+      old.setAttribute("aria-hidden", "true");
+      old.inert = true;
+      wrap.append(old);
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const d = settings ? 100 : -100;
+      const t = still
+        ? { duration: 200, easing: "ease" }
+        : { duration: 340, easing: "cubic-bezier(.32,.72,0,1)" };
+      side.animate(
+        still ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: `translateX(${d}%)` }, { transform: "none" }],
+        t,
+      );
+      old
+        .animate(still ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: "none" }, { transform: `translateX(${-d}%)` }], {
+          ...t,
+          fill: "forwards",
+        })
+        .finished.then(() => old.remove(), () => old.remove());
+    }
+    prev.current = settings;
+    snap.current = side?.cloneNode(true) as Element | null;
+  });
 }
 
 /** Children mounted on the client only, so their skeletons recall last visit's shape. */

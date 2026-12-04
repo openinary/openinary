@@ -1256,6 +1256,8 @@ a.mi{color:inherit}
 /* The sidebar's column on desktop (folds to 0); the .side inside fills it. */
 .v31-sidewrap{overflow:hidden;min-width:0;display:flex;flex-direction:column;height:100vh}
 .v31-sidewrap > .side{flex:1;min-height:0}
+.v31-sidewrap{position:relative}
+.v31-sidewrap > .v31-sideold{position:absolute;inset:0;pointer-events:none}
 .crumb{white-space:nowrap}
 .crumb .trunc{min-width:0}
 
