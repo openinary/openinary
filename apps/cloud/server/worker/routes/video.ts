@@ -18,7 +18,8 @@ import { resolveStatusTarget } from "../cdn/overlay.js";
 import { videoProcessingEstimate } from "../processing-eta.js";
 import { fileVideoJobs, findVideoJob, tenantVideoJobs } from "../video-jobs.js";
 import { decodeSegment } from "../cdn/path.js";
-import { type App, requireTenant } from "./tenant.js";
+import { browserRenditions, renditionParams } from "../browser-renditions.js";
+import { type App, mediaOf, requireTenant } from "./tenant.js";
 
 // Same answers as the self-hosted video status route: job status if a job
 // exists, else "completed" if a cached transform already exists in R2, else
@@ -252,8 +253,24 @@ export function videoRoutes(app: App): void {
     const path = c.req.query("path");
     if (!path) return c.json({ error: "path is required" }, 400);
     const limit = Math.min(200, Math.max(1, Number(c.req.query("limit")) || 50));
-    const rows = await fileVideoJobs(`${c.get("tenantRoot")}/${path}`, limit);
-    const jobs = rows.map((j) => ({
+    const fullPath = `${c.get("tenantRoot")}/${path}`;
+    const [rows, saved] = await Promise.all([fileVideoJobs(fullPath, limit), browserRenditions(await mediaOf(c), fullPath)]);
+    // The playground's browser-encoded renditions read as completed jobs that took no server time.
+    const browser = saved.map((r) => ({
+      id: `browser:${r.segment}`,
+      file_path: path,
+      params_json: JSON.stringify(renditionParams(r.segment)),
+      status: "completed" as const,
+      priority: 0,
+      progress: 100,
+      error: null,
+      created_at: r.savedAt,
+      started_at: null,
+      completed_at: r.savedAt,
+      source: "browser" as const,
+      size: r.size,
+    }));
+    const engine = rows.map((j) => ({
       id: j.id,
       file_path: path,
       params_json: j.paramsJson,
@@ -265,6 +282,7 @@ export function videoRoutes(app: App): void {
       started_at: j.startedAt,
       completed_at: j.completedAt,
     }));
+    const jobs = [...browser, ...engine].sort((a, b) => b.created_at - a.created_at).slice(0, limit);
     return c.json({ jobs, limit, offset: 0, count: jobs.length });
   });
 }

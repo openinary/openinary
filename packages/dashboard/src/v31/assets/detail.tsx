@@ -16,7 +16,7 @@ import { useDeliveryBase } from "../../hooks/use-delivery-base";
 import { ROUTES } from "../nav";
 import { type CodeTab, deliveryUrl, docs, imageSnippets, UrlCard, useCopy, videoSnippets } from "../playgrounds/common";
 import { Menu, MenuItem, MenuSep } from "../overlays";
-import { Btn, CopyIcon, I, Seg, Tag, TypeBadge } from "../primitives";
+import { Btn, CopyIcon, I, Seg, Sk, Tag, TypeBadge } from "../primitives";
 import { useSheetClose } from "../sheet";
 import { useViewport } from "../viewport";
 import { type Entry, parentOf, useAssetActions } from "./actions";
@@ -25,6 +25,7 @@ import { extOf, fmtDate, fmtDuration, fmtSize, mimeOf, renditionLabel } from "./
 import { Thumb } from "./thumb";
 
 type Tab = "deliver" | "transform" | "info";
+const TABS: Tab[] = ["deliver", "transform", "info"];
 
 /* Drawn under the skeletons while the real data loads. Never shown. */
 const SAMPLE_META = { size: 1_240_000, createdAt: "2026-11-12T10:00:00Z" } as { size?: number; createdAt?: string; updatedAt?: string };
@@ -48,6 +49,9 @@ interface Job {
   created_at: number;
   started_at: number | null;
   completed_at: number | null;
+  /** Cloud: a Videos playground rendition encoded in the browser, no job behind it. */
+  source?: "browser";
+  size?: number;
 }
 
 export function AssetDetail({ path, onClose }: { path: string; onClose: () => void }) {
@@ -58,6 +62,12 @@ export function AssetDetail({ path, onClose }: { path: string; onClose: () => vo
   const { apiBaseUrl, fetch, readOnly } = useOpeninary();
   const act = useAssetActions();
   const [tab, setTab] = useState<Tab>("deliver");
+  // The content slides in from the side the pill moves toward.
+  const [dir, setDir] = useState<"l" | "r" | null>(null);
+  const pick = (t: Tab) => {
+    setDir(TABS.indexOf(t) > TABS.indexOf(tab) ? "r" : "l");
+    setTab(t);
+  };
   const [codeTab, setCodeTab] = useState<CodeTab>("url");
   const base = useDeliveryBase();
   const [dialog, setDialog] = useState<null | "rename" | "move" | "delete">(null);
@@ -167,14 +177,14 @@ export function AssetDetail({ path, onClose }: { path: string; onClose: () => vo
         className="full as-tabs"
         label="Detail tabs"
         value={tab}
-        onChange={setTab}
+        onChange={pick}
         options={[
           ["deliver", "Deliver"],
           ["transform", "Transform"],
           ["info", "Info"],
         ]}
       />
-      <div className="as-tab">
+      <div key={tab} className="as-tab" data-dir={dir ?? undefined}>
         {tab === "deliver" ? (
           <>
             <Section title="Delivery URL">
@@ -232,20 +242,20 @@ export function AssetDetail({ path, onClose }: { path: string; onClose: () => vo
                 </InfoGroup>
                 <InfoGroup title={type === "video" ? "Video" : "Image"}>
                   <dt>Dimensions</dt>
-                  <dd>{media.data ? `${media.data.w} × ${media.data.h} px` : <MediaPending state={media} />}</dd>
+                  <dd>{media.data ? `${media.data.w} × ${media.data.h} px` : <MediaPending state={media} w={96} />}</dd>
                   <dt>Aspect ratio</dt>
-                  <dd>{media.data ? `${ratio(media.data.w, media.data.h)}, ${orientation(media.data.w, media.data.h).toLowerCase()}` : <MediaPending state={media} />}</dd>
+                  <dd>{media.data ? `${ratio(media.data.w, media.data.h)}, ${orientation(media.data.w, media.data.h).toLowerCase()}` : <MediaPending state={media} w={88} />}</dd>
                   {type === "image" ? (
                     <>
                       <dt>Megapixels</dt>
-                      <dd>{media.data ? `${((media.data.w * media.data.h) / 1e6).toFixed(1)} MP` : <MediaPending state={media} />}</dd>
+                      <dd>{media.data ? `${((media.data.w * media.data.h) / 1e6).toFixed(1)} MP` : <MediaPending state={media} w={44} />}</dd>
                     </>
                   ) : (
                     <>
                       <dt>Duration</dt>
-                      <dd>{media.data?.dur != null ? fmtClock(media.data.dur) : <MediaPending state={media} />}</dd>
+                      <dd>{media.data?.dur != null ? fmtClock(media.data.dur) : <MediaPending state={media} w={40} />}</dd>
                       <dt>Bitrate</dt>
-                      <dd>{media.data?.dur && m?.size != null ? `${((m.size * 8) / media.data.dur / 1e6).toFixed(1)} Mbps` : <MediaPending state={media} />}</dd>
+                      <dd>{media.data?.dur && m?.size != null ? `${((m.size * 8) / media.data.dur / 1e6).toFixed(1)} Mbps` : <MediaPending state={media} w={60} />}</dd>
                     </>
                   )}
                 </InfoGroup>
@@ -381,10 +391,16 @@ function Renditions({ path }: { path: string }) {
               <div key={j.id} className="tr" title={j.error ?? undefined}>
                 <span className="as-rc">
                   <span className="as-rc-t trunc">{renditionLabel(j.params_json)}</span>
-                  <span className="f" title={j.started_at ? fmtDate(j.started_at) : undefined}>
-                    {j.started_at ? ago(j.started_at, now) : "Not started"}
-                    {j.started_at && end ? `, took ${fmtDuration(end - j.started_at)}` : ""}
-                  </span>
+                  {j.source === "browser" ? (
+                    <span className="f" title={fmtDate(j.created_at)}>
+                      {ago(j.created_at, now)}, made in the playground{j.size != null ? `, ${fmtSize(j.size)}` : ""}
+                    </span>
+                  ) : (
+                    <span className="f" title={j.started_at ? fmtDate(j.started_at) : undefined}>
+                      {j.started_at ? ago(j.started_at, now) : "Not started"}
+                      {j.started_at && end ? `, took ${fmtDuration(end - j.started_at)}` : ""}
+                    </span>
+                  )}
                 </span>
                 <Tag c={color}>
                   {label}
@@ -496,8 +512,9 @@ function useMediaInfo(url: string | null, type: "image" | "video"): MediaInfo {
   return state;
 }
 
-function MediaPending({ state }: { state: MediaInfo }) {
-  return <span className="f">{state.status === "error" ? "Unknown" : "Reading…"}</span>;
+/** A value the browser is still reading off the file: a skeleton bar, "Unknown" if it can't. */
+function MediaPending({ state, w }: { state: MediaInfo; w: number }) {
+  return state.status === "loading" || state.status === "idle" ? <Sk w={w} h={9} /> : <span className="f">Unknown</span>;
 }
 
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);

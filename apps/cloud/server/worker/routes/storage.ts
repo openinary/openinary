@@ -28,6 +28,7 @@ import {
   thumbnailCacheKey,
 } from "../cdn/dashboard-thumbs.js";
 import { resolveStatusTarget } from "../cdn/overlay.js";
+import { recordBrowserRendition } from "../browser-renditions.js";
 import * as r2 from "../r2-storage.js";
 import { parseLevelList, parseList, storageFilePath } from "./params.js";
 import { type App, type Ctx, mediaOf, tenantOf } from "./tenant.js";
@@ -279,9 +280,12 @@ async function uploadRendition(c: Ctx, requestPath: string): Promise<Response> {
   if (video.size === 0 || video.size > Math.min(RENDITION_MAX_BYTES, original.size * 2))
     return badRequest(c, "Rendition too large");
   const { filePath: fullPath, params } = resolveStatusTarget(tenantRoot, `${segment}/${filePath}`);
-  await bucket.put(legacyCloudKey(fullPath, params), await video.arrayBuffer(), {
+  const key = legacyCloudKey(fullPath, params);
+  await bucket.put(key, await video.arrayBuffer(), {
     httpMetadata: { contentType: video.type },
     customMetadata: { [ORIGINAL_PATH_METADATA]: encodeURIComponent(fullPath) },
   });
+  // Listed in the asset detail's Renditions, which no job row would reach.
+  await recordBrowserRendition(bucket, `${tenantRoot}/${filePath}`, { segment, key, size: video.size, savedAt: Date.now() });
   return c.json({ success: true, size: video.size });
 }

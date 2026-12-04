@@ -120,12 +120,28 @@ button.ft.newf{font:inherit;text-align:left;width:100%}
 
 /* Asset detail (300 px column): one rhythm for every tab. Groups sit 18 px apart, a heading 8 px over its block,
    rows have room to breathe and wrap rather than truncate. */
-.detail.as-detail{gap:12px}
+.detail.as-detail{gap:12px;overflow-x:hidden;scrollbar-gutter:stable;scrollbar-color:auto}
+/* Always a (transparent) track: with macOS overlay scrollbars a styled bar takes its width only while
+   the tab scrolls, and scrollbar-gutter reserves nothing, so the preview resized between tabs. */
+.detail.as-detail.as-detail{overflow-y:scroll}
+/* A scrolling column: a tall tab must scroll, not squeeze the header and tabs (flex items shrink by default). */
+.detail.as-detail > *{flex-shrink:0}
+/* A 6px bar. Chrome honours ::-webkit-scrollbar only while scrollbar-width and scrollbar-color are unset
+   (the page's scrollbar-color is inherited, hence auto above), so thin is Firefox's alone. */
+.detail.as-detail::-webkit-scrollbar{width:6px}
+.detail.as-detail::-webkit-scrollbar-track{background:transparent}
+.detail.as-detail::-webkit-scrollbar-thumb{background:var(--line3);border-radius:3px}
+@supports not selector(::-webkit-scrollbar){.detail.as-detail{scrollbar-width:thin;scrollbar-color:var(--line3) transparent}}
 .as-title{text-align:center;padding:4px 8px 0;min-width:0}
 .as-sub{font-size:11.5px;margin-top:3px}
 .as-acts{display:flex;gap:8px}
 .as-tabs{margin-top:4px}
 .as-tab{display:flex;flex-direction:column;gap:18px;padding-top:4px}
+.as-tab[data-dir=r]{animation:as-tab-r .22s var(--v31-out)}
+.as-tab[data-dir=l]{animation:as-tab-l .22s var(--v31-out)}
+@keyframes as-tab-r{from{opacity:0;transform:translateX(10px)}}
+@keyframes as-tab-l{from{opacity:0;transform:translateX(-10px)}}
+@media (prefers-reduced-motion:reduce){.as-tab[data-dir]{animation-name:fade}}
 .as-sec{display:flex;flex-direction:column;min-width:0}
 .as-sec-h{margin:0 0 8px 2px;font-size:12px;font-weight:500;color:var(--ink2)}
 .as-note{font-size:12px;line-height:1.5;margin:8px 2px 0}

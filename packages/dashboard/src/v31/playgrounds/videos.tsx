@@ -157,6 +157,7 @@ export function VideosPage() {
     const r = await fetchImpl(`${apiBaseUrl}/storage/${encodePath(file!.path)}/rendition`, { method: "POST", body: form });
     if (!r.ok) throw new Error(((await r.json().catch(() => null)) as { message?: string } | null)?.message ?? "Saving the rendition failed");
     await queryClient.invalidateQueries({ queryKey: statusKey(seg) });
+    void queryClient.invalidateQueries({ queryKey: ["openinary", "video-jobs", apiBaseUrl, file!.path] });
   });
   const [generating, setGenerating] = useState<string | null>(null);
   const generate = async (seg: string, rend: Rend) => {
