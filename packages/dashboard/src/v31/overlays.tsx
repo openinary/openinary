@@ -116,7 +116,7 @@ export function MenuItem({
   const cls = cx("mi", danger && "danger", dim && "dim", checked && "on");
   const inner = (
     <>
-      {typeof icon === "string" ? <I n={icon} /> : (icon ?? <i className="i" />)}
+      {typeof icon === "string" ? <I n={icon} /> : icon}
       <span className="trunc" style={{ flex: "1 1 auto", minWidth: 0 }}>
         {children}
       </span>
