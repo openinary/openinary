@@ -91,6 +91,11 @@ export interface DashboardAdapter {
     agents: ConnectedAgent[] | undefined;
     disconnect: (clientId: string) => Promise<void>;
   };
+  /**
+   * The playgrounds draw their results (image, video poster) in the browser
+   * instead of requesting the transform. Cloud: a transform wakes the container.
+   */
+  previewInBrowser?: boolean;
   analytics?: DashboardAnalytics;
 }
 

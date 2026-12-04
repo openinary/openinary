@@ -165,6 +165,7 @@ export const adapter: DashboardAdapter = {
   notFound,
   useWorkspaceName: () => useActiveBucket().bucket?.name ?? null,
   storageNoun: "bucket",
+  previewInBrowser: true,
   docsUrl: `${DOCS_SITE_URL}/cloud/overview`,
   useHasApiKey,
   useCanManageApiKeys,

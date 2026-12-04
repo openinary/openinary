@@ -13,6 +13,7 @@ import { useDashboard } from "../../adapter";
 import { useDeliveryBase } from "../../hooks/use-delivery-base";
 import { Btn, cx, I, Seg, Sk } from "../primitives";
 import { useViewport } from "../viewport";
+import { useBrowserRendered } from "./browser-render";
 import {
   AssetChip,
   AssetGate,
@@ -81,7 +82,7 @@ const FOCUS: (Grav | "center" | null)[] = [null, "north", null, "west", "center"
 
 export function ImagesPage() {
   useDocumentTitle("Images");
-  const { analytics } = useDashboard();
+  const { analytics, previewInBrowser } = useDashboard();
   const base = useDeliveryBase();
   const vp = useViewport();
   const asset = usePlaygroundAsset("image");
@@ -103,10 +104,12 @@ export function ImagesPage() {
   const toks = imageToks(s);
   const valid = isTransformSegment(toks.join(","));
   const url = base && file && valid ? deliveryUrl(base, toks.join(","), file.path) : null;
-  const out = useTransformed(url);
   const origUrl = base && file ? deliveryUrl(base, "", file.path) : null;
   const origOut = useTransformed(origUrl);
   const origSrc = origOut.src ?? (origOut.status === "error" ? origUrl : null);
+  const served = useTransformed(previewInBrowser ? null : url);
+  const drawn = useBrowserRendered(previewInBrowser && valid ? origOut.src : null, s);
+  const out = previewInBrowser ? drawn : served;
   const saved = savedPct(file?.size, out.bytes);
   const cropping = !!(s.w && s.h);
 
@@ -165,6 +168,7 @@ export function ImagesPage() {
         <figcaption className="cap">
           Result{rDim && ` · ${rDim.w}×${rDim.h}`} · {FMT_LABEL[out.type ?? ""] ?? out.type}
           {out.status === "processing" && " · processing"}
+          {previewInBrowser && " · preview"}
         </figcaption>
       </figure>
     ) : (

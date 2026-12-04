@@ -14,6 +14,7 @@ import { useDocumentTitle } from "../../hooks/use-document-title";
 import { useDashboard } from "../../adapter";
 import { useDeliveryBase } from "../../hooks/use-delivery-base";
 import { Badge, Btn, cx, I, Seg, Sk } from "../primitives";
+import { useBrowserPoster } from "./browser-render";
 import {
   AssetChip,
   AssetGate,
@@ -82,7 +83,7 @@ type RendStatus =
 
 export function VideosPage() {
   useDocumentTitle("Videos");
-  const { analytics } = useDashboard();
+  const { analytics, previewInBrowser } = useDashboard();
   const base = useDeliveryBase();
   const { apiBaseUrl, fetch: fetchImpl } = useOpeninary();
   const queryClient = useQueryClient();
@@ -175,7 +176,10 @@ export function VideosPage() {
   const srcUrl = base && file ? deliveryUrl(base, "", file.path) : null;
   const playUrl = outReady && base && file ? deliveryUrl(base, seg, file.path) : srcUrl;
   const offset = outReady && trimmed ? s.so : 0;
-  const poster = useTransformed(s.poster && base && file ? deliveryUrl(base, seg, file.path) : null);
+  // On the Cloud the frame is drawn here from the source: extracting it would wake the container.
+  const served = useTransformed(!previewInBrowser && s.poster && base && file ? deliveryUrl(base, seg, file.path) : null);
+  const drawn = useBrowserPoster(previewInBrowser && s.poster ? srcUrl : null, s.tt, REND[s.rend]);
+  const poster = previewInBrowser ? drawn : served;
   const frames = useFilmstrip(srcUrl, dur);
 
   const pc = (t: number) => (D ? (t / D) * 100 : 0);
@@ -339,7 +343,7 @@ export function VideosPage() {
   };
 
   const badge = s.poster
-    ? `Poster · ${mmss(s.tt)}${poster.type ? ` · ${poster.type.split("/")[1]?.toUpperCase()}` : ""}`
+    ? `Poster · ${mmss(s.tt)}${poster.type ? ` · ${poster.type.split("/")[1]?.toUpperCase()}` : ""}${previewInBrowser ? " · preview" : ""}`
     : outReady
       ? `${s.rend} · ${REND[s.rend]}px`
       : `Source preview${D ? ` · ${mmss(D)}` : ""}`;
