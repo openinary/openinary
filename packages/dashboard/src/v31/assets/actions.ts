@@ -10,6 +10,7 @@ import { encodePath, invalidateStorage, toAbsoluteUrl, useOpeninary } from "@ope
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { carryThumbs } from "./thumb";
 import { zipStore } from "./zip";
 
 export type Kind = "file" | "folder";
@@ -138,7 +139,9 @@ export function useAssetActions() {
       if (!res.ok) throw await failure(res, `Couldn't rename "${entry.name}"`);
       const body = await res.json().catch(() => null);
       const dir = parentOf(entry.path);
-      return (body?.path as string | undefined) ?? (dir ? `${dir}/${newName}` : newName);
+      const path = (body?.path as string | undefined) ?? (dir ? `${dir}/${newName}` : newName);
+      carryThumbs(entry.path, path);
+      return path;
     };
     try {
       const path = await toast
@@ -191,12 +194,16 @@ export function useAssetActions() {
   const move = (entries: Entry[], destination: string) =>
     bulk(
       entries,
-      (e) =>
-        fetch(`${apiBaseUrl}/storage/${encodePath(e.path)}/move`, {
+      async (e) => {
+        const res = await fetch(`${apiBaseUrl}/storage/${encodePath(e.path)}/move`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ destination }),
-        }),
+        });
+        const body = res.ok ? await res.clone().json().catch(() => null) : null;
+        if (res.ok) carryThumbs(e.path, body?.path ?? [destination, e.name].filter(Boolean).join("/"));
+        return res;
+      },
       { doing: "Moving", done: (d) => `Moved ${d} to ${destination || "All assets"}`, verb: "move", past: "moved" },
     );
 
