@@ -42,3 +42,5 @@
 @media (hover:none){.gs .gshide{opacity:1!important}}
 
 .dark .hm-col.on::before{background:rgb(255 255 255 / .04)}
+/* The day tooltip in dark: a dark surface like the menus, not the light ink. */
+.dark .hm-tip{background:#1a1a1a;color:var(--ink);box-shadow:0 0 0 1px var(--line3),0 4px 12px #00000040}

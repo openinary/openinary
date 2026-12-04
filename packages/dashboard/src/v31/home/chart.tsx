@@ -80,7 +80,7 @@ export function DayChart({
       </div>
       {empty && (
         <div className="hm-chart-note">
-          <span className="badge" style={{ background: "#fff" }}>
+          <span className="badge" style={{ background: "var(--card)" }}>
             {empty}
           </span>
         </div>
