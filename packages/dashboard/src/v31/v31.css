@@ -52,7 +52,10 @@ a{color:inherit;text-decoration:none}
 .i.s{width:14px;height:14px} .i.xs{width:12px;height:12px} .i.l{width:18px;height:18px}
 
 /* ---------- shell ---------- */
-.app{display:grid;grid-template-columns:216px minmax(0,1fr) auto;height:100vh}
+/* overflow-x clip: the detail column opens from 0 (v31-anim) with the panel already at full width, which
+   widened the page past the window for a moment (a horizontal scrollbar, then a flash as it went).
+   Clipped, the panel slides in from under the window edge. clip, not hidden: no scroll container. */
+.app{display:grid;grid-template-columns:216px minmax(0,1fr) auto;height:100vh;overflow-x:clip}
 .side{display:flex;flex-direction:column;padding:10px 10px 10px;overflow-y:auto}
 .brand{display:flex;align-items:center;gap:8px;height:32px;padding:0 4px 0 8px}
 .brand img{width:16px;height:16px}
