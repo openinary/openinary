@@ -3,8 +3,7 @@
 /**
  * Integrate. Cloud: connect a coding agent to the MCP server (one prompt, or
  * the command for each client), and the agents already connected. Self-hosted
- * has no MCP server: the prompt that sets the integration up, prefilled with
- * this instance's URLs.
+ * has no MCP server: the prompt that points the agent to the setup guide.
  */
 import { useOpeninary } from "@openinary/ui";
 import { useState } from "react";
@@ -147,7 +146,7 @@ function SelfPrompt({ useAiPrompt, onCopied }: { useAiPrompt: () => string | nul
       <Sec title="Set up with your agent" />
       <AgentLine text={prompt} sample={aiPromptSample} pri onCopied={onCopied} />
       <p className="q pg-hint">
-        The prompt carries this instance's URLs, never an API key. Create one in{" "}
+        The prompt never carries an API key. Create one in{" "}
         <span className="mono">Settings, API keys</span> and keep it in your backend's <span className="mono">.env</span>.
       </p>
     </>

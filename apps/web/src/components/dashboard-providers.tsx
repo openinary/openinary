@@ -3,11 +3,9 @@
 import {
   type DashboardAdapter,
   DashboardProvider,
-  useDeliveryBase,
-  useHydrated,
 } from "@openinary/dashboard";
 import { DOCS_SITE_URL } from "@openinary/site";
-import { integrationPrompt } from "@openinary/site/integration-prompt";
+import { selfHostedAgentSetupPrompt } from "@openinary/site/integration-prompt";
 import { assertOk, useOpeninary } from "@openinary/ui";
 import { type QueryClient, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -19,7 +17,6 @@ import { can } from "shared/permissions";
 import { useOnboardingState } from "@/components/onboarding-gate";
 import { confirmPendingLoginMethod } from "@/components/sso-buttons";
 import { authClient, useRole, useSession } from "@/lib/auth-client";
-import { toAbsoluteUrl } from "@/lib/utils";
 
 /**
  * Viewers can't hold API keys. Allowed until the role is known, so a direct
@@ -85,20 +82,6 @@ function useOnboardingSignals() {
   };
 }
 
-function useAiPrompt() {
-  const { apiBaseUrl } = useOpeninary();
-  const deliveryBase = useDeliveryBase();
-  // Both URLs are resolved against window.location: wait for hydration so the server's HTML matches.
-  const hydrated = useHydrated();
-  return hydrated && deliveryBase
-    ? integrationPrompt({
-        product: "self-hosted",
-        apiBaseUrl: toAbsoluteUrl(apiBaseUrl),
-        deliveryBase,
-      })
-    : null;
-}
-
 export const adapter: DashboardAdapter = {
   Link,
   useRouter,
@@ -115,12 +98,8 @@ export const adapter: DashboardAdapter = {
   useHasApiKey,
   useCanManageApiKeys,
   useOnboardingSignals,
-  useAiPrompt,
-  aiPromptSample: integrationPrompt({
-    product: "self-hosted",
-    apiBaseUrl: "https://media.example.com/api",
-    deliveryBase: "https://media.example.com",
-  }),
+  useAiPrompt: () => selfHostedAgentSetupPrompt,
+  aiPromptSample: selfHostedAgentSetupPrompt,
 };
 
 export function WebDashboardProvider({
