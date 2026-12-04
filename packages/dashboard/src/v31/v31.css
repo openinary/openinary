@@ -31,6 +31,13 @@ input,select{font:inherit;color:inherit}
 a{color:inherit;text-decoration:none}
 }
 .mono{font-family:var(--mono);font-size:11px;letter-spacing:0}
+/* Cursors: what acts takes the pointer, a disabled control the arrow, text fields the I-beam.
+   Menus are plain chrome: the arrow, never the I-beam over their text. */
+a[href],select,summary,label[for],[role=button],[role^=menuitem],[role=option],[role=tab],[role=radio],[role=switch],[role=checkbox]{cursor:pointer}
+:is(button,select,[role=button],[role^=menuitem],[role=option],[role=tab],[role=radio],[role=switch],[role=checkbox]):is(:disabled,[aria-disabled=true],[data-disabled]){cursor:default}
+[role=menu],[role=listbox],.menu{cursor:default}
+input,textarea,[contenteditable=true]{cursor:text}
+input:is([type=checkbox],[type=radio],[type=range],[type=file],[type=color]){cursor:pointer}
 .q{color:var(--ink2)} .f{color:var(--ink3)} .num{font-variant-numeric:tabular-nums}
 .nowrap{white-space:nowrap} .trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
@@ -1201,6 +1208,7 @@ button.chip{cursor:pointer;font:inherit;font-size:12px}
 a.mi{color:inherit}
 .v31-pop{transform-origin:var(--radix-dropdown-menu-content-transform-origin)}
 .v31-bare{all:unset;flex:1;min-width:0;font:inherit;color:var(--ink)}
+:is(input,textarea).v31-bare{cursor:text}
 .v31-bare::placeholder{color:var(--ink3)}
 .searchf:focus-within{border-color:var(--acc);box-shadow:var(--focus-ring,0 0 0 2px rgb(34 87 199 / .14))}
 .v31-rot{transform:rotate(-90deg)}
