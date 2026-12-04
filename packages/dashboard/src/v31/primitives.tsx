@@ -55,29 +55,31 @@ export function useSlide<E extends HTMLElement>(keys = true) {
     const ind = box?.querySelector<HTMLElement>(":scope > .seg-ind");
     if (!box || !ind) return;
     const on = box.querySelector<HTMLElement>(":scope > button.on");
-    if (!animate) ind.style.transition = "none";
+    // Where it is now, mid-slide included: a new choice picks up from there.
+    const cur = getComputedStyle(ind);
+    const from = { translate: cur.translate, width: cur.width, height: cur.height };
+    const shown = ind.style.opacity !== "0" && "slide" in box.dataset;
     ind.style.opacity = on ? "" : "0";
-    if (on) {
-      // Sub-pixel boxes, undone from any scale on the way in (a modal opening).
-      const br = box.getBoundingClientRect();
-      const r = on.getBoundingClientRect();
-      const q = br.width / box.offsetWidth;
-      const k = q && Math.abs(q - 1) > 0.02 ? q : 1; // offsetWidth rounds: only a real scale counts
-      const cs = getComputedStyle(box); // clientLeft rounds a hairline border
-      const x = (r.left - br.left) / k - parseFloat(cs.borderLeftWidth) + box.scrollLeft;
-      const y = (r.top - br.top) / k - parseFloat(cs.borderTopWidth);
-      // A pill takes the button's box; an underline (.tabs) only its span.
-      const pill = !box.classList.contains("tabs");
-      ind.style.translate = pill ? `${x}px ${y}px` : `${x}px`;
-      ind.style.width = `${r.width / k}px`;
-      if (pill) ind.style.height = `${r.height / k}px`;
-    }
-    if (!animate) {
-      void ind.offsetWidth;
-      ind.style.transition = "";
-    }
     box.dataset.slide = "";
     if (keys) for (const b of box.querySelectorAll<HTMLButtonElement>(":scope > button")) b.tabIndex = !on || b === on ? 0 : -1;
+    if (!on) return;
+    // Sub-pixel boxes, undone from any scale on the way in (a modal opening).
+    const br = box.getBoundingClientRect();
+    const r = on.getBoundingClientRect();
+    const q = br.width / box.offsetWidth;
+    const k = q && Math.abs(q - 1) > 0.02 ? q : 1; // offsetWidth rounds: only a real scale counts
+    const cs = getComputedStyle(box); // clientLeft rounds a hairline border
+    const x = (r.left - br.left) / k - parseFloat(cs.borderLeftWidth) + box.scrollLeft;
+    const y = (r.top - br.top) / k - parseFloat(cs.borderTopWidth);
+    // A pill takes the button's box; an underline (.tabs) only its span.
+    const pill = !box.classList.contains("tabs");
+    const to = { translate: pill ? `${x}px ${y}px` : `${x}px`, width: `${r.width / k}px`, height: pill ? `${r.height / k}px` : from.height };
+    for (const a of ind.getAnimations()) a.cancel();
+    Object.assign(ind.style, pill ? to : { translate: to.translate, width: to.width });
+    // Web Animations, not a CSS transition: next-themes turns transitions off while the theme changes (the Theme tabs).
+    const moved = from.translate !== getComputedStyle(ind).translate || from.width !== to.width;
+    if (animate && shown && moved && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+      ind.animate([from, to], { duration: 250, easing: "cubic-bezier(.32,.72,0,1)" });
   };
   const placed = useRef<E | null>(null);
   // After every render: a new choice slides there, anything else stays put; a new group starts in place.

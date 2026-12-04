@@ -156,14 +156,13 @@ a{color:inherit;text-decoration:none}
 /* Tabs (after HeroUI): one indicator slides from the old choice to the new one (useSlide); once it is placed, .on hands it its look. */
 .seg,.tabs{position:relative}
 .seg > button,.tabs > button{position:relative}
-.seg-ind{position:absolute;left:0;top:0;pointer-events:none;transition:translate .25s cubic-bezier(.32,.72,0,1),width .25s cubic-bezier(.32,.72,0,1),height .25s cubic-bezier(.32,.72,0,1)}
+.seg-ind{position:absolute;left:0;top:0;pointer-events:none}
 .seg > .seg-ind{background:var(--card);border:1px solid var(--line);border-radius:5px;box-shadow:0 1px 1px rgb(0 0 0 / .04)}
 .tabs > .seg-ind{top:auto;bottom:-1px;height:2px;background:var(--ink)}
 :is(.seg,.tabs):not([data-slide]) > .seg-ind{display:none}
 .seg[data-slide] > button.on{background:none;border-color:transparent;box-shadow:none}
 .tabs[data-slide] > button.on{border-color:transparent}
 .tabs button{transition:color .15s var(--v31-hov)}
-@media (prefers-reduced-motion:reduce){.seg-ind{transition:none}}
 .toggle{width:28px;height:16px;border-radius:8px;background:var(--line3);position:relative;flex:none;display:inline-block}
 .toggle::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--card);box-shadow:0 1px 2px rgb(0 0 0 / .2);transition:left .15s}
 .toggle.on{background:var(--acc)} .toggle.on::after{left:14px}
