@@ -255,7 +255,7 @@ export function MenuSeg<T extends string>({
     ),
   );
   return (
-    <div className="mi" style={{ cursor: "default" }}>
+    <div className="mi mi-static" style={{ cursor: "default" }}>
       <I n="sun" />
       {label}
       {sheet ? (
