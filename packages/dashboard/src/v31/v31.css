@@ -20,6 +20,9 @@
   --r:6px; --r2:8px; --r3:10px; --secgap:44px;
   /* Hover fills (after Autumn): translucent on ghost controls, so they read on any surface; a faint accent tint on cards and rows. */
   --hov-ghost:rgb(0 0 0 / .05); --hov-nav:rgb(0 0 0 / .03); --hov-tint:color-mix(in oklab,var(--acc) 2.5%,var(--card));
+  /* Focus (after Autumn): fields go neutral, a darker border and a soft 3px halo of the text colour; other controls get a grey ring. */
+  --in-bd-hover:color-mix(in oklab,var(--ink) 18%,transparent); --in-bd-focus:color-mix(in oklab,var(--ink) 28%,transparent);
+  --in-ring:0 0 0 3px color-mix(in oklab,var(--ink) 7%,transparent); --ring:#a1a1aa;
 }
 /* Element resets live in the base layer, so Tailwind utilities on screens not yet rebuilt still win. */
 @layer base{
@@ -28,9 +31,6 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:450 13px/1.45 var(--font-inter),Inter,system-ui,sans-serif;font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased;letter-spacing:-.033px}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 input,select{font:inherit;color:inherit}
-a{color:inherit;text-decoration:none}
-}
-.mono{font-family:var(--mono);font-size:11px;letter-spacing:0}
 /* Cursors: what acts takes the pointer, a disabled control the arrow, text fields the I-beam.
    Menus are plain chrome: the arrow, never the I-beam over their text. */
 a[href],select,summary,label[for],[role=button],[role^=menuitem],[role=option],[role=tab],[role=radio],[role=switch],[role=checkbox]{cursor:pointer}
@@ -38,6 +38,9 @@ a[href],select,summary,label[for],[role=button],[role^=menuitem],[role=option],[
 [role=menu],[role=listbox],.menu{cursor:default}
 input,textarea,[contenteditable=true]{cursor:text}
 input:is([type=checkbox],[type=radio],[type=range],[type=file],[type=color]){cursor:pointer}
+a{color:inherit;text-decoration:none}
+}
+.mono{font-family:var(--mono);font-size:11px;letter-spacing:0}
 .q{color:var(--ink2)} .f{color:var(--ink3)} .num{font-variant-numeric:tabular-nums}
 .nowrap{white-space:nowrap} .trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
@@ -139,7 +142,7 @@ input:is([type=checkbox],[type=radio],[type=range],[type=file],[type=color]){cur
 .help{font-size:12px;color:var(--ink3);margin-top:6px}
 
 .seg{display:inline-flex;align-items:center;height:27px;padding:2px;background:var(--tray);border:1px solid var(--line);border-radius:7px;gap:2px}
-.seg button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:21px;padding:0 8px;border-radius:5px;font-size:12px;font-weight:500;color:var(--ink2);border:1px solid transparent;white-space:nowrap}
+.seg button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:21px;padding:0 8px;border-radius:5px;font-size:12px;font-weight:500;color:var(--ink3);border:1px solid transparent;white-space:nowrap}
 .seg button:hover{color:var(--ink)}
 .seg button.on{background:var(--card);color:var(--ink);border-color:var(--line);box-shadow:0 1px 1px rgb(0 0 0 / .04)}
 .seg.full{display:flex}.seg.full button{flex:1}
@@ -232,8 +235,8 @@ input:is([type=checkbox],[type=radio],[type=range],[type=file],[type=color]){cur
 /* menus */
 .menu{position:absolute;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:var(--r3);box-shadow:0 10px 30px rgb(0 0 0 / .08),0 2px 6px rgb(0 0 0 / .04);padding:4px;min-width:240px}
 .menu .mh{font-size:12px;color:var(--ink3);padding:6px 8px 4px}
-.mi{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px;border-radius:var(--r);width:100%;text-align:left;font-size:13px}
-.mi:hover,.mi.on{background:var(--hov-ghost)}
+.mi{display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border-radius:var(--r);width:100%;text-align:left;font-size:13px;color:var(--ink2)}
+.mi:hover,.mi.on{background:var(--hov-ghost);color:var(--ink)}
 .mi .i{color:var(--ink3);width:14px;height:14px}
 .mi .ck{margin-left:auto;color:var(--ink)}
 .menu hr{border:0;border-top:1px solid var(--line2);margin:5px 2px}
@@ -716,7 +719,6 @@ button.chip{cursor:pointer;font:inherit;font-size:12px}
 .au-side{margin-left:auto;font-weight:450}
 .au-in{display:flex;align-items:center;gap:8px;height:34px;line-height:20px;padding:0 11px;background:var(--card);border:1px solid var(--line3);border-radius:7px;font-size:13px;box-shadow:0 1px 1px rgb(0 0 0 / .03)}
 .au-in .au-ph{color:var(--ink4)}
-.au-in.focus{border-color:var(--acc);box-shadow:0 0 0 3px rgb(34 87 199 / .14)}
 .au-in.err{border-color:var(--red-line);box-shadow:0 0 0 3px rgb(220 38 38 / .08)}
 .au-err{font-size:12px;color:var(--red)}
 .au-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:34px;border-radius:7px;background:var(--card);border:1px solid var(--line3);box-shadow:0 1px 1px rgb(0 0 0 / .04);font-size:13px;font-weight:500;color:var(--ink)}
@@ -734,7 +736,6 @@ button.chip{cursor:pointer;font:inherit;font-size:12px}
 .au-a:hover{color:var(--acc2)}
 .au-otps{display:flex;gap:8px;justify-content:space-between}
 .au-otp{flex:1;height:46px;display:flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--line3);border-radius:8px;font-size:18px;font-weight:500;font-variant-numeric:tabular-nums}
-.au-otp.focus{border-color:var(--acc);box-shadow:0 0 0 3px rgb(34 87 199 / .14)}
 .au-otp.err{border-color:var(--red-line);color:var(--red)}
 .au-card{display:flex;align-items:center;gap:12px;padding:12px;margin-bottom:24px;background:var(--card);border:1px solid var(--line);border-radius:var(--r3)}
 .au-card b{font-weight:500}
@@ -824,7 +825,6 @@ button.chip{cursor:pointer;font:inherit;font-size:12px}
 .au-f{gap:6px}
 .au-lbl{font-size:12.5px;font-weight:450}
 .au-in{height:28px;padding:0 9px;border-color:var(--line);border-radius:var(--r);font-size:13px}
-.au-in.focus,.au-otp.focus{border-color:var(--acc);box-shadow:0 0 0 2px rgb(34 87 199 / .14)}
 .au-in.err{border-color:var(--red-line);box-shadow:0 0 0 2px var(--red-bg)}
 .au-btn{height:28px;gap:7px;border-color:var(--line);border-radius:var(--r);font-size:13px}
 .au-btn.pri{border-color:var(--acc2)}
@@ -1202,7 +1202,7 @@ button.chip{cursor:pointer;font:inherit;font-size:12px}
 
 
 /* ===== React port additions (not in the prototype: states it drew statically) ===== */
-.mi[data-highlighted]{background:var(--hov-ghost);outline:none}
+.mi[data-highlighted]{background:var(--hov-ghost);color:var(--ink);outline:none}
 .mi[data-disabled]{opacity:.5;pointer-events:none}
 .mi .ext{margin-left:auto;color:var(--ink4)}
 a.mi{color:inherit}
@@ -1210,7 +1210,6 @@ a.mi{color:inherit}
 .v31-bare{all:unset;flex:1;min-width:0;font:inherit;color:var(--ink)}
 :is(input,textarea).v31-bare{cursor:text}
 .v31-bare::placeholder{color:var(--ink3)}
-.searchf:focus-within{border-color:var(--acc);box-shadow:var(--focus-ring,0 0 0 2px rgb(34 87 199 / .14))}
 .v31-rot{transform:rotate(-90deg)}
 .side .brand a{color:inherit}
 .acct{color:inherit}
@@ -1285,6 +1284,23 @@ a.mi{color:inherit}
 .iconbtn:active:not(:disabled){transform:scale(.92)}
 .btn:active:not(:disabled){transform:scale(.97)}
 
+/* Fields: darker border on hover, darker border and halo on focus (Autumn's input states). Errors keep their red. */
+.input:has(input:not([readonly]),textarea),.searchf,.au-in,.au-otp,.as-search,.sa-chips,.sa-select{transition:border-color .1s var(--v31-hov),box-shadow .1s var(--v31-hov)}
+.input:has(input:not([readonly]),textarea):hover:not(:focus-within),.searchf:hover:not(:focus-within),.au-in:hover:not(:focus-within),.as-search:hover:not(:focus-within),.sa-chips:hover:not(:focus-within),.sa-select:hover:not(:focus-visible){border-color:var(--in-bd-hover)}
+.input:has(:is(input,textarea):focus),.searchf:focus-within,.as-search:focus-within,.sa-chips:focus-within,
+.sa-select:focus-visible,.sa-select[data-state=open],.au-in:focus-within,.au-in.focus,.au-otp.focus{border-color:var(--in-bd-focus);box-shadow:var(--in-ring);outline:none}
+.input.bad:focus-within,.sa-chips.bad:focus-within,.au-in.err:focus-within,.au-in.err.focus,.au-otp.err.focus{border-color:var(--red-line);box-shadow:0 0 0 3px var(--red-bg)}
+
+/* Keyboard focus: a grey ring; secondary buttons take the accent border and tint instead. */
+:where(button,a,[role=tab],[role=radio],[tabindex]):focus-visible{outline:2px solid var(--ring);outline-offset:1px}
+.btn:not(.pri):not(.ghost):focus-visible{outline:none;border-color:var(--acc);background:var(--acc-soft)}
+
+/* A trigger whose menu is open keeps its hover look while the menu is up. */
+.iconbtn[data-state=open],.crumb[data-state=open],.more[data-state=open],.btn.ghost[data-state=open]{background:var(--hov-ghost);color:var(--ink)}
+.acct[data-state=open],.nav[data-state=open]{background:var(--hov-nav)}
+.btn:not(.pri):not(.ghost)[data-state=open]{background:var(--hov-tint)}
+.dark .btn:not(.pri):not(.ghost)[data-state=open]{background:#292929}
+
 /* Something that arrives after the page (a notice, a loaded row): a short fade up. */
 .v31-in{animation:v31in .24s var(--v31-out)}
 @keyframes v31in{from{opacity:0;transform:translateY(4px)}}
@@ -1317,6 +1333,8 @@ a.mi{color:inherit}
   color-scheme:dark;
   --bg:#121212; --frame:#161616; --card:#191919; --tray:#111; --hover:#1e1e1e; --active:#232323;
   --hov-ghost:rgb(255 255 255 / .06); --hov-nav:rgb(255 255 255 / .04); --hov-tint:rgb(255 255 255 / .04);
+  --in-bd-hover:color-mix(in oklab,var(--ink) 18%,transparent); --in-bd-focus:color-mix(in oklab,var(--ink) 28%,transparent);
+  --in-ring:0 0 0 3px color-mix(in oklab,var(--ink) 6%,transparent); --ring:#52525b;
   --line:#222; --line2:#232323; --line3:#2a2a2a;
   --ink:#ddd; --ink2:#ccc; --ink3:#999; --ink4:#6b6b6b;
   --acc:#4b7ff0; --acc2:#6f99f4; --acc-hover:color-mix(in oklab,var(--acc) 90%,var(--card)); --on-acc:#fff; --acc-bg:#16213a; --acc-line:#24396a; --acc-soft:#141b2c;

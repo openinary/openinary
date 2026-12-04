@@ -9,7 +9,6 @@
 .sa .sa-wslogo .wslogo{border-radius:10px}
 
 /* Real inputs inside the prototype's .input boxes. */
-.sa-input:focus-within,.sa-select:focus-visible,.sa-chips:focus-within{border-color:var(--acc);box-shadow:0 0 0 2px rgb(34 87 199 / .14);outline:none}
 .sa-input.bad:focus-within,.sa-chips.bad:focus-within{border-color:var(--red-line);box-shadow:0 0 0 3px var(--red-bg)}
 .input.sa-ro{background:var(--frame);color:var(--ink2)}
 .input.sa-ro .v31-bare{color:var(--ink2)}
