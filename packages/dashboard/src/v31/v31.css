@@ -20,6 +20,7 @@
   --r:6px; --r2:8px; --r3:10px; --secgap:44px;
   /* Hover fills (after Autumn): translucent on ghost controls, so they read on any surface; a faint accent tint on cards and rows. */
   --hov-ghost:rgb(0 0 0 / .05); --hov-nav:rgb(0 0 0 / .03); --hov-tint:color-mix(in oklab,var(--acc) 2.5%,var(--card));
+  --hov-btn:var(--soft); /* secondary buttons: one neutral step, as in dark */
   /* Focus (after Autumn): fields go neutral, a darker border and a soft 3px halo of the text colour; other controls get a grey ring. */
   --in-bd-hover:color-mix(in oklab,var(--ink) 18%,transparent); --in-bd-focus:color-mix(in oklab,var(--ink) 28%,transparent);
   --in-ring:0 0 0 3px color-mix(in oklab,var(--ink) 7%,transparent); --ring:#a1a1aa;
@@ -121,7 +122,7 @@ a{color:inherit;text-decoration:none}
 /* ---------- controls ---------- */
 .btn{display:inline-flex;align-items:center;gap:5px;height:25.5px;padding:0 7px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);box-shadow:0 1px 1px rgb(0 0 0 / .03);font-size:12px;font-weight:500;white-space:nowrap;color:var(--ink)}
 .btn .i{color:var(--ink2);width:13px;height:13px}
-.btn:hover{background:var(--hov-tint);box-shadow:0 1px 1px rgb(0 0 0 / .03),0 4px 4px rgb(0 0 0 / .06)}
+.btn:hover{background:var(--hov-btn)}
 .btn.pri{background:var(--acc);border-color:var(--acc2);color:var(--on-acc);box-shadow:inset 0 1px 0 rgb(255 255 255 / .18),0 1px 2px rgb(28 75 176 / .25)}
 .btn.pri .i{color:var(--on-acc)}
 .btn.pri:hover{background:var(--acc-hover)}
@@ -724,7 +725,7 @@ button.chip{cursor:pointer;font:inherit;font-size:12px}
 .au-in.err{border-color:var(--red-line);box-shadow:0 0 0 3px rgb(220 38 38 / .08)}
 .au-err{font-size:12px;color:var(--red)}
 .au-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:34px;border-radius:7px;background:var(--card);border:1px solid var(--line3);box-shadow:0 1px 1px rgb(0 0 0 / .04);font-size:13px;font-weight:500;color:var(--ink)}
-.au-btn:hover{background:var(--hov-tint)}
+.au-btn:hover{background:var(--hov-btn)}
 .au-btn.pri{background:var(--acc);border-color:var(--acc2);color:var(--on-acc);box-shadow:inset 0 1px 0 rgb(255 255 255 / .18),0 1px 2px rgb(28 75 176 / .25)}
 .au-btn.pri:hover{background:var(--acc-hover)}
 .au-btn[disabled]{opacity:.5;cursor:default}
@@ -1300,8 +1301,7 @@ a.mi{color:inherit}
 /* A trigger whose menu is open keeps its hover look while the menu is up. */
 .iconbtn[data-state=open],.crumb[data-state=open],.more[data-state=open],.btn.ghost[data-state=open]{background:var(--hov-ghost);color:var(--ink)}
 .acct[data-state=open],.nav[data-state=open]{background:var(--hov-nav)}
-.btn:not(.pri):not(.ghost)[data-state=open]{background:var(--hov-tint)}
-.dark .btn:not(.pri):not(.ghost)[data-state=open]{background:#292929}
+.btn:not(.pri):not(.ghost)[data-state=open]{background:var(--hov-btn)}
 
 /* Something that arrives after the page (a notice, a loaded row): a short fade up. */
 .v31-in{animation:v31in .24s var(--v31-out)}
@@ -1334,7 +1334,7 @@ a.mi{color:inherit}
 .dark{
   color-scheme:dark;
   --bg:#121212; --frame:#161616; --card:#191919; --tray:#111; --hover:#1e1e1e; --active:#232323;
-  --hov-ghost:rgb(255 255 255 / .06); --hov-nav:rgb(255 255 255 / .04); --hov-tint:rgb(255 255 255 / .04);
+  --hov-ghost:rgb(255 255 255 / .06); --hov-nav:rgb(255 255 255 / .04); --hov-tint:rgb(255 255 255 / .04); --hov-btn:var(--soft2);
   --in-bd-hover:color-mix(in oklab,var(--ink) 18%,transparent); --in-bd-focus:color-mix(in oklab,var(--ink) 28%,transparent);
   --in-ring:0 0 0 3px color-mix(in oklab,var(--ink) 6%,transparent); --ring:#52525b;
   --line:#222; --line2:#232323; --line3:#2a2a2a;
@@ -1349,7 +1349,7 @@ a.mi{color:inherit}
 }
 .dark .input{background:#1d1d1d;border-color:var(--line3)}
 .dark .btn{background:#1d1d1d;border-color:var(--line3);box-shadow:none}
-.dark .btn:hover{background:#292929}
+.dark .btn:hover{background:var(--hov-btn)}
 .dark .btn.ghost{background:transparent;border-color:transparent}
 .dark .btn.ghost:hover{background:var(--hov-ghost)}
 .dark .btn.soft{background:var(--acc-bg);border-color:var(--acc-line)}
