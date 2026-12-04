@@ -513,5 +513,9 @@ export const authInstance = betterAuth({
         // overwrite the prod session cookie, and the reverse.
         cookiePrefix: AUTH_COOKIE_PREFIX,
       }
-    : undefined,
+    : // Locally both products sign in on localhost, where cookies ignore the port: a prefix of its
+      // own (AUTH_COOKIE_PREFIX in .env) keeps Cloud's session from replacing the self-hosted one.
+      AUTH_COOKIE_PREFIX
+      ? { cookiePrefix: AUTH_COOKIE_PREFIX }
+      : undefined,
 });
