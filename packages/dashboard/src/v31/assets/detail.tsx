@@ -12,14 +12,16 @@ import { useEffect, useState } from "react";
 import { Skeleton } from "skullet/react";
 
 import { useDashboard } from "../../adapter";
+import { useDeliveryBase } from "../../hooks/use-delivery-base";
 import { ROUTES } from "../nav";
+import { type CodeTab, deliveryUrl, docs, imageSnippets, UrlCard, useCopy, videoSnippets } from "../playgrounds/common";
 import { Menu, MenuItem, MenuSep } from "../overlays";
-import { Btn, I, Seg, Sk, Tag, TypeBadge } from "../primitives";
+import { Btn, CopyIcon, I, Seg, Tag, TypeBadge } from "../primitives";
 import { useSheetClose } from "../sheet";
 import { useViewport } from "../viewport";
 import { type Entry, parentOf, useAssetActions } from "./actions";
 import { ConfirmModal, MoveModal, NameModal } from "./dialogs";
-import { extOf, fmtDate, fmtDuration, fmtSize, renditionLabel } from "./format";
+import { extOf, fmtDate, fmtDuration, fmtSize, mimeOf, renditionLabel } from "./format";
 import { Thumb } from "./thumb";
 
 type Tab = "deliver" | "transform" | "info";
@@ -56,12 +58,21 @@ export function AssetDetail({ path, onClose }: { path: string; onClose: () => vo
   const { apiBaseUrl, fetch, readOnly } = useOpeninary();
   const act = useAssetActions();
   const [tab, setTab] = useState<Tab>("deliver");
+  const [codeTab, setCodeTab] = useState<CodeTab>("url");
+  const base = useDeliveryBase();
   const [dialog, setDialog] = useState<null | "rename" | "move" | "delete">(null);
 
   const name = path.split("/").pop() ?? path;
   const type = getMediaType(name) ?? "image";
   const entry: Entry = { path, name, kind: "file" };
   const url = act.urlOf(path);
+  // Read from the original only once Info is open: it is the one tab that needs the whole file's header.
+  const [infoSeen, setInfoSeen] = useState(false);
+  useEffect(() => setInfoSeen(false), [path]);
+  useEffect(() => {
+    if (tab === "info") setInfoSeen(true);
+  }, [tab]);
+  const media = useMediaInfo(infoSeen ? url : null, type);
 
   const meta = useQuery({
     queryKey: ["openinary", "storage-tree", apiBaseUrl, "meta", path],
@@ -103,17 +114,15 @@ export function AssetDetail({ path, onClose }: { path: string; onClose: () => vo
           )}
         </div>
       </div>
-      <div style={{ textAlign: "center", padding: "2px 0 0", minWidth: 0 }}>
+      <div className="as-title">
         <div className="as-dname" title={name}>
           {name}
         </div>
         <Skeleton loading={meta.isLoading} id="asset-sub" label="Loading file details">
-          <div className="mono f" style={{ fontSize: 11.5, marginTop: 2 }}>
-            {sub}
-          </div>
+          <div className="mono f as-sub">{sub}</div>
         </Skeleton>
       </div>
-      <div style={{ display: "flex", gap: 8 }}>
+      <div className="as-acts">
         <Btn icon="download" style={{ flex: 1, justifyContent: "center" }} onClick={() => act.downloadFile(path, name)}>
           Download
         </Btn>
@@ -155,7 +164,7 @@ export function AssetDetail({ path, onClose }: { path: string; onClose: () => vo
         </Menu>
       </div>
       <Seg
-        className="full"
+        className="full as-tabs"
         label="Detail tabs"
         value={tab}
         onChange={setTab}
@@ -165,60 +174,97 @@ export function AssetDetail({ path, onClose }: { path: string; onClose: () => vo
           ["info", "Info"],
         ]}
       />
-      {tab === "deliver" ? (
-        <>
-          <div className="card" style={{ padding: "14px 16px" }}>
-            <b style={{ fontWeight: 500, display: "block", marginBottom: 10 }}>Delivery URL</b>
-            <div className="code">{url ?? <Sk w="80%" />}</div>
-            <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-              <Btn icon="copy" disabled={!url} onClick={() => act.copyUrls([path])}>
-                Copy URL
-              </Btn>
-              {url && (
-                <a className="btn" href={url} target="_blank" rel="noreferrer">
-                  <I n="ext" />
-                  Open
-                </a>
-              )}
+      <div className="as-tab">
+        {tab === "deliver" ? (
+          <>
+            <Section title="Delivery URL">
+              <UrlCard
+                id="asset-url"
+                base={base}
+                toks={[]}
+                path={path}
+                tab={codeTab}
+                onTab={setCodeTab}
+                snippets={(u) => (type === "video" ? videoSnippets(u, false) : imageSnippets(u, media.data ? { w: media.data.w, h: media.data.h } : null))}
+              />
+              <p className="f as-note">
+                The original, as uploaded. Add a transformation after <span className="mono">/t/</span> to resize, crop or convert it. The Transform tab has ready ones.
+              </p>
+            </Section>
+            {type === "video" && (
+              <Section title="Renditions">
+                <Renditions path={path} />
+              </Section>
+            )}
+          </>
+        ) : tab === "transform" ? (
+          <>
+            <Section title="Ready-made URLs">
+              <Recipes base={base} path={path} type={type} />
+            </Section>
+            <Section title="Playground">
+              <Playground path={path} type={type} />
+            </Section>
+          </>
+        ) : (
+          <Skeleton loading={meta.isLoading} id="asset-info" label="Loading file details">
+            <div className="tray nohead as-info">
+              <div className="tb">
+                <InfoGroup title="File">
+                  <dt>Type</dt>
+                  <dd>
+                    <TypeBadge type={type === "video" ? "Video" : "Image"} />
+                  </dd>
+                  <dt>Format</dt>
+                  <dd>
+                    <span className="mono">{extOf(name).toUpperCase()}</span> <span className="mono f">{mimeOf(name)}</span>
+                  </dd>
+                  <dt>Size</dt>
+                  <dd>{fmtSize(m?.size) || "Unknown"}</dd>
+                  <dt>Uploaded</dt>
+                  <dd>{fmtDate(m?.createdAt) || "Unknown"}</dd>
+                  {m?.updatedAt && m.updatedAt !== m.createdAt && (
+                    <>
+                      <dt>Modified</dt>
+                      <dd>{fmtDate(m.updatedAt)}</dd>
+                    </>
+                  )}
+                </InfoGroup>
+                <InfoGroup title={type === "video" ? "Video" : "Image"}>
+                  <dt>Dimensions</dt>
+                  <dd>{media.data ? `${media.data.w} × ${media.data.h} px` : <MediaPending state={media} />}</dd>
+                  <dt>Aspect ratio</dt>
+                  <dd>{media.data ? `${ratio(media.data.w, media.data.h)}, ${orientation(media.data.w, media.data.h).toLowerCase()}` : <MediaPending state={media} />}</dd>
+                  {type === "image" ? (
+                    <>
+                      <dt>Megapixels</dt>
+                      <dd>{media.data ? `${((media.data.w * media.data.h) / 1e6).toFixed(1)} MP` : <MediaPending state={media} />}</dd>
+                    </>
+                  ) : (
+                    <>
+                      <dt>Duration</dt>
+                      <dd>{media.data?.dur != null ? fmtClock(media.data.dur) : <MediaPending state={media} />}</dd>
+                      <dt>Bitrate</dt>
+                      <dd>{media.data?.dur && m?.size != null ? `${((m.size * 8) / media.data.dur / 1e6).toFixed(1)} Mbps` : <MediaPending state={media} />}</dd>
+                    </>
+                  )}
+                </InfoGroup>
+                <InfoGroup title="Location">
+                  <dt>Folder</dt>
+                  <dd className="mono as-path">{parentOf(path) ? `/${parentOf(path)}` : "/ (root)"}</dd>
+                  <dt>Path</dt>
+                  <dd className="mono as-path" title={path}>
+                    <span>/{path}</span>
+                    <button type="button" className="as-copy" aria-label="Copy path" onClick={() => act.copy(path, "ID")}>
+                      <I n="copy" s="xs" />
+                    </button>
+                  </dd>
+                </InfoGroup>
+              </div>
             </div>
-          </div>
-          {type === "video" && <Renditions path={path} />}
-        </>
-      ) : tab === "transform" ? (
-        <Playground path={path} type={type} />
-      ) : (
-        <div className="tray nohead">
-          <div className="tb">
-            <Skeleton loading={meta.isLoading} id="asset-info" label="Loading file details">
-            <dl className="kv">
-              <dt>Type</dt>
-              <dd>
-                <TypeBadge type={type === "video" ? "Video" : "Image"} />
-              </dd>
-              <dt>Size</dt>
-              <dd className="num">{fmtSize(m?.size) || "Unknown"}</dd>
-              <dt>Format</dt>
-              <dd className="mono">{extOf(name).toUpperCase()}</dd>
-              <dt>Uploaded</dt>
-              <dd className="num">{fmtDate(m?.createdAt) || "Unknown"}</dd>
-              {m?.updatedAt && m.updatedAt !== m.createdAt && (
-                <>
-                  <dt>Modified</dt>
-                  <dd className="num">{fmtDate(m.updatedAt)}</dd>
-                </>
-              )}
-              <dt>Path</dt>
-              <dd className="mono as-path" title={path}>
-                /{path}
-                <button type="button" className="as-copy" aria-label="Copy path" onClick={() => act.copy(path, "ID")}>
-                  <I n="copy" s="xs" />
-                </button>
-              </dd>
-            </dl>
-            </Skeleton>
-          </div>
-        </div>
-      )}
+          </Skeleton>
+        )}
+      </div>
 
       {!readOnly && (
         <>
@@ -267,15 +313,20 @@ function Playground({ path, type }: { path: string; type: "image" | "video" }) {
   const { Link } = useDashboard();
   const video = type === "video";
   return (
-    <div className="card" style={{ padding: "14px 16px" }}>
-      <b style={{ fontWeight: 500, display: "block", marginBottom: 4 }}>Open in a playground</b>
-      <p className="f" style={{ fontSize: 12, margin: "0 0 10px" }}>
+    <div className="card as-card">
+      <p className="q as-card-p">
         {video ? "Trim, resize and convert this video, then copy its URL." : "Resize, crop and convert this image, then copy its URL."}
       </p>
-      <Link className="btn" href={`${video ? ROUTES.videos : ROUTES.images}?asset=${encodeURIComponent(path)}`}>
-        <I n={video ? "video" : "image"} />
-        {video ? "Open in Videos" : "Open in Images"}
-      </Link>
+      <div className="as-card-acts">
+        <Link className="btn" href={`${video ? ROUTES.videos : ROUTES.images}?asset=${encodeURIComponent(path)}`}>
+          <I n={video ? "video" : "image"} />
+          {video ? "Open in Videos" : "Open in Images"}
+        </Link>
+        <a className="btn" href={docs(video ? "media-transformations/video-transformations" : "media-transformations/image-transformations")} target="_blank" rel="noreferrer">
+          <I n="ext" />
+          All parameters
+        </a>
+      </div>
     </div>
   );
 }
@@ -310,13 +361,7 @@ function Renditions({ path }: { path: string }) {
   }, [live]);
 
   return (
-    <div className="tray as-rend">
-      <div className="th">
-        <span>Rendition</span>
-        <span>Status</span>
-        <span className="r">Duration</span>
-        <span className="r">Started</span>
-      </div>
+    <div className="tray nohead as-list">
       <div className="tb">
         {q.error ? (
           <div className="empty">
@@ -334,17 +379,17 @@ function Renditions({ path }: { path: string }) {
             const end = j.completed_at ?? (j.status === "processing" ? now : null);
             return (
               <div key={j.id} className="tr" title={j.error ?? undefined}>
-                <span className="trunc mono">{renditionLabel(j.params_json)}</span>
-                <span>
-                  <Tag c={color}>
-                    {label}
-                    {j.status === "processing" && j.progress > 0 ? ` ${Math.round(j.progress)}%` : ""}
-                  </Tag>
+                <span className="as-rc">
+                  <span className="as-rc-t trunc">{renditionLabel(j.params_json)}</span>
+                  <span className="f" title={j.started_at ? fmtDate(j.started_at) : undefined}>
+                    {j.started_at ? ago(j.started_at, now) : "Not started"}
+                    {j.started_at && end ? `, took ${fmtDuration(end - j.started_at)}` : ""}
+                  </span>
                 </span>
-                <span className="r num q">{j.started_at && end ? fmtDuration(end - j.started_at) : ""}</span>
-                <span className="r num q" title={j.started_at ? fmtDate(j.started_at) : undefined}>
-                  {j.started_at ? ago(j.started_at, now) : "Not yet"}
-                </span>
+                <Tag c={color}>
+                  {label}
+                  {j.status === "processing" && j.progress > 0 ? ` ${Math.round(j.progress)}%` : ""}
+                </Tag>
               </div>
             );
           })}
@@ -361,4 +406,126 @@ function ago(t: number, now: number) {
   if (s < 3600) return `${Math.floor(s / 60)} min ago`;
   if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
   return fmtDate(t).split(" ").slice(0, 2).join(" ");
+}
+
+/** Common transformations of this file, as URLs to copy or open. Opening one is what makes it. */
+const RECIPES: Record<"image" | "video", [string, string, string][]> = {
+  image: [
+    ["Thumbnail", "400 × 400, cropped to fill", "w_400,h_400,c_fill"],
+    ["Web", "1200 px wide, WebP", "w_1200,f_webp"],
+    ["Retina", "600 px shown, 1200 px sharp", "w_600,dpr_2"],
+    ["AVIF", "Smallest file, modern browsers", "f_avif"],
+    ["Black and white", "Grayscale", "e_grayscale"],
+    ["Placeholder", "Tiny and blurred", "w_40,e_blur:200,q_40"],
+  ],
+  video: [
+    ["Mobile", "360p, 640 px wide", "w_640"],
+    ["HD", "720p, 1280 px wide", "w_1280"],
+    ["WebM", "720p in WebM", "w_1280,f_webm"],
+    ["Teaser", "First 5 seconds, 360p", "so_0,eo_5,w_640"],
+    ["Poster", "Frame at 1 s, as WebP", "t_true,tt_1,f_webp"],
+  ],
+};
+
+function Recipes({ base, path, type }: { base: string | null; path: string; type: "image" | "video" }) {
+  const { copied, copy } = useCopy();
+  return (
+    <div className="tray nohead as-list">
+      <div className="tb">
+        {RECIPES[type].map(([label, desc, seg]) => {
+          const u = base ? deliveryUrl(base, seg, path) : null;
+          return (
+            <div key={seg} className="tr">
+              <span className="as-rc">
+                <span className="as-rc-t">
+                  <b>{label}</b> <span className="f">{desc}</span>
+                </span>
+                <span className="mono as-seg">{seg}</span>
+              </span>
+              <span className="as-rc-acts">
+                <Btn v="ic" aria-label={`Copy the ${label} URL`} title="Copy URL" disabled={!u} onClick={() => u && copy(u, seg)}>
+                  <CopyIcon done={copied === seg} s="xs" />
+                </Btn>
+                {u && (
+                  <a className="btn ic" href={u} target="_blank" rel="noreferrer" aria-label={`Open the ${label} URL`} title="Open">
+                    <I n="ext" s="xs" />
+                  </a>
+                )}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+type MediaInfo = { status: "idle" | "loading" | "error"; data: null } | { status: "ready"; data: { w: number; h: number; dur: number | null } };
+
+/** Width, height (and duration) of the original, read by the browser: a video's header only, an image whole. */
+function useMediaInfo(url: string | null, type: "image" | "video"): MediaInfo {
+  const [state, setState] = useState<MediaInfo>({ status: "idle", data: null });
+  useEffect(() => {
+    if (!url) return setState({ status: "idle", data: null });
+    setState({ status: "loading", data: null });
+    let gone = false;
+    const done = (w: number, h: number, dur: number | null) => !gone && setState({ status: "ready", data: { w, h, dur } });
+    const fail = () => !gone && setState({ status: "error", data: null });
+    if (type === "video") {
+      const v = document.createElement("video");
+      v.preload = "metadata";
+      v.muted = true;
+      v.onloadedmetadata = () => done(v.videoWidth, v.videoHeight, Number.isFinite(v.duration) ? v.duration : null);
+      v.onerror = fail;
+      v.src = url;
+      return () => {
+        gone = true;
+        v.removeAttribute("src");
+        v.load();
+      };
+    }
+    const img = new Image();
+    img.onload = () => done(img.naturalWidth, img.naturalHeight, null);
+    img.onerror = fail;
+    img.src = url;
+    return () => {
+      gone = true;
+      img.src = "";
+    };
+  }, [url, type]);
+  return state;
+}
+
+function MediaPending({ state }: { state: MediaInfo }) {
+  return <span className="f">{state.status === "error" ? "Unknown" : "Reading…"}</span>;
+}
+
+const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
+/** "16:9", or "1.85:1" when the exact ratio is no common one. */
+function ratio(w: number, h: number) {
+  if (!w || !h) return "Unknown";
+  const g = gcd(w, h);
+  return w / g <= 32 && h / g <= 32 ? `${w / g}:${h / g}` : `${(w / h).toFixed(2)}:1`;
+}
+const orientation = (w: number, h: number) => (w === h ? "Square" : w > h ? "Landscape" : "Portrait");
+const fmtClock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}.${String(Math.floor((s % 1) * 10))}`;
+
+/** A labelled block of a tab. */
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="as-sec">
+      <h3 className="as-sec-h">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+/** One titled group of the Info tab's key / value list. */
+function InfoGroup({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="as-ig">
+      <div className="as-ig-h">{title}</div>
+      <dl className="kv">{children}</dl>
+    </div>
+  );
 }

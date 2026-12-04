@@ -19,6 +19,7 @@ import {
   AssetGate,
   AssetPicker,
   type CodeTab,
+  imageSnippets,
   DocsBtn,
   deliveryUrl,
   docs,
@@ -346,17 +347,6 @@ export function ImagesPage() {
   );
 }
 
-function imageSnippets(url: string, size: { w: number; h: number } | null) {
-  const w = size?.w ? ` width={${size.w}}` : "";
-  const h = size?.h ? ` height={${size.h}}` : "";
-  const wh = `${size?.w ? ` width="${size.w}"` : ""}${size?.h ? ` height="${size.h}"` : ""}`;
-  return {
-    // Already optimized by Openinary: next/image must not re-encode it.
-    next: `import Image from "next/image";\n\n<Image src="${url}" alt=""${w}${h} unoptimized />`,
-    react: `<img src="${url}" alt=""${w}${h} loading="lazy" />`,
-    html: `<img src="${url}" alt=""${wh} loading="lazy">`,
-  };
-}
 
 /** W / H field: a number in pixels, empty for auto. */
 function NumField({ k, value, onChange }: { k: string; value: number | null; onChange: (v: number | null) => void }) {

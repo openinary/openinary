@@ -21,6 +21,7 @@ import {
   AssetGate,
   AssetPicker,
   type CodeTab,
+  videoSnippets,
   DocsBtn,
   deliveryUrl,
   docs,
@@ -608,19 +609,6 @@ export function VideosPage() {
   );
 }
 
-function videoSnippets(url: string, poster: boolean) {
-  if (poster)
-    return {
-      next: `import Image from "next/image";\n\n<Image src="${url}" alt="" fill unoptimized />`,
-      react: `<img src="${url}" alt="" loading="lazy" />`,
-      html: `<img src="${url}" alt="" loading="lazy">`,
-    };
-  return {
-    next: `<video src="${url}" controls playsInline preload="metadata" />`,
-    react: `<video src="${url}" controls playsInline preload="metadata" />`,
-    html: `<video src="${url}" controls playsinline preload="metadata"></video>`,
-  };
-}
 
 /**
  * Twelve frames along the source, drawn in the browser from the file the

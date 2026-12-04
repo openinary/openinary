@@ -547,3 +547,31 @@ export function savedPct(before: number | null | undefined, after: number | null
 }
 
 export { basename, dirname };
+
+/** The image URL as Next.js, React and HTML markup. */
+export function imageSnippets(url: string, size: { w: number; h: number } | null) {
+  const w = size?.w ? ` width={${size.w}}` : "";
+  const h = size?.h ? ` height={${size.h}}` : "";
+  const wh = `${size?.w ? ` width="${size.w}"` : ""}${size?.h ? ` height="${size.h}"` : ""}`;
+  return {
+    // Already optimized by Openinary: next/image must not re-encode it.
+    next: `import Image from "next/image";\n\n<Image src="${url}" alt=""${w}${h} unoptimized />`,
+    react: `<img src="${url}" alt=""${w}${h} loading="lazy" />`,
+    html: `<img src="${url}" alt=""${wh} loading="lazy">`,
+  };
+}
+
+/** The video URL (or its poster frame) as Next.js, React and HTML markup. */
+export function videoSnippets(url: string, poster: boolean) {
+  if (poster)
+    return {
+      next: `import Image from "next/image";\n\n<Image src="${url}" alt="" fill unoptimized />`,
+      react: `<img src="${url}" alt="" loading="lazy" />`,
+      html: `<img src="${url}" alt="" loading="lazy">`,
+    };
+  return {
+    next: `<video src="${url}" controls playsInline preload="metadata" />`,
+    react: `<video src="${url}" controls playsInline preload="metadata" />`,
+    html: `<video src="${url}" controls playsinline preload="metadata"></video>`,
+  };
+}
