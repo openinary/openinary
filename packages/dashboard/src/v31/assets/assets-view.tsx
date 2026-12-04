@@ -938,7 +938,7 @@ export function AssetsView({
                         .reverse()
                         .map((p, k) => (
                           <span key={p.path} style={{ "--k": pics.length === 1 ? 1 : 2 - k - (3 - pics.length) } as React.CSSProperties}>
-                            <img src={thumbOf(p.path, p.type, "square")} alt="" loading="lazy" draggable={false} />
+                            <Thumb src={thumbOf(p.path, p.type, "square")} type={p.type} />
                           </span>
                         ))
                     ) : (

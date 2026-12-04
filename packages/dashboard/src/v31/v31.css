@@ -438,8 +438,8 @@ button.chip{cursor:pointer}
 .fpic.mosaic{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px;background:var(--card)}
 .fpic.mosaic img{width:100%;height:100%;object-fit:cover;display:block}
 .fpic.mosaic i{background:var(--soft)}
-.fpic.stack span{position:absolute;width:52%;aspect-ratio:1;border-radius:6px;overflow:hidden;border:2px solid var(--card);box-shadow:0 1px 4px rgb(0 0 0 / .18);transform:translateX(calc((var(--k) - 1) * 26%)) rotate(calc((var(--k) - 1) * 8deg))}
-.fpic.stack span img{width:100%;height:100%;object-fit:cover;display:block}
+.fpic.stack > span{position:absolute;background:var(--soft);width:52%;aspect-ratio:1;border-radius:6px;overflow:hidden;border:2px solid var(--card);box-shadow:0 1px 4px rgb(0 0 0 / .18);transform:translateX(calc((var(--k) - 1) * 26%)) rotate(calc((var(--k) - 1) * 8deg))}
+.fpic.stack > span img{width:100%;height:100%;object-fit:cover;display:block}
 .fpic.tabbed{background:transparent;overflow:visible}
 .fpic.tabbed .ftab{position:absolute;top:8%;left:5%;width:36%;height:16%;background:var(--line);border-radius:7px 7px 0 0}
 .fpic.tabbed .peek{position:absolute;left:5%;right:5%;top:20%;bottom:4%;background:var(--soft2);border-radius:0 8px 8px 8px;display:flex;justify-content:center;align-items:flex-start;gap:5%;padding-top:0}
