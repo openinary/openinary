@@ -247,20 +247,24 @@ export async function renameOriginal(
 // ponytail: sequential get+put+delete per object (mirrors core's own
 // renameFolder loop) - the 1000-subrequest/request ceiling caps this at
 // roughly 300 objects per folder; batch or move to a Queue if that's hit.
+/** Returns the moved keys, relative to the folder. */
 export async function renameFolder(
   bucket: R2Bucket,
   tenantRoot: string,
   oldFolderPath: string,
   newFolderPath: string,
-): Promise<void> {
+): Promise<string[]> {
   const prefix = publicPrefix(tenantRoot, oldFolderPath);
   const newPrefix = publicPrefix(tenantRoot, newFolderPath);
   const objects = await listAll(bucket, prefix);
+  const moved: string[] = [];
   for (const obj of objects) {
     const relativeKey = obj.key.slice(prefix.length);
     await copyObject(bucket, obj.key, `${newPrefix}${relativeKey}`);
     await bucket.delete(obj.key);
+    moved.push(relativeKey);
   }
+  return moved;
 }
 
 // Deletes every object under a folder prefix (marker + contents). Returns

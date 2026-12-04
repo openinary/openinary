@@ -7,7 +7,15 @@
 // caller, which knows whose account to credit.
 
 import { posix as path } from "node:path";
-import { getUniqueFilePath, stripUrlHostile } from "@openinary/core/url";
+import {
+  extOf,
+  getUniqueFilePath,
+  isTransformableImageExt,
+  isVideoExt,
+  ORIGINAL_PATH_METADATA,
+  stripUrlHostile,
+} from "@openinary/core/url";
+import { thumbnailCacheKey } from "./cdn/dashboard-thumbs.js";
 import {
   copyDuration,
   deleteDuration,
@@ -126,10 +134,36 @@ export async function moveAsset(
   { folder }: { folder: boolean },
   defer: Defer,
 ): Promise<void> {
-  if (folder) await r2.renameFolder(bucket, tenantRoot, from, to);
-  else await r2.renameOriginal(bucket, tenantRoot, from, to);
+  const files = folder
+    ? (await r2.renameFolder(bucket, tenantRoot, from, to)).map((rel) => [`${from}/${rel}`, `${to}/${rel}`])
+    : (await r2.renameOriginal(bucket, tenantRoot, from, to), [[from, to]]);
   await moveDuration(`${tenantRoot}/${from}`, `${tenantRoot}/${to}`, { folder });
-  purgeCache(bucket, `${tenantRoot}/${from}`, defer);
+  // Thumbnails first, then the purge: it sweeps whatever still names the old path.
+  const carried = (async () => {
+    for (const [a, b] of files) await carryThumbnail(bucket, `${tenantRoot}/${a}`, `${tenantRoot}/${b}`);
+  })().catch((error) => console.error("Failed to carry thumbnails", error));
+  defer(
+    carried
+      .then(() => r2.deleteCachedTransformations(bucket, `${tenantRoot}/${from}`))
+      .catch((error) => console.error("Failed to purge cache", error)),
+  );
+}
+
+/**
+ * Dashboard thumbnails are made in the browser, once, and keyed by path: a
+ * move would otherwise leave the asset without one until someone opens its
+ * folder and the browser makes it again. Same bytes, new key and path.
+ */
+async function carryThumbnail(bucket: R2Bucket, fromFull: string, toFull: string): Promise<void> {
+  const ext = extOf(fromFull);
+  const isImage = isTransformableImageExt(ext);
+  if (!isImage && !isVideoExt(ext)) return;
+  const thumb = await bucket.get(thumbnailCacheKey(fromFull, isImage));
+  if (!thumb) return;
+  await bucket.put(thumbnailCacheKey(toFull, isImage), await thumb.arrayBuffer(), {
+    httpMetadata: thumb.httpMetadata,
+    customMetadata: { ...thumb.customMetadata, [ORIGINAL_PATH_METADATA]: encodeURIComponent(toFull) },
+  });
 }
 
 /**
