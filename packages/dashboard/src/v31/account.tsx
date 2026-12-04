@@ -28,6 +28,7 @@ export function AccountMenu({
   profileHref,
   settingsHref,
   version,
+  onHelp,
   onSignOut,
 }: {
   /** The Profile page, where the product has one. */
@@ -39,6 +40,8 @@ export function AccountMenu({
   settingsHref: string;
   /** Shown next to What's new. */
   version?: string | null;
+  /** Help and feedback in-app (Cloud's support chat); GitHub Discussions otherwise. */
+  onHelp?: () => void;
   onSignOut: () => void;
 }) {
   const { useRouter } = useDashboard();
@@ -89,9 +92,15 @@ export function AccountMenu({
       <MenuItem icon="sparkles" href={CHANGELOG_URL} external kbd={version ?? undefined}>
         What’s new
       </MenuItem>
-      <MenuItem icon="help" href={`${REPO_URL}/discussions`} external>
-        Help and feedback
-      </MenuItem>
+      {onHelp ? (
+        <MenuItem icon="help" onSelect={onHelp}>
+          Help and feedback
+        </MenuItem>
+      ) : (
+        <MenuItem icon="help" href={`${REPO_URL}/discussions`} external>
+          Help and feedback
+        </MenuItem>
+      )}
       <MenuSep />
       <MenuItem icon="logout" onSelect={onSignOut}>
         Sign out

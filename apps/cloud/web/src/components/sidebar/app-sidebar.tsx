@@ -31,6 +31,7 @@ import { Skeleton } from "skullet/react";
 
 import { useBucketSwitch } from "@/components/sidebar/bucket-switch-context";
 import { UpgradeCard } from "@/components/sidebar/upgrade-card";
+import { openSupport } from "@/components/support";
 import { useAccount } from "@/hooks/use-account";
 import { useActiveBucket } from "@/hooks/use-active-bucket";
 import { authClient } from "@/lib/auth-client";
@@ -94,6 +95,7 @@ function Account() {
         image={user.image}
         profileHref="/settings/profile"
         settingsHref="/settings/general"
+        onHelp={openSupport}
         onSignOut={() => authClient.signOut({ fetchOptions: { onSuccess: () => router.push("/") } })}
       />
     </Skeleton>
