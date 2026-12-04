@@ -9,6 +9,7 @@
 import { encodePath, formatFileSize, useOpeninary } from "@openinary/ui";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useMaskInput } from "use-mask-input";
 
 import { useDocumentTitle } from "../../hooks/use-document-title";
 import { useDashboard } from "../../adapter";
@@ -211,13 +212,16 @@ export function VideosPage() {
     },
     [D],
   );
+  const posterOn = s.poster;
   const seek = useCallback(
     (t: number) => {
       paintHead(t);
       const v = vidRef.current;
       if (v && Number.isFinite(v.duration)) v.currentTime = clamp(t - offset, 0, v.duration);
+      // The poster frame is wherever the playhead is (its preview waits for the head to settle).
+      if (posterOn) setS((c) => ({ ...c, tt: Math.round(t * 10) / 10 }));
     },
-    [offset, paintHead],
+    [offset, paintHead, posterOn],
   );
   useEffect(() => paintHead(ph.current), [paintHead, dur]);
 
@@ -287,6 +291,7 @@ export function VideosPage() {
 
   // Timeline drag: a handle moves one end, the kept range moves both.
   const drag = useRef<{ k: string; t0: number; so: number; eo: number } | null>(null);
+  useEffect(() => () => void delete document.documentElement.dataset.tlDrag, []);
   const toT = (x: number) => {
     const r = stripRef.current!.getBoundingClientRect();
     return clamp(((x - r.left) / r.width) * D, 0, D);
@@ -296,8 +301,12 @@ export function VideosPage() {
     const k = (e.target as HTMLElement).closest<HTMLElement>("[data-drag]")?.dataset.drag;
     const t = toT(e.clientX);
     if (k) {
+      // A press on the label or inside the selection also places the playhead there.
+      if (k === "ph" || k === "range") seek(t);
       drag.current = { k, t0: t, so: s.so, eo: eoEff };
       stripRef.current!.setPointerCapture(e.pointerId);
+      // The drag's cursor holds wherever the pointer goes: closed hand to move, resize on a grip.
+      document.documentElement.dataset.tlDrag = k === "so" || k === "eo" ? "resize" : "grab";
       setDragging(true);
       e.preventDefault();
       return;
@@ -307,6 +316,8 @@ export function VideosPage() {
   const onMove = (e: React.PointerEvent) => {
     const d = drag.current;
     if (!d) return;
+    // The playhead's label scrubs: it moves the time, never the trim.
+    if (d.k === "ph") return seek(toT(e.clientX));
     const t = Math.round(toT(e.clientX));
     const end = Math.floor(D);
     let so = s.so;
@@ -321,13 +332,17 @@ export function VideosPage() {
     so = Math.max(0, so);
     const eoN = eo >= end ? null : Math.round(eo);
     if (so !== s.so || eoN !== s.eo) setS((c) => ({ ...c, so, eo: eoN, preset: "custom" }));
-    seek(d.k === "eo" ? Math.min(eo, D) : so);
+    // The grips only trim: the playhead stays where it is. Moving the whole range carries it to its start.
+    if (d.k === "range") seek(so);
   };
   const onUp = () => {
-    if (!drag.current) return;
+    const d = drag.current;
+    if (!d) return;
     drag.current = null;
+    delete document.documentElement.dataset.tlDrag;
     setDragging(false);
-    analytics?.playgroundTransformApplied({ surface: "videos", op: "trim", value: `${s.so}-${s.eo ?? "end"}`, asset: "own" });
+    if (d.k !== "ph")
+      analytics?.playgroundTransformApplied({ surface: "videos", op: "trim", value: `${s.so}-${s.eo ?? "end"}`, asset: "own" });
   };
 
   const applyPreset = (k: Exclude<VPreset, "custom">) => {
@@ -406,16 +421,6 @@ export function VideosPage() {
                   }}
                 />
               </label>
-              {s.poster && (
-                <div className="pg-at">
-                  <span className="q">
-                    At <span className="mono">{mmss(s.tt)}</span>
-                  </span>
-                  <Btn v="sm" icon="pin" onClick={() => change({ tt: Math.round(ph.current * 10) / 10 }, "tt", String(ph.current))}>
-                    Use playhead
-                  </Btn>
-                </div>
-              )}
             </div>
           </div>
         </div>
@@ -512,13 +517,8 @@ export function VideosPage() {
                         <i />
                       </span>
                     </div>
-                    {s.poster && (
-                      <div className="tl-pin" style={{ left: `${pc(s.tt)}%` }} title="Poster frame">
-                        <I n="image" s="xs" />
-                      </div>
-                    )}
                     <div className="tl-head" ref={headRef}>
-                      <span className="mono num" ref={labRef}>
+                      <span className="mono num" ref={labRef} data-drag="ph" title="Drag to move the playhead">
                         0:00.00
                       </span>
                     </div>
@@ -672,27 +672,42 @@ function useFilmstrip(src: string | null, dur: number | null, n = 12) {
   return frames;
 }
 
-/** A time in m:ss (or plain seconds), committed on blur or Enter. */
+/** Minutes and seconds, always two digits each. */
+const mmss2 = (t: number) => `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+
+/** A time in mm:ss, masked as it is typed (use-mask-input), committed on blur or Enter. 00:90 reads as 1:30. */
 function TimeField({ k, label, value, disabled, onChange }: { k: string; label: string; value: number; disabled: boolean; onChange: (t: number) => void }) {
-  const [text, setText] = useState(mmss(value));
-  useEffect(() => setText(mmss(value)), [value]);
+  // Uncontrolled: Inputmask owns the input's value, so it is written through the element.
+  const mask = useMaskInput({ mask: "99:99", options: { placeholder: "0" } });
+  const el = useRef<HTMLInputElement | null>(null);
+  const ref = useCallback(
+    (node: HTMLInputElement | null) => {
+      el.current = node;
+      mask(node);
+    },
+    [mask],
+  );
+  const show = useCallback(() => {
+    if (el.current) el.current.value = disabled ? "" : mmss2(value);
+  }, [value, disabled]);
+  useEffect(show, [show]);
   const commit = () => {
-    const [m, sec] = text.includes(":") ? text.split(":") : ["0", text];
-    const t = Number(m) * 60 + Number(sec);
-    if (text.trim() !== "" && Number.isFinite(t) && t !== value) onChange(t);
-    else setText(mmss(value));
+    const [m, sec] = (el.current?.value ?? "").split(":").map(Number);
+    const t = m * 60 + sec;
+    // Back to the real value first: the setter may clamp it, or change nothing at all.
+    show();
+    if (Number.isFinite(t) && t !== Math.floor(value)) onChange(t);
   };
   return (
     <label className="input pg-num">
       <span className="k">{k}</span>
       <input
+        ref={ref}
         className="v31-bare num mono"
         inputMode="numeric"
         aria-label={label}
         title={label}
         disabled={disabled}
-        value={disabled ? "" : text}
-        onChange={(e) => setText(e.target.value.replace(/[^\d:]/g, ""))}
         onBlur={commit}
         onKeyDown={(e) => {
           if (e.key === "Enter") commit();

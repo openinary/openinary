@@ -31,7 +31,8 @@
     "lucide-react": "^1.24.0",
     "mediabunny": "^1.53.0",
     "radix-ui": "^1.6.2",
-    "skullet": "0.0.3"
+    "skullet": "0.0.3",
+    "use-mask-input": "3.14.4"
   },
   "devDependencies": {
     "@openinary/ui": "workspace:*",

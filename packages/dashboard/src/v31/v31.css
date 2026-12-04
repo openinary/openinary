@@ -29,7 +29,7 @@
 @layer base{
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:450 13px/1.45 var(--font-inter),Inter,system-ui,sans-serif;font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased;letter-spacing:-.033px}
+body{margin:0;background:var(--bg);color:var(--ink);font:450 13px/1.45 var(--font-inter),Inter,system-ui,sans-serif;font-feature-settings:"cv11","ss01";font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;letter-spacing:-.033px}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 input,select{font:inherit;color:inherit}
 /* Cursors: what acts takes the pointer, a disabled control the arrow, text fields the I-beam.
@@ -525,14 +525,13 @@ button.chip{cursor:pointer;font:inherit;font-size:12px}
 .tl-dim{position:absolute;top:0;bottom:0;background:rgb(250 250 249 / .78)}
 .tl-dim.l{left:0;border-radius:6px 0 0 6px}.tl-dim.r{right:0;border-radius:0 6px 6px 0}
 .tl-sel{position:absolute;top:-2px;bottom:-2px;border:2px solid var(--acc);border-radius:7px;cursor:grab;box-sizing:border-box}
-.tl-strip.dragging .tl-sel{cursor:grabbing}
+html[data-tl-drag=grab] *{cursor:grabbing!important}
+html[data-tl-drag=resize] *{cursor:ew-resize!important}
 .tl-sel .hd{position:absolute;top:-2px;bottom:-2px;width:12px;background:var(--acc);display:flex;align-items:center;justify-content:center;cursor:ew-resize}
 .tl-sel .hd.l{left:-8px;border-radius:6px 0 0 6px}.tl-sel .hd.r{right:-8px;border-radius:0 6px 6px 0}
 .tl-sel .hd i{width:2px;height:14px;border-radius:1px;background:rgb(255 255 255 / .85)}
 .tl-head{position:absolute;top:-8px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink);pointer-events:none;border-radius:1px}
 .tl-head::before{content:"";position:absolute;top:0;left:-4px;width:10px;height:6px;border-radius:2px;background:var(--ink)}
-.tl-pin{position:absolute;top:-22px;transform:translateX(-50%);width:18px;height:18px;border-radius:5px;background:var(--card);border:1px solid var(--line3);display:flex;align-items:center;justify-content:center;color:var(--ink2);pointer-events:none}
-.tl-pin .i{width:11px;height:11px}
 .tlist{margin:0;padding:14px 18px 14px 34px;display:flex;flex-direction:column;gap:8px;color:var(--ink2)}
 .tlist li{padding-left:2px}
 .split{display:flex;gap:2px;height:4px;border-radius:2px;overflow:hidden}
@@ -589,8 +588,7 @@ button.chip{cursor:pointer;font:inherit;font-size:12px}
 .tl-sel .hd i{width:2px;height:14px;border-radius:1px;background:rgb(255 255 255 / .9)}
 .tl-head{top:-20px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink);border-radius:1px;z-index:3;box-shadow:none}
 .tl-head::before{display:none}
-.tl-head span{position:absolute;top:0;left:1px;transform:translateX(-50%);height:17px;padding:0 5px;border-radius:4px;background:var(--ink);color:#fff;font-size:10.5px;line-height:17px;white-space:nowrap}
-.tl-pin{top:-21px;z-index:2}
+.tl-head span{pointer-events:auto;cursor:grab;position:absolute;top:0;left:1px;transform:translateX(-50%);height:17px;padding:0 5px;border-radius:4px;background:var(--ink);color:#fff;font-size:10.5px;line-height:17px;white-space:nowrap}
 
 /* Form alignment (Florian, 2026-12-03). An icon button inside a 28 px field sits with the same 3 px inset on top, bottom and right.
    Segments next to buttons in a toolbar take the toolbar height, so a row of controls shares one height. */

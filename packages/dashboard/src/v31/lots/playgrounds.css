@@ -66,8 +66,6 @@ button.badge{cursor:pointer;font:inherit;font-size:12px}
 .pg-link{margin-left:auto;font-size:12px;font-weight:450;color:var(--acc)}
 .pg-tg{display:flex;align-items:center;height:26px;cursor:pointer}
 .pg-tg .toggle{margin-left:auto;border:0;padding:0}
-.pg-at{display:flex;align-items:center;gap:8px;margin-top:8px}
-.pg-at .btn{margin-left:auto}
 
 /* Asset picker */
 .pg-crumbs{display:flex;align-items:center;flex-wrap:wrap;gap:2px;margin-bottom:8px;font-size:12.5px}
