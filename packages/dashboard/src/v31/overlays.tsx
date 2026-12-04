@@ -9,7 +9,7 @@
 import { DropdownMenu, Dialog } from "radix-ui";
 import { cloneElement, createContext, useContext, useEffect, useRef, useState } from "react";
 
-import { Btn, cx, I } from "./primitives";
+import { Btn, cx, I, useSlide } from "./primitives";
 import { Drawer, useSheetClose } from "./sheet";
 import { useViewport } from "./viewport";
 
@@ -239,6 +239,8 @@ export function MenuSeg<T extends string>({
   onChange: (v: T) => void;
 }) {
   const sheet = useContext(AsSheet);
+  // Radix already moves focus between the radio items in a menu.
+  const ref = useSlide<HTMLSpanElement>(sheet);
   const btns = options.map(([v, icon, name]) =>
     sheet ? (
       <button key={v} type="button" role="radio" aria-checked={v === value} aria-label={name} className={cx(v === value && "on")} onClick={() => onChange(v)}>
@@ -257,12 +259,14 @@ export function MenuSeg<T extends string>({
       <I n="sun" />
       {label}
       {sheet ? (
-        <span className="seg" role="radiogroup" aria-label={label} style={{ marginLeft: "auto" }}>
+        <span ref={ref} className="seg" role="radiogroup" aria-label={label} style={{ marginLeft: "auto" }}>
+          <span className="seg-ind" aria-hidden />
           {btns}
         </span>
       ) : (
         <DropdownMenu.RadioGroup asChild value={value} onValueChange={(v) => onChange(v as T)}>
-          <span className="seg" aria-label={label} style={{ marginLeft: "auto" }}>
+          <span ref={ref} className="seg" aria-label={label} style={{ marginLeft: "auto" }}>
+            <span className="seg-ind" aria-hidden />
             {btns}
           </span>
         </DropdownMenu.RadioGroup>

@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import { CloudIcon, PROVIDERS, providerById, type ProviderId } from "../../../components/buckets/providers";
 import type { BucketConnection, BucketView } from "../../../components/buckets/use-buckets";
 import { Menu, MenuItem, MenuLabel, MenuSep, Modal } from "../../overlays";
-import { Badge, Btn, cx, I, Meter, More, Sk } from "../../primitives";
+import { Badge, Btn, cx, I, Meter, More, Sk, useSlide } from "../../primitives";
 import { SettingsPage } from "../account/frame";
 import { EnvDot, EnvField, EnvMenu, type EnvOps, EnvTag, type WsEnv } from "./envs";
 import { Table } from "./table";
@@ -915,6 +915,7 @@ function FormBody({
   const managedOpt = editing ? undefined : add.managed;
   const initial = draftOf(editing?.connection, editing?.name);
   const [kind, setKind] = useState<"managed" | "own">(managedOpt ? "managed" : "own");
+  const kindRef = useSlide<HTMLDivElement>();
   const [d, setD] = useState(initial);
   const [envId, setEnvId] = useState<string | null>(editing?.envId ?? null);
   const [showSecret, setShowSecret] = useState(false);
@@ -1075,7 +1076,8 @@ function FormBody({
   }
 
   const seg = managedOpt && (
-    <div className="seg full" role="radiogroup" aria-label="Where files live">
+    <div ref={kindRef} className="seg full" role="radiogroup" aria-label="Where files live">
+      <span className="seg-ind" aria-hidden />
       {(
         [
           ["managed", "db", "Managed by Openinary"],

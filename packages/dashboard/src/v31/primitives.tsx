@@ -4,7 +4,7 @@
  * The prototype's small parts (btn, seg, chip, badge, meter, more, sec, avatar),
  * as React. They render the prototype's own class names, styled by v31.css.
  */
-import { forwardRef } from "react";
+import { forwardRef, useLayoutEffect, useRef, useState } from "react";
 import { SkeletonBox } from "skullet/react";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
@@ -43,6 +43,78 @@ export const Btn = forwardRef<HTMLButtonElement, BtnProps>(function Btn(
   );
 });
 
+/**
+ * Tabs that behave like HeroUI's: one indicator (a .seg-ind child) slides from the old choice to
+ * the new one, and the arrow keys move the choice, with only the chosen button in the tab order.
+ * Until the indicator is placed, the .on button keeps its own look.
+ */
+export function useSlide<E extends HTMLElement>(keys = true) {
+  // A callback ref: the group can mount after the component (a modal's content).
+  const [box, setBox] = useState<E | null>(null);
+  const place = (animate: boolean) => {
+    const ind = box?.querySelector<HTMLElement>(":scope > .seg-ind");
+    if (!box || !ind) return;
+    const on = box.querySelector<HTMLElement>(":scope > button.on");
+    if (!animate) ind.style.transition = "none";
+    ind.style.opacity = on ? "" : "0";
+    if (on) {
+      // Sub-pixel boxes, undone from any scale on the way in (a modal opening).
+      const br = box.getBoundingClientRect();
+      const r = on.getBoundingClientRect();
+      const q = br.width / box.offsetWidth;
+      const k = q && Math.abs(q - 1) > 0.02 ? q : 1; // offsetWidth rounds: only a real scale counts
+      const cs = getComputedStyle(box); // clientLeft rounds a hairline border
+      const x = (r.left - br.left) / k - parseFloat(cs.borderLeftWidth) + box.scrollLeft;
+      const y = (r.top - br.top) / k - parseFloat(cs.borderTopWidth);
+      // A pill takes the button's box; an underline (.tabs) only its span.
+      const pill = !box.classList.contains("tabs");
+      ind.style.translate = pill ? `${x}px ${y}px` : `${x}px`;
+      ind.style.width = `${r.width / k}px`;
+      if (pill) ind.style.height = `${r.height / k}px`;
+    }
+    if (!animate) {
+      void ind.offsetWidth;
+      ind.style.transition = "";
+    }
+    box.dataset.slide = "";
+    if (keys) for (const b of box.querySelectorAll<HTMLButtonElement>(":scope > button")) b.tabIndex = !on || b === on ? 0 : -1;
+  };
+  const placed = useRef<E | null>(null);
+  // After every render: a new choice slides there, anything else stays put; a new group starts in place.
+  useLayoutEffect(() => {
+    place(placed.current === box);
+    placed.current = box;
+  });
+  useLayoutEffect(() => {
+    if (!box) return;
+    // Labels that reflow (a font, a wider box) move it without a slide.
+    let size = "";
+    const ro = new ResizeObserver(() => {
+      const s = `${box.offsetWidth}x${box.offsetHeight}`;
+      if (size && s !== size) place(false);
+      size = s;
+    });
+    ro.observe(box);
+    const onKey = (e: KeyboardEvent) => {
+      const list = [...box.querySelectorAll<HTMLButtonElement>(":scope > button")].filter((b) => !b.disabled);
+      const i = list.indexOf(document.activeElement as HTMLButtonElement);
+      const n = ({ ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: list.length - 1 } as Record<string, number>)[e.key];
+      if (i < 0 || n === undefined) return;
+      e.preventDefault();
+      const b = list[(n + list.length) % list.length];
+      b.focus();
+      b.click();
+    };
+    if (keys) box.addEventListener("keydown", onKey);
+    return () => {
+      ro.disconnect();
+      box.removeEventListener("keydown", onKey);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [box, keys]);
+  return setBox;
+}
+
 export function Seg<T extends string>({
   options,
   value,
@@ -56,8 +128,10 @@ export function Seg<T extends string>({
   className?: string;
   label?: string;
 }) {
+  const ref = useSlide<HTMLDivElement>();
   return (
-    <div className={cx("seg", className)} role="radiogroup" aria-label={label}>
+    <div ref={ref} className={cx("seg", className)} role="radiogroup" aria-label={label}>
+      <span className="seg-ind" aria-hidden />
       {options.map((o) => {
         const [v, l] = Array.isArray(o) ? o : [o as T, o as T];
         return (

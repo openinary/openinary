@@ -11,7 +11,7 @@ import { Skeleton } from "skullet/react";
 import { toast } from "sonner";
 
 import { Menu, MenuItem, MenuLabel, MenuSep } from "../../overlays";
-import { Badge, Btn, Chip, cx, I } from "../../primitives";
+import { Badge, Btn, Chip, cx, I, useSlide } from "../../primitives";
 import { Drawer } from "../../sheet";
 import { useViewport } from "../../viewport";
 import { SettingsPage } from "../account/frame";
@@ -136,6 +136,7 @@ export function ActivityScreen({
   onOpenAsset?: (l: ActLog) => void;
 }) {
   const [tab, setTab] = useState<"overview" | "logs">("overview");
+  const tabsRef = useSlide<HTMLDivElement>();
   const [open, setOpen] = useState<string | null>(null);
   // A copied link opens its line: #log=<id>.
   useEffect(() => {
@@ -181,7 +182,8 @@ export function ActivityScreen({
         </Btn>
       }
     >
-      <div className="tabs" role="tablist">
+      <div ref={tabsRef} className="tabs" role="tablist">
+        <span className="seg-ind" aria-hidden />
         {(["overview", "logs"] as const).map((k) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} className={cx(tab === k && "on")} onClick={() => setTab(k)}>
             {k === "overview" ? "Overview" : "Logs"}

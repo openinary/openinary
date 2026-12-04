@@ -8,7 +8,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Menu, MenuItem, MenuSep, Modal } from "../../overlays";
-import { Btn, cx, I, More } from "../../primitives";
+import { Btn, cx, I, More, useSlide } from "../../primitives";
 import { SettingsPage } from "../account/frame";
 import { EnvDot, type WsEnv } from "./envs";
 import { Table } from "./table";
@@ -262,6 +262,7 @@ function CreateKey({
   const [name, setName] = useState("");
   const [bucket, setBucket] = useState<string | null>(null);
   const [days, setDays] = useState<number>(365);
+  const daysRef = useSlide<HTMLDivElement>();
   const [busy, setBusy] = useState(false);
   const [made, setMade] = useState<{ key: string; name: string; bucket: string } | null>(null);
   const [show, setShow] = useState(false);
@@ -405,7 +406,8 @@ function CreateKey({
         </div>
         <div>
           <span className="lbl">Expires</span>
-          <div className="seg full" role="radiogroup" aria-label="Expires">
+          <div ref={daysRef} className="seg full" role="radiogroup" aria-label="Expires">
+            <span className="seg-ind" aria-hidden />
             {EXPIRES.map(([d, l]) => (
               <button key={d} type="button" role="radio" aria-checked={days === d} className={cx(days === d && "on")} onClick={() => setDays(d)}>
                 {l}
