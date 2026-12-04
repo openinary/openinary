@@ -8,6 +8,7 @@ import { Skeleton } from "skullet/react";
 import { Modal } from "../overlays";
 import { Btn, I } from "../primitives";
 import { type Entry, describe, parentOf } from "./actions";
+import { PickList, PickRow } from "./pick-list";
 
 /** Drawn under the skeleton while a level's folders load. Never shown. */
 const SAMPLE_FOLDERS = ["Product photos", "Campaigns", "Team"].map((name) => ({ name, path: `sample:${name}` }));
@@ -179,15 +180,12 @@ export function MoveModal({
           </span>
         ))}
       </div>
-      <div className="ulist as-mvlist" role="group" aria-label="Folders">
+      <PickList label="Folders">
         <Skeleton loading={loading} id={`move-folders:${at}`} label="Loading folders">
         {at && (
-          <button type="button" className="urow" onClick={() => setAt(parentOf(at))}>
-            <span className="ficon">
-              <I n="left" s="s" />
-            </span>
+          <PickRow lead={{ back: true }} onClick={() => setAt(parentOf(at))}>
             <span className="q">Back</span>
-          </button>
+          </PickRow>
         )}
         {error ? (
           <div className="empty">
@@ -200,25 +198,19 @@ export function MoveModal({
           <div className="empty">No folders in here</div>
         ) : (
           (data?.folders ?? SAMPLE_FOLDERS).map((f) => (
-            <button
+            <PickRow
               key={f.path}
-              type="button"
-              className="urow"
+              lead={{ folder: true }}
+              trail={<I n="right" s="s" className="f" />}
               disabled={inside(f.path)}
               onClick={() => setAt(f.path)}
             >
-              <span className="ficon">
-                <I n="folder" s="s" />
-              </span>
-              <span className="trunc" style={{ flex: 1, textAlign: "left" }}>
-                {f.name}
-              </span>
-              <I n="right" s="s" className="f" />
-            </button>
+              {f.name}
+            </PickRow>
           ))
         )}
         </Skeleton>
-      </div>
+      </PickList>
     </Modal>
   );
 }

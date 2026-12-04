@@ -17,6 +17,7 @@ import { useDeliveryBase } from "../../hooks/use-delivery-base";
 import { Modal } from "../overlays";
 import { Btn, CopyIcon, cx, I, Seg } from "../primitives";
 import { useViewport } from "../viewport";
+import { PickList, PickRow } from "../assets/pick-list";
 
 export type PgKind = "image" | "video";
 
@@ -337,6 +338,7 @@ export function AssetPicker({
     }
   }, [open, current]);
   const level = useStorageLevel(path);
+  const base = useDeliveryBase();
   const noun = kind === "image" ? "images" : "videos";
   const needle = q.trim().toLowerCase();
   const loading = level.isPending;
@@ -365,8 +367,7 @@ export function AssetPicker({
         <input className="v31-bare" placeholder="Filter this folder…" aria-label="Filter this folder" value={q} onChange={(e) => setQ(e.target.value)} />
       </label>
       <Skeleton loading={loading} id={`pg-picker-${kind}:${path}`} label="Loading this folder">
-      <div className="tray nohead">
-        <div className="tb pg-list">
+      <PickList label={kind === "image" ? "Images" : "Videos"}>
           {level.isError ? (
             <div className="pg-empty">
               <I n="alert" />
@@ -382,33 +383,27 @@ export function AssetPicker({
           ) : (
             <>
               {folders.map((f) => (
-                <button key={f.path} type="button" className="tr click pg-row" onClick={() => { setPath(f.path); setQ(""); }}>
-                  <span className="ficon pg-folder">
-                    <I n="folder" s="xs" />
-                  </span>
-                  <span className="trunc">{f.name}</span>
-                  <I n="right" s="s" className="f" />
-                </button>
+                <PickRow key={f.path} lead={{ folder: true }} trail={<I n="right" s="s" className="f" />} onClick={() => { setPath(f.path); setQ(""); }}>
+                  {f.name}
+                </PickRow>
               ))}
               {files.map((f) => (
-                <button
+                <PickRow
                   key={f.path}
-                  type="button"
-                  className={cx("tr click pg-row", f.path === current && "sel")}
+                  lead={{ src: loading ? "" : thumbUrl(base, f), type: f.type === "video" ? "video" : "image" }}
+                  trail={<span className="f num pg-sz">{f.size != null ? formatFileSize(f.size) : ""}</span>}
+                  selected={f.path === current}
                   onClick={() => {
                     onPick(f);
                     onOpenChange(false);
                   }}
                 >
-                  {loading ? <span className="ficon" style={{ width: 24, height: 24, borderRadius: 5 }} /> : <Thumb file={f} size={24} />}
-                  <span className="trunc">{f.name}</span>
-                  <span className="f num pg-sz">{f.size != null ? formatFileSize(f.size) : ""}</span>
-                </button>
+                  {f.name}
+                </PickRow>
               ))}
             </>
           )}
-        </div>
-      </div>
+      </PickList>
       </Skeleton>
     </Modal>
   );

@@ -75,9 +75,6 @@ button.badge{cursor:pointer;font:inherit;font-size:12px}
 .pg-crumbs button.on{color:var(--ink);font-weight:500}
 .pg-crumb{display:inline-flex;align-items:center;gap:2px;color:var(--ink4)}
 .pg-search{margin-bottom:10px}
-.pg-list{max-height:min(360px,50vh);overflow-y:auto}
-.tr.pg-row{grid-template-columns:24px minmax(0,1fr) auto;width:100%;text-align:left;min-height:44px}
-.pg-folder{color:#d9a21b}
 .pg-sz{font-size:12px}
 .pg-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 16px;text-align:center;color:var(--ink2);font-size:12.5px}
 .pg-empty > .i{color:var(--ink3)}

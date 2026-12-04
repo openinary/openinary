@@ -73,10 +73,11 @@ button.ft.newf{font:inherit;text-align:left;width:100%}
 .as-mvpath{display:flex;align-items:center;gap:4px;min-width:0;font-size:12px;color:var(--ink3)}
 .as-mvpath button{font:inherit;cursor:pointer;padding:0;min-width:0}
 .as-mvpath button:hover{color:var(--ink)}
-.as-mvlist{max-height:280px}
-.as-mvlist button.urow{width:100%;font:inherit;text-align:left;cursor:pointer;background:var(--card)}
-.as-mvlist button.urow:hover{background:var(--hov-btn)}
-.as-mvlist button.urow:disabled{opacity:.45;cursor:default}
+/* Modal pickers (pick-list.tsx): the Assets table's rows, as buttons, scrolling inside the tray. */
+.pick-list > .tb{max-height:min(330px,50vh);overflow-y:auto}
+.tr.pick-row{grid-template-columns:minmax(0,1fr) auto;width:100%;font:inherit;color:inherit;text-align:left;background:none;border-left:0;border-right:0;border-bottom:0}
+.tr.pick-row:first-child{border-top:0}
+.tr.pick-row:disabled{opacity:.45;cursor:default;background:none}
 
 /* Detail: path with a copy button, the renditions table. */
 .as-detail .kv{font-size:12.5px}
