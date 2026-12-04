@@ -17,6 +17,7 @@ import {
 } from "@openinary/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { Skeleton } from "skullet/react";
 
 import { useDashboard } from "../../adapter";
@@ -36,6 +37,7 @@ import { UploadModal, useUploads } from "./upload";
 type FileItem = StorageFile & { kind: "file" };
 type FolderItem = { kind: "folder"; path: string; name: string };
 type Item = FileItem | FolderItem;
+type MenuCtl = { open: boolean; onOpenChange: (open: boolean) => void; align: "start"; side: "bottom" };
 type TypeFilter = "image" | "video" | "file";
 type SortKey = "name" | "size" | "date";
 type Sort = `${SortKey}-${"asc" | "desc"}`;
@@ -584,11 +586,11 @@ export function AssetsView({
   );
 
   /* ---------- menus on a row ---------- */
-  const fileMenu = (f: FileItem, trigger: React.ReactElement) => {
+  const fileMenu = (f: FileItem, trigger: React.ReactElement, ctl?: MenuCtl) => {
     const video = f.type === "video";
     const url = act.urlOf(f.path);
     return (
-      <Menu title={f.name} width={220} trigger={trigger}>
+      <Menu title={f.name} width={220} trigger={trigger} {...ctl}>
         <MenuItem icon="copy" disabled={!url} onSelect={() => act.copyUrls([f.path])}>
           Copy URL
         </MenuItem>
@@ -634,8 +636,8 @@ export function AssetsView({
     const s = summaries[path];
     return s ? `${countOf(path)} ${s.itemCount === 1 && !s.truncated ? "item" : "items"}` : "";
   };
-  const folderMenu = (f: FolderItem, trigger: React.ReactElement) => (
-    <Menu title={f.name} width={240} trigger={trigger}>
+  const folderMenu = (f: FolderItem, trigger: React.ReactElement, ctl?: MenuCtl) => (
+    <Menu title={f.name} width={240} trigger={trigger} {...ctl}>
       <MenuItem icon="folder" onSelect={() => setFolder(f.path)}>
         Open
       </MenuItem>
@@ -678,6 +680,58 @@ export function AssetsView({
       </Btn>
     </span>
   );
+  /* ---------- right-click: the item's menu at the pointer, the selection's on a selected item ---------- */
+  const [ctx, setCtx] = useState<{ item: Item; x: number; y: number } | null>(null);
+  const onCtx = (i: Item) =>
+    mobile || loading
+      ? undefined
+      : (e: React.MouseEvent) => {
+          e.preventDefault();
+          setCtx({ item: i, x: e.clientX, y: e.clientY });
+        };
+  const ctxMenu = () => {
+    if (!ctx) return null;
+    const ctl: MenuCtl = { open: true, onOpenChange: (o) => !o && setCtx(null), align: "start", side: "bottom" };
+    // A zero-size anchor at the pointer, outside the page's zoom so the coordinates hold.
+    const at = <span aria-hidden style={{ position: "fixed", left: ctx.x, top: ctx.y, width: 0, height: 0 }} />;
+    const bulk = sel.size > 1 && sel.has(ctx.item.path);
+    const nf = selected.some((e) => e.kind === "folder");
+    const menu = bulk ? (
+      <Menu title={`${describe(selected)} selected`} width={220} trigger={at} {...ctl}>
+        <MenuLabel>{describe(selected)} selected</MenuLabel>
+        {!readOnly && (
+          <MenuItem icon="folder" onSelect={() => setDialog({ kind: "move", entries: selected })}>
+            Move to folder…
+          </MenuItem>
+        )}
+        <MenuItem icon="download" onSelect={() => act.download(selected)}>
+          Download .zip
+        </MenuItem>
+        {!nf && (
+          <MenuItem icon="link" onSelect={() => act.copyUrls(selected.map((e) => e.path))}>
+            Copy URLs
+          </MenuItem>
+        )}
+        <MenuItem icon="x" onSelect={clearSel}>
+          Clear selection
+        </MenuItem>
+        {!readOnly && (
+          <>
+            <MenuSep />
+            <MenuItem icon="trash" danger onSelect={() => setDialog({ kind: "delete", entries: selected })}>
+              Delete {describe(selected)}
+            </MenuItem>
+          </>
+        )}
+      </Menu>
+    ) : ctx.item.kind === "folder" ? (
+      folderMenu(ctx.item, at, ctl)
+    ) : (
+      fileMenu(ctx.item, at, ctl)
+    );
+    return createPortal(<span key={`${ctx.x},${ctx.y}`}>{menu}</span>, document.body);
+  };
+
   const check = (i: Item) => {
     const on = sel.has(i.path);
     return (
@@ -856,8 +910,9 @@ export function AssetsView({
                   role="button"
                   tabIndex={0}
                   aria-label={`Folder ${f.name}`}
-                  className={cx("ft ft3", on && "on")}
+                  className={cx("ft ft3", on && "on", ctx?.item.path === f.path && "hover")}
                   onClick={(e) => open(f, e)}
+                  onContextMenu={onCtx(f)}
                   onKeyDown={(e) => e.key === "Enter" && open(f)}
                 >
                   <span className="tcheck" skullet-ignore="">{check(f)}</span>
@@ -908,8 +963,9 @@ export function AssetsView({
                 role="button"
                 tabIndex={0}
                 aria-label={f.name}
-                className={cx("at atb", (sel.has(f.path) || asset === f.path) && "on")}
+                className={cx("at atb", (sel.has(f.path) || asset === f.path) && "on", ctx?.item.path === f.path && "hover")}
                 onClick={(e) => open(f, e)}
+                onContextMenu={onCtx(f)}
                 onKeyDown={(e) => e.key === "Enter" && open(f)}
               >
                 <div className="pic">
@@ -996,9 +1052,10 @@ export function AssetsView({
               role="button"
               tabIndex={0}
               aria-label={i.kind === "folder" ? `Folder ${i.name}` : i.name}
-              className={cx("tr click", (sel.has(i.path) || asset === i.path) && "sel")}
+              className={cx("tr click", (sel.has(i.path) || asset === i.path) && "sel", ctx?.item.path === i.path && "hover")}
               style={style}
               onClick={(e) => open(i, e)}
+              onContextMenu={onCtx(i)}
               onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && open(i)}
             >
               {pick([
@@ -1125,6 +1182,7 @@ export function AssetsView({
         {body}
       </Skeleton>
       {batch}
+      {ctxMenu()}
       {dragging && (
         <div className="as-dropzone" aria-hidden>
           <div>

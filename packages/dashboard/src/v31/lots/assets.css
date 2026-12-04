@@ -104,3 +104,8 @@ button.ft.newf{font:inherit;text-align:left;width:100%}
 .ficon.as-fold{background:none;border-color:transparent}
 .ficon.as-fold .i{width:16px;height:16px}
 .ficon.as-fold.lg .i{width:22px;height:22px}
+
+/* Right-clicked item: keeps its hover look while its menu is open (the menu takes the pointer). */
+.tr.click.hover{background:var(--hov-btn)}
+.at.hover .pic,.ft.hover{border-color:var(--line3)}
+.ft.hover .tcheck{opacity:1}
