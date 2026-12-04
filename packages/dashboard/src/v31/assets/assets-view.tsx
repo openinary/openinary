@@ -29,6 +29,7 @@ import { useShellDetail } from "../shell";
 import { useViewport } from "../viewport";
 import { type Entry, describe, parentOf, useAssetActions } from "./actions";
 import { AssetDetail } from "./detail";
+import { useAssetDnd } from "./dnd";
 import { ConfirmModal, MoveModal, NameModal } from "./dialogs";
 import { fmtDate, fmtSize, mimeOf } from "./format";
 import { Thumb } from "./thumb";
@@ -288,6 +289,19 @@ export function AssetsView({
     setSelMode(false);
   };
 
+  /* ---------- drag onto a folder to move ---------- */
+  const dnd = useAssetDnd({
+    enabled: !readOnly && !mobile && !loading,
+    dragged: (e) => (sel.has(e.path) ? selected : [e]),
+    onMove: async (entries, dest) => {
+      const ok = await act.move(entries, dest);
+      const moved = entries.find((e) => e.path === asset);
+      if (ok && moved) setAsset(dest ? `${dest}/${moved.name}` : moved.name);
+      if (ok && entries.some((e) => sel.has(e.path))) clearSel();
+    },
+  });
+  const dndCls = (i: Item) => cx(dnd.over === i.path && "as-drop", dnd.moving?.has(i.path) && "as-moving");
+
   const open = (i: Item, e?: React.MouseEvent) => {
     if (e && (e.metaKey || e.ctrlKey || e.shiftKey)) return toggle(i, e.shiftKey);
     if (selecting && mobile) return toggle(i);
@@ -406,7 +420,7 @@ export function AssetsView({
       <I n="assets" />
       {crumbs.length ? (
         <>
-          <button type="button" className="q as-crumb" onClick={() => setFolder(null)}>
+          <button type="button" ref={dnd.folder("")} className={cx("q as-crumb", dnd.over === "" && "as-drop")} onClick={() => setFolder(null)}>
             Assets
           </button>
           {crumbs.map((c, i) => {
@@ -422,7 +436,7 @@ export function AssetsView({
                     {c}
                   </span>
                 ) : (
-                  <button type="button" className="q as-crumb trunc" onClick={() => setFolder(path)}>
+                  <button type="button" ref={dnd.folder(path)} className={cx("q as-crumb trunc", dnd.over === path && "as-drop")} onClick={() => setFolder(path)}>
                     {c}
                   </button>
                 )}
@@ -910,7 +924,8 @@ export function AssetsView({
                   role="button"
                   tabIndex={0}
                   aria-label={`Folder ${f.name}`}
-                  className={cx("ft ft3", on && "on", ctx?.item.path === f.path && "hover")}
+                  ref={dnd.item(entryOf(f))}
+                  className={cx("ft ft3", on && "on", ctx?.item.path === f.path && "hover", dndCls(f))}
                   onClick={(e) => open(f, e)}
                   onContextMenu={onCtx(f)}
                   onKeyDown={(e) => e.key === "Enter" && open(f)}
@@ -923,7 +938,7 @@ export function AssetsView({
                         .reverse()
                         .map((p, k) => (
                           <span key={p.path} style={{ "--k": pics.length === 1 ? 1 : 2 - k - (3 - pics.length) } as React.CSSProperties}>
-                            <img src={thumbOf(p.path, p.type, "square")} alt="" loading="lazy" />
+                            <img src={thumbOf(p.path, p.type, "square")} alt="" loading="lazy" draggable={false} />
                           </span>
                         ))
                     ) : (
@@ -963,7 +978,8 @@ export function AssetsView({
                 role="button"
                 tabIndex={0}
                 aria-label={f.name}
-                className={cx("at atb", (sel.has(f.path) || asset === f.path) && "on", ctx?.item.path === f.path && "hover")}
+                ref={dnd.item(entryOf(f))}
+                className={cx("at atb", (sel.has(f.path) || asset === f.path) && "on", ctx?.item.path === f.path && "hover", dndCls(f))}
                 onClick={(e) => open(f, e)}
                 onContextMenu={onCtx(f)}
                 onKeyDown={(e) => e.key === "Enter" && open(f)}
@@ -1052,7 +1068,8 @@ export function AssetsView({
               role="button"
               tabIndex={0}
               aria-label={i.kind === "folder" ? `Folder ${i.name}` : i.name}
-              className={cx("tr click", (sel.has(i.path) || asset === i.path) && "sel", ctx?.item.path === i.path && "hover")}
+              ref={dnd.item(entryOf(i))}
+              className={cx("tr click", (sel.has(i.path) || asset === i.path) && "sel", ctx?.item.path === i.path && "hover", dndCls(i))}
               style={style}
               onClick={(e) => open(i, e)}
               onContextMenu={onCtx(i)}

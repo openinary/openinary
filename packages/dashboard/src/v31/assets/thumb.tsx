@@ -49,6 +49,8 @@ export function Thumb({
           alt=""
           loading={big ? "eager" : "lazy"}
           decoding="async"
+          // Small thumbnails sit in draggable rows and tiles: the row is what moves, not the picture.
+          draggable={big ? undefined : false}
           className={cx("as-img", big && "big", state === "ok" && "in", className)}
           onLoad={() => setState("ok")}
           onError={() => {

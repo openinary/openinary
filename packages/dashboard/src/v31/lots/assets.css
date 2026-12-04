@@ -109,3 +109,11 @@ button.ft.newf{font:inherit;text-align:left;width:100%}
 .tr.click.hover{background:var(--hov-btn)}
 .at.hover .pic,.ft.hover{border-color:var(--line3)}
 .ft.hover .tcheck{opacity:1}
+
+/* Drag onto a folder to move (dnd.ts): the dragged items fade, the folder under the pointer takes the accent. */
+.as-moving{opacity:.45}
+.tr.as-drop{background:var(--acc-soft);box-shadow:inset 0 0 0 1px var(--acc)}
+.ft.as-drop{border-color:var(--acc);background:var(--acc-soft)}
+/* A crumb under a drag: the top bar crumb's hover pill, its padding paid back in margin so nothing moves. */
+.as-crumb.as-drop{color:var(--ink);background:var(--hov-ghost);border-radius:var(--r);padding:3px 6px;margin:-3px -6px}
+.as-dragchip{display:inline-flex;align-items:center;max-width:240px;height:26px;padding:0 10px;border-radius:7px;background:var(--ink);color:var(--card);font-size:12px;font-weight:500;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 16px rgb(0 0 0 / .18)}
