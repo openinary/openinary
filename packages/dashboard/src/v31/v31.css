@@ -192,7 +192,7 @@ a{color:inherit;text-decoration:none}
 .tr{padding-top:5px;padding-bottom:5px;min-height:40px;border-top:1px solid var(--line2);font-size:13px}
 .tr:first-child{border-top:0}
 .tr.click{cursor:pointer}
-.tr.click:hover{background:var(--hov-tint)}
+.tr.click:hover{background:var(--hov-btn)}
 .tr.sel{background:var(--acc-soft);box-shadow:inset 2px 0 0 var(--acc)}
 .tr .r,.th .r{text-align:right;justify-content:flex-end}
 .tf{display:flex;align-items:center;gap:12px;height:40px;padding:0 4px 0 14px;color:var(--ink3);font-size:12px}

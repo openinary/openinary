@@ -75,7 +75,7 @@ button.ft.newf{font:inherit;text-align:left;width:100%}
 .as-mvpath button:hover{color:var(--ink)}
 .as-mvlist{max-height:280px}
 .as-mvlist button.urow{width:100%;font:inherit;text-align:left;cursor:pointer;background:var(--card)}
-.as-mvlist button.urow:hover{background:var(--hov-tint)}
+.as-mvlist button.urow:hover{background:var(--hov-btn)}
 .as-mvlist button.urow:disabled{opacity:.45;cursor:default}
 
 /* Detail: path with a copy button, the renditions table. */

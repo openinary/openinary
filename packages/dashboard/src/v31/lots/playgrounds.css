@@ -140,7 +140,8 @@ button.badge{cursor:pointer;font:inherit;font-size:12px}
 .pg-guide .tb{display:flex;align-items:center;gap:10px;padding:12px 14px}
 .pg-guide b{font-weight:500}
 .pg-guide .tb > .i:last-child{margin-left:auto}
-.pg-guide:hover .tb{background:var(--hov-tint)}
+.pg-guide .tb{transition:background-color .15s var(--v31-hov)}
+.pg-guide:hover .tb{background:var(--hov-btn)}
 
 @media (max-width:1024px){
   .pg-then{margin-left:0;flex-basis:100%}
