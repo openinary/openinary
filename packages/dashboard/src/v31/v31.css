@@ -1308,6 +1308,9 @@ a.mi{color:inherit}
   transition:color .15s var(--v31-hov),background-color .15s var(--v31-hov),border-color .15s var(--v31-hov),box-shadow .15s var(--v31-hov),opacity .12s var(--v31-hov),transform .12s var(--v31-out)}
 .iconbtn:active:not(:disabled){transform:scale(.92)}
 .btn:active:not(:disabled){transform:scale(.97)}
+/* Their own compositor layer at all times: the label is rasterised once and scaled as a picture, instead of
+   being re-rasterised (and re-snapped to the pixel grid) as the press starts and ends, which made it jump a pixel. */
+.iconbtn,.btn{will-change:transform}
 
 /* Fields: darker border on hover, darker border and halo on focus (Autumn's input states). Errors keep their red. */
 .input:has(input:not([readonly]),textarea),.searchf,.au-in,.au-otp,.as-search,.sa-chips,.sa-select{transition:border-color .1s var(--v31-hov),box-shadow .1s var(--v31-hov)}
