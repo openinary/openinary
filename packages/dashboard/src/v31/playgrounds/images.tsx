@@ -175,7 +175,7 @@ export function ImagesPage() {
     <div className="page">
       <PageHead icon="image" title="Images">
         <DocsBtn href={docs("media-transformations/image-transformations")} />
-        <Btn v="pri" icon="pick" onClick={() => setPicker(true)}>
+        <Btn icon="pick" onClick={() => setPicker(true)}>
           Pick an asset
         </Btn>
       </PageHead>

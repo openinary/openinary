@@ -145,7 +145,7 @@ function SelfPrompt({ useAiPrompt, onCopied }: { useAiPrompt: () => string | nul
   return (
     <>
       <Sec title="Set up with your agent" />
-      <AgentLine text={prompt} sample={aiPromptSample} onCopied={onCopied} />
+      <AgentLine text={prompt} sample={aiPromptSample} pri onCopied={onCopied} />
       <p className="q pg-hint">
         The prompt carries this instance's URLs, never an API key. Create one in{" "}
         <span className="mono">Settings, API keys</span> and keep it in your backend's <span className="mono">.env</span>.
@@ -179,7 +179,7 @@ function CloudAgents({
     <>
       <Sec title="Connect an agent" />
       <div className="pg-agent">
-        <AgentLine text={C[k][1]} mono={k !== "prompt"} onCopied={() => analytics?.integrationPromptCopied(k === "prompt" ? "agent" : "ai")} />
+        <AgentLine text={C[k][1]} mono={k !== "prompt"} pri onCopied={() => analytics?.integrationPromptCopied(k === "prompt" ? "agent" : "ai")} />
         <div className="pg-chips">
           <span className="q pg-or">Or set it up for</span>
           {(Object.keys(LOGO) as Exclude<AgentKey, "prompt">[]).map((kk) => (

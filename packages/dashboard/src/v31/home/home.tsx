@@ -337,8 +337,8 @@ export function HomePage({
   // Until every step is known, hold the section's space if it showed last visit.
   const setupShown = known ? showSetup : last.setup;
   const next = steps.findIndex((st) => !st.done);
-  // One primary per screen: when Get started asks for another step first (Connect bucket), Upload steps back.
-  const uploadPri = !setupShown || collapsed || steps[next]?.title === "Upload a first file";
+  // One primary per screen: while Get started is open its next step holds it, so Upload steps back.
+  const uploadPri = !setupShown || collapsed;
   // A new account: nothing stored, nothing delivered yet.
   const fresh = fileCount === 0 && (series ? series.total === 0 && !series.prev : true);
 
@@ -608,7 +608,7 @@ export function HomePage({
       <div style={{ marginTop: 8 }}>{readOnly ? "No files yet" : "Drop files here"}</div>
       {!readOnly && (
         <div style={{ marginTop: 12 }}>
-          <Btn v="pri sm" icon="upload" onClick={upload}>
+          <Btn v="sm" icon="upload" onClick={upload}>
             Upload
           </Btn>
         </div>

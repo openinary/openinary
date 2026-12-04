@@ -80,7 +80,7 @@ export function useCopy() {
  * A copy button and one line of text (a prompt, a command): the whole text is
  * copied. While `text` is null it is drawn as a skeleton over `sample`.
  */
-export function AgentLine({ text, sample, mono, onCopied }: { text: string | null; sample?: string; mono?: boolean; onCopied?: () => void }) {
+export function AgentLine({ text, sample, mono, pri, onCopied }: { text: string | null; sample?: string; mono?: boolean; pri?: boolean; onCopied?: () => void }) {
   const { copied, copy } = useCopy();
   const shown = text ?? sample ?? "";
   const parts = !mono && shown ? shown.replace(/\s+/g, " ").split(/(https?:\/\/\S+)/) : null;
@@ -88,7 +88,7 @@ export function AgentLine({ text, sample, mono, onCopied }: { text: string | nul
     <Skeleton loading={!text} id="pg-agent-line" label="Loading the prompt">
     <div className="input pg-line">
       <Btn
-        v="sm"
+        v={cx("sm", pri && "pri")}
         icon={copied ? "check" : "copy"}
         disabled={!text}
         onClick={async () => {

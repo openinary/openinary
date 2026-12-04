@@ -353,16 +353,19 @@ export function AssetsView({
   const folderName = crumbs[crumbs.length - 1];
   const filtering = !!q.trim() || types.size > 0;
 
-  const uploadBtn = readOnly ? null : uploads.active ? (
-    <Btn v="pri" onClick={() => setUploadOpen(true)}>
-      <Spin />
-      {mobile ? `${uploads.items.length - uploads.active}/${uploads.items.length}` : `Uploading ${uploads.items.length - uploads.active} of ${uploads.items.length}`}
-    </Btn>
-  ) : (
-    <Btn v="pri" icon="upload" onClick={() => setUploadOpen(true)}>
-      Upload
-    </Btn>
-  );
+  // The header's button is the screen's one primary; the empty states repeat it as secondary.
+  const uploadBtnAs = (v?: string) =>
+    readOnly ? null : uploads.active ? (
+      <Btn v={v} onClick={() => setUploadOpen(true)}>
+        <Spin />
+        {mobile ? `${uploads.items.length - uploads.active}/${uploads.items.length}` : `Uploading ${uploads.items.length - uploads.active} of ${uploads.items.length}`}
+      </Btn>
+    ) : (
+      <Btn v={v} icon="upload" onClick={() => setUploadOpen(true)}>
+        Upload
+      </Btn>
+    );
+  const uploadBtn = uploadBtnAs("pri");
   const newFolderBtn = readOnly ? null : (
     <Btn
       icon="folderplus"
@@ -797,7 +800,7 @@ export function AssetsView({
     if (dir)
       return (
         <State icon="folder" title="This folder is empty" sub={readOnly ? undefined : "Drop files here or upload them."}>
-          {uploadBtn}
+          {uploadBtnAs()}
         </State>
       );
     return (
@@ -808,7 +811,7 @@ export function AssetsView({
       >
         {!readOnly && (
           <>
-            {uploadBtn}
+            {uploadBtnAs()}
             <Link className="btn" href={ROUTES.home}>
               <I n="plug2" />
               Get started

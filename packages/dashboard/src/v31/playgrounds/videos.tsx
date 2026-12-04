@@ -348,7 +348,7 @@ export function VideosPage() {
     <div className="page">
       <PageHead icon="video" title="Videos">
         <DocsBtn href={docs("media-transformations/video-transformations")} />
-        <Btn v="pri" icon="pick" onClick={() => setPicker(true)}>
+        <Btn icon="pick" onClick={() => setPicker(true)}>
           Pick an asset
         </Btn>
       </PageHead>
