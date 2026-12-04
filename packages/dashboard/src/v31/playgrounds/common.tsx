@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import { useDashboard } from "../../adapter";
 import { useDeliveryBase } from "../../hooks/use-delivery-base";
 import { Modal } from "../overlays";
-import { Btn, cx, I, Seg } from "../primitives";
+import { Btn, CopyIcon, cx, I, Seg } from "../primitives";
 import { useViewport } from "../viewport";
 
 export type PgKind = "image" | "video";
@@ -89,13 +89,13 @@ export function AgentLine({ text, sample, mono, pri, onCopied }: { text: string 
     <div className="input pg-line">
       <Btn
         v={cx("sm", pri && "pri")}
-        icon={copied ? "check" : "copy"}
         disabled={!text}
         onClick={async () => {
           if (text && (await copy(text))) onCopied?.();
         }}
       >
-        {copied ? "Copied" : "Copy"}
+        <CopyIcon done={!!copied} />
+        Copy
       </Btn>
       <span className={cx("trunc", mono && "mono")} title={text ?? undefined}>
           {parts
@@ -185,13 +185,13 @@ export function UrlCard({
           )}
           <Btn
             v="sm"
-            icon={copied ? "check" : "copy"}
             disabled={!text}
             onClick={async () => {
               if (text && (await copy(text))) onCopied?.(tab);
             }}
           >
-            {copied ? "Copied" : "Copy"}
+            <CopyIcon done={!!copied} />
+            Copy
           </Btn>
         </span>
       </div>

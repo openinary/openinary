@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import { CloudIcon, PROVIDERS, providerById, type ProviderId } from "../../../components/buckets/providers";
 import type { BucketConnection, BucketView } from "../../../components/buckets/use-buckets";
 import { Menu, MenuItem, MenuLabel, MenuSep, Modal } from "../../overlays";
-import { Badge, Btn, cx, I, Meter, More, Sk, useSlide } from "../../primitives";
+import { Badge, Btn, CopyIcon, cx, I, Meter, More, Sk, useSlide } from "../../primitives";
 import { SettingsPage } from "../account/frame";
 import { EnvDot, EnvField, EnvMenu, type EnvOps, EnvTag, type WsEnv } from "./envs";
 import { Table } from "./table";
@@ -622,7 +622,7 @@ export function CopyMono({ value, label }: { value: string; label?: string }) {
       }}
     >
       <span className="trunc">{label ?? value}</span>
-      <I n={done ? "check" : "copy"} s="xs" />
+      <CopyIcon done={done} s="xs" />
     </button>
   );
 }

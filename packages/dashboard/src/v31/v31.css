@@ -122,6 +122,12 @@ a{color:inherit;text-decoration:none}
 /* ---------- controls ---------- */
 .btn{display:inline-flex;align-items:center;gap:5px;height:25.5px;padding:0 7px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);box-shadow:0 1px 1px rgb(0 0 0 / .03);font-size:12px;font-weight:500;white-space:nowrap;color:var(--ink)}
 .btn .i{color:var(--ink2);width:13px;height:13px}
+/* Copy turning into a check in place (CopyIcon, after shadcn's copy button): stacked, cross-fade and scale, nothing moves. */
+.cpi.cpi{display:inline-grid;gap:0;flex:none} /* doubled: beats generic span rules such as .th span */
+.cpi > .i{grid-area:1/1;transition:opacity .2s var(--v31-out),scale .2s var(--v31-out)}
+.cpi > .i:last-child,.cpi.done > .i:first-child{opacity:0;scale:.5}
+.cpi.done > .i:last-child{opacity:1;scale:1}
+@media (prefers-reduced-motion:reduce){.cpi > .i{transition:opacity .2s;scale:1!important}}
 .btn:hover{background:var(--hov-btn)}
 .btn.pri{background:var(--acc);border-color:var(--acc2);color:var(--on-acc);box-shadow:inset 0 1px 0 rgb(255 255 255 / .18),0 1px 2px rgb(28 75 176 / .25)}
 .btn.pri .i{color:var(--on-acc)}

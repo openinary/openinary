@@ -8,7 +8,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { Btn, cx, I } from "../../primitives";
+import { Btn, CopyIcon, cx, I } from "../../primitives";
 import { copyText } from "../workspace/util";
 
 const PATHS = {
@@ -82,7 +82,6 @@ export function AgentLine({ text, mono }: { text: string; mono?: boolean }) {
     <div className="input mcp-line">
       <Btn
         v="sm"
-        icon={copied ? "check" : "copy"}
         onClick={async () => {
           if (await copyText(text)) {
             setCopied(true);
@@ -90,7 +89,8 @@ export function AgentLine({ text, mono }: { text: string; mono?: boolean }) {
           } else toast.error("Couldn't copy. Select the text and copy it instead.");
         }}
       >
-        {copied ? "Copied" : "Copy"}
+        <CopyIcon done={copied} />
+        Copy
       </Btn>
       <span className={cx("trunc", mono && "mono")} title={text}>
         {url ? (

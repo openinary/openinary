@@ -117,6 +117,25 @@ export function useSlide<E extends HTMLElement>(keys = true) {
   return setBox;
 }
 
+/**
+ * A copy icon that turns into a check in place, after shadcn's copy button: both are stacked and
+ * cross-fade with a scale, so the button never changes size (its label stays "Copy"). A polite
+ * status says Copied to screen readers.
+ */
+export function CopyIcon({ done, s }: { done: boolean; s?: "s" | "xs" }) {
+  return (
+    <>
+      <span className={cx("cpi", done && "done")} aria-hidden>
+        <I n="copy" s={s} />
+        <I n="check" s={s} />
+      </span>
+      <span className="sr-only" role="status">
+        {done ? "Copied" : ""}
+      </span>
+    </>
+  );
+}
+
 export function Seg<T extends string>({
   options,
   value,
