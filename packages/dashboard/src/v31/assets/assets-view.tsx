@@ -1233,7 +1233,7 @@ function State({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="as-empty v31-in">
+    <div className="as-empty">
       <span className="as-emark">
         <I n={icon} />
       </span>
