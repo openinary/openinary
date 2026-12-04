@@ -80,7 +80,11 @@ export function AssetDetail({ path, onClose }: { path: string; onClose: () => vo
   const url = act.urlOf(path);
   // Read from the original only once Info is open: it is the one tab that needs the whole file's header.
   const [infoSeen, setInfoSeen] = useState(false);
-  useEffect(() => setInfoSeen(false), [path]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset per asset, still read if Info is open
+  useEffect(() => {
+    setInfoSeen(tab === "info");
+    setDialog(null);
+  }, [path]);
   useEffect(() => {
     if (tab === "info") setInfoSeen(true);
   }, [tab]);
@@ -128,7 +132,7 @@ export function AssetDetail({ path, onClose }: { path: string; onClose: () => vo
         </div>
       </div>
       <div className="as-title">
-        <div className="as-dname" title={name}>
+        <div key={path} className="as-dname" title={name}>
           {name}
         </div>
         <Skeleton loading={meta.isLoading} id="asset-sub" label="Loading file details">

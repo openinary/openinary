@@ -10,8 +10,8 @@
 .as-ph.big{position:static;color:var(--ink4)}
 .as-img.big{position:static;width:auto;height:auto;max-width:100%;max-height:200px;object-fit:contain;border-radius:6px;box-shadow:0 1px 3px rgb(0 0 0 / .15)}
 .as-img.big:not(.in){position:absolute;width:1px;height:1px}
-.as-stage{min-height:210px;padding:14px}
-.as-stage video{max-width:100%;max-height:220px;border-radius:6px;background:#000}
+.as-stage{height:230px;min-height:0;padding:14px}
+.as-stage video{max-width:100%;max-height:200px;border-radius:6px;background:#000}
 
 /* List rows: cells, checkboxes as real buttons, sortable headers. */
 .as-cell{display:flex;align-items:center;gap:10px;min-width:0}
@@ -184,3 +184,7 @@ button.ft.newf{font:inherit;text-align:left;width:100%}
 .as-ig .kv dd{min-width:0;overflow-wrap:anywhere}
 .as-path{align-items:flex-start}
 .as-path > span{min-width:0}
+/* Another asset in the open panel: only what changes moves. The name fades in; the preview waits a beat
+   before showing a skeleton, so a cached file swaps without a flash. */
+.as-dname{animation:fade .18s var(--v31-out)}
+.as-ph.big{align-self:stretch;width:100%;animation:fade .2s var(--v31-out) .15s backwards}

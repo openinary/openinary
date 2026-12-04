@@ -8,7 +8,7 @@
 import { encodePath } from "@openinary/ui";
 import { useEffect, useRef, useState } from "react";
 
-import { cx, I } from "../primitives";
+import { cx, I, Sk } from "../primitives";
 
 const RETRY = [1000, 2000, 4000, 8000, 15000, 30000];
 
@@ -73,7 +73,7 @@ export function Thumb({
       )}
       {state !== "ok" && !prev && (
         <span className={cx("as-ph", big && "big")} aria-hidden>
-          <I n={icon} s={big ? "l" : "s"} />
+          {big ? <Sk w="100%" h={200} r={6} /> : <I n={icon} s="s" />}
         </span>
       )}
       {src && state !== "fail" && (

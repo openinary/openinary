@@ -215,8 +215,9 @@ export function AssetsView({
 
   /* ---------- the detail panel, in the shell's slot ---------- */
   const closeAsset = useCallback(() => setAsset(null), [setAsset]);
+  // One panel for every asset: switching keeps its tab and changes only what differs.
   useEffect(() => {
-    setDetail(asset ? { node: <AssetDetail key={asset} path={asset} onClose={closeAsset} />, onClose: closeAsset } : null);
+    setDetail(asset ? { node: <AssetDetail path={asset} onClose={closeAsset} />, onClose: closeAsset } : null);
   }, [asset, closeAsset, setDetail]);
   useEffect(() => () => setDetail(null), [setDetail]);
 
