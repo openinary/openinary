@@ -25,6 +25,7 @@
     "sonner": "^2.0.0"
   },
   "dependencies": {
+    "@atlaskit/pragmatic-drag-and-drop": "^4.0.0",
     "@openinary/core": "workspace:*",
     "@openinary/site": "workspace:*",
     "lucide-react": "^1.24.0",
