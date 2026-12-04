@@ -180,9 +180,9 @@ a{color:inherit;text-decoration:none}
 
 /* badges: Autumn's grey bordered pill, with a coloured square or a dot */
 .badge{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 6px;border-radius:5px;background:var(--soft);border:1px solid var(--line);font-size:12px;font-weight:500;white-space:nowrap;width:fit-content;color:var(--ink)}
-.badge .sq{width:11px;height:11px;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;color:#fff}
+.badge .sq{flex:none;width:11px;height:11px;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;color:#fff}
 .badge .sq .i{width:9px;height:9px}
-.badge .dt{width:6px;height:6px;border-radius:50%}
+.badge .dt{width:6px;height:6px;border-radius:50%;flex:none}
 .badge.mono{font-family:var(--mono);font-size:11px}
 .tag{display:inline-flex;align-items:center;height:17px;padding:0 5px;border-radius:4px;font-size:11px;font-weight:500;white-space:nowrap}
 .tag.blue{background:var(--acc-bg);color:var(--acc2)} .tag.amber{background:var(--amber-bg);color:var(--amber-ink)} .tag.grey{background:var(--line2);color:var(--ink2)} .tag.green{background:var(--green-bg);color:#15803d}

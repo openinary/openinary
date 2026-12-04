@@ -91,6 +91,7 @@ button.badge{cursor:pointer;font:inherit;font-size:12px}
 .tl-head span{will-change:transform}
 .tray.pg-rend .th,.tray.pg-rend .tr{grid-template-columns:minmax(0,1.6fr) 1fr 1fr minmax(0,1.2fr)}
 .pg-status{display:flex;align-items:center;min-width:0;min-height:34px}
+.pg-status .badge{flex:none} /* sized by its text, never squeezed by the column */
 
 /* Uploader */
 .pg-kinds{display:flex;gap:4px;flex-wrap:wrap}

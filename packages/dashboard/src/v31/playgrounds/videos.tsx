@@ -14,7 +14,7 @@ import { useDocumentTitle } from "../../hooks/use-document-title";
 import { useDashboard } from "../../adapter";
 import { useDeliveryBase } from "../../hooks/use-delivery-base";
 import { Badge, Btn, cx, I, Seg, Sk } from "../primitives";
-import { useBrowserPoster } from "./browser-render";
+import { useBrowserPoster, useBrowserRenditions } from "./browser-render";
 import {
   AssetChip,
   AssetGate,
@@ -148,9 +148,15 @@ export function VideosPage() {
       refetchInterval: (q: { state: { data?: RendStatus } }) => (q.state.data?.kind === "processing" ? 2500 : false),
     })),
   });
+  // On the Cloud, Generate encodes in the browser: a job would wake the container.
+  const local = useBrowserRenditions(previewInBrowser && base && file ? deliveryUrl(base, "", file.path) : null);
   const [generating, setGenerating] = useState<string | null>(null);
-  const generate = async (seg: string) => {
+  const generate = async (seg: string, rend: Rend) => {
     if (!base || !file) return;
+    if (previewInBrowser) {
+      void local.generate(seg, { width: REND[rend], so: s.so, eo: s.eo, webm: s.fmt === "webm" });
+      return;
+    }
     setGenerating(seg);
     // Asking for the URL is what starts the job: drop the body as soon as the answer starts.
     const ctrl = new AbortController();
@@ -167,14 +173,20 @@ export function VideosPage() {
 
   const rendKeys = Object.keys(REND) as Rend[];
   const selIdx = rendKeys.indexOf(s.rend);
-  const current = statuses[selIdx]?.data;
+  const mineSel = local.get(rendSegs[selIdx]);
+  const current = mineSel ?? statuses[selIdx]?.data;
   const toks = videoToks(s, s.rend, dur);
   const seg = toks.join(",");
   // The stage plays the selected rendition once it exists (it is already trimmed, so its time starts at so),
   // and the source until then, which is what makes trimming instant.
   const outReady = !s.poster && current?.kind === "ready" && rendSegs[selIdx] === seg;
   const srcUrl = base && file ? deliveryUrl(base, "", file.path) : null;
-  const playUrl = outReady && base && file ? deliveryUrl(base, seg, file.path) : srcUrl;
+  const playUrl =
+    outReady && mineSel?.kind === "ready"
+      ? mineSel.src
+      : outReady && base && file
+        ? deliveryUrl(base, seg, file.path)
+        : srcUrl;
   const offset = outReady && trimmed ? s.so : 0;
   // On the Cloud the frame is drawn here from the source: extracting it would wake the container.
   const served = useTransformed(!previewInBrowser && s.poster && base && file ? deliveryUrl(base, seg, file.path) : null);
@@ -554,8 +566,11 @@ export function VideosPage() {
             <div className="tb">
               {rendKeys.map((r, i) => {
                 const q = statuses[i];
-                const st = q?.data;
-                const saved = st?.kind === "ready" ? savedPct(file?.size, st.size) : null;
+                // Encoded here (Cloud) wins over the server's answer, which only covers real renditions.
+                const mine = local.get(rendSegs[i]);
+                const st = mine ?? q?.data;
+                const size = st?.kind === "ready" ? st.size : null;
+                const saved = savedPct(file?.size, size);
                 return (
                   <div
                     key={r}
@@ -568,19 +583,19 @@ export function VideosPage() {
                     <span>
                       {r} <span className="f">· {REND[r]}px</span>
                     </span>
-                    <span className="r num">{st?.kind === "ready" && st.size != null ? formatFileSize(st.size) : <span className="f">-</span>}</span>
+                    <span className="r num">{size != null ? formatFileSize(size) : <span className="f">-</span>}</span>
                     <span className={cx("r num pg-saved", saved != null && (saved >= 0 ? "pg-good" : "pg-bad"))}>
                       {saved != null ? `${saved >= 0 ? "−" : "+"}${Math.abs(saved)}%` : <span className="f">-</span>}
                     </span>
                     <span className="pg-status">
-                      {!file || dur == null || q?.isPending ? (
+                      {!file || dur == null || (!mine && q?.isPending) ? (
                         <Sk w={70} />
-                      ) : q?.isError ? (
+                      ) : !mine && q?.isError ? (
                         <Badge dot="var(--red)">Unavailable</Badge>
                       ) : st?.kind === "ready" ? (
-                        <Badge dot="var(--green)">Ready</Badge>
+                        <Badge dot="var(--green)">{mine ? "Ready · preview" : "Ready"}</Badge>
                       ) : st?.kind === "processing" ? (
-                        <Badge dot="var(--acc)">Processing · {Math.round(st.progress)}%</Badge>
+                        <Badge dot="var(--acc)" className="num">Processing · {String(Math.min(99, Math.round(st.progress))).padStart(2, "0")}%</Badge>
                       ) : st?.kind === "failed" ? (
                         <span title={st.error}>
                           <Badge dot="var(--red)">Failed</Badge>
@@ -591,7 +606,7 @@ export function VideosPage() {
                           loading={generating === rendSegs[i]}
                           onClick={(e) => {
                             e.stopPropagation();
-                            void generate(rendSegs[i]);
+                            void generate(rendSegs[i], r);
                           }}
                         >
                           Generate

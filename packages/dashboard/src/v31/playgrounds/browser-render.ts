@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The playgrounds' results (an image, a video poster), drawn in the browser
+ * The playgrounds' results (an image, a video poster, a rendition), made in the browser
  * rather than asked of the transform engine: on the Cloud a transform wakes
  * the container, which costs more than a preview is worth. Same canvas
  * approach as the Cloud's dashboard thumbnails. It follows the engine's resize rules (see
@@ -213,4 +213,128 @@ export function useBrowserPoster(src: string | null, at: number | null, width: n
     };
   }, [src, at, width]);
   return state;
+}
+
+/**
+ * One Videos playground rendition (w_, so_/eo_, f_), encoded in the browser
+ * with Mediabunny (WebCodecs), the library the Cloud's video thumbnails use.
+ * Reads the source by byte ranges from the URL the stage already streams.
+ * Never uploaded: the copied URL still has the engine make the real one.
+ * Same codec and constant quality as the engine's default, so its size is a fair estimate.
+ */
+export async function renditionInBrowser(
+  src: string,
+  opts: { width: number; so: number; eo: number | null; webm: boolean },
+  onProgress: (p: number) => void,
+  signal: AbortSignal,
+): Promise<Blob> {
+  const mb = await import("mediabunny");
+  const input = new mb.Input({ formats: mb.ALL_FORMATS, source: new mb.UrlSource(src) });
+  const output = new mb.Output({
+    format: opts.webm ? new mb.WebMOutputFormat() : new mb.Mp4OutputFormat({ fastStart: "in-memory" }),
+    target: new mb.BufferTarget(),
+  });
+  try {
+    const conversion = await mb.Conversion.init({
+      input,
+      output,
+      video: async (track) => {
+        // The engine never enlarges a rendition past the source.
+        const sw = await track.getDisplayWidth();
+        const width = Math.min(opts.width, sw);
+        const pixels = width * Math.round(((await track.getDisplayHeight()) * width) / sw);
+        // The engine's codec, at a bitrate that lands near its default (q 60 = CRF 31) sizes. Not
+        // WebCodecs' constant-quality mode: Chrome's VP9 one came out 4x the engine's size, and its
+        // variable VP9 bitrate overshoots, so VP9 gets a constant one (measured ~2x over nominal).
+        return {
+          width,
+          forceTranscode: true,
+          codec: opts.webm ? "vp9" : "avc",
+          quality: opts.webm
+            ? new mb.Quality({ bitrate: Math.round(pixels * 0.9), bitrateMode: "constant" })
+            : new mb.Quality("low"),
+        };
+      },
+      ...((opts.so > 0 || opts.eo != null) && { trim: { start: opts.so, ...(opts.eo != null && { end: opts.eo }) } }),
+      showWarnings: false,
+    });
+    if (!conversion.isValid) throw new Error("This browser can't encode this video");
+    conversion.onProgress = (p) => onProgress(p * 100);
+    const cancel = () => void conversion.cancel();
+    signal.addEventListener("abort", cancel, { once: true });
+    await conversion.execute();
+    signal.removeEventListener("abort", cancel);
+    const buffer = output.target.buffer;
+    if (!buffer) throw new Error("The encoder returned nothing");
+    return new Blob([buffer], { type: opts.webm ? "video/webm" : "video/mp4" });
+  } finally {
+    input.dispose();
+  }
+}
+
+export type LocalRendition =
+  | { kind: "processing"; progress: number }
+  | { kind: "ready"; size: number; src: string }
+  | { kind: "failed"; error: string };
+
+const STORE = "playground-renditions";
+const storeKey = (scope: string, key: string) =>
+  `${location.origin}/__rendition?src=${encodeURIComponent(scope)}&seg=${encodeURIComponent(key)}`;
+
+/**
+ * Renditions encoded here, by transform segment, for the source at `scope`. Kept in this browser's
+ * Cache Storage so they survive a reload; never uploaded.
+ */
+// ponytail: entries outlive a deleted or replaced file; add a sweep if the cache ever grows noticeably.
+export function useBrowserRenditions(scope: string | null) {
+  const [byKey, setByKey] = useState<Record<string, LocalRendition>>({});
+  const live = useRef({ urls: [] as string[], ctrls: [] as AbortController[] });
+  useEffect(() => {
+    setByKey({});
+    const cur = live.current;
+    let gone = false;
+    if (scope && typeof caches !== "undefined") {
+      void (async () => {
+        const cache = await caches.open(STORE);
+        for (const req of await cache.keys()) {
+          const u = new URL(req.url);
+          if (u.searchParams.get("src") !== scope) continue;
+          const blob = await (await cache.match(req))?.blob();
+          if (!blob || gone) continue;
+          const url = URL.createObjectURL(blob);
+          cur.urls.push(url);
+          const key = u.searchParams.get("seg") ?? "";
+          setByKey((m) => (m[key] ? m : { ...m, [key]: { kind: "ready", size: blob.size, src: url } }));
+        }
+      })().catch(() => {});
+    }
+    return () => {
+      gone = true;
+      for (const c of cur.ctrls) c.abort();
+      for (const u of cur.urls) URL.revokeObjectURL(u);
+      live.current = { urls: [], ctrls: [] };
+    };
+  }, [scope]);
+
+  const generate = async (key: string, opts: Parameters<typeof renditionInBrowser>[1]) => {
+    if (!scope) return;
+    const ctrl = new AbortController();
+    live.current.ctrls.push(ctrl);
+    const set = (r: LocalRendition) => !ctrl.signal.aborted && setByKey((m) => ({ ...m, [key]: r }));
+    set({ kind: "processing", progress: 0 });
+    try {
+      const blob = await renditionInBrowser(scope, opts, (progress) => set({ kind: "processing", progress }), ctrl.signal);
+      if (typeof caches !== "undefined")
+        await caches
+          .open(STORE)
+          .then((c) => c.put(storeKey(scope, key), new Response(blob, { headers: { "content-type": blob.type } })))
+          .catch(() => {});
+      const url = URL.createObjectURL(blob);
+      live.current.urls.push(url);
+      set({ kind: "ready", size: blob.size, src: url });
+    } catch (e) {
+      set({ kind: "failed", error: e instanceof Error ? e.message : "Encoding failed" });
+    }
+  };
+  return { get: (key: string): LocalRendition | undefined => byKey[key], generate };
 }
