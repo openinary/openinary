@@ -94,3 +94,7 @@ button.ft.newf{font:inherit;text-align:left;width:100%}
   .as-batch{animation-name:fade}
   .as-img,.urow .meter i{transition:none}
 }
+/* List view: a folder is its icon alone, in the thumbnail's slot so names stay aligned. */
+.ficon.as-fold{background:none;border-color:transparent}
+.ficon.as-fold .i{width:16px;height:16px}
+.ficon.as-fold.lg .i{width:22px;height:22px}

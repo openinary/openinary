@@ -695,8 +695,8 @@ export function AssetsView({
   };
   const lead = (i: Item, lg?: boolean) =>
     i.kind === "folder" ? (
-      <span className={cx("ficon", lg && "lg")}>
-        <I n="folder" s="s" />
+      <span className={cx("ficon as-fold", lg && "lg")}>
+        <I n="folder" />
       </span>
     ) : (
       <span className={cx("thumb as-tw", lg && "lg")}>
