@@ -1313,11 +1313,11 @@ a.mi{color:inherit}
 .iconbtn,.btn{will-change:transform}
 
 /* Fields: darker border on hover, darker border and halo on focus (Autumn's input states). Errors keep their red. */
-.input:has(input:not([readonly]),textarea),.searchf,.au-in,.au-otp,.as-search,.sa-chips,.sa-select{transition:border-color .1s var(--v31-hov),box-shadow .1s var(--v31-hov)}
-.input:has(input:not([readonly]),textarea):hover:not(:focus-within),.searchf:hover:not(:focus-within),.au-in:hover:not(:focus-within),.as-search:hover:not(:focus-within),.sa-chips:hover:not(:focus-within),.sa-select:hover:not(:focus-visible){border-color:var(--in-bd-hover)}
+.input:has(input:not([readonly]),textarea),input.input:not([readonly]),textarea.input,button.input,.searchf,.au-in,.au-otp,.as-search,.sa-chips,.sa-select{transition:border-color .1s var(--v31-hov),box-shadow .1s var(--v31-hov)}
+.input:has(input:not([readonly]),textarea):hover:not(:focus-within),:is(input.input:not([readonly]),textarea.input):hover:not(:focus),button.input:not(:disabled):hover:not(:focus-visible),.searchf:hover:not(:focus-within),.au-in:hover:not(:focus-within),.as-search:hover:not(:focus-within),.sa-chips:hover:not(:focus-within),.sa-select:hover:not(:focus-visible){border-color:var(--in-bd-hover)}
 .input:has(:is(input,textarea):focus),.searchf:focus-within,.as-search:focus-within,.sa-chips:focus-within,
-.sa-select:focus-visible,.sa-select[data-state=open],.au-in:focus-within,.au-in.focus,.au-otp.focus{border-color:var(--in-bd-focus);box-shadow:var(--in-ring);outline:none}
-.input.bad:focus-within,.sa-chips.bad:focus-within,.au-in.err:focus-within,.au-in.err.focus,.au-otp.err.focus{border-color:var(--red-line);box-shadow:0 0 0 3px var(--red-bg)}
+.sa-select:focus-visible,.sa-select[data-state=open],:is(input.input:not([readonly]),textarea.input):focus,button.input:focus-visible,button.input[data-state=open],.au-in:focus-within,.au-in.focus,.au-otp.focus{border-color:var(--in-bd-focus);box-shadow:var(--in-ring);outline:none}
+.input.bad:focus-within,.input.bad:focus,.sa-chips.bad:focus-within,.au-in.err:focus-within,.au-in.err.focus,.au-otp.err.focus{border-color:var(--red-line);box-shadow:0 0 0 3px var(--red-bg)}
 
 /* Keyboard focus: a grey ring; secondary buttons take the accent border and tint instead. */
 :where(button,a,[role=tab],[role=radio],[tabindex]):focus-visible{outline:2px solid var(--ring);outline-offset:1px}
