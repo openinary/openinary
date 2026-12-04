@@ -448,8 +448,9 @@ button.chip{cursor:pointer}
 .ft.ft5{display:flex;align-items:center;gap:10px;padding:0 12px 0 8px;height:44px;font-size:12px}
 .ft.ft5 .tcheck{display:none}
 .ft.newf{border-style:dashed;background:transparent}
-.ft.newf .fpic{background:transparent;flex-direction:column;gap:6px;color:var(--ink3);font-size:12px}
+.ft.newf .fpic{background:transparent}
 .ft.newf .fl{visibility:hidden}
+.ft.newf .nf{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--ink3);font-size:12px}
 .at .pic img.contain{box-sizing:border-box}
 
 /* AI & MCP page */

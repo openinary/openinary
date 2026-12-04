@@ -958,13 +958,15 @@ export function AssetsView({
             })}
             {!readOnly && !mobile && !filtering && cur === pages - 1 && (
               <button type="button" className="ft ft3 newf" onClick={() => setDialog({ kind: "newfolder" })}>
-                <div className="fpic">
-                  <I n="plus" />
-                  <span>New folder</span>
-                </div>
+                {/* Sized like a folder tile; the label centres on the whole tile. */}
+                <div className="fpic" />
                 <div className="fl">
                   <b>&nbsp;</b>
                 </div>
+                <span className="nf">
+                  <I n="plus" />
+                  <span>New folder</span>
+                </span>
               </button>
             )}
           </div>
