@@ -126,12 +126,33 @@ button.ft.newf{font:inherit;text-align:left;width:100%}
 .detail.as-detail.as-detail{overflow-y:scroll}
 /* A scrolling column: a tall tab must scroll, not squeeze the header and tabs (flex items shrink by default). */
 .detail.as-detail > *{flex-shrink:0}
-/* A 6px bar. Chrome honours ::-webkit-scrollbar only while scrollbar-width and scrollbar-color are unset
-   (the page's scrollbar-color is inherited, hence auto above), so thin is Firefox's alone. */
-.detail.as-detail::-webkit-scrollbar{width:6px}
+/* Desktop: the panel runs to the window's bottom edge (the margin moves inside), so content scrolls out
+   under the edge rather than stopping 12px above it, behind the frame's fade (v31.css .frame::after):
+   sticky at the bottom, no room taken (its margin undoes its height and the column gap), gone over the
+   last 40px of scroll. In the colour of what the panel sits on. Sticky stops at the bottom padding, so
+   it sits that padding lower (--as-pb) to reach the edge. */
+.app > .detail.as-detail{margin-bottom:0;padding-bottom:12px}
+.detail.as-detail{--as-fade-bg:var(--bg);--as-pb:12px}
+.dsheet > .detail.as-detail{--as-fade-bg:var(--card);--as-pb:14.5px}
+.detail.as-detail::after{content:"";flex:none;position:sticky;bottom:calc(-1 * var(--as-pb));z-index:1;height:40px;margin-top:-52px;background:linear-gradient(to bottom,transparent,var(--as-fade-bg));pointer-events:none;opacity:0;animation:v31-morebelow linear both;animation-timeline:scroll(nearest block);animation-range:calc(100% - 40px) 100%}
+/* The right-hand gap is the scrollbar's: a 12px track with the 4px bar in its middle, so cards, bar and
+   window edge are evenly spaced (4 | bar | 4) and the cards sit 12px from each side. Scrollbar pixels
+   scale with the panel's 1.1 zoom too: 10.91px renders as 12, 3.64 as 4. Chrome honours ::-webkit-scrollbar
+   only while scrollbar-width and scrollbar-color are unset (the page's scrollbar-color is inherited,
+   hence auto above), so thin is Firefox's alone. Desktop widens the panel over its column's 12px gap
+   (shell.tsx fixes the column at 342px); the sheets give the left the same 12px. */
+.detail.as-detail{--as-bar:10.91px;width:calc(300px + var(--as-bar))}
+.tpanel > .detail.as-detail,.dsheet > .detail.as-detail{width:auto;padding-right:0;padding-left:var(--as-bar)}
+.detail.as-detail::-webkit-scrollbar{width:var(--as-bar)}
 .detail.as-detail::-webkit-scrollbar-track{background:transparent}
-.detail.as-detail::-webkit-scrollbar-thumb{background:var(--line3);border-radius:3px}
-@supports not selector(::-webkit-scrollbar){.detail.as-detail{scrollbar-width:thin;scrollbar-color:var(--line3) transparent}}
+.detail.as-detail::-webkit-scrollbar-thumb{background:var(--as-thumb);background-clip:padding-box;border:3.64px solid transparent;border-radius:5.45px}
+/* Shown only while the panel scrolls, faded in and out: scrollbar parts can't transition, so the thumb
+   reads a registered colour property the panel transitions. data-scrolling: useScrollingFlag. */
+@property --as-thumb{syntax:"<color>";inherits:true;initial-value:transparent}
+.detail.as-detail{--as-thumb:transparent;transition:--as-thumb .4s var(--v31-out)}
+.detail.as-detail[data-scrolling]{--as-thumb:var(--line3);transition-duration:.15s}
+@media (prefers-reduced-motion:reduce){.detail.as-detail{transition:none}}
+@supports not selector(::-webkit-scrollbar){.detail.as-detail{scrollbar-width:thin;scrollbar-color:var(--as-thumb) transparent}}
 .as-title{text-align:center;padding:4px 8px 0;min-width:0}
 .as-sub{font-size:11.5px;margin-top:3px}
 .as-acts{display:flex;gap:8px}

@@ -8,7 +8,7 @@
  */
 import { encodePath, getMediaType, useOpeninary } from "@openinary/ui";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Skeleton } from "skullet/react";
 
 import { useDashboard } from "../../adapter";
@@ -64,8 +64,10 @@ export function AssetDetail({ path, onClose }: { path: string; onClose: () => vo
   const [tab, setTab] = useState<Tab>("deliver");
   // The content slides in from the side the pill moves toward.
   const [dir, setDir] = useState<"l" | "r" | null>(null);
+  const tabScroll = useTabScroll(tab);
   const pick = (t: Tab) => {
     setDir(TABS.indexOf(t) > TABS.indexOf(tab) ? "r" : "l");
+    tabScroll.leaving();
     setTab(t);
   };
   const [codeTab, setCodeTab] = useState<CodeTab>("url");
@@ -100,6 +102,7 @@ export function AssetDetail({ path, onClose }: { path: string; onClose: () => vo
 
   const close = () => (closeSheet ? closeSheet() : onClose());
   const Root = vp === "desktop" ? "aside" : "div";
+  const onScroll = useScrollingFlag();
   // While the metadata loads, sample values stand in under the skeletons.
   const m = meta.isLoading ? SAMPLE_META : meta.data;
   const sub = [type === "video" ? "Video" : "Image", m?.size != null ? fmtSize(m.size) : null, extOf(name).toUpperCase()]
@@ -107,7 +110,7 @@ export function AssetDetail({ path, onClose }: { path: string; onClose: () => vo
     .join(" / ");
 
   return (
-    <Root className={vp === "desktop" ? "detail as-detail" : "detail sbody as-detail"} aria-label={`Details of ${name}`}>
+    <Root className={vp === "desktop" ? "detail as-detail" : "detail sbody as-detail"} aria-label={`Details of ${name}`} onScroll={onScroll} ref={tabScroll.root}>
       <div className="dh">
         <b>Preview</b>
         <Btn v="ic" style={{ marginLeft: "auto" }} aria-label="Close" onClick={close}>
@@ -184,7 +187,7 @@ export function AssetDetail({ path, onClose }: { path: string; onClose: () => vo
           ["info", "Info"],
         ]}
       />
-      <div key={tab} className="as-tab" data-dir={dir ?? undefined}>
+      <div key={tab} ref={tabScroll.content} className="as-tab" data-dir={dir ?? undefined}>
         {tab === "deliver" ? (
           <>
             <Section title="Delivery URL">
@@ -513,6 +516,63 @@ function useMediaInfo(url: string | null, type: "image" | "video"): MediaInfo {
 }
 
 /** A value the browser is still reading off the file: a skeleton bar, "Unknown" if it can't. */
+/**
+ * Keeps the panel's scroll still across a tab switch. A shorter tab would clamp the scroll at once and
+ * jump everything up: the new tab is held at the old one's height for a moment, the panel scrolls up to
+ * where it really ends, smoothly, then lets go. A taller tab keeps the scroll as it was, so the tabs just
+ * clicked stay under the pointer.
+ */
+function useTabScroll(tab: Tab) {
+  const root = useRef<HTMLDivElement>(null); // an <aside> on desktop; typed for both Root tags
+  const content = useRef<HTMLDivElement>(null);
+  const from = useRef<{ top: number; height: number } | null>(null);
+  const release = useRef<() => void>(undefined);
+  useLayoutEffect(() => {
+    const el = root.current, box = content.current, was = from.current;
+    from.current = null;
+    if (!el || !box || !was || !was.top) return;
+    const end = el.scrollTop; // where the new tab, at its own height, lets the scroll be
+    if (end >= was.top) return;
+    box.style.minHeight = `${was.height}px`;
+    el.scrollTop = was.top; // before paint: nothing moved
+    // The instant restore above fires a scrollend of its own: let go only once the scroll has arrived.
+    const settle = () => Math.abs(el.scrollTop - end) <= 1 && done();
+    const done = () => {
+      box.style.minHeight = "";
+      el.removeEventListener("scrollend", settle);
+      clearTimeout(timer);
+      release.current = undefined;
+    };
+    const timer = setTimeout(done, 800);
+    el.addEventListener("scrollend", settle);
+    release.current = done;
+    el.scrollTo({ top: end, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [tab]);
+  useEffect(() => () => release.current?.(), []);
+  return {
+    root,
+    content,
+    /** Called just before the tab changes: where the scroll and the outgoing tab are. */
+    leaving() {
+      release.current?.();
+      const el = root.current, box = content.current;
+      if (el && box) from.current = { top: el.scrollTop, height: box.offsetHeight };
+    },
+  };
+}
+
+/** Flags the element data-scrolling while it scrolls and for a moment after: its scrollbar shows only then. */
+function useScrollingFlag() {
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return (e: React.UIEvent<HTMLElement>) => {
+    const el = e.currentTarget;
+    el.dataset.scrolling = "";
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => delete el.dataset.scrolling, 700);
+  };
+}
+
 function MediaPending({ state, w }: { state: MediaInfo; w: number }) {
   return state.status === "loading" || state.status === "idle" ? <Sk w={w} h={9} /> : <span className="f">Unknown</span>;
 }
