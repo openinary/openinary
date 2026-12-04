@@ -57,22 +57,24 @@ type Recent = {
   truncated?: boolean;
 };
 
+// Get started folds to its title (Hide) and opens again (Show); the choice is kept on this device.
 const HIDE_KEY = "openinary:home-setup-hidden";
 const hideListeners = new Set<() => void>();
-function useSetupHidden() {
-  const hidden = useSyncExternalStore(
+function useSetupCollapsed() {
+  const collapsed = useSyncExternalStore(
     (cb) => {
       hideListeners.add(cb);
       return () => hideListeners.delete(cb);
     },
     () => localStorage.getItem(HIDE_KEY) === "1",
-    () => true,
+    () => false,
   );
-  const hide = () => {
-    localStorage.setItem(HIDE_KEY, "1");
+  const toggle = () => {
+    if (collapsed) localStorage.removeItem(HIDE_KEY);
+    else localStorage.setItem(HIDE_KEY, "1");
     for (const cb of hideListeners) cb();
   };
-  return [hidden, hide] as const;
+  return [collapsed, toggle] as const;
 }
 
 // What the conditional sections looked like last visit, so their space is held while the data loads.
@@ -211,7 +213,9 @@ export function HomePage({
   const { hasUploaded, hasDelivered } = ad.useOnboardingSignals();
   const agents = ad.useConnectedAgents?.().agents;
   const aiPrompt = ad.useAiPrompt();
-  const [hidden, hide] = useSetupHidden();
+  const [collapsed, toggleSetup] = useSetupCollapsed();
+  // Animate only a fold the user asked for, not the stored state applied on load.
+  const [foldAnim, setFoldAnim] = useState(false);
   const last = useLastShape();
   const uploads = useUploads();
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -329,12 +333,12 @@ export function HomePage({
       ];
   const known = steps.every((st) => st.done !== undefined);
   const doneN = steps.filter((st) => st.done).length;
-  const showSetup = known && doneN < steps.length && !hidden;
+  const showSetup = known && doneN < steps.length;
   // Until every step is known, hold the section's space if it showed last visit.
-  const setupShown = known ? showSetup : !hidden && last.setup;
+  const setupShown = known ? showSetup : last.setup;
   const next = steps.findIndex((st) => !st.done);
   // One primary per screen: when Get started asks for another step first (Connect bucket), Upload steps back.
-  const uploadPri = !setupShown || steps[next]?.title === "Upload a first file";
+  const uploadPri = !setupShown || collapsed || steps[next]?.title === "Upload a first file";
   // A new account: nothing stored, nothing delivered yet.
   const fresh = fileCount === 0 && (series ? series.total === 0 && !series.prev : true);
 
@@ -712,42 +716,55 @@ export function HomePage({
   );
 
   const setup = (
-    <div className="gs">
+    <div className={cx("gs", collapsed && "on")}>
       <Sec
         title="Get started"
         meta={`${doneN} of ${steps.length}`}
         acts={
-          // Not drawn in the skeleton (hover only, see .gshide in v31.css).
-          <button type="button" className="btn ghost sm gshide" skullet-ignore="" onClick={hide}>
+          // Not drawn in the skeleton (hover only while open, always shown once folded: see .gshide in v31.css).
+          <button
+            type="button"
+            className="btn ghost sm gshide"
+            skullet-ignore=""
+            aria-expanded={!collapsed}
+            onClick={() => {
+              setFoldAnim(true);
+              toggleSetup();
+            }}
+          >
             {/* Its own element: skullet fades it in on reveal, also under a hovering pointer. */}
-            <span>Hide</span>
+            <span>{collapsed ? "Show" : "Hide"}</span>
           </button>
         }
       />
-      <Rows cols={mobile ? "32px minmax(0,1fr) auto" : "28px minmax(0,1fr) auto auto"} fill={false}>
-        {steps.map((st, i) => (
-          <div key={st.title} className="tr">
-            <span>
-              {st.done ? (
-                <span className="ficon hm-done">
-                  <I n="check" s="s" />
+      <div className={cx("v31-fold", foldAnim && "v31-anim")} data-open={!collapsed} inert={collapsed || undefined}>
+        <div>
+          <Rows cols={mobile ? "32px minmax(0,1fr) auto" : "28px minmax(0,1fr) auto auto"} fill={false}>
+            {steps.map((st, i) => (
+              <div key={st.title} className="tr">
+                <span>
+                  {st.done ? (
+                    <span className="ficon hm-done">
+                      <I n="check" s="s" />
+                    </span>
+                  ) : (
+                    <span className="ficon num" style={{ fontSize: 11.5, color: "var(--ink2)" }}>
+                      {i + 1}
+                    </span>
+                  )}
                 </span>
-              ) : (
-                <span className="ficon num" style={{ fontSize: 11.5, color: "var(--ink2)" }}>
-                  {i + 1}
+                <span>
+                  <span className={cx("trunc", st.done && "f")} style={st.done ? { textDecoration: "line-through" } : undefined}>
+                    {st.title}
+                  </span>
                 </span>
-              )}
-            </span>
-            <span>
-              <span className={cx("trunc", st.done && "f")} style={st.done ? { textDecoration: "line-through" } : undefined}>
-                {st.title}
-              </span>
-            </span>
-            {!mobile && <span />}
-            <span className="r">{st.done ? null : st.act(i === next)}</span>
-          </div>
-        ))}
-      </Rows>
+                {!mobile && <span />}
+                <span className="r">{st.done ? null : st.act(i === next)}</span>
+              </div>
+            ))}
+          </Rows>
+        </div>
+      </div>
     </div>
   );
 
