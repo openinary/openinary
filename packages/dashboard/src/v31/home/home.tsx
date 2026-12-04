@@ -302,18 +302,29 @@ export function HomePage({
           ),
         },
         {
-          title: "Set up with your agent",
-          done: hasKey === undefined || hasDelivered === undefined ? undefined : hasKey || hasDelivered,
-          act: (pri) => (
-            <Btn
-              v={cx("sm", pri && "pri")}
-              icon="copy"
-              disabled={!aiPrompt}
-              onClick={() => aiPrompt && copyWithToast(aiPrompt, "Prompt copied")}
-            >
-              Copy prompt
-            </Btn>
-          ),
+          // Done once the app really works: a key exists, the app uploaded with it, and a file reached the public.
+          title: "Add Openinary to your app",
+          done:
+            hasKey === undefined || hasUploaded === undefined || hasDelivered === undefined
+              ? undefined
+              : hasKey && hasUploaded && hasDelivered,
+          // The button asks for what is still missing: a key first (not for a viewer, who cannot make one), then the app itself.
+          act: (pri) =>
+            !hasKey && !readOnly ? (
+              <Link href="/settings/api-keys" className={cx("btn sm", pri && "pri")}>
+                <I n="plus" />
+                Create API key
+              </Link>
+            ) : (
+              <Btn
+                v={cx("sm", pri && "pri")}
+                icon="copy"
+                disabled={!aiPrompt}
+                onClick={() => aiPrompt && copyWithToast(aiPrompt, "Prompt copied")}
+              >
+                Copy agent prompt
+              </Btn>
+            ),
         },
       ];
   const known = steps.every((st) => st.done !== undefined);
