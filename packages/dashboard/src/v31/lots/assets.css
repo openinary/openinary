@@ -55,6 +55,11 @@ button.ft.newf{font:inherit;text-align:left;width:100%}
 
 /* Cloud bucket switch: the outgoing bucket's files stay visible but can't be used. */
 .as-page{position:relative}
+/* The selection bar sits at the bottom of the frame even when the list is short: the page fills the
+   frame's height and the bar takes the space left above it; past the fold it stays sticky (.batch). */
+.frame:has(> .as-page){display:flex;flex-direction:column}
+.frame > .as-page{flex:1 0 auto;display:flex;flex-direction:column}
+.as-page > .batch{margin-top:auto;margin-bottom:-22px} /* 14px off the bottom, as when it sticks */
 .as-busy{opacity:.5;pointer-events:none;transition:opacity .15s var(--v31-out)}
 
 /* Dropping files on the page. */
