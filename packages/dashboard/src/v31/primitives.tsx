@@ -273,56 +273,51 @@ export function Sec({ title, meta, acts }: { title: React.ReactNode; meta?: Reac
   );
 }
 
-const AV_COLORS = [
-  "linear-gradient(135deg,#f59e6b,#e8590c)",
-  "linear-gradient(135deg,#7aa2ff,#2257c7)",
-  "linear-gradient(135deg,#86d6a5,#16a34a)",
-  "linear-gradient(135deg,#c4a6ff,#7c3aed)",
-  "linear-gradient(135deg,#7dd3d8,#0e7490)",
-];
-export function initialsOf(name: string) {
-  // First code point of each word (emoji stay whole), capped at two letters (ß uppercases to SS).
-  const first = (w?: string) => (w ? Array.from(w)[0] : "");
-  const parts = name.trim().split(/[\s@._-]+/).filter(Boolean);
-  return Array.from((first(parts[0]) || "?").toLocaleUpperCase() + first(parts[1]).toLocaleUpperCase())
-    .slice(0, 2)
-    .join("");
-}
-function hueOf(seed: string) {
-  let h = 0;
-  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return AV_COLORS[h % AV_COLORS.length];
+/** A workspace's name until someone names it: "Ada's Workspace", from the owner's first name. */
+export function defaultWorkspaceName(userName?: string | null) {
+  const first = userName?.trim().split(/\s+/)[0];
+  return first ? `${first}'s Workspace` : "Workspace";
 }
 
-export function Avatar({ name, image, size = 28 }: { name: string; image?: string | null; size?: number }) {
+/** Clerk-style default for a person with no photo: the brand gradient and a white silhouette. */
+const SILHOUETTE = (
+  <svg viewBox="0 0 128 128" width="100%" height="100%" aria-hidden>
+    <circle cx="64" cy="54" r="21" fill="#fff" />
+    <path d="M22 128v-8a32 32 0 0 1 32-32h20a32 32 0 0 1 32 32v8z" fill="#fff" />
+  </svg>
+);
+
+export function Avatar({ image, size = 28 }: { name: string; image?: string | null; size?: number }) {
   return (
-    <span
-      className="av"
-      style={{
-        background: image ? undefined : hueOf(name),
-        width: size,
-        height: size,
-        fontSize: Math.round(size / 2.6),
-        overflow: "hidden",
-      }}
-    >
+    <span className={image ? "av" : "av av-def"} style={{ width: size, height: size, overflow: "hidden" }}>
       {image ? (
         <img src={image} alt="" width={size} height={size} referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       ) : (
-        initialsOf(name)
+        SILHOUETTE
       )}
     </span>
   );
 }
 
-/** The workspace's square mark: its logo, or its initial on a dark tile. */
-export function WsLogo({ name, logo, size }: { name: string; logo?: string | null; size?: number }) {
-  const style = size ? { width: size, height: size, fontSize: Math.round(size * 0.62) } : undefined;
+/** Clerk-style default for a workspace with no logo: the same gradient and a white building. */
+export const BUILDING = (
+  <svg viewBox="0 0 128 128" width="100%" height="100%" aria-hidden>
+    <path
+      fill="#fff"
+      fillRule="evenodd"
+      d="M44 30h40a6 6 0 0 1 6 6v56a6 6 0 0 0 6 6H32a6 6 0 0 0 6-6V36a6 6 0 0 1 6-6zM56 98v-8a8 8 0 0 1 16 0v8zM50 44h9v9h-9zM69 44h9v9h-9zM50 60h9v9h-9zM69 60h9v9h-9z"
+    />
+  </svg>
+);
+
+/** The workspace's square mark: its logo, or the default building. */
+export function WsLogo({ logo, size }: { name: string; logo?: string | null; size?: number }) {
+  const style = size ? { width: size, height: size } : undefined;
   return logo ? (
     <img className="wslogo" src={logo} alt="" width={size ?? 16} height={size ?? 16} style={{ ...style, objectFit: "cover" }} />
   ) : (
-    <span className="wslogo" style={{ background: "var(--ink)", color: "var(--bg)", ...style }}>
-      {name.trim()[0]?.toUpperCase() ?? "?"}
+    <span className="wslogo av-def" style={style}>
+      {BUILDING}
     </span>
   );
 }

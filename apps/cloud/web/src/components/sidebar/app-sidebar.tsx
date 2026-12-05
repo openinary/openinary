@@ -22,6 +22,7 @@ import {
   TopBar,
   useHydrated,
   WsLogo,
+  defaultWorkspaceName,
 } from "@openinary/dashboard";
 import { DOCS_SITE_URL } from "@openinary/site";
 import { useQuery } from "@tanstack/react-query";
@@ -142,9 +143,9 @@ export function AppTopBar() {
   // The session and the team overview may be cached before hydration.
   const hydrated = useHydrated();
   const current = hydrated && account.loaded ? account.accounts.find((a) => a.accountId === account.current) : undefined;
-  // The owner's own account is "Personal" until it is named (Settings > General).
+  // The owner's own account is "Ada's Workspace" until it is named (Settings > General).
   const nameOf = (a: { accountId: string; name: string | null }) =>
-    a.name?.trim() || (a.accountId === user?.id ? "Personal" : "Workspace");
+    a.name?.trim() || (a.accountId === user?.id ? defaultWorkspaceName(user.name) : "Workspace");
 
   const wsCrumb = (short: boolean) => (
     <Menu

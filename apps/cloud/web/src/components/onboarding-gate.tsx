@@ -209,7 +209,8 @@ export function OnboardingGate({ onboardedHint }: { onboardedHint: boolean }) {
     <Onboarding
       variant="cloud"
       user={user}
-      workspace={{ name: bucket.name }}
+      // The bucket made at sign up is "Main": offer "Ada's Workspace" instead.
+      workspace={{ name: bucket.name === "Main" ? undefined : bucket.name }}
       joining={
         joining && {
           name: joining.name ?? "Workspace",

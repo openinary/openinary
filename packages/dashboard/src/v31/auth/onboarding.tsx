@@ -17,7 +17,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Menu, MenuItem } from "../overlays";
-import { Avatar, cx, I, Spin } from "../primitives";
+import { Avatar, cx, defaultWorkspaceName, I, Spin } from "../primitives";
 import { celebrate } from "./celebrate";
 import { AuBtn, AuInput, AuWs, Mark, Wind } from "./frame";
 import { onboardingSteps, type OnboardingStepId, type OnboardingVariant } from "./steps";
@@ -144,12 +144,10 @@ const COPY = {
   cloud: {
     solo: "Your media, your keys",
     team: "Shared buckets, files and keys",
-    defaultName: (first: string) => `${first}'s bucket`,
   },
   "self-hosted": {
     solo: "One account, your media",
     team: "Accounts, roles and single sign-on",
-    defaultName: (first: string) => `${first}'s workspace`,
   },
 } satisfies Record<OnboardingVariant, unknown>;
 
@@ -314,9 +312,8 @@ export function Onboarding({
         role: joining ? JOINING_ROLE : "",
         image: user.image ?? null,
         name: user.name ?? "",
-        teamName: "",
-        workspaceName:
-          workspace.name ?? (user.name?.trim() ? copy.defaultName(user.name.trim().split(/\s+/)[0]) : ""),
+        teamName: user.name?.trim() ? defaultWorkspaceName(user.name) : "",
+        workspaceName: workspace.name ?? (user.name?.trim() ? defaultWorkspaceName(user.name) : ""),
         workspaceLogo: workspace.logo ?? null,
         useCases: [],
         source: null,
@@ -597,7 +594,20 @@ export function Onboarding({
                         value={answers.name}
                         err={flagged("name") && "Tell us your name."}
                         data-missing={flagged("name") || undefined}
-                        onChange={(e) => set({ name: e.target.value })}
+                        onChange={(e) => {
+                          const name = e.target.value;
+                          // The workspace name follows "Ada's Workspace" until it is typed over.
+                          const next = name.trim() ? defaultWorkspaceName(name) : "";
+                          setAnswers((a) => {
+                            const follows = (v: string) => !v.trim() || v === defaultWorkspaceName(a.name);
+                            return {
+                              ...a,
+                              name,
+                              ...(follows(a.workspaceName) && { workspaceName: next }),
+                              ...(follows(a.teamName) && { teamName: next }),
+                            };
+                          });
+                        }}
                       />
                     </div>
                   </div>
@@ -620,7 +630,7 @@ export function Onboarding({
                           <AuInput
                             label="Workspace name"
                             maxLength={60}
-                            placeholder={answers.team ? "Acme" : ""}
+                            placeholder={answers.team ? "Acme" : "My Workspace"}
                             value={wsValue}
                             err={flagged("workspace") && "Give it a name."}
                             data-missing={flagged("workspace") || undefined}

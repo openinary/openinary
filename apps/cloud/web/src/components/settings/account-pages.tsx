@@ -17,6 +17,7 @@ import {
   type RoleKey,
   type SignInRow,
   squareImage,
+  defaultWorkspaceName,
 } from "@openinary/dashboard";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -185,7 +186,7 @@ export function GeneralSettings() {
 
   return (
     <GeneralView
-      workspace={ws.data ? { name: ws.data.name ?? (own ? "Personal" : "Workspace"), logo: ws.data.logo } : undefined}
+      workspace={ws.data ? { name: ws.data.name ?? (own ? defaultWorkspaceName(user?.name) : "Workspace"), logo: ws.data.logo } : undefined}
       error={ws.isError ? ws.error.message : null}
       onRetry={() => ws.refetch()}
       canEdit={canEdit}
@@ -214,7 +215,7 @@ export function GeneralSettings() {
       onDelete={
         own && account.can("billing")
           ? async () => {
-              await post("/api/account/delete", { confirm: ws.data?.name ?? "Personal" });
+              await post("/api/account/delete", { confirm: ws.data?.name ?? defaultWorkspaceName(user?.name) });
               queryClient.clear();
               router.replace("/");
               window.location.assign("/");

@@ -77,6 +77,8 @@ a{color:inherit;text-decoration:none}
 .acct{display:flex;align-items:center;gap:8px;padding:6px 8px;font-size:12.5px;margin-top:6px;border-radius:var(--r2)}
 .acct:hover{background:var(--hov-nav)}
 .av{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#fff;flex:none}
+/* The default for a person or workspace with no picture, after Clerk's: a light brand blue into the accent. */
+.av-def{background:linear-gradient(135deg,color-mix(in oklab,var(--acc) 65%,#fff),var(--acc) 70%);color:#fff}
 .notice{background:var(--card);border:1px solid var(--line);border-radius:var(--r3);padding:9px 10px 10px;margin:8px 0 6px;font-size:12px}
 .notice b{font-weight:500;font-size:12.5px}
 .searchf{display:flex;align-items:center;gap:8px;height:28px;margin:6px 0 4px;padding:0 9px;border:1px solid var(--line);background:var(--card);border-radius:var(--r2);color:var(--ink3);font-size:13px}

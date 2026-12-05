@@ -140,7 +140,9 @@ export function accountRoutes(app: App): void {
       return c.json({ error: "Forbidden", message: "Only the owner can delete this workspace." }, 403);
     const body = (await c.req.json().catch(() => null)) as { confirm?: unknown } | null;
     const org = await orgOf(account.accountId);
-    const name = org?.name ?? "Personal";
+    // Unnamed: "Ada's Workspace", as the dashboard shows it (defaultWorkspaceName).
+    const first = session.user.name?.trim().split(/\s+/)[0];
+    const name = org?.name ?? (first ? `${first}'s Workspace` : "Workspace");
     if (typeof body?.confirm !== "string" || body.confirm.trim() !== name.trim())
       return c.json({ error: "Bad request", message: `Type ${name} to confirm.` }, 400);
 

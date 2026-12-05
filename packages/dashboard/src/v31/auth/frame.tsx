@@ -10,7 +10,7 @@ import { MARK } from "@openinary/site";
 import { forwardRef, useEffect, useId, useRef, useState } from "react";
 
 import { useTabTitle } from "../../hooks/use-document-title";
-import { cx, I, Spin } from "../primitives";
+import { BUILDING, cx, I, Spin } from "../primitives";
 
 // ---------- backdrop: the marketing hero's "Wind", fainter, in the brand blue ----------
 const WIND_FS = `precision highp float;
@@ -305,21 +305,18 @@ export function AuSocial({
   );
 }
 
-/** A workspace tile: its logo, or its initial on the brand blue. */
-export function AuWs({ name, logo, size = 32 }: { name: string; logo?: string | null; size?: number }) {
+/** A workspace tile: its logo, or the default building. */
+export function AuWs({ logo, size = 32 }: { name: string; logo?: string | null; size?: number }) {
   const style = {
     width: size,
     height: size,
-    fontSize: Math.round(size * 0.42),
     borderRadius: Math.round(size * 0.28),
-    background: "var(--acc)",
-    color: "var(--on-acc)",
   };
   return logo ? (
     <img className="au-ws" src={logo} alt="" style={{ ...style, objectFit: "cover" }} />
   ) : (
-    <span className="au-ws" style={style} aria-hidden>
-      {Array.from(name.trim())[0]?.toUpperCase() ?? "?"}
+    <span className="au-ws av-def" style={style} aria-hidden>
+      {BUILDING}
     </span>
   );
 }

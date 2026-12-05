@@ -134,7 +134,7 @@ export const teamRouter = {
     const own = memberships.find((m) => m.accountId === me.id);
 
     const accounts = [
-      // Null until the owner names it (General, onboarding): shown as "Personal".
+      // Null until the owner names it (General, onboarding): shown as "Ada's Workspace".
       { accountId: me.id, name: own?.name ?? null, logo: own?.logo ?? null, role: "owner" as const },
       ...memberships
         .filter((m) => m.accountId !== me.id && teamsEnabledFor(m.accountId))
