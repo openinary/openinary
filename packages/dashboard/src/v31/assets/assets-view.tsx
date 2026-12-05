@@ -12,6 +12,7 @@ import {
   getMediaType,
   type StorageFile,
   type StorageLevel,
+  useHideThumbnails,
   useOpeninary,
   useStorageLevel,
 } from "@openinary/ui";
@@ -255,6 +256,7 @@ export function AssetsView({
   const shown = mobile ? items.slice(0, (cur + 1) * pageSize) : items.slice(cur * pageSize, (cur + 1) * pageSize);
   const shownFolders = shown.filter((i): i is FolderItem => i.kind === "folder");
   const shownFiles = shown.filter((i): i is FileItem => i.kind === "file");
+  const [hideThumbs] = useHideThumbnails();
   const summaries = useSummaries(useMemo(() => (loading ? [] : shownFolders.map((f) => f.path)), [loading, shownFolders]));
   // No requests for the sample's thumbnails.
   const thumbOf: typeof act.thumbOf = (...a) => (loading ? "" : act.thumbOf(...a));
@@ -916,7 +918,7 @@ export function AssetsView({
         {shownFolders.length > 0 && (
           <div className={`fgrid fg3 gs-${gsize}`}>
             {shownFolders.map((f) => {
-              const pics = summaries[f.path]?.previewItems.slice(0, 3) ?? [];
+              const pics = hideThumbs ? [] : (summaries[f.path]?.previewItems.slice(0, 3) ?? []);
               const on = sel.has(f.path);
               return (
                 // biome-ignore lint/a11y/useSemanticElements: a tile holding its own buttons

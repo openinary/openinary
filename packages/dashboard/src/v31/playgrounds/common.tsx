@@ -7,7 +7,7 @@
  */
 import { dashboardThumbSegment } from "@openinary/core/url/dashboard-thumbs";
 import { DOCS_SITE_URL } from "@openinary/site";
-import { encodePath, formatFileSize, type StorageFile, useStorageLevel } from "@openinary/ui";
+import { encodePath, formatFileSize, type StorageFile, useHideThumbnails, useStorageLevel } from "@openinary/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Skeleton } from "skullet/react";
 import { toast } from "sonner";
@@ -238,9 +238,10 @@ export function thumbUrl(base: string | null, f: StorageFile) {
 export function Thumb({ file, size = 18 }: { file: StorageFile; size?: number }) {
   const base = useDeliveryBase();
   const [bad, setBad] = useState(false);
+  const [hidden] = useHideThumbnails();
   useEffect(() => setBad(false), [file.path]);
   const style = { width: size, height: size, borderRadius: Math.round(size / 4.5) };
-  if (bad || !base)
+  if (bad || !base || hidden)
     return (
       <span className="ficon" style={style}>
         <I n={file.type === "video" ? "film" : "image"} s="xs" />

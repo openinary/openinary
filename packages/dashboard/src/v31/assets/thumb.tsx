@@ -5,7 +5,7 @@
  * so a 404 means "not yet": it retries for about a minute (as @openinary/ui's
  * VideoThumbnail does), showing the file-type icon meanwhile and after.
  */
-import { encodePath } from "@openinary/ui";
+import { encodePath, useHideThumbnails } from "@openinary/ui";
 import { useEffect, useRef, useState } from "react";
 
 import { cx, I, Sk } from "../primitives";
@@ -58,7 +58,16 @@ export function Thumb({
     return () => clearTimeout(timer.current);
   }, [src]);
 
+  const [hidden] = useHideThumbnails();
+
   const icon = type === "video" ? "film" : type === "image" ? "image" : "file";
+  // Settings > Appearance > Hide thumbnails: the type icon, nothing fetched. The detail's preview still shows.
+  if (hidden && !big)
+    return (
+      <span className="as-ph" aria-hidden>
+        <I n={icon} s="s" />
+      </span>
+    );
   return (
     <>
       {state !== "ok" && prev && (
