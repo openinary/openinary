@@ -13,7 +13,7 @@
  */
 import { DOCS_SITE_URL } from "@openinary/site";
 import { rememberOnboarded, toSquareDataUrl } from "@openinary/ui";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Menu, MenuItem } from "../overlays";
@@ -53,15 +53,14 @@ export interface OnboardingAnswers {
   thenAddPeople: boolean;
 }
 
-/** One card on Cloud's plan step, built by the caller from @openinary/plans. */
+/** One plan on Cloud's plan step, built by the caller from @openinary/plans. */
 export interface OnboardingPlan {
   id: string;
   name: string;
-  badge?: string;
-  price: string;
-  priceNote: string;
+  /** Price and what happens at a limit, in one line. */
   note: string;
-  features: React.ReactNode[];
+  /** The comparison's rows, in the same order and with the same labels on every plan. */
+  specs: { label: string; value: string; unit?: string }[];
   /** Picking it goes through onUpgrade (a checkout) rather than straight on. */
   paid: boolean;
   current: boolean;
@@ -346,6 +345,7 @@ export function Onboarding({
   const [tried, setTried] = useState<OnboardingStepId | null>(null);
   const [saving, setSaving] = useState(false);
   const [upgrading, setUpgrading] = useState(false);
+  const [pickedPlan, setPickedPlan] = useState<string>();
   const set = (patch: Partial<OnboardingAnswers>) => setAnswers((a) => ({ ...a, ...patch }));
 
   // One field on screen for the team's name and the solo workspace's.
@@ -399,8 +399,8 @@ export function Onboarding({
   };
 
   const submit = () => {
-    // The plan step moves on through its cards, never a bare Enter.
-    if (saving || upgrading || step === "plan") return;
+    if (saving || upgrading) return;
+    if (step === "plan") return void (chosenPlan && pickPlan(chosenPlan));
     if (canContinue) return void advance(answers);
     setTried(step);
     requestAnimationFrame(() => shake(card.current?.querySelector<HTMLElement>("[data-missing]")));
@@ -480,7 +480,8 @@ export function Onboarding({
     plans?.find((p) => p.current && p.paid)?.id ??
     plans?.find((p) => p.id === preferredPlan)?.id ??
     (answers.team ? paidPlan?.id : plans?.find((p) => !p.paid)?.id);
-  const width = step === "plan" ? 720 : step === "invite" || step === "team_access" ? 520 : 460;
+  const chosenPlan = plans?.find((p) => p.id === (pickedPlan ?? hiPlan));
+  const width = step === "plan" || step === "invite" || step === "team_access" ? 520 : 460;
   const seatsUsed = 1 + filled.length;
   const over = filled.length > freeSeats;
 
@@ -680,45 +681,49 @@ export function Onboarding({
 
               {step === "plan" && plans && (
                 <>
-                  <div className="ob-plans">
-                    {plans.map((plan) => {
-                      const hi = plan.id === hiPlan;
-                      return (
-                        <div key={plan.id} className={cx("ob-plan", hi && "on")}>
-                          <div className="ob-planh">
-                            <div className="ob-plann">
-                              {plan.name}
-                              {plan.badge && <span className="tag blue">{plan.badge}</span>}
-                              {plan.current && <span className="tag">Current</span>}
-                            </div>
-                            <div className="ob-price">
-                              {plan.price}
-                              <span>{plan.priceNote}</span>
-                            </div>
-                            <div className="f">{plan.note}</div>
-                          </div>
-                          <ul>
-                            {plan.features.map((f, i) => (
-                              // biome-ignore lint/suspicious/noArrayIndexKey: fixed list
-                              <li key={i}>
-                                <I n="check" s="xs" />
-                                <span>{f}</span>
-                              </li>
-                            ))}
-                          </ul>
-                          <div className="ob-planf">
-                            <AuBtn
-                              pri={hi}
-                              loading={upgrading && plan.paid}
-                              disabled={busy}
-                              onClick={() => void pickPlan(plan)}
-                            >
-                              {plan.cta}
-                            </AuBtn>
-                          </div>
-                        </div>
-                      );
-                    })}
+                  <div className="ob-whos" role="radiogroup" aria-label="Plan">
+                    {plans.map((plan) => (
+                      <button
+                        key={plan.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={plan === chosenPlan}
+                        className={cx("ob-who", plan === chosenPlan && "on")}
+                        disabled={busy}
+                        onClick={() => setPickedPlan(plan.id)}
+                      >
+                        <span className="ob-whot">
+                          <b>
+                            {plan.name}
+                            {plan.current && <span className="tag">Current</span>}
+                          </b>
+                          <span>{plan.note}</span>
+                        </span>
+                        <span className="ob-radio" />
+                      </button>
+                    ))}
+                  </div>
+                  <div className="ob-specs" style={{ gridTemplateColumns: `auto repeat(${plans.length}, 1fr)` }}>
+                    <span />
+                    {plans.map((plan) => (
+                      <b key={plan.id} className={cx(plan !== chosenPlan && "off")}>
+                        {plan.name}
+                      </b>
+                    ))}
+                    {plans[0].specs.map((row, i) => (
+                      <Fragment key={row.label}>
+                        <span className="ob-specl">{row.label}</span>
+                        {plans.map((plan) => {
+                          const spec = plan.specs[i];
+                          return (
+                            <span key={plan.id} className={cx(plan !== chosenPlan && "off")}>
+                              {spec.value}
+                              {spec.unit && <em>{spec.unit}</em>}
+                            </span>
+                          );
+                        })}
+                      </Fragment>
+                    ))}
                   </div>
                   {answers.team && seatLimit === 1 && (
                     <p className="ob-note ob-c">
@@ -876,14 +881,12 @@ export function Onboarding({
                   {skipLabel}
                 </button>
               )}
-              {step !== "plan" && (
-                // aria-disabled, not disabled: a click on an incomplete step points at what is missing.
-                <button type="submit" className="btn pri ob-next" aria-disabled={!canContinue || busy || undefined}>
-                  {saving && <Spin />}
-                  {nextLabel}
-                  <kbd>{ENTER}</kbd>
-                </button>
-              )}
+              {/* aria-disabled, not disabled: a click on an incomplete step points at what is missing. */}
+              <button type="submit" className="btn pri ob-next" aria-disabled={!canContinue || busy || undefined}>
+                {(saving || upgrading) && <Spin />}
+                {step === "plan" ? chosenPlan?.cta : nextLabel}
+                <kbd>{ENTER}</kbd>
+              </button>
             </div>
           </div>
         </form>

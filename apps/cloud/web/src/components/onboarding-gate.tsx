@@ -10,8 +10,7 @@ import {
 } from "@openinary/dashboard";
 import {
   FEATURES,
-  formatAmount,
-  formatPrice,
+  formatGrant,
   PLANS,
   type PlanId,
   planOf,
@@ -51,42 +50,48 @@ function readResume(): Resume | undefined {
   }
 }
 
-// "Storage" reads "storage", "CDN requests" keeps its capitals.
-const lower = (label: string) =>
-  label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase());
+// Short enough for the plan step's comparison, still what the meter counts.
+const SPEC_LABEL: Record<(typeof FEATURES)[number]["id"], string> = {
+  storage_mb: "Storage",
+  image_transformations: "Image transforms",
+  video_processing_seconds: "Video processing",
+  cdn_requests: "CDN requests",
+};
 
-/** The plan step's two cards: Free, and the plan an upgrade attaches. */
+/** "$0.40" per "1k", "$0.05" per "GB / mo". */
+function priceSpec(feature: (typeof FEATURES)[number]) {
+  const { usd, per, perLabel } = feature.price as {
+    usd: number;
+    per: number;
+    perLabel?: string;
+  };
+  const unit =
+    perLabel?.replace(" / month", " / mo") ??
+    (per >= 1000 ? `${per / 1000}k` : String(per));
+  return { value: `$${usd.toFixed(2)}`, unit: `per ${unit}` };
+}
+
+/** The plan step's two plans: Free, and the plan an upgrade attaches. */
 function planCard(id: PlanId, paid: boolean): OnboardingPlan {
   const plan = PLANS[id];
   return {
     id,
     name: plan.name,
-    badge: plan.metered ? "Usage based" : undefined,
-    price: `$${plan.monthlyUsd}`,
-    priceNote: plan.metered ? "minimum usage / mo" : "forever",
-    note: paid
-      ? "Card required. Never blocked at a limit."
-      : "No card needed. Stops at the limits.",
+    note: plan.metered
+      ? `$${plan.monthlyUsd} / mo minimum, includes $${plan.creditUsd} of usage. Never blocked.`
+      : "$0, no card. Stops at the limits.",
     paid,
     current: false,
     cta: paid ? UPGRADE_PLAN.cta : "Continue on Free",
-    features: [
-      plan.seats === 1
-        ? "1 seat, just you"
-        : `${plan.seats} seats, you and ${plan.seats - 1} teammates`,
-      `${plan.buckets} ${plan.buckets === 1 ? "bucket" : "buckets"}`,
-      ...(plan.metered
-        ? [
-            `Includes $${plan.creditUsd} of usage every month`,
-            ...FEATURES.map(
-              (feature) => `${feature.label}: ${formatPrice(feature)}`,
-            ),
-            "After that, you only pay for extra usage",
-          ]
-        : FEATURES.map((feature) => {
-            const amount = `${formatAmount(feature, feature.free)} ${lower(feature.label)}`;
-            return feature.resets ? `${amount} / mo` : amount;
-          })),
+    specs: [
+      { label: "Seats", value: String(plan.seats) },
+      { label: "Buckets", value: String(plan.buckets) },
+      ...FEATURES.map((feature) => ({
+        label: SPEC_LABEL[feature.id],
+        ...(plan.metered
+          ? priceSpec(feature)
+          : { value: formatGrant(feature) }),
+      })),
     ],
   };
 }
