@@ -1171,6 +1171,9 @@ html[data-tl-drag=resize] *{cursor:ew-resize!important}
 /* onboarding on a phone: top aligned, plans stacked */
 @media (max-width:640px){
   .ob-wrap{justify-content:flex-start;padding:20px 12px 32px}
+  .ob-specs{gap:8px 10px;padding:10px 12px;font-size:12px}
+  .ob-specs > span,.ob-specs > b{white-space:nowrap}
+  .ob-specs em{display:block;margin:0;font-size:11px}
   .ob-inv{grid-template-columns:minmax(0,1fr) 96px 25.5px}
 }
 @media (max-width:640px){
