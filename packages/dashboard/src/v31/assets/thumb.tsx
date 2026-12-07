@@ -49,14 +49,19 @@ export function Thumb({
 }) {
   const [state, setState] = useState<"load" | "ok" | "fail">("load");
   const [n, setN] = useState(0);
-  const [prev, setPrev] = useState<string | null>(null);
+  const [prev, setPrev] = useState<string | null>(() => (src ? previousOf(src) : null));
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => {
+  // Reset while rendering, and only when src changes: an effect ran after the
+  // first paint, by which time a cached image (the grid's, in the details) had
+  // already fired onLoad, and put it back to "load" for good.
+  const [shown, setShown] = useState(src);
+  if (shown !== src) {
+    setShown(src);
     setState("load");
     setN(0);
     setPrev(src ? previousOf(src) : null);
-    return () => clearTimeout(timer.current);
-  }, [src]);
+  }
+  useEffect(() => () => clearTimeout(timer.current), [src]);
 
   const [hidden] = useHideThumbnails();
 
@@ -96,6 +101,12 @@ export function Thumb({
           // Small thumbnails sit in draggable rows and tiles: the row is what moves, not the picture.
           draggable={big ? undefined : false}
           className={cx("as-img", big && "big", state === "ok" && "in", className)}
+          // A cached picture (the grid's, opened in the details) can finish
+          // loading before React counts the element as mounted, and React
+          // drops that load event: the preview then waited forever.
+          ref={(el) => {
+            if (el?.complete && el.naturalWidth) setState("ok");
+          }}
           onLoad={() => setState("ok")}
           onError={() => {
             const d = RETRY[n];
