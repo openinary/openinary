@@ -29,7 +29,13 @@ export const app = new Hono<AppEnv>();
 
 // A route that throws and doesn't answer its own error gets this 500.
 app.onError((error, c) => {
-  console.error("%s", `${c.req.method} ${new URL(c.req.url).pathname} failed`, error);
+  // The stack, not just the message: Workers logs print an Error as its
+  // message alone, which left a cross-request promise failure untraceable.
+  console.error(
+    "%s",
+    `${c.req.method} ${new URL(c.req.url).pathname} failed`,
+    error instanceof Error ? (error.stack ?? error.message) : error,
+  );
   return c.json(
     {
       error: "Internal server error",

@@ -14,7 +14,10 @@
 // another bucket won't open.
 
 const VERSION = "v1";
-const keys = new Map<string, Promise<CryptoKey>>();
+// Keys only once derived, never the pending promise: on Workers a promise
+// belongs to the request that created it, and one shared by a request that
+// was cancelled mid-derivation never settled for the others.
+const keys = new Map<string, CryptoKey>();
 
 const b64url = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -22,29 +25,25 @@ const b64url = (bytes: Uint8Array) =>
 const fromB64url = (value: string) =>
   Uint8Array.from(atob(value.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
-function keyFor(secret: string | undefined): Promise<CryptoKey> {
-  if (!secret) return Promise.reject(new Error("BETTER_AUTH_SECRET is not set"));
-  let key = keys.get(secret);
-  if (!key) {
-    const encoder = new TextEncoder();
-    key = crypto.subtle
-      .importKey("raw", encoder.encode(secret), "HKDF", false, ["deriveKey"])
-      .then((material) =>
-        crypto.subtle.deriveKey(
-          {
-            name: "HKDF",
-            hash: "SHA-256",
-            salt: encoder.encode("openinary"),
-            info: encoder.encode("bucket-credentials-v1"),
-          },
-          material,
-          { name: "AES-GCM", length: 256 },
-          false,
-          ["encrypt", "decrypt"],
-        ),
-      );
-    keys.set(secret, key);
-  }
+async function keyFor(secret: string | undefined): Promise<CryptoKey> {
+  if (!secret) throw new Error("BETTER_AUTH_SECRET is not set");
+  const cached = keys.get(secret);
+  if (cached) return cached;
+  const encoder = new TextEncoder();
+  const material = await crypto.subtle.importKey("raw", encoder.encode(secret), "HKDF", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey(
+    {
+      name: "HKDF",
+      hash: "SHA-256",
+      salt: encoder.encode("openinary"),
+      info: encoder.encode("bucket-credentials-v1"),
+    },
+    material,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"],
+  );
+  keys.set(secret, key);
   return key;
 }
 
