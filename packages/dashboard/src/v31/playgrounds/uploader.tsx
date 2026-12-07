@@ -149,11 +149,6 @@ export function UploaderPage() {
         <div className="stack pg-stack">
           <div className="tray">
             <div className="th pg-win">
-              <span className="pg-dots" aria-hidden>
-                <i />
-                <i />
-                <i />
-              </span>
               <span>Preview</span>
               <span className="f pg-live">{readOnly ? "Read only" : `Uploads to /${folder}`}</span>
             </div>

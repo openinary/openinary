@@ -96,9 +96,6 @@ button.badge{cursor:pointer;font:inherit;font-size:12px}
 .pg-kinds{display:flex;gap:4px;flex-wrap:wrap}
 .pg-kind{height:25.5px;padding:0 7px;background:var(--card)}
 .th.pg-win{display:flex;align-items:center;gap:10px}
-.pg-dots{display:flex;gap:5px}
-.pg-dots i{width:8px;height:8px;border-radius:50%;display:block}
-.pg-dots i:nth-child(1){background:#ef4444}.pg-dots i:nth-child(2){background:#f59e0b}.pg-dots i:nth-child(3){background:#22c55e}
 .pg-live{margin-left:auto;max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pg-dropwrap{min-height:230px;display:flex;align-items:center;justify-content:center;padding:28px}
 .pg-drop{border:1.5px dashed var(--acc);border-radius:10px;padding:36px 20px;text-align:center;background:color-mix(in srgb,var(--acc) 4%,var(--card));width:min(520px,100%);cursor:pointer;color:var(--ink);transition:background-color .15s var(--v31-out,ease),border-color .15s var(--v31-out,ease)}
