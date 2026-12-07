@@ -6,7 +6,6 @@ export { GeneralView, type WorkspaceInfo, type DefaultBucketPick } from "./gener
 export {
   MembersView,
   ROLE_LABEL,
-  lastActiveText,
   type MemberActions,
   type MemberRow,
   type MemberStatus,

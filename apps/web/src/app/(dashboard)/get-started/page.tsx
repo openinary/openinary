@@ -3,8 +3,10 @@
 import { type HomeEvent, HomePage } from "@openinary/dashboard";
 import { assertOk, useOpeninary } from "@openinary/ui";
 import { useQuery } from "@tanstack/react-query";
+import { can } from "shared/permissions";
 
 import { useActiveBucket } from "@/components/active-bucket";
+import { useRole } from "@/lib/auth-client";
 
 type HomeResponse = {
   counts: { t: number; d: number }[];
@@ -41,6 +43,7 @@ export default function Page() {
     queryFn: () => get<{ events: HomeEvent[] }>("/activity/events?limit=5"),
     select: (r) => r.events,
   });
+  const role = useRole();
   const buckets = useQuery({
     queryKey: ["openinary", "home-buckets", apiBaseUrl],
     queryFn: () => get<{ buckets: unknown[] }>("/buckets"),
@@ -52,6 +55,7 @@ export default function Page() {
       events={events}
       bucket={bucketId ?? ""}
       hasBucket={buckets.data ? buckets.data.buckets.length > 0 : buckets.isError ? true : undefined}
+      canManageBuckets={role === undefined ? undefined : !!role && can(role, "settings:manage")}
     />
   );
 }

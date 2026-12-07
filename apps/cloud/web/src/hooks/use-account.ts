@@ -11,10 +11,11 @@ import { orpc } from "@/utils/orpc";
  * answer arrives everyone is treated as the owner of their own account, which
  * is what every account was before teams.
  */
-export function useAccount() {
+export function useAccount({ enabled = true }: { enabled?: boolean } = {}) {
   const { data } = useQuery({
     ...orpc.team.overview.queryOptions(),
     staleTime: 60_000,
+    enabled,
   });
   const role: Role = data?.role ?? "owner";
   return {

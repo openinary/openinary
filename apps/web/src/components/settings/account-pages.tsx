@@ -266,7 +266,7 @@ export function MembersSettings() {
           if (!links.length) throw new Error(failed.join(" "));
           return {
             links,
-            desc: `Each link works once, for 7 days. They join ${ws?.name || "this instance"} as ${r}.`,
+            desc: `Each link works once, for 7 days. They join ${ws?.name || "this instance"} as ${r === "admin" ? "an" : "a"} ${r}.`,
             note: [
               "Copying a link again from the list makes a new one, and the old one stops working.",
               failed.length ? `Not invited: ${failed.join(" ")}` : "",

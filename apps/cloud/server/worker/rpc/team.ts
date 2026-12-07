@@ -4,14 +4,13 @@
 // See lib/account.ts for what an account is.
 
 import { ORPCError } from "@orpc/server";
-import { and, asc, eq, gt, sql } from "drizzle-orm";
+import { and, asc, eq, gt } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../../shared/db/index.js";
 import {
   invitation,
   member,
   organization,
-  session,
   user,
 } from "../../shared/db/schema/auth.js";
 import { teamsEnabledFor } from "../config.js";
@@ -23,14 +22,6 @@ import { protectedProcedure, publicProcedure, teamProcedure } from "./orpc.js";
 
 /** Never "owner": there is exactly one, the account itself. */
 const inviteRole = z.enum(["admin", "member", "viewer"]);
-
-/**
- * When someone last used a session: their "Last active". In a one-table
- * select drizzle leaves columns unqualified, and the subquery would then read
- * `"id"` as the session's own: pass the id itself there.
- */
-const lastActiveOf = (userId: typeof member.userId | string) =>
-  sql<string | null>`(select max(${session.updatedAt}) from ${session} where ${session.userId} = ${userId})`;
 
 export async function orgOf(accountId: string) {
   const [row] = await db
@@ -167,7 +158,7 @@ export const teamRouter = {
     if (!org) {
       // No team yet: the owner alone. The org is created on first invite.
       const [owner] = await db
-        .select({ name: user.name, email: user.email, image: user.image, lastActive: lastActiveOf(accountId) })
+        .select({ name: user.name, email: user.email, image: user.image })
         .from(user)
         .where(eq(user.id, accountId));
       return {
@@ -187,7 +178,6 @@ export const teamRouter = {
         name: user.name,
         email: user.email,
         image: user.image,
-        lastActive: lastActiveOf(member.userId),
       })
       .from(member)
       .innerJoin(user, eq(user.id, member.userId))

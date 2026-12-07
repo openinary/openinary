@@ -30,7 +30,6 @@ export interface MemberRow {
   role: RoleKey;
   status: MemberStatus;
   /** ISO time; null when never seen. */
-  lastActive?: string | null;
   /** Invites: when the link stops working (ISO). */
   expiresAt?: string | null;
   you?: boolean;
@@ -73,26 +72,8 @@ const SAMPLE_ROWS: MemberRow[] = [1, 2, 3].map((i) => ({
   email: "person@example.com",
   role: "member",
   status: "Active",
-  lastActive: null,
 }));
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/** "Now", "12 min ago", "2 h ago", "12 Nov". */
-export function lastActiveText(iso: string | null | undefined, now = Date.now()) {
-  if (!iso) return null;
-  const t = new Date(iso).getTime();
-  if (Number.isNaN(t)) return null;
-  const min = Math.floor((now - t) / 60_000);
-  if (min < 5) return "Now";
-  if (min < 60) return `${min} min ago`;
-  if (min < 24 * 60) return `${Math.floor(min / 60)} h ago`;
-  const d = new Date(t);
-  return d.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    ...(d.getFullYear() !== new Date(now).getFullYear() && { year: "numeric" }),
-  });
-}
 
 function expiresText(iso: string | null | undefined) {
   if (!iso) return "Invite pending";
@@ -130,6 +111,7 @@ export function MembersView({
   actions,
   profileHref,
   onGo,
+  onMoreSeats,
 }: {
   rows: MemberRow[] | undefined;
   error?: string | null;
@@ -143,6 +125,8 @@ export function MembersView({
   actions: MemberActions;
   profileHref: string;
   onGo: (href: string) => void;
+  /** Cloud: opens the support chat, for a plan whose seats are all taken. */
+  onMoreSeats?: () => void;
 }) {
   const vp = useViewport();
   const mobile = vp === "mobile";
@@ -494,7 +478,6 @@ export function MembersView({
                 <span>Member</span>
                 <span>Role</span>
                 <span>Status</span>
-                <span className="sa-c-last">Last active</span>
                 <span />
               </div>
               <div className="tb">
@@ -514,13 +497,6 @@ export function MembersView({
                           </span>
                           <span className="sa-cell">{roleCell(r)}</span>
                           <span className="sa-cell">{statusBadge(r.status)}</span>
-                          <span className="sa-cell sa-c-last">
-                            {r.kind === "invite" ? (
-                              <span className="f">Not yet</span>
-                            ) : (
-                              <span className="q">{lastActiveText(r.lastActive) ?? (r.lastActive === null && <span className="f">Never</span>)}</span>
-                            )}
-                          </span>
                           <span className="sa-cell r">{moreCell(r)}</span>
                         </div>
                       ))}
@@ -560,6 +536,7 @@ export function MembersView({
         product={product}
         workspaceName={workspaceName}
         onInvite={actions.invite}
+        onMoreSeats={onMoreSeats}
       />
       <ConfirmModal
         open={!!confirm}
@@ -619,6 +596,7 @@ function InviteModal({
   product,
   workspaceName,
   onInvite,
+  onMoreSeats,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -627,6 +605,7 @@ function InviteModal({
   product: "cloud" | "self";
   workspaceName?: string | null;
   onInvite: MemberActions["invite"];
+  onMoreSeats?: () => void;
 }) {
   const [emails, setEmails] = useState<string[]>([]);
   const [text, setText] = useState("");
@@ -690,7 +669,7 @@ function InviteModal({
         open={open}
         onOpenChange={close}
         title={links.length === 1 ? "Send this link" : "Send these links"}
-        desc={linksText.desc ?? `Each link works once, for the address it names. ${workspaceName ? `They join ${workspaceName}` : "They join"} as ${ROLE_LABEL[role].toLowerCase()}.`}
+        desc={linksText.desc ?? `Each link works once, for the address it names. ${workspaceName ? `They join ${workspaceName}` : "They join"} as ${role === "admin" ? "an" : "a"} ${ROLE_LABEL[role].toLowerCase()}.`}
         foot={
           <Btn v="pri" onClick={() => close(false)}>
             Done
@@ -725,6 +704,17 @@ function InviteModal({
       desc={product === "self" ? "Each person gets a link to create their account." : undefined}
       foot={
         <>
+          {onMoreSeats && free !== null && (free <= 0 || over > 0) && (
+            <Btn
+              style={{ marginRight: "auto" }}
+              onClick={() => {
+                close(false);
+                onMoreSeats();
+              }}
+            >
+              Need more seats? Contact us
+            </Btn>
+          )}
           <Btn onClick={() => close(false)}>Cancel</Btn>
           <Btn v="pri" loading={busy} disabled={!good.length || bad.length > 0 || over > 0} onClick={send}>
             {good.length > 1 ? `Send ${good.length} invites` : "Send invite"}
@@ -824,7 +814,7 @@ function InviteModal({
         <div className="hint">
           <I n="users" s="s" />
           <span>
-            {seats.used} of {seats.limit} seats used.
+            {seats.used} of {seats.limit} seat{seats.limit === 1 ? "" : "s"} used.
             {over > 0 && ` ${over === 1 ? "1 invite" : `${over} invites`} would go over.`}
           </span>
         </div>

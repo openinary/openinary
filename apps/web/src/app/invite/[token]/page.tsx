@@ -111,7 +111,7 @@ export default function InvitePage() {
     <SelfAuthSplit title={`Join ${ws}`}>
       <AuWs name={ws} size={40} />
       <div style={{ marginTop: 16 }}>
-        <AuHead title={`Join ${ws}`} sub={`You were invited as ${p.role}. Your account uses ${p.email}.`} />
+        <AuHead title={`Join ${ws}`} sub={`You were invited as ${p.role === "admin" ? "an" : "a"} ${p.role}. Your account uses ${p.email}.`} />
       </div>
       {providers.length > 0 && (
         <div style={{ marginTop: 20 }}>

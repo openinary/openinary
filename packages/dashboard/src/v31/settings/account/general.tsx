@@ -225,7 +225,7 @@ function BucketField({ pick, canEdit }: { pick: DefaultBucketPick; canEdit: bool
     <>
       <span className="bdot" style={{ background: "var(--green)" }} />
       <span className="trunc" style={{ flex: 1, textAlign: "left" }}>
-        {cur?.name ?? (buckets?.length === 0 ? "No bucket yet" : "None")}
+        {cur?.name ?? (buckets?.length === 0 ? "This server's disk" : "None")}
       </span>
     </>
   );

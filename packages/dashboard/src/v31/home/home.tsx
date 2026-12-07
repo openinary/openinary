@@ -188,6 +188,7 @@ export function HomePage({
   storagePlan,
   alerts: extraAlerts = [],
   hasBucket,
+  canManageBuckets,
 }: {
   summary: Query<HomeSummary>;
   events: Query<HomeEvent[]>;
@@ -199,6 +200,8 @@ export function HomePage({
   alerts?: HomeAlert[];
   /** Self-hosted: whether a bucket is set up (undefined while loading). */
   hasBucket?: boolean;
+  /** Self-hosted: whether this person may connect buckets (admins). */
+  canManageBuckets?: boolean;
 }) {
   useDocumentTitle("Home");
   const ad = useDashboard();
@@ -210,6 +213,7 @@ export function HomePage({
   const stats = useStorageStats();
   const recent = useRecent();
   const hasKey = ad.useHasApiKey();
+  const canKeys = ad.useCanManageApiKeys();
   const { hasUploaded, hasDelivered } = ad.useOnboardingSignals();
   const agents = ad.useConnectedAgents?.().agents;
   const aiPrompt = ad.useAiPrompt();
@@ -249,12 +253,14 @@ export function HomePage({
 
   // Get started: what each product asks of a new account.
   const upload = () => setUploadOpen(true);
-  const steps: { title: string; done: boolean | undefined; act: (pri: boolean) => React.ReactNode }[] = cloud
+  // A step this person's role can't act on (`can: false`) is left out, rather than shown with a button that fails.
+  const allSteps: { title: string; done: boolean | undefined; can?: boolean; act: (pri: boolean) => React.ReactNode }[] = cloud
     ? [
         { title: "Create the workspace", done: true, act: () => null },
         {
           title: "Upload a first file",
           done: fileCount === undefined ? undefined : uploaded,
+          can: !readOnly,
           act: (pri) => (
             <Btn v={cx("sm", pri && "pri")} icon="upload" onClick={upload} disabled={readOnly}>
               Upload
@@ -289,6 +295,7 @@ export function HomePage({
         {
           title: "Connect your S3 bucket",
           done: hasBucket,
+          can: canManageBuckets !== false,
           act: (pri) => (
             <Link href="/settings/buckets" className={cx("btn sm", pri && "pri")}>
               <I n="plus" />
@@ -299,6 +306,7 @@ export function HomePage({
         {
           title: "Upload a first file",
           done: fileCount === undefined ? undefined : uploaded,
+          can: !readOnly,
           act: (pri) => (
             <Btn v={cx("sm", pri && "pri")} icon="upload" onClick={upload} disabled={readOnly}>
               Upload
@@ -312,9 +320,9 @@ export function HomePage({
             hasKey === undefined || hasUploaded === undefined || hasDelivered === undefined
               ? undefined
               : hasKey && hasUploaded && hasDelivered,
-          // The button asks for what is still missing: a key first (not for a viewer, who cannot make one), then the app itself.
+          // The button asks for what is still missing: a key first (for whoever may make one), then the app itself.
           act: (pri) =>
-            !hasKey && !readOnly ? (
+            !hasKey && canKeys ? (
               <Link href="/settings/api-keys" className={cx("btn sm", pri && "pri")}>
                 <I n="plus" />
                 Create API key
@@ -331,6 +339,7 @@ export function HomePage({
             ),
         },
       ];
+  const steps = allSteps.filter((st) => st.can !== false);
   const known = steps.every((st) => st.done !== undefined);
   const doneN = steps.filter((st) => st.done).length;
   const showSetup = known && doneN < steps.length;
@@ -454,7 +463,7 @@ export function HomePage({
                 <Meter p={capPct} />
               </div>
             ) : !cloud && hasBucket === false ? (
-              <div className="s">No bucket yet</div>
+              <div className="s">On this server's disk</div>
             ) : (
               <div className="s trunc">{workspace ? `In ${workspace}` : <Sk w={80} />}</div>
             )}

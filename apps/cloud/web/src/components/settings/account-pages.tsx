@@ -24,6 +24,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { openSupport } from "@/components/support";
 import { useAccount } from "@/hooks/use-account";
 import { authClient } from "@/lib/auth-client";
 import { orpc } from "@/utils/orpc";
@@ -265,7 +266,6 @@ export function MembersSettings() {
       // The account's owner is the owner, whatever the plugin row says.
       role: m.userId === account.current ? ("owner" as const) : asRole(m.role === "owner" ? "admin" : m.role),
       status: "Active" as const,
-      lastActive: m.lastActive,
       you: m.userId === me?.id,
     })),
     ...team.data.invitations.map((i) => ({
@@ -293,6 +293,7 @@ export function MembersSettings() {
       seats={team.data?.seats.limit != null ? team.data.seats : null}
       profileHref="/settings/profile"
       onGo={(href) => router.push(href)}
+      onMoreSeats={openSupport}
       actions={{
         invite: async (emails, role) => {
           // One by one: the server checks seats and each address on its own.

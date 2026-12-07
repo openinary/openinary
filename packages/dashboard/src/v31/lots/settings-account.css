@@ -63,7 +63,7 @@
 .btn.sa-danger-fill:not(:disabled):hover{background:#c81e1e}
 
 /* Members. */
-.sa-members .th,.sa-members .tr{grid-template-columns:minmax(0,2.2fr) 120px 130px 120px 28px}
+.sa-members .th,.sa-members .tr{grid-template-columns:minmax(0,2.2fr) 120px 130px 28px}
 .sa-members .tr{min-height:48px}
 .sa-who{display:flex;align-items:center;gap:10px;min-width:0}
 .sa-who .two .trunc{display:block}
@@ -97,10 +97,8 @@
   .sa-theme,.sa-toggle::after{transition:none}
 }
 
-/* Tablet: Members drops Last active. */
 @media (max-width:1024px){
   .sa-members .th,.sa-members .tr{grid-template-columns:minmax(0,2fr) 110px 110px 28px}
-  .sa-members .sa-c-last{display:none}
 }
 /* Phone. */
 @media (max-width:640px){
