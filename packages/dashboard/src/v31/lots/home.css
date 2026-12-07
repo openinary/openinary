@@ -9,6 +9,7 @@
 .hm-link{font:inherit;color:var(--acc);cursor:pointer}
 .hm-link:hover{color:var(--acc2)}
 .hm-err{color:var(--ink3)}
+.hm-sec{margin-top:var(--secgap)}
 .hm-na{font-size:13px;font-weight:400;color:var(--ink3);letter-spacing:0}
 
 /* Deliveries */

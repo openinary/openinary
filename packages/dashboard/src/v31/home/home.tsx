@@ -777,47 +777,51 @@ export function HomePage({
     </div>
   );
 
+  // Its own wrapper carries the section gap: inside <Skeleton> the title is a
+  // first child, and .sec:first-child drops its margin (same as .gs above).
   const needsLook = shownAlerts.length > 0 && (
-    <Skeleton loading={!alertsKnown} id="home-alerts" label="Loading alerts">
-      <Sec title="Needs a look" meta={shownAlerts.length} />
-      <Rows cols={mobile ? "28px minmax(0,1fr) auto" : "28px minmax(0,1fr) auto auto"} fill={false}>
-        {shownAlerts.map((a) => (
-          <div key={a.key} className="tr">
-            <span>
-              <span className="ficon" style={TONES[a.tone]}>
-                <I n={a.icon} s="s" />
-              </span>
-            </span>
-            {mobile ? (
+    <div className="hm-sec">
+      <Skeleton loading={!alertsKnown} id="home-alerts" label="Loading alerts">
+        <Sec title="Needs a look" meta={shownAlerts.length} />
+        <Rows cols={mobile ? "28px minmax(0,1fr) auto" : "28px minmax(0,1fr) auto auto"} fill={false}>
+          {shownAlerts.map((a) => (
+            <div key={a.key} className="tr">
               <span>
-                <span className="two">
-                  <span className="trunc">{a.text}</span>
-                  {a.when && <span className="f">{a.when}</span>}
+                <span className="ficon" style={TONES[a.tone]}>
+                  <I n={a.icon} s="s" />
                 </span>
               </span>
-            ) : (
-              <>
+              {mobile ? (
                 <span>
-                  <span className="trunc" title={a.text}>
-                    {a.text}
+                  <span className="two">
+                    <span className="trunc">{a.text}</span>
+                    {a.when && <span className="f">{a.when}</span>}
                   </span>
                 </span>
-                <span>
-                  <span className="f num" style={{ fontSize: 12 }}>
-                    {a.when}
+              ) : (
+                <>
+                  <span>
+                    <span className="trunc" title={a.text}>
+                      {a.text}
+                    </span>
                   </span>
-                </span>
-              </>
-            )}
-            <span className="r">
-              <Link href={a.action.href} className="btn sm">
-                {a.action.label}
-              </Link>
-            </span>
-          </div>
-        ))}
-      </Rows>
-    </Skeleton>
+                  <span>
+                    <span className="f num" style={{ fontSize: 12 }}>
+                      {a.when}
+                    </span>
+                  </span>
+                </>
+              )}
+              <span className="r">
+                <Link href={a.action.href} className="btn sm">
+                  {a.action.label}
+                </Link>
+              </span>
+            </div>
+          ))}
+        </Rows>
+      </Skeleton>
+    </div>
   );
 
   return (
