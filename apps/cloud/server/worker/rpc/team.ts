@@ -24,8 +24,12 @@ import { protectedProcedure, publicProcedure, teamProcedure } from "./orpc.js";
 /** Never "owner": there is exactly one, the account itself. */
 const inviteRole = z.enum(["admin", "member", "viewer"]);
 
-/** When someone last used a session: their "Last active". */
-const lastActiveOf = (userId: typeof member.userId | typeof user.id) =>
+/**
+ * When someone last used a session: their "Last active". In a one-table
+ * select drizzle leaves columns unqualified, and the subquery would then read
+ * `"id"` as the session's own: pass the id itself there.
+ */
+const lastActiveOf = (userId: typeof member.userId | string) =>
   sql<string | null>`(select max(${session.updatedAt}) from ${session} where ${session.userId} = ${userId})`;
 
 export async function orgOf(accountId: string) {
@@ -163,7 +167,7 @@ export const teamRouter = {
     if (!org) {
       // No team yet: the owner alone. The org is created on first invite.
       const [owner] = await db
-        .select({ name: user.name, email: user.email, image: user.image, lastActive: lastActiveOf(user.id) })
+        .select({ name: user.name, email: user.email, image: user.image, lastActive: lastActiveOf(accountId) })
         .from(user)
         .where(eq(user.id, accountId));
       return {

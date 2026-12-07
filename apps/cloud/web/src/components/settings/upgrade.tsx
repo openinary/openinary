@@ -1,6 +1,7 @@
 "use client";
 
 import { UpgradeModal, type UpgradeUsage } from "@openinary/dashboard";
+import { PLANS, UPGRADE_PLAN } from "@openinary/plans";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -48,6 +49,7 @@ export function useUpgrade(source: string) {
         title={o.title}
         desc={o.desc}
         usage={o.usage}
+        plan={PLANS[UPGRADE_PLAN.id]}
         mark={<Logo markOnly className="size-[18px]" />}
         // Stays "Redirecting…" until the page leaves for Stripe.
         pending={checkout.isPending || checkout.isSuccess}

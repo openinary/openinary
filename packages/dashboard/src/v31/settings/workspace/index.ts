@@ -1,7 +1,7 @@
 // What the apps' settings adapters use. The helpers stay internal.
 export { BucketsScreen, type BucketOps, type WsBucket, type WsBucketChange, type WsStats } from "./buckets";
 export { EnvDot, EnvTag, type EnvOps, type WsEnv } from "./envs";
-export { UpgradeDone, UpgradeModal, type UpgradeUsage } from "./upgrade";
+export { UpgradeDone, UpgradeModal, type UpgradePlan, type UpgradeUsage } from "./upgrade";
 export { ActivityScreen, lastDays, type ActDay, type ActLog, type CacheWord } from "./activity";
 export { KeysScreen, type KeyBucket, type WsKey } from "./keys";
 export { InstanceScreen, type InstanceHealth, type InstanceVersion, type QueueJob } from "./instance";

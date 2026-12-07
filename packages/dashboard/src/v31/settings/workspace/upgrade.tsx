@@ -18,10 +18,12 @@ export type UpgradeUsage = {
   to: string;
 };
 
-const PERKS: [string, string][] = [
-  ["zap", "Never blocked at a limit"],
-  ["db", "Up to 100 buckets, your own S3 too"],
-  ["users", "5 seats"],
+/** The paid plan's limits, from the caller's plan data: no figure is typed here. */
+export type UpgradePlan = { buckets: number; seats: number };
+
+const planPerks = ({ buckets, seats }: UpgradePlan): [string, string][] => [
+  ["db", `Up to ${buckets} buckets, your own S3 too`],
+  ["users", `${seats} seats`],
 ];
 
 export function UpgradeModal({
@@ -32,6 +34,7 @@ export function UpgradeModal({
   usage,
   mark,
   minimumUsd = 5,
+  plan,
   pending,
   onContinue,
 }: {
@@ -43,6 +46,7 @@ export function UpgradeModal({
   /** The Openinary mark, in the header tile. */
   mark?: React.ReactNode;
   minimumUsd?: number;
+  plan: UpgradePlan;
   pending: boolean;
   onContinue: () => void;
 }) {
@@ -97,7 +101,7 @@ export function UpgradeModal({
         </div>
       )}
       <div className="perks">
-        {PERKS.map(([i, t]) => (
+        {[["zap", "Never blocked at a limit"], ...planPerks(plan)].map(([i, t]) => (
           <div key={t}>
             <I n={i} s="s" />
             <span>
@@ -126,17 +130,18 @@ export function UpgradeDone({
   open,
   onOpenChange,
   firstInvoice,
+  plan,
   onBilling,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   firstInvoice?: string | null;
+  plan: UpgradePlan;
   onBilling?: () => void;
 }) {
   const perks: [string, string][] = [
     ["image", "Image transformations are back on"],
-    ["db", "Up to 100 buckets, your own S3 too"],
-    ["users", "5 seats"],
+    ...planPerks(plan),
     ...(firstInvoice ? ([["receipt", `First invoice on ${firstInvoice}`]] as [string, string][]) : []),
   ];
   return (
