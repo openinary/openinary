@@ -6,7 +6,8 @@
 .tag.pink{background:var(--pink-bg);color:#be185d}
 .tag.cyan{background:var(--cyan-bg);color:#0e7490}
 .dark .tag.violet{color:#b39dfa}.dark .tag.pink{color:#f472b6}.dark .tag.cyan{color:#5fd4e6}
-.tag.ws-env{max-width:100%;overflow:hidden;text-overflow:ellipsis;display:inline-block;line-height:17px}
+/* overflow:hidden puts an inline-block's baseline at its bottom edge, which lifts it above the text it sits in: align it to the text's bottom instead. */
+.tag.ws-env{max-width:100%;overflow:hidden;text-overflow:ellipsis;display:inline-block;line-height:17px;vertical-align:text-bottom}
 
 /* Tables */
 .ws-cell{display:flex;align-items:center;gap:8px;min-width:0}
@@ -126,7 +127,7 @@
   .ws-invoices{flex-wrap:wrap}
 }
 /* Env tag after the bucket name in the BucketCrumb menu */
-.mi .tag.ws-env{margin-left:6px;vertical-align:1px}
+.mi .tag.ws-env{margin-left:6px}
 /* Mobile list: a long right-hand sub line (a key's creator) ellipsizes instead of spilling left */
 .mt-r{min-width:0}
 .mt-rs{max-width:100%;overflow:hidden;text-overflow:ellipsis}
