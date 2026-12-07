@@ -4,7 +4,6 @@ import { cn } from "@openinary/ui/server";
 import { Fragment } from "react";
 
 import { useDashboard } from "../adapter";
-import { SidebarTrigger } from "@openinary/ui";
 
 /**
  * The white sheet every route draws on. The shell around it is the sidebar's
@@ -16,7 +15,8 @@ export function Sheet({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "flex h-svh min-w-0 flex-col overflow-hidden bg-ds-frame md:my-2 md:mr-2 md:h-[calc(100svh-1rem)] md:rounded-[14px] md:shadow-[0_0_0_1px_var(--ds-border)] dark:md:shadow-none",
+        // ponytail: the v3.1 shell draws the frame now; pages still built on Sheet keep their column until their lot.
+        "flex min-w-0 flex-col",
         className,
       )}
       {...props}
@@ -51,10 +51,9 @@ export function PageHeader({
     <header
       className={cn(
         "flex h-14 shrink-0 items-center gap-2 px-3 text-[14px]/5 sm:px-5",
-        !breadcrumb && !actions && "md:hidden",
+        !breadcrumb && !actions && "hidden",
       )}
     >
-      <SidebarTrigger className="-ml-1 size-8 text-ds-muted md:hidden" />
       {breadcrumb && (
         <nav
           aria-label="Breadcrumb"

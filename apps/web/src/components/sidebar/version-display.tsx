@@ -1,18 +1,23 @@
-"use client"
+"use client";
 
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 
+export interface VersionInfo {
+  version: string;
+  /** The newest release on GitHub, or null when it could not be asked. */
+  latest: string | null;
+  updateAvailable: boolean;
+}
 
-/** The running version, read from /api/version (IMAGE_TAG, set at runtime). Null until known. */
+export function useVersionInfo() {
+  return useQuery({
+    queryKey: ["web-version"],
+    queryFn: async (): Promise<VersionInfo> => (await fetch("/api/version")).json(),
+    staleTime: 60 * 60 * 1000,
+  });
+}
+
+/** This instance's version ("latest" when unknown), null while loading. */
 export function useVersion() {
-  const [version, setVersion] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch("/api/version")
-      .then((res) => res.json())
-      .then((data) => setVersion(data.version))
-      .catch(() => setVersion("latest"));
-  }, []);
-
-  return version;
+  return useVersionInfo().data?.version ?? null;
 }

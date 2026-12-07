@@ -26,21 +26,19 @@ import { S3Bucket } from "../s3-bucket.js";
 
 const TTL_MS = 60_000;
 const storageKey = (bucketId: string) => `storage:${bucketId}`;
-const resolved = new Map<string, { at: number | null; sealed: Promise<SealedConnection | null> }>();
+// Values only, never a promise still pending: the Workers runtime ties a
+// promise to the request that created it, so a request cancelled mid-read
+// (a browser navigating away) left every request sharing its promise on a
+// 500 ("created by a request that has since ended"). Two concurrent misses
+// now each read the KV, which is cheap.
+const resolved = new Map<string, { at: number | null; sealed: SealedConnection | null }>();
 
 /** The bucket's sealed connection, or null for a managed bucket. */
-export function sealedConnection(kv: OwnerKv, bucketId: string): Promise<SealedConnection | null> {
+export async function sealedConnection(kv: OwnerKv, bucketId: string): Promise<SealedConnection | null> {
   const hit = resolved.get(bucketId);
   if (hit && (hit.at === null || Date.now() - hit.at < TTL_MS)) return hit.sealed;
-  const sealed = kv.get(storageKey(bucketId)).then(parseSealedConnection);
-  const entry: { at: number | null; sealed: Promise<SealedConnection | null> } = { at: Date.now(), sealed };
-  resolved.set(bucketId, entry);
-  sealed.then(
-    (value) => {
-      if (value === null) entry.at = null;
-    },
-    () => resolved.delete(bucketId),
-  );
+  const sealed = parseSealedConnection(await kv.get(storageKey(bucketId)));
+  resolved.set(bucketId, { at: sealed === null ? null : Date.now(), sealed });
   return sealed;
 }
 

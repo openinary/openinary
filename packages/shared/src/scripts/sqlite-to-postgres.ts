@@ -72,6 +72,9 @@ export const TABLES = [
   "app_state",
   "delivery_log",
   "delivery_counts",
+  "delivery_paths",
+  "workspace_events",
+  "invitation",
 ] as const satisfies readonly TableName[];
 
 // A table added to Schema but not ordered above would never be copied.
@@ -197,6 +200,7 @@ function describe(value: unknown) {
 function rowLabel(table: TableName, row: Row): string {
   if (table === "app_state") return `key ${describe(row.key)}`;
   if (table === "delivery_counts") return `hour ${describe(row.hour)}, kind ${describe(row.kind)}`;
+  if (table === "delivery_paths") return `day ${describe(row.day)}, path ${describe(row.path)}`;
   return `id ${describe(row.id)}`;
 }
 
@@ -432,11 +436,11 @@ export async function copySqliteToPostgres(options: CopyOptions): Promise<CopyRe
           }
         }
 
-        if (table === "delivery_log") {
+        if (table === "delivery_log" || table === "workspace_events") {
           // Ids were copied explicitly; the identity continues after the largest.
           await sql`
-            SELECT setval(pg_get_serial_sequence('"delivery_log"', 'id'), COALESCE(MAX("id"), 1), MAX("id") IS NOT NULL)
-            FROM "delivery_log"
+            SELECT setval(pg_get_serial_sequence(${`"${table}"`}, 'id'), COALESCE(MAX("id"), 1), MAX("id") IS NOT NULL)
+            FROM ${sql.table(table)}
           `.execute(trx);
         }
 

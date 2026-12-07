@@ -309,6 +309,48 @@ export function createStorageRoute(deps: RouteDeps) {
   }
 
   /**
+   * The newest files anywhere in the bucket, how many arrived in the last
+   * seven days, and the count and bytes of them all: the Home's "Recent
+   * uploads", "+N this week" and its two storage tiles.
+   * GET /storage/recent?limit=5 (1 to 20)
+   * Reads the same short-lived full listing as /stats and /folders.
+   * Note: This route must be registered before GET "/*"
+   */
+  storageRoute.get("/recent", async (c) => {
+    const limit = Math.max(1, Math.min(20, Number(c.req.query("limit")) || 5));
+    try {
+      let files: { name: string; path: string; size: number; mtime: string }[];
+      if (storageClient) {
+        files = (await getPublicObjects(storageClient))
+          .filter((obj) => obj.key && !obj.key.endsWith("/"))
+          .map((obj) => ({
+            name: path.posix.basename(obj.key),
+            path: obj.key,
+            size: obj.size ?? 0,
+            mtime: (obj.lastModified ?? new Date(0)).toISOString(),
+          }));
+      } else {
+        files = [];
+        const collect = (node: StorageNode) => {
+          for (const child of node.children ?? []) {
+            if (child.type === "directory") collect(child);
+            else files.push({ name: child.name, path: child.path, size: child.size ?? 0, mtime: child.mtime ?? new Date(0).toISOString() });
+          }
+        };
+        collect(buildLocalTree(paths.public));
+      }
+      const weekAgo = Date.now() - 7 * 24 * 3_600_000;
+      const week = files.filter((f) => Date.parse(f.mtime) >= weekAgo).length;
+      const size = files.reduce((sum, f) => sum + f.size, 0);
+      files.sort((a, b) => b.mtime.localeCompare(a.mtime));
+      return c.json({ files: files.slice(0, limit), week, total: files.length, size, truncated: false });
+    } catch (error) {
+      logger.error({ error: serializeError(error) }, "Failed to list recent files");
+      return c.json({ error: "Failed to list recent files" }, 500);
+    }
+  });
+
+  /**
    * Get aggregate storage and cache stats
    * GET /storage/stats
    * Cloud stats come from incrementally-tracked counters persisted in the

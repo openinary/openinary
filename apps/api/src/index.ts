@@ -8,6 +8,7 @@ import activity from "./routes/activity";
 import onboarding from "./routes/onboarding";
 import health from "./routes/health";
 import buckets from "./routes/buckets";
+import invitations from "./routes/invitations";
 import {
   apiKeyAuth,
   type AuthVariables,
@@ -82,9 +83,10 @@ app.route("/onboarding", onboarding);
 // Applies apiKeyAuth and its permission itself.
 app.route("/api-keys", apiKeys);
 app.route("/buckets", buckets);
+app.route("/invitations", invitations);
 
 // Routes about the instance rather than one bucket's media.
-const INSTANCE_ROUTE = /^\/(health|activity|onboarding|api-keys|buckets)(\/|$)/;
+const INSTANCE_ROUTE = /^\/(health|activity|onboarding|api-keys|buckets|invitations)(\/|$)/;
 
 // Media of one bucket: /b/{id}/t/..., /b/{id}/storage, ... answered by that
 // bucket's own app with the /b/{id} prefix taken off. Instance routes answer

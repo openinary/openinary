@@ -11,6 +11,8 @@ export type Bucket = {
   id: string;
   name: string;
   active: boolean;
+  /** The workspace's default bucket: exactly one per account. */
+  isDefault: boolean;
   createdAt: string;
   /** Cached footprint, refreshed only by POST /storage/stats/recalculate - see shared/db/schema/bucket.ts. */
   storageBytes: number;
@@ -40,6 +42,7 @@ const bucketColumns = {
   id: bucket.id,
   name: bucket.name,
   active: bucket.active,
+  isDefault: bucket.isDefault,
   createdAt: bucket.createdAt,
   storageBytes: bucket.storageBytes,
   storageFileCount: bucket.storageFileCount,
@@ -69,6 +72,7 @@ function shape({
   id: string;
   name: string;
   active: boolean;
+  isDefault: boolean;
   createdAt: Date;
   storageBytes: number;
   storageFileCount: number;
@@ -202,7 +206,21 @@ export async function listBuckets(userId: string): Promise<Bucket[]> {
       .onConflictDoNothing();
     return listBuckets(userId);
   }
-  return rows.map(shape);
+  // None marked yet (accounts from before defaults): the oldest one is.
+  const marked = rows.some((r) => r.isDefault);
+  return rows.map((r, i) => shape({ ...r, isDefault: marked ? r.isDefault : i === 0 }));
+}
+
+/** The workspace's default bucket. */
+export async function getDefaultBucketId(userId: string): Promise<string> {
+  const buckets = await listBuckets(userId);
+  return (buckets.find((b) => b.isDefault) ?? buckets[0]).id;
+}
+
+export async function setDefaultBucket(userId: string, bucketId: string): Promise<void> {
+  await assertOwnsBucket(userId, bucketId);
+  await db.update(bucket).set({ isDefault: false }).where(eq(bucket.userId, userId));
+  await db.update(bucket).set({ isDefault: true }).where(eq(bucket.id, bucketId));
 }
 
 /**

@@ -26,7 +26,8 @@ import {
   userAccessFrom,
 } from "./db";
 import { allowedOrigins, BUILD_TIME_SECRET, isPlaceholderSecret, resolveSecret } from "./env";
-import { AUTH_ERROR, can, isRole } from "./permissions";
+import { acceptInvitationsFor, pendingInvitationFor } from "./invitations";
+import { AUTH_ERROR, can, isRole, ownerIdOf } from "./permissions";
 
 export function requireSecret(): string {
   const secret = resolveSecret();
@@ -66,6 +67,15 @@ async function assertSameSecret(db: Database, secret: string): Promise<void> {
     );
   }
 }
+
+const OWNER_GUARDED = new Set([
+  "/admin/set-role",
+  "/admin/update-user",
+  "/admin/ban-user",
+  "/admin/remove-user",
+  "/admin/set-user-password",
+  "/admin/revoke-user-sessions",
+]);
 
 const forbidden = (message: string, code: string) =>
   APIError.from("FORBIDDEN", { message, code });
@@ -293,6 +303,22 @@ export function createAuth(db: Database, secret: string, policy: AuthPolicy = re
             throw forbidden("You can't change your own role.", AUTH_ERROR.CANNOT_CHANGE_OWN_ROLE);
           }
         }
+
+        // The owner (the oldest admin, permissions.ts ownerIdOf) answers only
+        // to themselves: other admins can't demote, suspend, remove or set a
+        // password for them.
+        if (OWNER_GUARDED.has(ctx.path) && typeof body?.userId === "string") {
+          const session = await getSessionFromCtx(ctx);
+          if (session && session.user.id !== body.userId) {
+            const admins = await (await adapter()).findMany<{ id: string; role?: string; createdAt: Date }>({
+              model: "user",
+              where: [{ field: "role", value: "admin" }],
+            });
+            if (ownerIdOf(admins) === body.userId) {
+              throw forbidden("Only the owner can change the owner's account.", AUTH_ERROR.OWNER_PROTECTED);
+            }
+          }
+        }
       }),
     },
     databaseHooks: {
@@ -358,6 +384,32 @@ export function createAuth(db: Database, secret: string, policy: AuthPolicy = re
             const vouched =
               !viaSso && (!ctx?.request || ctx.path === "/admin/create-user" || isFirst);
             return { data: { ...user, role, ...(vouched && { emailVerified: true }) } };
+          },
+          // The Home's activity feed: "Ines joined". Best effort.
+          after: async (user, ctx) => {
+            // An invited address that signed in with SSO takes its
+            // invitation's role (the accept route's own account has already
+            // claimed it, and an admin's pick stands). Here, after the
+            // commit, since the hooks above may not query `db`.
+            const email = String(user.email ?? "");
+            const invited =
+              ctx?.path === "/admin/create-user" ? undefined : await pendingInvitationFor(db, email).catch(() => undefined);
+            if (invited && isRole(invited.role)) {
+              await db.updateTable("user").set({ role: invited.role }).where("id", "=", user.id).execute();
+            }
+            await acceptInvitationsFor(db, email).catch(() => undefined);
+            await db
+              .insertInto("workspace_events")
+              .values({
+                t: Date.now(),
+                actor_id: user.id,
+                actor_name: String(user.name || user.email).slice(0, 120),
+                actor_kind: "user",
+                action: "member.join",
+                target: "",
+              })
+              .execute()
+              .catch(() => undefined);
           },
         },
       },

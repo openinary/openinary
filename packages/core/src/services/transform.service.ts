@@ -17,7 +17,7 @@ import {
 } from "./transform-steps";
 import { stageSource, type StagedSource } from "../utils/stage-source";
 import { TRANSFORMATION_PRIORITY } from "../utils/video/config";
-import { processingBody, processingHeaders } from "../eta";
+import { processingBody, processingHeaders, videoFailedResponse, videoFailureRetryIn } from "../eta";
 import {
   contentTypeForFormat,
   determineOutputFormat,
@@ -26,7 +26,7 @@ import {
 } from "../url/media-types";
 import type { CombindedTransformParams } from "../types";
 import { NotFoundError, ValidationError } from "../utils/errors";
-import { derivativeEtag, sniffImageContentType } from "../utils/delivery-headers";
+import { derivativeEtag, parseByteRange, sniffImageContentType } from "../utils/delivery-headers";
 
 // libvips' wording for camera JPEGs browsers decode but libjpeg refuses.
 const isRecoverableJpegError = (error: unknown, ext: string | undefined) => {
@@ -49,6 +49,8 @@ export interface TransformRequest {
    * both sides, stays this instance's own.
    */
   sourceUrl?: string;
+  /** The request's Range header, honoured on the untouched original only. */
+  range?: string;
 }
 
 /**
@@ -58,8 +60,9 @@ export interface TransformRequest {
  * - cache: a derivative rendered earlier
  * - transformed: rendered during this request
  * - queued: a video transcode handed to the job queue (202)
+ * - failed: a video transcode that failed for good, cooling down (422)
  */
-export type TransformOutcome = "original" | "cache" | "transformed" | "queued";
+export type TransformOutcome = "original" | "cache" | "transformed" | "queued" | "failed";
 
 export interface TransformMedia {
   kind: "media";
@@ -97,7 +100,7 @@ export class TransformService {
   ) {}
 
   async transform(request: TransformRequest): Promise<TransformResult> {
-    const { transform, filePath, userAgent, acceptHeader, sourceUrl } = request;
+    const { transform, filePath, userAgent, acceptHeader, sourceUrl, range } = request;
 
     try {
       const { params, defaultImage } = transformParams(transform);
@@ -120,7 +123,7 @@ export class TransformService {
       // point, so they keep optimizing; transcoding only happens when the URL
       // asks for it, either with explicit parameters or with q_auto.
       if (Object.keys(effectiveParams).length === 0) {
-        return await this.streamOriginal(filePath, ext ?? "", sourceUrl);
+        return await this.streamOriginal(filePath, ext ?? "", sourceUrl, range);
       }
 
       const cached =
@@ -344,6 +347,27 @@ export class TransformService {
       }
     }
 
+    const retryIn = videoFailureRetryIn(
+      job && {
+        status: job.status,
+        completedAt: job.completed_at,
+        retryCount: job.retry_count,
+        maxRetries: job.max_retries,
+      },
+      Date.now(),
+    );
+    if (retryIn !== null) {
+      const failed = videoFailedResponse(retryIn);
+      return {
+        kind: "media",
+        buffer: Buffer.from(JSON.stringify(failed.body)),
+        contentType: "application/json",
+        status: failed.status,
+        outcome: "failed",
+        headers: failed.headers,
+      };
+    }
+
     if (!job || job.status === "error" || job.status === "pending") {
       await this.queue.enqueueTransform(filePath, params, TRANSFORMATION_PRIORITY);
     }
@@ -385,29 +409,55 @@ export class TransformService {
     filePath: string,
     ext: string,
     sourceUrl?: string,
+    range?: string,
   ): Promise<TransformMedia> {
     // encodeURIComponent keeps ETag ASCII-only: header values must be a
     // ByteString, and file names can hold NFD-decomposed accents (> 255).
     const headers: Record<string, string> = {
       "Cache-Control": IMMUTABLE,
       ETag: `"${encodeURIComponent(filePath)}-original"`,
+      // Players seek, and fragmented MP4s are only fully read, by asking for
+      // byte ranges: without them a video plays from the start only.
+      "Accept-Ranges": "bytes",
     };
     if (isVideoExt(ext)) headers["X-Video-Status"] = "original";
+    // A single range only, as parseByteRange answers anything else with the whole file.
+    const wantsRange = !!range && /^bytes=\d*-\d*$/.test(range.trim());
+    let status = 200;
+    const unsatisfiable = (size?: number): TransformMedia => ({
+      kind: "media",
+      buffer: Buffer.alloc(0),
+      contentType: contentTypeForFormat(ext),
+      headers: { ...headers, "Cache-Control": "no-store", ...(size !== undefined && { "Content-Range": `bytes */${size}` }) },
+      status: 416,
+      outcome: "original",
+    });
 
     try {
       let stream: ReadableStream<Uint8Array>;
       if (sourceUrl) {
-        const response = await fetch(sourceUrl);
+        const response = await fetch(sourceUrl, wantsRange ? { headers: { Range: range! } } : undefined);
+        if (response.status === 416) return unsatisfiable();
         if (!response.ok || !response.body) {
           throw new Error(`Source URL answered ${response.status}`);
         }
         const length = response.headers.get("content-length");
         if (length) headers["Content-Length"] = length;
+        const contentRange = response.headers.get("content-range");
+        if (response.status === 206 && contentRange) {
+          headers["Content-Range"] = contentRange;
+          status = 206;
+        }
         stream = response.body;
       } else if (this.storage) {
-        const original = await this.storage.downloadOriginalStream(filePath);
+        const original = await this.storage.downloadOriginalStream(filePath, wantsRange ? range : undefined);
+        if (original.unsatisfiable) return unsatisfiable();
         if (original.contentLength) {
           headers["Content-Length"] = original.contentLength.toString();
+        }
+        if (original.contentRange) {
+          headers["Content-Range"] = original.contentRange;
+          status = 206;
         }
         stream = original.stream;
       } else {
@@ -415,10 +465,17 @@ export class TransformService {
         const { stat } = await import("fs/promises");
         const { Readable } = await import("stream");
         const localPath = path.join(this.paths.public, filePath);
-        headers["Content-Length"] = (await stat(localPath)).size.toString();
-        stream = Readable.toWeb(createReadStream(localPath)) as ReadableStream<Uint8Array>;
+        const size = (await stat(localPath)).size;
+        const span = parseByteRange(range, size);
+        if (span === "unsatisfiable") return unsatisfiable(size);
+        if (span) {
+          headers["Content-Range"] = `bytes ${span.start}-${span.end}/${size}`;
+          status = 206;
+        }
+        headers["Content-Length"] = (span ? span.end - span.start + 1 : size).toString();
+        stream = Readable.toWeb(createReadStream(localPath, span ?? {})) as ReadableStream<Uint8Array>;
       }
-      return { kind: "media", stream, contentType: contentTypeForFormat(ext), headers, outcome: "original" };
+      return { kind: "media", stream, contentType: contentTypeForFormat(ext), headers, ...(status === 206 && { status }), outcome: "original" };
     } catch (error) {
       logger.error({ error: serializeError(error), filePath }, "Failed to serve original");
       throw new Error("Failed to load original");

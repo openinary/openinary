@@ -51,6 +51,7 @@ const ADMIN_MESSAGES: Record<string, string> = {
   PASSWORD_TOO_LONG: "That password is too long.",
   [AUTH_ERROR.CANNOT_CHANGE_OWN_ROLE]:
     "You can't change your own role. Another admin can change it for you.",
+  [AUTH_ERROR.OWNER_PROTECTED]: "Only the owner can change the owner's account.",
   YOU_CANNOT_BAN_YOURSELF: "You can't suspend yourself.",
   YOU_CANNOT_REMOVE_YOURSELF: "You can't remove yourself.",
   YOU_ARE_NOT_ALLOWED_TO_SET_NON_EXISTENT_VALUE: "That role doesn't exist.",

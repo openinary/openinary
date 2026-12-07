@@ -1,0 +1,8 @@
+/* One file per lot, so lots built in parallel never edit the same stylesheet. */
+@import "./lots/assets.css";
+@import "./lots/home.css";
+@import "./lots/settings-account.css";
+@import "./lots/settings-workspace.css";
+@import "./lots/settings-mcp.css";
+@import "./lots/playgrounds.css";
+@import "./lots/auth.css";

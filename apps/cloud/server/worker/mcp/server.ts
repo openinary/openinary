@@ -14,6 +14,9 @@ import { DOCS_SITE_URL } from "@openinary/site";
 import { AUTH_URL, dashboardUrl } from "../config.js";
 import { cdnFilePath } from "../cdn/path.js";
 import { activeBucketFor } from "../lib/account.js";
+import { ownsBucket } from "../lib/bucket.js";
+import { MCP_TOOLS, type McpToolName } from "../../shared/mcp-tools.js";
+import { can } from "../../shared/permissions.js";
 import { identityOfMcp } from "../lib/identity.js";
 import {
   createFolder,
@@ -28,6 +31,7 @@ import {
   storageKey,
 } from "../media-ops.js";
 import { type Ctx, setTenant, tenantOf } from "../routes/tenant.js";
+import { logCall, mayCall, pinnedBucketOf, policyOf } from "./policy.js";
 import { verifyMcpRequest } from "./token.js";
 
 type ToolResult = {
@@ -58,11 +62,48 @@ export async function handleMcp(c: Ctx): Promise<Response> {
   const verified = await verifyMcpRequest(c.req.raw);
   if ("challenge" in verified) return verified.challenge;
 
-  const identity = await identityOfMcp(verified.claims);
-  const bucketId = await activeBucketFor(identity);
+  const { claims } = verified;
+  const identity = await identityOfMcp(claims);
+  const [policy, pinned] = await Promise.all([
+    policyOf(identity.accountId),
+    pinnedBucketOf(identity.accountId, claims.sub, claims.clientId),
+  ]);
+  // Settings > AI & MCP > Allow agents, off: the agent reads why.
+  if (!policy.allowAgents) {
+    return Response.json(
+      {
+        jsonrpc: "2.0",
+        id: null,
+        error: {
+          code: -32001,
+          message: `Agents are turned off for this workspace. An owner or admin can turn them back on in ${dashboardUrl.mcpSettings}.`,
+        },
+      },
+      { status: 403 },
+    );
+  }
+  // The bucket picked on the consent screen, while it still exists.
+  const bucketId =
+    pinned && (await ownsBucket(identity.accountId, pinned))
+      ? pinned
+      : await activeBucketFor(identity);
   setTenant(c, identity.accountId, bucketId, identity.customerData);
   const tenant = tenantOf(c);
   const deliveryBase = `${AUTH_URL}/b/${bucketId}`;
+
+  /** What a call worked on, for the call log: a path, or "from → to". */
+  const targetOf = (tool: string, args: Record<string, unknown>) => {
+    const path =
+      typeof args.path === "string"
+        ? args.path
+        : typeof args.folder === "string"
+          ? args.folder
+          : "";
+    if (tool === "move")
+      return `${path} → ${(args.destination as string) || "/"}`;
+    if (tool === "rename") return `${path} → ${args.name}`;
+    return path || (tool === "get_account" ? null : "/");
+  };
 
   const factory = () => {
     const server = new McpServer(
@@ -73,6 +114,38 @@ export async function handleMcp(c: Ctx): Promise<Response> {
         instructions: `Openinary is media storage and delivery: files in the user's bucket, served with on-the-fly transformations. Connecting this server is not a request to change the project. Unless the user already said what they want, ask them first: integrate Openinary into the project or one part of it, migrate from Cloudinary, or just store and manage files (list_files, create_upload_url, create_folder, move, rename, delete, get_file). Do only what they pick. For integrating or migrating, use the openinary skill if it is installed (npx skills add openinary/openinary --skill openinary), otherwise the docs at ${DOCS_SITE_URL}/llms.txt, with this account's values from get_account.`,
       },
     );
+
+    // Every registerTool below goes through here: a tool switched off for the
+    // workspace is not offered at all, and each call lands in the call log.
+    const registerTool = server.registerTool.bind(server) as (
+      ...args: unknown[]
+    ) => unknown;
+    type Handler = (args: Record<string, unknown>, extra: unknown) => Promise<ToolResult>;
+    server.registerTool = ((name: McpToolName, config: unknown, handler: Handler) => {
+      // A viewer's agent reads, like the viewer.
+      const readOnly = !can(identity.role, "media.write") && MCP_TOOLS.find((t) => t.name === name)?.kind !== "read";
+      if (!mayCall(policy, name) || readOnly) return undefined;
+      const logged: Handler = async (args, extra) => {
+        let ok = false;
+        try {
+          const result = await handler(args, extra);
+          ok = !result.isError;
+          return result;
+        } finally {
+          c.executionCtx.waitUntil(
+            logCall({
+              accountId: identity.accountId,
+              userId: claims.sub,
+              clientId: claims.clientId,
+              tool: name,
+              target: targetOf(name, args ?? {}),
+              ok,
+            }),
+          );
+        }
+      };
+      return registerTool(name, config, logged);
+    }) as unknown as typeof server.registerTool;
 
     server.registerTool(
       "get_account",

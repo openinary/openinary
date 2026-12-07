@@ -25,7 +25,7 @@ import { meterFor } from "../lib/meter.js";
 import { deleteAccountEverywhere } from "../lib/teardown.js";
 import * as r2 from "../r2-storage.js";
 import { objectResponse, servedRange } from "../responses.js";
-import { parseList } from "./params.js";
+import { parseList, rawQuery } from "./params.js";
 import type { App, Ctx } from "./tenant.js";
 
 /**
@@ -67,7 +67,7 @@ export function adminRoutes(app: App): void {
    * a page ever brushes the Worker's 1000-subrequest budget.
    */
   app.get("/admin/storage", async (c) => {
-    const parsed = parseList(c.req.query("users"), Number.POSITIVE_INFINITY);
+    const parsed = parseList(rawQuery(c.req.url, "users"), Number.POSITIVE_INFINITY);
     const ids = typeof parsed === "string" ? [] : parsed.slice(0, 200);
     const footprint: Record<string, { bytes: number; files: number }> = {};
     for (const id of ids) footprint[id] = { bytes: 0, files: 0 };

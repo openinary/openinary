@@ -16,6 +16,7 @@ import {
 import { auth, bindSessionKv } from "./lib/auth.js";
 import type { Bindings } from "./bindings.js";
 import { appRouter } from "./rpc/index.js";
+import { accountRoutes } from "./routes/account.js";
 import { adminRoutes } from "./routes/admin.js";
 import { bucketRoutes } from "./routes/buckets.js";
 import { downloadRoutes } from "./routes/download.js";
@@ -28,7 +29,13 @@ export const app = new Hono<AppEnv>();
 
 // A route that throws and doesn't answer its own error gets this 500.
 app.onError((error, c) => {
-  console.error("%s", `${c.req.method} ${new URL(c.req.url).pathname} failed`, error);
+  // The stack, not just the message: Workers logs print an Error as its
+  // message alone, which left a cross-request promise failure untraceable.
+  console.error(
+    "%s",
+    `${c.req.method} ${new URL(c.req.url).pathname} failed`,
+    error instanceof Error ? (error.stack ?? error.message) : error,
+  );
   return c.json(
     {
       error: "Internal server error",
@@ -211,6 +218,7 @@ app.use("/api/rpc/*", async (c, next) => {
 app.get("/api", (c) => c.text("OK"));
 
 bucketRoutes(app);
+accountRoutes(app);
 adminRoutes(app);
 storageRoutes(app);
 uploadRoutes(app);

@@ -69,6 +69,7 @@ export function createAuthenticatedRoute(deps: MediaDeps, urlPrefix = "") {
         filePath: sanitizedFilePath,
         userAgent: c.req.header("User-Agent") ?? "",
         acceptHeader: c.req.header("Accept"),
+        range: c.req.header("Range"),
       });
       // The signature gates who can request a URL, not what the stored bytes
       // are: respond() applies the same nosniff and content-type rules as /t.

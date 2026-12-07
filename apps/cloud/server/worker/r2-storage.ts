@@ -247,20 +247,24 @@ export async function renameOriginal(
 // ponytail: sequential get+put+delete per object (mirrors core's own
 // renameFolder loop) - the 1000-subrequest/request ceiling caps this at
 // roughly 300 objects per folder; batch or move to a Queue if that's hit.
+/** Returns the moved keys, relative to the folder. */
 export async function renameFolder(
   bucket: R2Bucket,
   tenantRoot: string,
   oldFolderPath: string,
   newFolderPath: string,
-): Promise<void> {
+): Promise<string[]> {
   const prefix = publicPrefix(tenantRoot, oldFolderPath);
   const newPrefix = publicPrefix(tenantRoot, newFolderPath);
   const objects = await listAll(bucket, prefix);
+  const moved: string[] = [];
   for (const obj of objects) {
     const relativeKey = obj.key.slice(prefix.length);
     await copyObject(bucket, obj.key, `${newPrefix}${relativeKey}`);
     await bucket.delete(obj.key);
+    moved.push(relativeKey);
   }
+  return moved;
 }
 
 // Deletes every object under a folder prefix (marker + contents). Returns
@@ -362,4 +366,35 @@ export async function deleteCachedTransformations(
     await bucket.delete(keysToDelete.slice(i, i + 1000));
   }
   return keysToDelete.length;
+}
+
+/**
+ * The newest originals of one tenant and how many arrived in the last seven
+ * days: the Home's "Recent uploads" and "+N this week". Reads at most
+ * RECENT_MAX_PAGES pages of the listing; past that `truncated` is set and the
+ * answer covers the files read.
+ */
+const RECENT_MAX_PAGES = 20;
+export async function listRecent(bucket: R2Bucket, tenantRoot: string, limit: number) {
+  const prefix = publicPrefix(tenantRoot, "");
+  const weekAgo = Date.now() - 7 * 86_400_000;
+  const files: { name: string; path: string; size: number; mtime: string }[] = [];
+  let week = 0;
+  let size = 0;
+  let cursor: string | undefined;
+  let pages = 0;
+  do {
+    const page = await bucket.list({ prefix, cursor, limit: 1000 });
+    for (const obj of page.objects) {
+      if (obj.key.endsWith("/")) continue;
+      const path = obj.key.slice(prefix.length);
+      const uploaded = obj.uploaded ?? new Date(0);
+      if (uploaded.getTime() >= weekAgo) week++;
+      size += obj.size;
+      files.push({ name: path.slice(path.lastIndexOf("/") + 1), path, size: obj.size, mtime: uploaded.toISOString() });
+    }
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor && ++pages < RECENT_MAX_PAGES);
+  files.sort((a, b) => b.mtime.localeCompare(a.mtime));
+  return { files: files.slice(0, limit), week, total: files.length, size, truncated: !!cursor };
 }

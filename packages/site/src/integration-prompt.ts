@@ -23,6 +23,9 @@ export const agentSetupPrompt = `Connect Openinary to my coding agent by followi
  * The site's and the docs home's prompt: a visitor there may want Cloud or
  * self-hosted, so the page it points to asks first.
  */
+/** Self-hosted Integrate and Home: the same docs page, which asks Cloud or self-hosted first. */
+export const selfHostedAgentSetupPrompt = `Connect Openinary to my coding agent by following ${DOCS_SITE_URL}/agent-setup/index.md`;
+
 export const setupPrompt = `Set up Openinary for me. Follow the instructions at ${DOCS_SITE_URL}/agent-setup/index.md`;
 
 export type IntegrationPromptInput =

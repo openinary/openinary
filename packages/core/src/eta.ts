@@ -291,6 +291,52 @@ export const VIDEO_STATUS_NO_JOB = {
 /** GET /video-status/{path}/size 404. */
 export const VIDEO_SIZE_NOT_FOUND = { status: "not_found", message: "Optimized video not found" } as const;
 
+/**
+ * How long a video job that failed for good (the worker already spent its
+ * retries) keeps answering its transform URL with an error. Before this,
+ * every request queued the same doomed job again and answered 202, so a
+ * player waited forever. Once it has passed, the next request runs it once
+ * more: a passing outage (storage down, keys rotated) heals on its own.
+ */
+export const VIDEO_FAILURE_COOLDOWN_MS = 10 * 60_000;
+
+/**
+ * Seconds before a failed job's transform may be queued again, or null when
+ * nothing stops it (no job, a job that did not fail or still has retries
+ * left, or an old failure).
+ */
+export function videoFailureRetryIn(
+  job: { status: string; completedAt: number | null; retryCount: number; maxRetries: number } | null | undefined,
+  now: number,
+): number | null {
+  if (!job || job.status !== "error" || job.completedAt == null) return null;
+  if (job.retryCount < job.maxRetries) return null;
+  const completedAt = job.completedAt;
+  const left = completedAt + VIDEO_FAILURE_COOLDOWN_MS - now;
+  return left > 0 ? Math.ceil(left / 1000) : null;
+}
+
+/** The transform URL's answer while a failed job cools down (422). */
+export function videoFailedResponse(retryIn: number): {
+  status: 422;
+  body: Record<string, unknown>;
+  headers: Record<string, string>;
+} {
+  return {
+    status: 422,
+    body: {
+      status: "error",
+      message: "Video transformation failed. It will be tried again on a request after retryAfter seconds.",
+      retryAfter: retryIn,
+    },
+    headers: {
+      "Retry-After": String(retryIn),
+      "X-Video-Status": "error",
+      "Cache-Control": "no-store",
+    },
+  };
+}
+
 /** Headers of a 202, for clients that never read the body */
 export function processingHeaders(estimate: ProcessingEstimate): Record<string, string> {
   return {

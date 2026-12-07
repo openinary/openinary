@@ -5,7 +5,10 @@ import {
   type ProcessingEstimate,
   processingBody,
   processingHeaders,
+  videoFailedResponse,
+  videoFailureRetryIn,
 } from "@openinary/core/eta";
+import { findVideoJob } from "../video-jobs.js";
 import {
   CACHE_PARAMS_HEADER,
   deliveryTarget,
@@ -588,6 +591,25 @@ async function serveCdnRequest(
   } else if (req.isVideo) {
     if (!(await checkVideoProcessing(userId, tenantRoot, req))) {
       return quotaFallback(env, req, tenantRoot, rangeHeader, delivery, userId, "video_processing_seconds");
+    }
+  }
+
+  // A video whose job failed for good answers that, for a while, instead of
+  // a 202 that would never resolve (see VIDEO_FAILURE_COOLDOWN_MS). Read here
+  // so the failure does not wake the container either.
+  if (req.isVideo && !req.isThumbnailRequest) {
+    const job = await findVideoJob(
+      `${tenantRoot}/${req.relativePath}`,
+      deliveryTarget(`${req.transform}/f`).params,
+    );
+    const retryIn = videoFailureRetryIn(job, Date.now());
+    if (retryIn !== null) {
+      delivery.quiet = true;
+      const failed = videoFailedResponse(retryIn);
+      return new Response(JSON.stringify(failed.body), {
+        status: failed.status,
+        headers: { "Content-Type": "application/json", ...failed.headers },
+      });
     }
   }
 

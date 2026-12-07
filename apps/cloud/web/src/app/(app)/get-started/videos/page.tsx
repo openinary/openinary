@@ -1,13 +1,5 @@
-import { GetStartedPage, VideosPlayground } from "@openinary/dashboard";
+import { VideosPage } from "@openinary/dashboard";
 
 export default function Page() {
-  return (
-    <GetStartedPage
-      title="Videos"
-      heading="Optimize & deliver videos"
-      description="The same URL grammar as images, plus a few keys of its own: trim a clip by seconds, pull a poster frame, or serve a lighter rendition to smaller screens."
-    >
-      <VideosPlayground />
-    </GetStartedPage>
-  );
+  return <VideosPage />;
 }

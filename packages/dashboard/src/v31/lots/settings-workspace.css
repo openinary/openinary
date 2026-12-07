@@ -1,0 +1,133 @@
+/* Lot styles: settings-workspace. Additions to v31.css for this lot only. */
+
+/* Environment colours v31.css doesn't have (blue, amber, grey, green are there). */
+.tag.red{background:var(--red-bg);color:var(--red-ink)}
+.tag.violet{background:var(--violet-bg);color:#6d4bd1}
+.tag.pink{background:var(--pink-bg);color:#be185d}
+.tag.cyan{background:var(--cyan-bg);color:#0e7490}
+.dark .tag.violet{color:#b39dfa}.dark .tag.pink{color:#f472b6}.dark .tag.cyan{color:#5fd4e6}
+/* overflow:hidden puts an inline-block's baseline at its bottom edge, which lifts it above the text it sits in: align it to the text's bottom instead. */
+.tag.ws-env{max-width:100%;overflow:hidden;text-overflow:ellipsis;display:inline-block;line-height:17px;vertical-align:text-bottom}
+
+/* Tables */
+.ws-cell{display:flex;align-items:center;gap:8px;min-width:0}
+.ws-cell.r{justify-content:flex-end}
+.ws-err{display:flex;align-items:center;justify-content:center;gap:10px}
+.ws-stats .stat{min-width:0}
+.ws-envtags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;min-height:20px;align-items:center}
+.ws-sq{width:8px;height:8px;border-radius:2px;display:inline-block;flex:none}
+.ws-measure{display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid var(--line2)}
+.ws-kv{grid-template-columns:110px minmax(0,1fr)}
+.ws-kv dd{min-width:0}
+.ws-foot-danger{margin-left:-6px}
+.ws-envicon{display:inline-flex;align-items:center;justify-content:center;background:none!important;-webkit-mask:none!important;mask:none!important}
+
+/* Copyable mono value */
+.ws-copy{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;color:var(--ink);font-size:12px;border-radius:4px;padding:1px 4px;margin:-1px -4px}
+.ws-copy .i{color:var(--ink4);flex:none}
+.ws-copy:hover{background:var(--hov-ghost)} .ws-copy:hover .i{color:var(--ink2)}
+
+/* Fields that open menus */
+.ws-field{cursor:pointer;text-align:left}
+.ws-field:disabled{cursor:default;opacity:.6}
+.ws-secret{padding-right:4px}
+.ws-secret input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;color:inherit;padding:0;height:100%}
+.ws-secret button{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:4px}
+.ws-secret button:hover{background:var(--hov-ghost)}
+.ws-form{display:flex;flex-direction:column;gap:14px}
+.ws-endpoint{display:flex;align-items:center;gap:8px}
+.ws-endpoint .input{flex:1}
+.ws-link{color:var(--acc);font-size:inherit;white-space:nowrap}
+.ws-link:hover{color:var(--acc2)}
+.ws-provlist{max-height:280px;overflow-y:auto}
+.callout.ws-bad{border-color:var(--red-line);background:var(--red-soft);margin:0;align-items:center}
+.callout.ws-bad > .i{margin-top:0;color:var(--red)}
+.callout.ws-bad b{color:var(--red-ink)}
+.btn.ws-danger-solid{background:var(--red);border-color:var(--red-ink);color:#fff}
+.btn.ws-danger-solid:hover:not(:disabled){background:#c81e1e}
+.btn.ws-danger-solid:disabled{opacity:.45}
+.ficon.ws-upmark{width:28px;height:28px;padding:5px;border:1px solid var(--line);border-radius:8px;background:var(--card);display:inline-flex;align-items:center;justify-content:center}
+.plogo.ws-oi{background:var(--card)}
+
+/* Environments: the "New environment" form inside the menu, the colour picker, the manage dialog */
+.ws-envnew{display:flex;flex-direction:column;gap:10px;padding:8px}
+.ws-envnew-f{display:flex;justify-content:flex-end;gap:6px}
+.ws-colors{display:flex;flex-wrap:wrap;gap:4px}
+.ws-colors button{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:6px;border:1px solid transparent}
+.ws-colors button:hover{background:var(--hov-ghost)}
+.ws-colors button.on{border-color:var(--line3,var(--line));background:var(--card);box-shadow:0 0 0 2px var(--acc-bg)}
+.ws-colors .bdot{width:10px;height:10px}
+.ws-envrow{align-items:center;gap:8px}
+.ws-swatch{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:6px;border:1px solid var(--line);background:var(--card)}
+.ws-swatch .bdot{width:10px;height:10px}
+
+/* Hold to clear: a fill that runs for the hold's length, then the action fires. */
+.btn.ws-hold{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+.ws-hold-fill{position:absolute;inset:0;background:var(--red-bg);transform:scaleX(0);transform-origin:left;transition:transform .2s var(--v31-out)}
+.ws-hold.on .ws-hold-fill{transform:scaleX(1);transition:transform 1.1s linear}
+.ws-hold.on{color:var(--red)}
+
+/* Charts: bars grow from the axis, one after the other. */
+.ws-bar{transform-origin:bottom;animation:ws-grow .5s var(--v31-out) both;animation-delay:calc(var(--i,0) * 14ms)}
+/* Measured at full height under a skeleton; the grow plays once the data is revealed. */
+[skullet-loading] .ws-bar{animation:none}
+@keyframes ws-grow{from{transform:scaleY(0)}}
+.ws-chart-empty{position:absolute;inset:0 0 22px 34px;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.ws-chart-empty .badge{box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.ws-hatch{background:repeating-linear-gradient(135deg,var(--line3) 0 2px,var(--soft) 2px 5px)!important}
+
+@media (prefers-reduced-motion: reduce){
+  .ws-bar{animation:none}
+  .ws-hold-fill,.ws-hold.on .ws-hold-fill{transition:none}
+  .ws-hold.on .ws-hold-fill{transform:scaleX(1);opacity:.6}
+}
+
+@media (max-width:640px){
+  .ws-kv{grid-template-columns:88px minmax(0,1fr)}
+  .ws-measure{padding:10px 12px}
+  .ws-endpoint{flex-direction:column;align-items:stretch}
+}
+
+/* API keys */
+.ws-baseurl{width:300px;flex:none;min-width:0}
+@media (max-width:640px){
+  .ws-baseurl{width:auto;flex:1}
+}
+
+/* Instance */
+.hd.ws-inst{padding:16px 18px;display:flex;align-items:center;gap:12px}
+.ws-inst-up{border-top:1px solid var(--line2);padding:14px 18px 16px}
+.ficon.ws-thumb{width:22px;height:22px;border-radius:5px;flex:none}
+@media (max-width:640px){
+  .hd.ws-inst{flex-wrap:wrap;padding:14px}
+  .hd.ws-inst > .btn{margin-left:0!important}
+  .ws-inst-up{padding:12px 14px 14px}
+}
+
+/* Billing */
+.hd.ws-planhd{padding:16px 18px;align-items:center}
+.ws-planacts{margin-left:auto;display:flex;align-items:center;gap:14px;flex:none}
+.callout.ws-billcallout{margin:0 0 20px;align-items:center}
+.callout.ws-billcallout > .i{margin-top:0}
+.ws-billfoot{border-top:1px solid var(--line2)}
+.ws-billfoot > div{display:flex;align-items:center;min-height:38px;padding:0 16px;color:var(--ink2);gap:12px}
+.ws-billfoot > div > .num{margin-left:auto;text-align:right}
+.ws-billfoot > div.strong{color:var(--ink)}
+.ws-billfoot > div.strong b{font-weight:500}
+.ws-billfoot > div.strong .num{font-weight:600}
+.ws-invoices{padding:12px 14px;display:flex;align-items:center;gap:10px}
+@media (max-width:1024px){
+  .ws-billseg{max-width:100%;overflow-x:auto;scrollbar-width:none}
+}
+@media (max-width:640px){
+  .hd.ws-planhd{flex-wrap:wrap}
+  .ws-planacts{margin-left:0;width:100%}
+  .ws-planacts .btn{flex:1;justify-content:center}
+  .callout.ws-billcallout{flex-wrap:wrap}
+  .ws-invoices{flex-wrap:wrap}
+}
+/* Env tag after the bucket name in the BucketCrumb menu */
+.mi .tag.ws-env{margin-left:6px}
+/* Mobile list: a long right-hand sub line (a key's creator) ellipsizes instead of spilling left */
+.mt-r{min-width:0}
+.mt-rs{max-width:100%;overflow:hidden;text-overflow:ellipsis}

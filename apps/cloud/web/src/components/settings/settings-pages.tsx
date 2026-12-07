@@ -1,79 +1,43 @@
 "use client";
 
-import { SettingsPage, type SettingsPageEntry } from "@openinary/dashboard";
-import { AppearanceTab } from "@openinary/ui";
-import {
-  Boxes,
-  CreditCard,
-  KeyRound,
-  Palette,
-  ScrollText,
-  Users,
-} from "lucide-react";
+import { useDashboard } from "@openinary/dashboard";
+import type { Action } from "cloud-server/permissions";
 
+import {
+  AppearanceSettings,
+  GeneralSettings,
+  MembersSettings,
+  ProfileSettings,
+} from "@/components/settings/account-pages";
 import { ActivityTab } from "@/components/settings/activity-tab";
 import { ApiKeysTab } from "@/components/settings/api-keys-tab";
-import { BucketsTab } from "@/components/settings/buckets-tab";
 import { BillingTab } from "@/components/settings/billing-tab";
-import { TeamTab } from "@/components/settings/team-tab";
+import { BucketsTab } from "@/components/settings/buckets-tab";
+import { McpTab } from "@/components/settings/mcp-tab";
 import { useAccount } from "@/hooks/use-account";
 
+/**
+ * Every /settings/<tab> on Cloud. The sidebar groups live in app-sidebar.tsx
+ * (useSettingsGroups); this is what each route renders.
+ */
 export const SETTINGS_PAGES = [
-  {
-    value: "appearance",
-    label: "Appearance",
-    description: "Theme and display preferences for this dashboard.",
-    icon: Palette,
-    content: AppearanceTab,
-  },
-  {
-    value: "buckets",
-    label: "Buckets",
-    description: "The buckets your files live in, what they store, and which one is active.",
-    icon: Boxes,
-    content: BucketsTab,
-    wide: true,
-  },
-  {
-    value: "api-keys",
-    label: "API keys",
-    description: "The keys your apps use to authenticate with Openinary.",
-    icon: KeyRound,
-    content: ApiKeysTab,
-  },
-  {
-    value: "team",
-    label: "Team",
-    description: "The people who can use this account, and what they can do.",
-    icon: Users,
-    content: TeamTab,
-  },
-  {
-    value: "billing",
-    label: "Usage & billing",
-    description: "What you've used this period, what it costs and your plan.",
-    icon: CreditCard,
-    content: BillingTab,
-  },
-  {
-    value: "logs",
-    label: "Logs",
-    description: "The deliveries and video jobs behind your usage.",
-    icon: ScrollText,
-    content: ActivityTab,
-    wide: true,
-  },
-] as const satisfies readonly SettingsPageEntry[];
+  { value: "profile", page: ProfileSettings },
+  { value: "appearance", page: AppearanceSettings },
+  { value: "general", page: GeneralSettings },
+  { value: "members", page: MembersSettings },
+  { value: "buckets", page: BucketsTab },
+  { value: "activity", page: ActivityTab },
+  { value: "api-keys", page: ApiKeysTab, requires: "apiKey.manage" },
+  { value: "billing", page: BillingTab, requires: "billing" },
+  { value: "mcp", page: McpTab },
+] as const satisfies readonly { value: string; page: React.ComponentType; requires?: Action }[];
 
 export function Settings({ tab }: { tab: string }) {
+  const { notFound } = useDashboard();
   const account = useAccount();
-  // Hidden rather than refused: the server enforces both either way.
-  // Unfiltered until the role is known, so a direct link never 404s on load.
-  const pages = SETTINGS_PAGES.filter(
-    (page) =>
-      !account.loaded ||
-      ((page.value !== "team" || account.teamsEnabled) &&
-        (page.value !== "api-keys" || account.can("apiKey.manage"))),
-  );
-  return <SettingsPage tab={tab} pages={pages} />;
+  const entry = SETTINGS_PAGES.find((p) => p.value === tab);
+  // Hidden rather than refused: the server enforces it. Unfiltered until the
+  // role is known, so a direct link never 404s on load.
+  if (!entry || (account.loaded && "requires" in entry && !account.can(entry.requires))) return notFound();
+  return <entry.page />;
 }

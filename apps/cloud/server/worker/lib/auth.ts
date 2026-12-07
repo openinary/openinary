@@ -9,21 +9,29 @@
 // and templates (tests import them under plain tsx) and the session KV hook.
 
 import { EMAIL } from "../config.js";
-import type { authInstance } from "./auth-instance.js";
+import type { createAuthInstance } from "./auth-instance.js";
 
-type Auth = typeof authInstance;
+type Auth = ReturnType<typeof createAuthInstance>;
 
 let instance: Auth | undefined;
 
 /**
- * The better-auth instance, built once per isolate on first use. Caches the
- * instance, never the loading promise: a promise belongs to the request that
- * created it, and if that request ends first (a client hanging up), every
- * later request awaiting it fails with "This promise was created by a
- * request that has since ended". That locked everyone out of sign-in.
+ * The better-auth instance, built once per isolate on first use. Shared only
+ * once its init ($context) has settled in the request that built it: a
+ * promise belongs to the request that created it, and if that request ends
+ * first (a client hanging up, a page navigating away), every later request
+ * awaiting it fails with "This promise was created by a request that has
+ * since ended". Caching the import promise did that once (#203); the
+ * instance's own init promise did it again, answering 500 to every signed-in
+ * call on that isolate. A request cancelled mid-init now shares nothing, and
+ * concurrent cold requests may each build one (first to finish is kept).
  */
 export async function loadAuth(): Promise<Auth> {
-  instance ??= (await import("./auth-instance.js")).authInstance;
+  if (instance) return instance;
+  const { createAuthInstance } = await import("./auth-instance.js");
+  const fresh = createAuthInstance();
+  await fresh.$context;
+  instance ??= fresh;
   return instance;
 }
 

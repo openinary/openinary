@@ -11,6 +11,8 @@ export type McpClaims = {
   sub: string;
   /** The team the consent was given for; null = their own account. */
   org: string | null;
+  /** The agent: its OAuth client id. */
+  clientId: string;
 };
 
 /**
@@ -26,7 +28,7 @@ export async function verifyMcpRequest(
     import("@better-auth/mcp"),
     loadAuth(),
   ]);
-  let claims: McpClaims | undefined;
+  let claims: Omit<McpClaims, "clientId"> | undefined;
   let clientId: string | undefined;
   const guard = requireMcpAuth(
     auth,
@@ -44,7 +46,8 @@ export async function verifyMcpRequest(
   );
   const response = await guard(request);
   if (!claims) return { challenge: response };
-  if (clientId && (await stillConnected(claims, clientId))) return { claims };
+  if (clientId && (await stillConnected(claims, clientId)))
+    return { claims: { ...claims, clientId } };
   // Disconnected from the Home: the JWT is still validly signed, so answer
   // as if no token was sent, which carries the same WWW-Authenticate.
   const headers = new Headers(request.headers);
@@ -57,7 +60,10 @@ export async function verifyMcpRequest(
  * (rpc/agent.ts deletes its consent) would only bite at expiry. One indexed
  * read per request makes it immediate.
  */
-async function stillConnected({ sub, org }: McpClaims, clientId: string) {
+async function stillConnected(
+  { sub, org }: Omit<McpClaims, "clientId">,
+  clientId: string,
+) {
   const [{ and, eq, isNull }, { db }, { oauthConsent }] = await Promise.all([
     import("drizzle-orm"),
     import("../../shared/db/index.js"),

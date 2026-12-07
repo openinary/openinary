@@ -9,7 +9,8 @@
     ".": "./src/index.ts",
     "./ui/*": "./src/ui/*.tsx",
     "./theme.css": "./src/theme.css",
-    "./uploader-demo.css": "./src/uploader-demo.css"
+    "./v31.css": "./src/v31/v31.css",
+    "./v31-lots.css": "./src/v31/lots.css"
   },
   "scripts": {
     "type-check": "tsc --noEmit",
@@ -24,12 +25,14 @@
     "sonner": "^2.0.0"
   },
   "dependencies": {
+    "@atlaskit/pragmatic-drag-and-drop": "^4.0.0",
     "@openinary/core": "workspace:*",
     "@openinary/site": "workspace:*",
     "lucide-react": "^1.24.0",
     "mediabunny": "^1.53.0",
     "radix-ui": "^1.6.2",
-    "skullet": "0.0.3"
+    "skullet": "0.0.3",
+    "use-mask-input": "3.14.4"
   },
   "devDependencies": {
     "@openinary/ui": "workspace:*",

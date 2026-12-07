@@ -4,8 +4,8 @@
   "private": true,
   "license": "SEE LICENSE IN ../LICENSE",
   "scripts": {
-    "dev": "node ../../../packages/dashboard/scripts/copy-demo.mjs public/demo && next dev --turbopack --port=3101",
-    "build": "node ../../../packages/dashboard/scripts/copy-demo.mjs public/demo && next build",
+    "dev": "next dev --turbopack --port=3101",
+    "build": "next build",
     "start": "next start",
     "type-check": "tsc --noEmit",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",

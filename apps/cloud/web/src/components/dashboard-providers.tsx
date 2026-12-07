@@ -42,11 +42,14 @@ export function CloudOpeninaryProvider({
 }) {
   const signedIn = !!authClient.useSession().data;
   const { bucket } = useActiveBucket({ enabled: signedIn });
+  // A viewer gets no upload, drop or delete anywhere: the server would refuse them.
+  const account = useAccount({ enabled: signedIn });
 
   return (
     <OpeninaryProvider
       apiBaseUrl={SERVER_URL}
       transformBaseUrl={bucket ? deliveryBaseOf(bucket.id) : null}
+      readOnly={account.loaded && !account.can("media.write")}
     >
       {children}
     </OpeninaryProvider>
@@ -165,6 +168,7 @@ export const adapter: DashboardAdapter = {
   notFound,
   useWorkspaceName: () => useActiveBucket().bucket?.name ?? null,
   storageNoun: "bucket",
+  previewInBrowser: true,
   docsUrl: `${DOCS_SITE_URL}/cloud/overview`,
   useHasApiKey,
   useCanManageApiKeys,

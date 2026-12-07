@@ -1,71 +1,37 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { AuBtn, AuHead, AuInput, AuOr } from "@openinary/dashboard";
 import { useRouter } from "next/navigation";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useEffect, useState } from "react";
 import { z } from "zod";
+
+import { AuthSkeleton, SelfAuthSplit } from "@/components/auth-shell";
+import { confirmPendingLoginMethod, forgetPendingLoginMethod, SsoButtons } from "@/components/sso-buttons";
 import { authClient } from "@/lib/auth-client";
-import {
-  Button,
-  Input,
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@openinary/ui";
-import { Skeleton } from "skullet/react";
-import logger from "@/lib/logger";
-import {
-  type AuthOptions,
-  PASSWORD_ONLY,
-  validateAuthConfig,
-} from "@/lib/validate-auth-config";
 import { callbackErrorMessage } from "@/lib/auth-errors";
-import { AuthError, AuthShell } from "@/components/auth-shell";
-import { AuthSeparator } from "@openinary/dashboard/ui/social-button";
-import {
-  confirmPendingLoginMethod,
-  forgetPendingLoginMethod,
-  SsoButtons,
-} from "@/components/sso-buttons";
+import logger from "@/lib/logger";
+import { type AuthOptions, PASSWORD_ONLY, validateAuthConfig } from "@/lib/validate-auth-config";
 
 const setupFormSchema = z
   .object({
-    name: z.string().min(1, {
-      message: "Name is required",
-    }),
-    email: z
-      .string()
-      .min(1, { message: "Email is required" })
-      .email("Please enter a valid email address"),
+    name: z.string().trim().min(1, { message: "Name is required." }),
+    email: z.string().min(1, { message: "Email is required." }).email("Enter a valid email address."),
     password: z
       .string()
-      .min(8, {
-        message: "Password must contain at least 8 characters",
-      })
-      .regex(/[A-Z]/, {
-        message: "Password must contain at least one uppercase letter",
-      })
-      .regex(/[a-z]/, {
-        message: "Password must contain at least one lowercase letter",
-      })
-      .regex(/[0-9]/, {
-        message: "Password must contain at least one number",
-      })
-      .regex(/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/, {
-        message: "Password must contain at least one special character",
-      }),
+      .min(8, { message: "At least 8 characters." })
+      .regex(/[A-Z]/, { message: "Add an uppercase letter." })
+      .regex(/[a-z]/, { message: "Add a lowercase letter." })
+      .regex(/[0-9]/, { message: "Add a number." })
+      .regex(/[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/, { message: "Add a special character." }),
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords do not match",
+    message: "Passwords do not match.",
     path: ["confirmPassword"],
   });
 
 type SetupFormValues = z.infer<typeof setupFormSchema>;
+type Field = keyof SetupFormValues;
 
 export default function SetupPage() {
   const router = useRouter();
@@ -73,6 +39,9 @@ export default function SetupPage() {
   const [checkingSetup, setCheckingSetup] = useState(true);
   const [configError, setConfigError] = useState<string | null>(null);
   const [authOptions, setAuthOptions] = useState<AuthOptions>(PASSWORD_ONLY);
+  const [values, setValues] = useState<SetupFormValues>({ name: "", email: "", password: "", confirmPassword: "" });
+  const [errs, setErrs] = useState<Partial<Record<Field, string>>>({});
+  const [submitting, setSubmitting] = useState(false);
 
   // A first SSO sign-in that failed comes back here with ?error=<code>.
   useEffect(() => {
@@ -86,218 +55,130 @@ export default function SetupPage() {
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);
   }, []);
 
-  const form = useForm<SetupFormValues>({
-    resolver: zodResolver(setupFormSchema),
-    defaultValues: {
-      name: "",
-      email: "",
-      password: "",
-      confirmPassword: "",
-    },
-  });
-
   useEffect(() => {
     const checkAuthAndSetup = async () => {
       try {
         const configValidation = await validateAuthConfig();
-
-        if (configValidation.authOptions) {
-          setAuthOptions(configValidation.authOptions);
-        }
-        
+        if (configValidation.authOptions) setAuthOptions(configValidation.authOptions);
         if (!configValidation.isValid) {
           setConfigError(configValidation.error || "Configuration error");
           setCheckingSetup(false);
           return;
         }
-
         const session = await authClient.getSession();
-        
         if (session?.data?.session) {
           confirmPendingLoginMethod();
           router.push("/");
           return;
         }
-
         const response = await fetch("/api/check-setup");
         const data = await response.json();
-        
-        if (data.setupComplete) {
-          router.push("/login");
-        } else {
-          setCheckingSetup(false);
-        }
+        if (data.setupComplete) router.push("/login");
+        else setCheckingSetup(false);
       } catch (err) {
         logger.error("Error checking auth/setup", { error: err });
         setCheckingSetup(false);
       }
     };
-
     checkAuthAndSetup();
   }, [router]);
 
-  const onSubmit = async (values: SetupFormValues) => {
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     setError("");
-
+    const parsed = setupFormSchema.safeParse(values);
+    if (!parsed.success) {
+      const next: Partial<Record<Field, string>> = {};
+      for (const issue of parsed.error.issues) {
+        const f = issue.path[0] as Field;
+        next[f] ??= issue.message;
+      }
+      setErrs(next);
+      return;
+    }
+    setErrs({});
+    setSubmitting(true);
     try {
       // Not authClient.signUp: this endpoint refuses once an admin exists.
       const response = await fetch("/api/auth/setup", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email: values.email,
-          password: values.password,
-          name: values.name,
-        }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: parsed.data.email, password: parsed.data.password, name: parsed.data.name }),
       });
-
       const data = await response.json();
-
       if (!response.ok) {
         setError(data.error || "An error occurred while creating the account");
+        setSubmitting(false);
         return;
       }
-
       router.push("/login");
     } catch (err) {
-      setError(
-        err instanceof Error && err.message
-          ? err.message
-          : "An error occurred while creating the account",
-      );
+      setError(err instanceof Error && err.message ? err.message : "An error occurred while creating the account");
+      setSubmitting(false);
     }
   };
 
   const { providers, passwordLogin } = authOptions;
+  const field = (f: Field) => ({
+    value: values[f],
+    err: errs[f] ?? null,
+    disabled: !!configError,
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      setValues((v) => ({ ...v, [f]: e.target.value }));
+      if (errs[f]) setErrs((x) => ({ ...x, [f]: undefined }));
+    },
+  });
 
-  // The form itself, measured into a skeleton while the setup check runs.
   return (
-    <Skeleton loading={checkingSetup} label="Loading setup">
-      <AuthShell
-        title={passwordLogin ? "Create your account" : "Set up Openinary"}
-        description={
-          passwordLogin
-            ? "You'll be this instance's first admin. Pick a password you don't use anywhere else."
-            : "Sign in with your organization's account. The first person to sign in becomes this instance's admin; everyone after joins with the default role."
-        }
-      >
-          {configError && (
-            <pre className="mb-4 whitespace-pre-wrap rounded-[10px] bg-ds-red/10 px-3.5 py-2.5 font-mono text-ds-red text-xs">
-              {configError}
-            </pre>
-          )}
-
-          <div className="grid gap-5">
-          <SsoButtons
-            providers={providers}
-            returnTo="/setup"
-            disabled={!!configError}
-            onError={setError}
+    <SelfAuthSplit title={passwordLogin ? "Create your account" : "Set up Openinary"}>
+      {checkingSetup ? (
+        <AuthSkeleton id="auth-setup" fields={4} />
+      ) : (
+        <>
+          <AuHead
+            title={passwordLogin ? "Create your account" : "Set up Openinary"}
+            sub={
+              passwordLogin
+                ? "You’ll be the admin of this instance."
+                : "Sign in with your organization's account. The first person to sign in becomes this instance's admin."
+            }
           />
-
-          {providers.length > 0 && passwordLogin && <AuthSeparator />}
-
-          {!passwordLogin && error && <AuthError>{error}</AuthError>}
-
-          {passwordLogin && (
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
-              <div className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Name</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="text"
-                          placeholder="Your name"
-                          autoComplete="name"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="email"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Email</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="email"
-                          placeholder="admin@example.com"
-                          autoComplete="email"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="password"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Password</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="password"
-                          placeholder="••••••••"
-                          autoComplete="new-password"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="confirmPassword"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Confirm password</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="password"
-                          placeholder="••••••••"
-                          autoComplete="new-password"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              {error && <AuthError>{error}</AuthError>}
-
-              <Button
-                type="submit"
-                disabled={form.formState.isSubmitting || !!configError}
-                className="w-full"
-              >
-                {form.formState.isSubmitting
-                  ? "Creating account…"
-                  : "Create account"}
-              </Button>
-            </form>
-          </Form>
+          {configError && <pre className="au-pre">{configError}</pre>}
+          {providers.length > 0 && (
+            <div className={configError ? "au-dim" : undefined} style={{ marginTop: configError ? 16 : 20 }}>
+              <SsoButtons providers={providers} returnTo="/setup" disabled={!!configError} onError={setError} />
+            </div>
           )}
-          </div>
-      </AuthShell>
-    </Skeleton>
+          {providers.length > 0 && passwordLogin && <AuOr />}
+          {!passwordLogin && error && (
+            <span className="au-err" role="alert" style={{ display: "block", marginTop: 16 }}>
+              {error}
+            </span>
+          )}
+          {passwordLogin && (
+            <form noValidate className={configError ? "au-stack au-dim" : "au-stack"} onSubmit={onSubmit}>
+              <AuInput label="Name" autoComplete="name" placeholder="Your name" {...field("name")} />
+              <AuInput label="Email" type="email" autoComplete="email" placeholder="you@company.com" {...field("email")} />
+              <AuInput
+                label="Password"
+                type="password"
+                autoComplete="new-password"
+                placeholder="At least 8 characters"
+                {...field("password")}
+              />
+              <AuInput label="Confirm password" type="password" autoComplete="new-password" {...field("confirmPassword")} />
+              {error && (
+                <span className="au-err" role="alert">
+                  {error}
+                </span>
+              )}
+              <AuBtn pri type="submit" loading={submitting} disabled={!!configError}>
+                Create account
+              </AuBtn>
+            </form>
+          )}
+        </>
+      )}
+    </SelfAuthSplit>
   );
 }

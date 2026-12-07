@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { type Action, can, isRole, mediaActionFor, ROLES } from "./permissions";
+import { type Action, can, isRole, mediaActionFor, ownerIdOf, ROLES } from "./permissions";
 
 const ACTIONS: Action[] = [
   "media:read",
@@ -31,4 +31,15 @@ test("anything that isn't a known role gets nothing", () => {
 test("reads need media:read, everything else media:write", () => {
   for (const m of ["GET", "get", "HEAD", "OPTIONS"]) assert.equal(mediaActionFor(m), "media:read");
   for (const m of ["POST", "PUT", "PATCH", "DELETE", "delete"]) assert.equal(mediaActionFor(m), "media:write");
+});
+
+test("the owner is the oldest admin", () => {
+  const users = [
+    { id: "m", role: "member", createdAt: "2026-01-01" },
+    { id: "a2", role: "admin", createdAt: "2026-03-01" },
+    { id: "a1", role: "admin", createdAt: new Date("2026-02-01") },
+  ];
+  assert.equal(ownerIdOf(users), "a1");
+  assert.equal(ownerIdOf(users.filter((u) => u.id !== "a1")), "a2");
+  assert.equal(ownerIdOf([{ id: "m", role: "member", createdAt: 0 }]), undefined);
 });

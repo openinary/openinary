@@ -1,0 +1,118 @@
+/* Lot styles: settings-account (Profile, Appearance, General, Members). Additions to v31.css for this lot only. */
+
+/* Cards of fields: a block row holds one labelled field. */
+.sa .card > .row:first-child{border-top:0}
+.sa .card .row.sa-pic{padding:16px}
+.sa .card .row.sa-block{display:block}
+.sa .card .row .t .f{display:block}
+.sa .sa-wslogo{display:flex}
+.sa .sa-wslogo .wslogo{border-radius:10px}
+
+/* Real inputs inside the prototype's .input boxes. */
+.sa-input.bad:focus-within,.sa-chips.bad:focus-within{border-color:var(--red-line);box-shadow:0 0 0 3px var(--red-bg)}
+.input.sa-ro{background:var(--frame);color:var(--ink2)}
+.input.sa-ro .v31-bare{color:var(--ink2)}
+.sa-note{font-family:inherit;font-size:12px;flex:none}
+.sa-select{cursor:pointer;text-align:left;font:inherit;font-size:12px;color:var(--ink)}
+.sa-select:disabled{cursor:progress;opacity:.7}
+.sa-link{color:var(--acc);font-size:12px;font-weight:450;cursor:pointer;white-space:nowrap}
+.sa-link:hover{color:var(--acc2)}
+.help.sa-err{color:var(--red)}
+.sa-toggle{border:0;padding:0}
+.sa-toggle:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sa-toggle::after{transition:left .18s var(--v31-out)}
+
+/* Profile › Sign-in rows. */
+.tr.sa-signin{grid-template-columns:minmax(0,1fr) auto auto}
+.sa-signin .sa-sl{display:flex;align-items:center;gap:10px;min-width:0}
+.sa-signin .sa-sl .i{color:var(--ink3);flex:none}
+.sa-signin .sa-sd{display:flex;align-items:center;gap:8px;min-width:0;color:var(--ink3);font-size:12px;justify-content:flex-end}
+.sa-signin .sa-sd .trunc{max-width:260px}
+.sa-signin .sa-sa{display:flex;justify-content:flex-end;gap:6px}
+.sa-signin .sa-sa:empty{display:none}
+.tr.sa-signin:has(.sa-sa:empty){grid-template-columns:minmax(0,1fr) auto}
+
+/* Appearance › Mode. */
+.sa-label{font-weight:500;font-size:12px;color:var(--ink2);margin-bottom:8px}
+.sa-themes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.sa-theme{text-align:left;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card);cursor:pointer;font:inherit;color:var(--ink);transition:border-color .15s var(--v31-out),box-shadow .15s var(--v31-out),background-color .15s var(--v31-out)}
+.sa-theme:hover{border-color:var(--line3)}
+.sa-theme.on{border-color:var(--acc);background:var(--acc-bg);box-shadow:0 0 0 1px var(--acc)}
+.sa-theme:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sa-theme-l{display:flex;align-items:center;gap:8px;margin-top:9px;padding:0 2px;font-size:13px}
+.sa-mini{height:84px;border-radius:6px;border:1px solid var(--line);background:var(--hover);display:grid;grid-template-columns:28% 1fr;overflow:hidden}
+.sa-mini.dark{border-color:#000;background:#111}
+.sa-mini i{display:block;border-radius:2px}
+.sa-mini-side{padding:8px 6px;display:flex;flex-direction:column;gap:5px}
+.sa-mini-side i{height:4px;background:var(--line)}
+.sa-mini-side i.dot{width:7px;height:7px;border-radius:50%;background:var(--line3)}
+.sa-mini.dark .sa-mini-side i{background:#333}
+.sa-mini.dark .sa-mini-side i.dot{background:#444}
+.sa-mini-main{margin:8px 8px 0 0;background:var(--card);border-radius:5px 5px 0 0;padding:10px;display:flex;flex-direction:column;gap:7px}
+.sa-mini-main i{height:5px;border-radius:3px;background:var(--soft2)}
+.sa-mini.dark .sa-mini-main{background:#000}
+.sa-mini.dark .sa-mini-main i{background:#222}
+.sa-mini-split{position:absolute;inset:0;clip-path:polygon(60% 0,100% 0,100% 100%,40% 100%)}
+
+/* General › Danger zone and its confirmation. */
+.sa-danger{border-color:var(--red-line)}
+.okmark.sa-dangermark{background:var(--red-bg);color:var(--red)}
+.btn.sa-danger-fill{background:var(--red);border-color:var(--red-ink);color:#fff}
+.btn.sa-danger-fill .i{color:#fff}
+.btn.sa-danger-fill:disabled{opacity:.45;cursor:not-allowed}
+.btn.sa-danger-fill:not(:disabled):hover{background:#c81e1e}
+
+/* Members. */
+.sa-members .th,.sa-members .tr{grid-template-columns:minmax(0,2.2fr) 120px 130px 28px}
+.sa-members .tr{min-height:48px}
+.sa-who{display:flex;align-items:center;gap:10px;min-width:0}
+.sa-who .two .trunc{display:block}
+.sa-cell{display:flex;align-items:center;min-width:0}
+.sa-cell.r{justify-content:flex-end}
+.sa-seats{font-size:13px;margin-left:4px;white-space:nowrap}
+.sa-search{flex:1;min-width:160px;max-width:none}
+.sa-search .sa-clear{display:inline-flex;color:var(--ink3);cursor:pointer;padding:2px;border-radius:4px}
+.sa-search .sa-clear:hover{color:var(--ink);background:var(--hov-ghost)}
+.sa-role{display:flex;flex-direction:column;line-height:1.3;white-space:normal;padding:2px 0}
+.sa-role .f{font-size:12px}
+.menu .mi:has(.sa-role){height:auto;align-items:flex-start}
+.menu .mi:has(.sa-role) .ck{margin-top:2px}
+.sa-empty{display:flex;align-items:center;justify-content:center;gap:10px;padding:18px 12px}
+.sa-spin{border-color:var(--line3);border-top-color:var(--ink2)}
+.btn.sa-on{border-color:var(--acc-line);background:var(--acc-bg);color:var(--acc2)}
+.pager button:disabled{opacity:.4;cursor:default}
+.pager button:disabled:hover{background:none;color:var(--ink3)}
+
+/* Invite: emails as chips. */
+.input.sa-chips{height:auto;min-height:56px;flex-wrap:wrap;align-items:flex-start;padding:6px;gap:5px;cursor:text}
+.sa-chips .v31-bare{flex:1 1 120px;min-width:120px;height:22px;padding:0 2px}
+.sa-chips .echip button{display:inline-flex;cursor:pointer;color:inherit;border-radius:3px}
+.sa-chips .echip button:hover{background:var(--hov-ghost)}
+.sa-chips .echip{animation:sa-chip .16s var(--v31-out)}
+@keyframes sa-chip{from{opacity:0;transform:scale(.92)}}
+.input.keyf.sa-link-row{height:34px;gap:10px}
+
+@media (prefers-reduced-motion:reduce){
+  .sa-chips .echip{animation:none}
+  .sa-theme,.sa-toggle::after{transition:none}
+}
+
+@media (max-width:1024px){
+  .sa-members .th,.sa-members .tr{grid-template-columns:minmax(0,2fr) 110px 110px 28px}
+}
+/* Phone. */
+@media (max-width:640px){
+  .sa-themes{gap:8px}
+  .sa-mini{height:64px}
+  .sa-theme-l{font-size:12px}
+  .sa .card .row.sa-pic{flex-wrap:wrap}
+  .sa .card .row.sa-pic .t{min-width:120px}
+  .tr.sa-signin{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}
+  .sa-signin .sa-sd{grid-column:1;justify-content:flex-start;padding-left:24px}
+  .sa-signin .sa-sa{grid-column:2;grid-row:1 / span 2;align-self:center}
+  .sa-signin .sa-sd .trunc{max-width:200px}
+  .sa .mtools .sa-search{min-width:0}
+}
+
+/* Menus opened inside a modal (the invite role picker) sit above its overlay (z 40). */
+.menu.v31-pop{z-index:50}

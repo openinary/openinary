@@ -8,6 +8,7 @@ import {
   createExternalBucket,
   listBuckets,
   renameBucket,
+  setDefaultBucket,
   updateExternalBucket,
 } from "../lib/bucket.js";
 import {
@@ -17,6 +18,7 @@ import {
   setBucketEnvironment,
   updateEnvironment,
 } from "../lib/environment.js";
+import { recordEvent, userActor } from "../lib/events.js";
 import { probeConnection, publishConnection } from "../lib/external-bucket.js";
 import { ENVIRONMENT_COLORS } from "../../shared/db/schema/bucket.js";
 import { accountProcedure, protectedProcedure } from "./orpc.js";
@@ -102,6 +104,12 @@ export const bucketRouter = {
       const { bucket, sealed } = await createExternalBucket(userId, external);
       // What the CDN and routes serve from: never Postgres (external-bucket.ts).
       await publishConnection(context.env.BUCKET_OWNERS, sealed);
+      await recordEvent(userId, {
+        actor: userActor(context.session.user),
+        action: "bucket.connect",
+        target: bucket.name,
+        bucketId: bucket.id,
+      });
       return bucket;
     }),
 
@@ -129,13 +137,28 @@ export const bucketRouter = {
           message: `Your plan includes ${limit} bucket${limit === 1 ? "" : "s"}. Upgrade to add more.`,
         });
       }
-      return createBucket(userId, input.name);
+      const created = await createBucket(userId, input.name);
+      await recordEvent(userId, {
+        actor: userActor(context.session.user),
+        action: "bucket.create",
+        target: created.name,
+        bucketId: created.id,
+      });
+      return created;
     }),
 
   rename: accountProcedure("bucket.manage")
     .input(z.object({ bucketId: z.string(), name: bucketName }))
     .handler(async ({ context, input }) => {
       await renameBucket(context.account.accountId, input.bucketId, input.name);
+      return { success: true };
+    }),
+
+  /** The workspace's default bucket: where members land. */
+  setDefault: accountProcedure("bucket.manage")
+    .input(z.object({ bucketId: z.string() }))
+    .handler(async ({ context, input }) => {
+      await setDefaultBucket(context.account.accountId, input.bucketId);
       return { success: true };
     }),
 

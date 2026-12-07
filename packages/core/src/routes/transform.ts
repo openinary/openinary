@@ -18,6 +18,7 @@ export function createTransformRoute(deps: RouteDeps, urlPrefix = "") {
         userAgent: c.req.header("User-Agent") ?? "",
         acceptHeader: c.req.header("Accept"),
         sourceUrl: remoteSourceUrl(c, deps.allowRemoteSource ?? false),
+        range: c.req.header("Range"),
       });
       return respond(c, result, path);
     } catch (error) {

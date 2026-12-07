@@ -1,15 +1,15 @@
 "use client";
 
-import { ShellInset } from "@openinary/dashboard";
+import { Palette, Shell } from "@openinary/dashboard";
 import { APP_URL, SIGNED_IN_COOKIE } from "@openinary/site";
-import { Button, SidebarProvider } from "@openinary/ui";
+import { Button } from "@openinary/ui";
 import posthog from "posthog-js";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { CloudDashboardProvider } from "@/components/dashboard-providers";
 import { OnboardingGate } from "@/components/onboarding-gate";
-import { AppSidebar } from "@/components/sidebar/app-sidebar";
+import { AppSidebar, AppTopBar, UPLOADER_HREF, useSettingsGroups } from "@/components/sidebar/app-sidebar";
 import { BucketSwitchProvider } from "@/components/sidebar/bucket-switch-context";
 import SignInForm from "@/components/sign-in-form";
 import { SupportWidget } from "@/components/support";
@@ -69,14 +69,17 @@ function ImpersonationBanner({
  * shell renders with its skeletons (when the last visit was signed in), and
  * every data endpoint independently re-checks auth on the API server.
  */
+function CloudPalette() {
+  const groups = useSettingsGroups();
+  return <Palette uploaderHref={UPLOADER_HREF} settings={groups.flatMap((g) => g.items)} />;
+}
+
 export function AppShell({
-  sidebarDefaultOpen,
   signedInHint,
   onboardedHint,
   lastMethodHint,
   children,
 }: {
-  sidebarDefaultOpen: boolean;
   signedInHint: boolean;
   onboardedHint: boolean;
   lastMethodHint: string | null;
@@ -137,17 +140,17 @@ export function AppShell({
   return (
     <>
       <CloudDashboardProvider>
-        <SidebarProvider defaultOpen={sidebarDefaultOpen}>
-          <BucketSwitchProvider>
-            <Suspense>
-              <AppSidebar />
-              <ShellInset>{children}</ShellInset>
-            </Suspense>
-            {/* Answering it would write the admin's answers onto the
-                customer's profile and bucket. */}
-            {session && !impersonating ? <OnboardingGate onboardedHint={onboardedHint} /> : null}
-          </BucketSwitchProvider>
-        </SidebarProvider>
+        <BucketSwitchProvider>
+          <Suspense>
+            <Shell sidebar={<AppSidebar />} top={<AppTopBar />}>
+              {children}
+            </Shell>
+            <CloudPalette />
+          </Suspense>
+          {/* Answering it would write the admin's answers onto the
+              customer's profile and bucket. */}
+          {session && !impersonating ? <OnboardingGate onboardedHint={onboardedHint} /> : null}
+        </BucketSwitchProvider>
       </CloudDashboardProvider>
       {/* Swapped for the banner while impersonating: identifying the admin's
           browser as the customer would tie the two in the support inbox. */}

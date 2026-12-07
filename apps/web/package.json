@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "node ../../packages/dashboard/scripts/copy-demo.mjs public/demo && next dev --turbopack --port 3001",
-    "build": "node ../../packages/dashboard/scripts/copy-demo.mjs public/demo && next build",
+    "dev": "next dev --turbopack --port 3001",
+    "build": "next build",
     "start": "next start --port 3001",
     "lint": "next lint",
     "type-check": "tsc --noEmit",

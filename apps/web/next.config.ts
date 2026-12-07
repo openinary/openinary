@@ -28,8 +28,6 @@ const nextConfig: NextConfig = {
         destination: "/settings/:tab",
         permanent: false,
       },
-      // Usage was renamed Logs.
-      { source: "/settings/activity", destination: "/settings/logs", permanent: false },
       // Storage moved into each bucket's details.
       { source: "/settings/storage", destination: "/settings/buckets", permanent: false },
     ];

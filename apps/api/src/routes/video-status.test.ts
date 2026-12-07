@@ -1,8 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { Hono } from "hono";
-import { createTransformRoute, enginePathsIn } from "@openinary/core";
+import { createTransformRoute, derivativeCachePath, enginePathsIn } from "@openinary/core";
 import { createVideoStatusRoute } from "./video-status";
 
 const estimate = {
@@ -55,3 +57,17 @@ for (const prefix of ["", "/b/acme"]) {
     });
   });
 }
+
+test("/size answers for a transform path several segments deep", async () => {
+  const paths = enginePathsIn(await mkdtemp(join(tmpdir(), "vs-")));
+  const cachePath = derivativeCachePath(paths.cache, "videos/clip.mp4", { width: 640 });
+  await mkdir(dirname(cachePath), { recursive: true });
+  await writeFile(cachePath, Buffer.alloc(1234));
+  const queue = { getJobByPath: async () => ({ id: "j1", status: "completed", progress: 100 }) };
+  const deps = { storage: null, queue, paths } as any;
+  const app = new Hono().route("/video-status", createVideoStatusRoute(deps));
+
+  const response = await app.request("/video-status/w_640/videos/clip.mp4/size");
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { size: 1234, status: "ready" });
+});

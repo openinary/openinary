@@ -35,6 +35,8 @@ export interface FileUploaderProps {
    * signature is scoped to.
    */
   sign: () => Promise<SignedUpload> | SignedUpload;
+  /** "random" stores each file under a random ID, keeping its extension. Default "original". */
+  fileNames?: "original" | "random";
   /** Allow selecting multiple files. Default true. */
   multiple?: boolean;
   /** Accepted MIME types mapped to extensions. Defaults to the Openinary media types. */
@@ -90,6 +92,7 @@ function FileThumbnail({ file }: { file: FileUploadState }) {
 export function FileUploader({
   baseUrl,
   sign,
+  fileNames,
   multiple = true,
   accept = DEFAULT_ACCEPT,
   maxSize = DEFAULT_MAX_SIZE,
@@ -109,6 +112,7 @@ export function FileUploader({
     useFileUpload({
       baseUrl,
       sign,
+      fileNames,
       multiple,
       accept,
       maxSize,

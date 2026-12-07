@@ -107,17 +107,31 @@ export class S3ClientWrapper {
    * Downloads an object as a stream, without buffering it in memory.
    * Used to serve large files (e.g. original videos) directly to clients.
    */
-  async downloadObjectStream(key: string): Promise<{
+  /** `range` is a single "bytes=a-b" header value, passed through to S3. */
+  async downloadObjectStream(key: string, range?: string): Promise<{
     stream: ReadableStream<Uint8Array>;
     contentLength?: number;
     contentType?: string;
+    /** Set when S3 answered the range with part of the object (206). */
+    contentRange?: string;
+    /** The range starts past the end of the object (416). */
+    unsatisfiable?: true;
   }> {
-    const response = await this.s3Client.send(
-      new GetObjectCommand({
-        Bucket: this.config.bucketName,
-        Key: key,
-      }),
-    );
+    let response;
+    try {
+      response = await this.s3Client.send(
+        new GetObjectCommand({
+          Bucket: this.config.bucketName,
+          Key: key,
+          Range: range,
+        }),
+      );
+    } catch (error) {
+      if (range && (error as { name?: string }).name === "InvalidRange") {
+        return { stream: new ReadableStream(), unsatisfiable: true };
+      }
+      throw error;
+    }
 
     if (!response.Body) {
       throw new Error("File not found");
@@ -127,6 +141,7 @@ export class S3ClientWrapper {
       stream: response.Body.transformToWebStream() as ReadableStream<Uint8Array>,
       contentLength: response.ContentLength,
       contentType: response.ContentType,
+      contentRange: response.ContentRange,
     };
   }
 

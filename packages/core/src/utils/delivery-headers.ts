@@ -33,3 +33,29 @@ export function sniffImageContentType(buffer: Buffer): string | undefined {
 export function derivativeEtag(buffer: Buffer): string {
   return `"${createHash("sha256").update(buffer).digest("hex").slice(0, 32)}"`;
 }
+
+/**
+ * The byte span a Range header asks for, against a file of `size` bytes.
+ *
+ * undefined: no header, or one we answer with the whole file (multiple
+ * ranges, other units, garbage), which RFC 9110 14.2 allows. "unsatisfiable":
+ * a well-formed range past the end, answered 416.
+ */
+export function parseByteRange(
+  header: string | undefined,
+  size: number,
+): { start: number; end: number } | "unsatisfiable" | undefined {
+  const m = header?.trim().match(/^bytes=(\d*)-(\d*)$/);
+  if (!m || (m[1] === "" && m[2] === "")) return undefined;
+  if (m[1] === "") {
+    // Suffix: the last N bytes.
+    const n = Number(m[2]);
+    if (n === 0 || size === 0) return "unsatisfiable";
+    return { start: Math.max(0, size - n), end: size - 1 };
+  }
+  const start = Number(m[1]);
+  const end = m[2] === "" ? size - 1 : Math.min(Number(m[2]), size - 1);
+  if (m[2] !== "" && Number(m[2]) < start) return undefined;
+  if (start >= size) return "unsatisfiable";
+  return { start, end };
+}

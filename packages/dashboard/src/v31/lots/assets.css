@@ -1,0 +1,190 @@
+/* Lot styles: assets. Additions to v31.css for this lot only. */
+
+/* Thumbnails: an icon until the preview has loaded, then a short fade (no jump in, previews arrive late). */
+.as-tw{position:relative;overflow:hidden;display:inline-flex;background:var(--soft)}
+.as-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ink4)}
+.as-ph .i.s{width:12px;height:12px}
+.at .pic .as-ph .i.s{width:22px;height:22px}
+.as-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .2s var(--v31-out)}
+.as-img.in{opacity:1}
+.as-ph.big{position:static;color:var(--ink4)}
+.as-img.big{position:static;width:auto;height:auto;max-width:100%;max-height:200px;object-fit:contain;border-radius:6px;box-shadow:0 1px 3px rgb(0 0 0 / .15)}
+.as-img.big:not(.in){position:absolute;width:1px;height:1px}
+.as-stage{height:230px;min-height:0;padding:14px}
+
+/* List rows: cells, checkboxes as real buttons, sortable headers. */
+.as-cell{display:flex;align-items:center;gap:10px;min-width:0}
+button.check{padding:0;cursor:pointer}
+.check.mixed{background:var(--acc);border-color:var(--acc)}
+.check .dash{display:block;width:7px;height:1.5px;border-radius:1px;background:var(--card)}
+.check:focus-visible,.as-th:focus-visible,.tr.click:focus-visible,.at:focus-visible,.ft:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.as-th{display:inline-flex;align-items:center;gap:5px;color:inherit;font:inherit;padding:0;cursor:pointer}
+.as-th:hover,.as-th.on{color:var(--ink2)}
+.as-th .as-up{transform:rotate(180deg)}
+.pager button:disabled{opacity:.4;pointer-events:none}
+.tag.red{background:var(--red-bg);color:var(--red-ink)}
+
+/* Page head: folder crumbs, and the toolbar's live search field. */
+.as-crumb{font:inherit;padding:0;cursor:pointer;min-width:0}
+.as-crumb:hover{color:var(--ink)}
+.as-search input{font-size:12px}
+.as-clear{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:4px;color:var(--ink3);cursor:pointer}
+.as-clear:hover{background:var(--hov-ghost);color:var(--ink)}
+.btn.as-on{border-color:var(--acc);color:var(--acc2)}
+.btn.as-on .i{color:var(--acc2)}
+.as-count{display:inline-flex;align-items:center;justify-content:center;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--acc);color:var(--on-acc);font-size:10.5px}
+
+/* Grid: a folder's menu on hover, a footer under the tiles. */
+.ft .as-fmore{position:absolute;top:9px;right:9px;z-index:2;opacity:0;background:var(--card);border-radius:6px;box-shadow:0 1px 3px rgb(0 0 0 / .18)}
+.ft:hover .as-fmore,.ft:focus-within .as-fmore,.as-fmore:has([data-state=open]){opacity:1}
+button.ft.newf{font:inherit;text-align:left;width:100%}
+.as-gfoot{margin-top:14px;padding:0}
+.as-gfoot .tf{padding-left:12px}
+
+/* Empty, no-match and error states inside the tray. */
+.as-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:48px 16px;text-align:center;font-size:13px}
+.as-empty b{font-weight:500}
+.as-empty .f{font-size:12px;max-width:360px}
+.as-emark{width:36px;height:36px;border-radius:9px;background:var(--tray);border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;color:var(--ink3);margin-bottom:6px}
+.as-eacts{display:flex;gap:8px;margin-top:10px}
+
+/* Selection bar: rises in once when something is first selected. */
+.as-batch{animation:as-rise .2s var(--v31-out)}
+@keyframes as-rise{from{opacity:0;transform:translateY(8px)}}
+
+/* Cloud bucket switch: the outgoing bucket's files stay visible but can't be used. */
+.as-page{position:relative}
+/* The selection bar sits at the bottom of the frame even when the list is short: the page fills the
+   frame's height and the bar takes the space left above it; past the fold it stays sticky (.batch). */
+.frame:has(> .as-page){display:flex;flex-direction:column}
+.frame:has(> .as-page) > .top{flex:none} /* else a tall folder squeezes the 62px bar */
+.frame > .as-page{flex:1 0 auto;display:flex;flex-direction:column}
+.as-page > .batch{margin-top:auto;margin-bottom:-22px} /* 14px off the bottom, as when it sticks */
+.as-busy{opacity:.5;pointer-events:none;transition:opacity .15s var(--v31-out)}
+
+/* Dropping files on the page. */
+.as-dropzone{position:fixed;inset:12px;z-index:60;display:flex;align-items:center;justify-content:center;border:1.5px dashed var(--acc);border-radius:14px;background:rgb(246 248 253 / .85);pointer-events:none;animation:fade .15s var(--v31-out)}
+.as-dropzone > div{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--acc2)}
+.as-dropzone b{font-weight:500;color:var(--ink)}
+.drop.as-over{border-color:var(--acc);background:var(--acc-bg)}
+.urow .meter i{transition:width .2s linear}
+.as-red{color:var(--red)}
+
+/* Dialogs. */
+.btn.as-danger{background:var(--red);border-color:var(--red-ink);color:#fff}
+.btn.as-danger:hover{background:#c81e1e}
+.btn.as-danger .i{color:#fff}
+.input.as-field input{font-size:12px}
+.as-mvpath{display:flex;align-items:center;gap:4px;min-width:0;font-size:12px;color:var(--ink3)}
+.as-mvpath button{font:inherit;cursor:pointer;padding:0;min-width:0}
+.as-mvpath button:hover{color:var(--ink)}
+/* Modal pickers (pick-list.tsx): the Assets table's rows, as buttons, scrolling inside the tray. */
+.pick-list > .tb{max-height:min(330px,50vh);overflow-y:auto}
+.tr.pick-row{grid-template-columns:minmax(0,1fr) auto;width:100%;font:inherit;color:inherit;text-align:left;background:none;border-left:0;border-right:0;border-bottom:0}
+.tr.pick-row:first-child{border-top:0}
+.tr.pick-row:disabled{opacity:.45;cursor:default;background:none}
+
+/* Detail: path with a copy button, the renditions table. */
+/* The detail is where a file is identified: its name wraps (up to 3 lines) instead of cutting off. */
+.as-dname{font-weight:500;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.as-path{display:flex;align-items:center;gap:4px;min-width:0;overflow-wrap:anywhere}
+.as-copy{display:inline-flex;flex:none;align-items:center;justify-content:center;width:18px;height:18px;border-radius:4px;color:var(--ink3);cursor:pointer}
+.as-copy:hover{background:var(--hov-ghost);color:var(--ink)}
+
+@media (prefers-reduced-motion:reduce){
+  .as-batch{animation-name:fade}
+  .as-img,.urow .meter i{transition:none}
+}
+/* List view: a folder is its icon alone, in the thumbnail's slot so names stay aligned. */
+.ficon.as-fold{background:none;border-color:transparent}
+.ficon.as-fold .i{width:16px;height:16px}
+.ficon.as-fold.lg .i{width:22px;height:22px}
+
+/* Right-clicked item: keeps its hover look while its menu is open (the menu takes the pointer). */
+.tr.click.hover{background:var(--hov-btn)}
+.at.hover .pic,.ft.hover{border-color:var(--line3)}
+.ft.hover .tcheck{opacity:1}
+
+/* Drag onto a folder to move (dnd.ts): the dragged items fade, the folder under the pointer takes the accent. */
+.as-moving{opacity:.45}
+.tr.as-drop{background:var(--acc-soft);box-shadow:inset 0 0 0 1px var(--acc)}
+.ft.as-drop{border-color:var(--acc);background:var(--acc-soft)}
+/* A crumb under a drag: the top bar crumb's hover pill, its padding paid back in margin so nothing moves. */
+.as-crumb.as-drop{color:var(--ink);background:var(--hov-ghost);border-radius:var(--r);padding:3px 6px;margin:-3px -6px}
+.as-dragchip{display:inline-flex;align-items:center;max-width:240px;height:26px;padding:0 10px;border-radius:7px;background:var(--ink);color:var(--card);font-size:12px;font-weight:500;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 16px rgb(0 0 0 / .18)}
+/* The code card in the narrow detail column: the format switch takes the whole width, Open / Copy go under it. */
+.as-detail .th.pg-ch{flex-wrap:wrap;height:auto;padding:4px;gap:4px}
+.as-detail .th.pg-ch .seg{flex:1 1 100%;display:flex}
+.as-detail .th.pg-ch .seg > *{flex:1;justify-content:center}
+.as-detail .pg-ch-acts{margin-left:auto}
+
+/* Asset detail (300 px column): one rhythm for every tab. Groups sit 18 px apart, a heading 8 px over its block,
+   rows have room to breathe and wrap rather than truncate. */
+.detail.as-detail{gap:12px;overflow-x:hidden;scrollbar-gutter:stable;scrollbar-color:auto}
+/* Always a (transparent) track: with macOS overlay scrollbars a styled bar takes its width only while
+   the tab scrolls, and scrollbar-gutter reserves nothing, so the preview resized between tabs. */
+.detail.as-detail.as-detail{overflow-y:scroll}
+/* A scrolling column: a tall tab must scroll, not squeeze the header and tabs (flex items shrink by default). */
+.detail.as-detail > *{flex-shrink:0}
+/* Desktop: the panel runs to the window's bottom edge (the margin moves inside), so content scrolls out
+   under the edge rather than stopping 12px above it, behind the frame's fade (v31.css .frame::after):
+   sticky at the bottom, no room taken (its margin undoes its height and the column gap), gone over the
+   last 40px of scroll. In the colour of what the panel sits on. Sticky stops at the bottom padding, so
+   it sits that padding lower (--as-pb) to reach the edge. */
+.app > .detail.as-detail{margin-bottom:0;padding-bottom:12px}
+.detail.as-detail{--as-fade-bg:var(--bg);--as-pb:12px}
+.dsheet > .detail.as-detail{--as-fade-bg:var(--card);--as-pb:14.5px}
+.detail.as-detail::after{content:"";flex:none;position:sticky;bottom:calc(-1 * var(--as-pb));z-index:1;height:40px;margin-top:-52px;background:linear-gradient(to bottom,transparent,var(--as-fade-bg));pointer-events:none;opacity:0;animation:v31-morebelow linear both;animation-timeline:scroll(nearest block);animation-range:calc(100% - 40px) 100%}
+/* The right-hand gap is the scrollbar's: a 12px track with the 4px bar in its middle, so cards, bar and
+   window edge are evenly spaced (4 | bar | 4) and the cards sit 12px from each side. Scrollbar pixels
+   scale with the panel's 1.1 zoom too: 10.91px renders as 12, 3.64 as 4. Chrome honours ::-webkit-scrollbar
+   only while scrollbar-width and scrollbar-color are unset (the page's scrollbar-color is inherited,
+   hence auto above), so thin is Firefox's alone. Desktop widens the panel over its column's 12px gap
+   (shell.tsx fixes the column at 342px); the sheets give the left the same 12px. */
+.detail.as-detail{--as-bar:10.91px;width:calc(300px + var(--as-bar))}
+.tpanel > .detail.as-detail,.dsheet > .detail.as-detail{width:auto;padding-right:0;padding-left:var(--as-bar)}
+.detail.as-detail::-webkit-scrollbar{width:var(--as-bar)}
+.detail.as-detail::-webkit-scrollbar-track{background:transparent}
+.detail.as-detail::-webkit-scrollbar-thumb{background:var(--as-thumb);background-clip:padding-box;border:3.64px solid transparent;border-radius:5.45px}
+/* Shown only while the panel scrolls, faded in and out: scrollbar parts can't transition, so the thumb
+   reads a registered colour property the panel transitions. data-scrolling: useScrollingFlag. */
+@property --as-thumb{syntax:"<color>";inherits:true;initial-value:transparent}
+.detail.as-detail{--as-thumb:transparent;transition:--as-thumb .4s var(--v31-out)}
+.detail.as-detail[data-scrolling]{--as-thumb:var(--line3);transition-duration:.15s}
+@media (prefers-reduced-motion:reduce){.detail.as-detail{transition:none}}
+@supports not selector(::-webkit-scrollbar){.detail.as-detail{scrollbar-width:thin;scrollbar-color:var(--as-thumb) transparent}}
+.as-title{text-align:center;padding:4px 8px 0;min-width:0}
+.as-sub{font-size:11.5px;margin-top:3px}
+.as-acts{display:flex;gap:8px}
+.as-tabs{margin-top:4px}
+.as-tab{display:flex;flex-direction:column;gap:18px;padding-top:4px}
+.as-tab[data-dir=r]{animation:as-tab-r .22s var(--v31-out)}
+.as-tab[data-dir=l]{animation:as-tab-l .22s var(--v31-out)}
+@keyframes as-tab-r{from{opacity:0;transform:translateX(10px)}}
+@keyframes as-tab-l{from{opacity:0;transform:translateX(-10px)}}
+@media (prefers-reduced-motion:reduce){.as-tab[data-dir]{animation-name:fade}}
+.as-sec{display:flex;flex-direction:column;min-width:0}
+.as-sec-h{margin:0 0 8px 2px;font-size:12px;font-weight:500;color:var(--ink2)}
+.as-note{font-size:12px;line-height:1.5;margin:8px 2px 0}
+.as-list .tr{display:flex;align-items:center;gap:10px;padding:10px 8px 10px 12px;min-height:0}
+.as-list .tb > .tr:first-child,.as-list .tb > :first-child > .tr:first-child{border-top:0}
+.as-list .empty{padding:14px 12px;font-size:12px;line-height:1.5}
+.as-rc{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;font-size:12px;line-height:1.4}
+.as-rc-t b{font-weight:500;color:var(--ink)}
+.as-rc .mono{font-size:11px}
+.as-seg{color:var(--ink2);overflow-wrap:anywhere}
+.as-rc-acts{display:flex;gap:2px;flex:none}
+.as-card{padding:12px 14px}
+.as-card-p{font-size:12px;line-height:1.5;margin:0 0 12px}
+.as-card-acts{display:flex;flex-wrap:wrap;gap:8px}
+.as-info .tb{padding:0}
+.as-ig + .as-ig{border-top:1px solid var(--line2)}
+.as-ig-h{padding:12px 14px 0;font-size:11.5px;font-weight:500;color:var(--ink3)}
+.as-ig .kv{grid-template-columns:88px minmax(0,1fr);row-gap:9px;padding:10px 14px 14px;font-size:12.5px}
+.as-ig .kv dd{min-width:0;overflow-wrap:anywhere}
+.as-path{align-items:flex-start}
+.as-path > span{min-width:0}
+/* Another asset in the open panel: only what changes moves. The name fades in; the preview waits a beat
+   before showing a skeleton, so a cached file swaps without a flash. */
+.as-dname{animation:fade .18s var(--v31-out)}
+.as-ph.big{align-self:stretch;width:100%;animation:fade .2s var(--v31-out) .15s backwards}

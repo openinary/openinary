@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import {
   type RouteDeps,
   derivativeCachePath,
@@ -20,8 +20,12 @@ export function createVideoStatusRoute(deps: RouteDeps) {
   const { storage, queue: videoJobQueue, paths } = deps;
   const videoStatus = new Hono();
 
-  /** GET /video-status/{path}/size: the transformed video's size. Before "/*". */
-  videoStatus.get("/*/size", async (c) => {
+  /**
+   * GET /video-status/{path}/size: the transformed video's size. Dispatched
+   * from "/*" below: a "/*\/size" route only matched a path one segment deep,
+   * so "/w_640/clip.mp4/size" fell through to the status of "clip.mp4/size".
+   */
+  async function sizeResponse(c: Context) {
     const path = c.req.path;
     const { filePath, params } = deliveryTarget(pathBelowMount(c).replace(/\/size$/, ""));
 
@@ -107,10 +111,11 @@ export function createVideoStatusRoute(deps: RouteDeps) {
     }
 
     return c.json(VIDEO_SIZE_NOT_FOUND, 404);
-  });
+  }
 
   /** GET /video-status/{path}: where the transform's job stands. */
   videoStatus.get("/*", async (c) => {
+    if (c.req.path.endsWith("/size")) return sizeResponse(c);
     const { filePath, params } = deliveryTarget(pathBelowMount(c));
 
     const job = await videoJobQueue.getJobByPath(filePath, params);

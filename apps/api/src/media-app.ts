@@ -13,7 +13,7 @@ import { createStorageRoute } from "./routes/storage";
 import { createUploadRoute } from "./routes/upload";
 import { createVideoStatusRoute } from "./routes/video-status";
 import type { ForwardPresigned } from "./middleware/presigned-upload-auth";
-import { logDelivery, noteApiUpload } from "./middleware/activity";
+import { logDelivery, noteApiUpload, recordMediaEvents } from "./middleware/activity";
 import { measureDelivery } from "./middleware/metrics";
 import { apiKeyAuth, requirePermission } from "./middleware/auth";
 import { publicRateLimit } from "./middleware/rate-limit";
@@ -48,6 +48,9 @@ export function createMediaApp(
   const invalidateRoute = createInvalidateRoute(deps);
 
   const app = new Hono();
+  // Deliveries are counted per bucket: "" for the env/local default.
+  const bucket = urlPrefix.replace(/^\/b\//, "");
+  app.use("*", recordMediaEvents(urlPrefix));
 
   app.use("/video-status", publicRateLimit);
   app.use("/video-status/*", publicRateLimit);
@@ -56,7 +59,7 @@ export function createMediaApp(
   app.use("/t", publicRateLimit);
   app.use("/t/*", measureDelivery("t"));
   app.use("/t/*", publicRateLimit);
-  app.use("/t/*", logDelivery("/t"));
+  app.use("/t/*", logDelivery("/t", bucket));
   app.route("/t", transform);
 
   app.use("/download", publicRateLimit);
@@ -71,7 +74,7 @@ export function createMediaApp(
   app.use("/authenticated", publicRateLimit);
   app.use("/authenticated/*", measureDelivery("authenticated"));
   app.use("/authenticated/*", publicRateLimit);
-  app.use("/authenticated/*", logDelivery("/authenticated"));
+  app.use("/authenticated/*", logDelivery("/authenticated", bucket));
   app.route("/authenticated", authenticated);
 
   // Registered before the protected /queue/* so it stays public.

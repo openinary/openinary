@@ -74,7 +74,15 @@ export async function identify(request: Request): Promise<Identity | null> {
   if (key && looksLikeJwt(key)) {
     const { verifyMcpRequest } = await import("../mcp/token.js");
     const verified = await verifyMcpRequest(request);
-    return "claims" in verified ? identityOfMcp(verified.claims) : null;
+    if (!("claims" in verified)) return null;
+    const identity = await identityOfMcp(verified.claims);
+    // An agent's token on a media route obeys Settings > AI & MCP like /mcp does.
+    const [{ mayCall, policyOf }, { toolForRequest }] = await Promise.all([
+      import("../mcp/policy.js"),
+      import("../../shared/mcp-tools.js"),
+    ]);
+    const tool = toolForRequest(request.method, new URL(request.url).pathname);
+    return mayCall(await policyOf(identity.accountId), tool) ? identity : null;
   }
   if (key) {
     const { valid, key: verified } = await auth.api.verifyApiKey({ body: { key } });

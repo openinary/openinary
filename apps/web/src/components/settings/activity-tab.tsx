@@ -1,182 +1,117 @@
 "use client";
 
-import {
-  type UsageColumn,
-  UsageCell,
-  type UsageCount,
-  UsageDashboard,
-  type UsageEvent,
-  UsageTable,
-  UsageTime,
-  useOpeninary,
-  assertOk,
-} from "@openinary/ui";
-import { formatSeconds, splitDelivery } from "@openinary/dashboard";
+import { ActivityScreen, type ActLog, lastDays, splitDelivery, useBuckets, useDeliveryBase } from "@openinary/dashboard";
+import { assertOk, useOpeninary } from "@openinary/ui";
 import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
-import { cn } from "@/lib/utils";
+import { useActiveBucket } from "@/components/active-bucket";
 
-// Wire format is single-letter keys, see apps/api/src/utils/activity-log.ts.
+// Wire format: single-letter keys, see apps/api/src/utils/activity-log.ts.
 type Delivery = {
   t: number;
   p: string;
   k: "image" | "video" | "other";
   s: number;
+  b?: string;
+  c?: ActLog["cache"];
+  z?: number;
+  ms?: number;
+  ua?: string;
+  ref?: string;
+  rid?: string;
+};
+type Body = {
+  deliveries: Delivery[];
+  limit: number;
+  daily?: { day: number; bucket: string; d: number; x: number }[];
+  video?: { day: number; s: number }[];
 };
 
-// Hourly tallies of every delivery, same wire format and file as Delivery.
-type DeliveryCount = {
-  t: number;
-  k: Delivery["k"];
-  d: number;
-  f: number;
-};
-
-// As stored by the queue, see packages/core/src/utils/video/queue-store.ts.
-type VideoJob = {
-  id: string;
-  file_path: string;
-  params_json: string;
-  status: string;
-  progress: number;
-  error: string | null;
-  created_at: number;
-  started_at: number | null;
-  completed_at: number | null;
-};
-
-function jobParams(json: string): string {
-  try {
-    return Object.entries(JSON.parse(json) as Record<string, unknown>)
-      .filter(([, value]) => value !== undefined && value !== null)
-      .map(([key, value]) => `${key}=${String(value)}`)
-      .join(", ");
-  } catch {
-    return json;
-  }
-}
-
-const jobSeconds = (job: VideoJob) =>
-  job.started_at && job.completed_at
-    ? Math.round((job.completed_at - job.started_at) / 1000)
-    : null;
-
-const JOB_COLUMNS: UsageColumn<VideoJob>[] = [
-  { header: "Time", cell: (job) => <UsageTime time={job.created_at} /> },
-  {
-    header: "Status",
-    cell: (job) => (
-      <UsageCell
-        className={cn(job.status === "error" && "text-destructive")}
-        detail={job.error ?? undefined}
-        value={
-          job.status === "processing" && Number.isFinite(job.progress)
-            ? `processing · ${job.progress}%`
-            : job.status
-        }
-      />
-    ),
-  },
-  {
-    header: "File",
-    className: "max-w-0 w-full",
-    cell: (job) => (
-      <UsageCell
-        detail={jobParams(job.params_json) || "-"}
-        value={job.file_path}
-      />
-    ),
-  },
-  {
-    header: "Duration",
-    className: "whitespace-nowrap tabular-nums",
-    cell: (job) => {
-      const seconds = jobSeconds(job);
-      return seconds === null ? "-" : formatSeconds(seconds);
-    },
-  },
-];
-
+/** Settings > Activity on a self-hosted instance: GET /activity, read at the root. */
 export function ActivityTab() {
+  const router = useRouter();
   const { apiBaseUrl, fetch } = useOpeninary();
+  const { setBucketId } = useActiveBucket();
+  const root = apiBaseUrl.replace(/\/b\/[^/]+\/?$/, "");
+  const deliveryRoot = useDeliveryBase()?.replace(/\/b\/[^/]+$/, "") ?? null;
+  const buckets = useBuckets();
+  const [bucket, setBucket] = useState<string | null>(null);
 
-  const get = async <T,>(path: string): Promise<T> => {
-    const res = await fetch(`${apiBaseUrl}${path}`);
-    assertOk(res);
-    return res.json();
-  };
-
-  const deliveries = useQuery({
-    queryKey: ["openinary", "activity", apiBaseUrl],
-    queryFn: () =>
-      get<{ deliveries: Delivery[]; counts: DeliveryCount[]; limit: number }>(
-        "/activity",
-      ),
+  const activity = useQuery({
+    queryKey: ["openinary", "activity", root],
+    queryFn: async (): Promise<Body> => {
+      const res = await fetch(`${root}/activity`);
+      assertOk(res);
+      return res.json();
+    },
     refetchInterval: 10_000,
   });
-  const jobs = useQuery({
-    queryKey: ["openinary", "activity-jobs", apiBaseUrl],
-    queryFn: () => get<{ jobs: VideoJob[] }>("/queue/jobs?limit=100"),
-    refetchInterval: (query) =>
-      query.state.data?.jobs.some(
-        (job) => job.status === "pending" || job.status === "processing",
-      )
-        ? 2_000
-        : 10_000,
+
+  // "" in the log is the default bucket: the root routes.
+  const list = buckets.data ?? [];
+  const defaultName = list.find((b) => b.isDefault)?.name ?? "This server's disk";
+  const nameOf = (id: string | undefined) => (!id ? defaultName : (list.find((b) => b.id === id)?.name ?? id));
+  const options = [
+    { id: "", name: defaultName },
+    ...list.filter((b) => !b.isDefault).map((b) => ({ id: b.id, name: b.name })),
+  ];
+
+  const data = activity.data;
+  const days =
+    data &&
+    lastDays(30, (day) => {
+      const rows = (data.daily ?? []).filter((r) => r.day === day && (bucket === null || r.bucket === bucket));
+      return {
+        deliveries: rows.reduce((a, r) => a + r.d, 0),
+        transforms: rows.reduce((a, r) => a + r.x, 0),
+        // Not split by bucket: a job doesn't say which one it read.
+        video: data.video?.find((v) => v.day === day)?.s ?? 0,
+      };
+    });
+
+  const logs: ActLog[] | undefined = data?.deliveries.map((d, i) => {
+    const { transform, file } = splitDelivery(d.p);
+    return {
+      id: d.rid ?? `${d.t}-${i}`,
+      t: d.t,
+      status: d.s,
+      path: `/t/${d.p}`,
+      file,
+      transform,
+      kind: d.k,
+      bucket: nameOf(d.b),
+      cache: d.c ?? null,
+      size: d.z ?? null,
+      ms: d.ms ?? null,
+      ua: d.ua ?? null,
+      ref: d.ref ?? null,
+      rid: d.rid ?? null,
+      url: deliveryRoot ? `${deliveryRoot}${d.b ? `/b/${d.b}` : ""}/t/${d.p}` : null,
+    };
   });
 
-  const events: UsageEvent[] = (deliveries.data?.deliveries ?? []).map(
-    (delivery, index) => ({
-      id: `${delivery.t}-${index}`,
-      time: delivery.t,
-      status: delivery.s,
-      kind: delivery.k,
-      ...splitDelivery(delivery.p),
-    }),
-  );
-
-  const counts: UsageCount[] | undefined = deliveries.data?.counts?.map(
-    (count) => ({
-      time: count.t,
-      kind: count.k,
-      delivered: count.d,
-      failed: count.f,
-    }),
-  );
-
   return (
-    <div className="space-y-8">
-      <UsageDashboard
-        counts={counts}
-        events={events}
-        isError={deliveries.isError}
-        isLoading={deliveries.isLoading}
-        isRefreshing={deliveries.isFetching || jobs.isFetching}
-        limit={deliveries.data?.limit ?? Infinity}
-        onRefresh={() => {
-          deliveries.refetch();
-          jobs.refetch();
-        }}
-      />
-
-      <section className="space-y-3">
-        <div>
-          <h3 className="text-sm font-semibold">Video processing</h3>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            The latest transcodes this instance has run, with the time each
-            one took.
-          </p>
-        </div>
-        <UsageTable
-          id="video-jobs"
-          columns={JOB_COLUMNS}
-          empty="No video has been processed yet."
-          isError={jobs.isError}
-          isLoading={jobs.isLoading}
-          rowKey={(job) => job.id}
-          rows={jobs.data?.jobs ?? []}
-        />
-      </section>
-    </div>
+    <ActivityScreen
+      cloud={false}
+      days={days}
+      daysLoading={activity.isLoading}
+      daysError={activity.isError ? "Couldn't load the activity." : null}
+      onRetryDays={() => void activity.refetch()}
+      buckets={options}
+      bucket={bucket}
+      onBucket={setBucket}
+      logs={logs}
+      logsLoading={activity.isLoading}
+      logsError={activity.isError ? "Couldn't load the requests." : null}
+      onRetryLogs={() => void activity.refetch()}
+      limit={data?.limit ?? 500}
+      onOpenAsset={(l) => {
+        const id = data?.deliveries.find((d, i) => (d.rid ?? `${d.t}-${i}`) === l.id)?.b;
+        setBucketId(id || null);
+        router.push("/");
+      }}
+    />
   );
 }

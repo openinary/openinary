@@ -1,34 +1,31 @@
 "use client";
 
-import { ShellInset } from "@openinary/dashboard";
+import { Palette, Shell } from "@openinary/dashboard";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect } from "react";
 
-import { AppSidebar } from "@/components/sidebar/app-sidebar";
+import { AppSidebar, AppTopBar, UPLOADER_HREF, useSettingsGroups } from "@/components/sidebar/app-sidebar";
 import { useSession } from "@/lib/auth-client";
 
 /**
- * The sidebar and the sheet every dashboard route draws on, mounted once for
- * all of them: moving between pages, or the session and the data landing,
- * never swaps the shell for a look-alike. Each region inside draws its own
- * skeleton while its data loads.
+ * The sidebar and the frame every dashboard route draws in, mounted once for
+ * all of them, so moving between pages never swaps the shell.
  */
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-
   // The queue monitor is a bare debugging page, outside the shell.
   if (pathname.startsWith("/debug")) return children;
-
   return (
     <Suspense>
-      <Shell>{children}</Shell>
+      <Frame>{children}</Frame>
     </Suspense>
   );
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+function Frame({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { data: session, isPending } = useSession();
+  const groups = useSettingsGroups();
 
   // The middleware turns away requests without a session cookie; this
   // catches one that is there but no longer valid.
@@ -38,8 +35,10 @@ function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <AppSidebar />
-      <ShellInset>{children}</ShellInset>
+      <Shell sidebar={<AppSidebar />} top={<AppTopBar />}>
+        {children}
+      </Shell>
+      <Palette uploaderHref={UPLOADER_HREF} settings={groups.flatMap((g) => g.items)} />
     </>
   );
 }

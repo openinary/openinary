@@ -1,23 +1,22 @@
 "use client";
 
-import { useDocumentTitle } from "@openinary/dashboard";
-import {
-  FEATURES,
-  formatAmount,
-  formatPrice,
-  PLANS,
-  type PlanId,
-  planOf,
-  UPGRADE_PLAN,
-} from "@openinary/plans";
 import {
   Onboarding,
   type OnboardingAnswers,
   OnboardingBackdrop,
   type OnboardingPlan,
   type OnboardingStepId,
-  rememberOnboarded,
-} from "@openinary/ui";
+  useDocumentTitle,
+} from "@openinary/dashboard";
+import {
+  FEATURES,
+  formatGrant,
+  PLANS,
+  type PlanId,
+  planOf,
+  UPGRADE_PLAN,
+} from "@openinary/plans";
+import { rememberOnboarded } from "@openinary/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -51,50 +50,53 @@ function readResume(): Resume | undefined {
   }
 }
 
-// "Storage" reads "storage", "CDN requests" keeps its capitals.
-const lower = (label: string) =>
-  label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase());
+// Short enough for the plan step's comparison, still what the meter counts.
+const SPEC_LABEL: Record<(typeof FEATURES)[number]["id"], string> = {
+  storage_mb: "Storage",
+  image_transformations: "Image transforms",
+  video_processing_seconds: "Video processing",
+  cdn_requests: "CDN requests",
+};
 
-/** The plan step's two cards: Free, and the plan an upgrade attaches. */
+/** "$0.40" per "1k", "$0.05" per "GB / mo". */
+function priceSpec(feature: (typeof FEATURES)[number]) {
+  const { usd, per, perLabel } = feature.price as {
+    usd: number;
+    per: number;
+    perLabel?: string;
+  };
+  const unit =
+    perLabel?.replace(" / month", " / mo") ??
+    (per >= 1000 ? `${per / 1000}k` : String(per));
+  return { value: `$${usd.toFixed(2)}`, unit: `per ${unit}` };
+}
+
+/** The plan step's two plans: Free, and the plan an upgrade attaches. */
 function planCard(id: PlanId, paid: boolean): OnboardingPlan {
   const plan = PLANS[id];
   return {
     id,
     name: plan.name,
-    badge: plan.metered ? "Usage based" : undefined,
-    price: `$${plan.monthlyUsd}`,
-    priceNote: plan.metered ? "minimum usage / mo" : "forever",
-    note: paid
-      ? "Card required. Never blocked at a limit."
-      : "No card needed. Stops at the limits.",
+    note: plan.metered
+      ? `$${plan.monthlyUsd} / mo minimum, includes $${plan.creditUsd} of usage. Never blocked.`
+      : "$0, no card. Stops at the limits.",
     paid,
     current: false,
     cta: paid ? UPGRADE_PLAN.cta : "Continue on Free",
-    features: [
-      plan.seats === 1
-        ? "1 seat, just you"
-        : `${plan.seats} seats, you and ${plan.seats - 1} teammates`,
-      `${plan.buckets} ${plan.buckets === 1 ? "bucket" : "buckets"}`,
-      ...(plan.metered
-        ? [
-            `Includes $${plan.creditUsd} of usage every month`,
-            ...FEATURES.map(
-              (feature) => `${feature.label}: ${formatPrice(feature)}`,
-            ),
-            "After that, you only pay for extra usage",
-          ]
-        : FEATURES.map((feature) => {
-            const amount = `${formatAmount(feature, feature.free)} ${lower(feature.label)}`;
-            return feature.resets ? `${amount} / mo` : amount;
-          })),
+    specs: [
+      { label: "Seats", value: String(plan.seats) },
+      { label: "Buckets", value: String(plan.buckets) },
+      ...FEATURES.map((feature) => ({
+        label: SPEC_LABEL[feature.id],
+        ...(plan.metered
+          ? priceSpec(feature)
+          : { value: formatGrant(feature) }),
+      })),
     ],
   };
 }
 
 const PLAN_CARDS = [planCard("free", false), planCard(UPGRADE_PLAN.id, true)];
-
-const PAID = PLANS[UPGRADE_PLAN.id];
-const PLAN_NOTE = `${PLANS.free.name} costs nothing and stops at its limits. ${PAID.name} is $${PAID.monthlyUsd} minimum usage, $${PAID.creditUsd} of usage included every month, and you only pay for extra usage.`;
 
 /**
  * Covers the dashboard with the first-run questionnaire until the account has
@@ -212,15 +214,15 @@ export function OnboardingGate({ onboardedHint }: { onboardedHint: boolean }) {
     <Onboarding
       variant="cloud"
       user={user}
-      workspace={{ name: bucket.name }}
+      // The bucket made at sign up is "Main": offer "Ada's Workspace" instead.
+      workspace={{ name: bucket.name === "Main" ? undefined : bucket.name }}
       joining={
         joining && {
-          name: joining.name,
+          name: joining.name ?? "Workspace",
           detail: `You join as ${joining.role === "admin" ? "an admin" : "a member"}.`,
         }
       }
       plans={onFreePlan && !joining ? PLAN_CARDS : undefined}
-      planNote={PLAN_NOTE}
       preferredPlan={wantsPaidPlan() ? UPGRADE_PLAN.id : undefined}
       seatLimit={planOf(planId).seats}
       onMoreSeats={openSupport}

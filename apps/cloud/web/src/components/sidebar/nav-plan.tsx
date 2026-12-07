@@ -37,7 +37,7 @@ export function UsagePanel() {
   const { data } = useQuery(orpc.usage.get.queryOptions());
 
   return (
-    <Skeleton data={data} sample={SAMPLE_USAGE} label="Loading usage">
+    <Skeleton data={data} sample={SAMPLE_USAGE} id="sidebar-usage" label="Loading usage">
       {(data) => <UsageRows data={data} />}
     </Skeleton>
   );

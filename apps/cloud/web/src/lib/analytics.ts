@@ -1,5 +1,5 @@
 import type { DashboardAnalytics } from "@openinary/dashboard";
-import type { OnboardingStepId } from "@openinary/ui";
+import type { OnboardingStepId } from "@openinary/dashboard";
 import posthog from "posthog-js";
 
 /**
