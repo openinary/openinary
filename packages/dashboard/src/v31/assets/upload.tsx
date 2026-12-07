@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useDashboard } from "../../adapter";
 import { ROUTES } from "../nav";
 import { Modal } from "../overlays";
-import { Badge, Btn, cx, I, Meter } from "../primitives";
+import { Badge, Btn, cx, FileName, I, Meter } from "../primitives";
 
 export interface UploadItem {
   id: string;
@@ -195,9 +195,7 @@ function Row({ u, onRemove }: { u: UploadItem; onRemove: () => void }) {
         </span>
       )}
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div className="trunc" title={u.file.name}>
-          {u.file.name}
-        </div>
+        <FileName name={u.file.name} />
         <div style={{ fontSize: 12 }}>
           {u.status === "fail" ? (
             <span style={{ color: "var(--red)" }}>{u.error}</span>

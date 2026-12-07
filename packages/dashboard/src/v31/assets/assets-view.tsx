@@ -25,7 +25,7 @@ import { useDashboard } from "../../adapter";
 import { baseName, useDocumentTitle } from "../../hooks/use-document-title";
 import { ROUTES } from "../nav";
 import { Menu, MenuItem, MenuLabel, MenuSep } from "../overlays";
-import { Btn, cx, I, More, Seg, Spin } from "../primitives";
+import { Btn, cx, FileName, I, More, Seg, Spin } from "../primitives";
 import { useShellDetail } from "../shell";
 import { useViewport } from "../viewport";
 import { type Entry, describe, parentOf, useAssetActions } from "./actions";
@@ -780,7 +780,8 @@ export function AssetsView({
 
   /* ---------- body ---------- */
   const narrow = vp === "desktop" && !!asset;
-  const cols = narrow ? "16px minmax(0,2.4fr) 86px 104px 92px" : "16px minmax(0,2.4fr) 130px 96px 120px 92px";
+  // The actions column holds only the menu: the hover buttons float over the date (v31.css .alist .acts-cell .hov).
+  const cols = narrow ? "16px minmax(0,1fr) 64px 96px 22px" : "16px minmax(0,1fr) 104px 72px 116px 22px";
   const pick = <T,>(cells: T[]) => (narrow ? cells.filter((_, k) => k !== 2) : cells);
   const sortHead = (key: SortKey, label: string) => (
     <button
@@ -1000,7 +1001,7 @@ export function AssetsView({
                   <span className="tcheck" skullet-ignore="">{check(f)}</span>
                   <span className="tacts">{quick(f)}</span>
                   <span className="ovl" skullet-ignore="">
-                    <b className="trunc">{f.name}</b>
+                    <b><FileName name={f.name} /></b>
                     <span>{fmtSize(f.size)}</span>
                   </span>
                 </div>
@@ -1028,7 +1029,7 @@ export function AssetsView({
               {selecting && check(i)}
               {lead(i, true)}
               <span className="two">
-                <span className="trunc">{i.name}</span>
+                {i.kind === "folder" ? <span className="trunc">{i.name}</span> : <FileName name={i.name} />}
                 <span className="f trunc num">
                   {i.kind === "folder"
                     ? countOf(i.path) != null
@@ -1086,9 +1087,7 @@ export function AssetsView({
                 </span>,
                 <span key="n" className="as-cell">
                   {lead(i)}
-                  <span className="trunc" title={i.name}>
-                    {i.name}
-                  </span>
+                  {i.kind === "folder" ? <span className="trunc" title={i.name}>{i.name}</span> : <FileName name={i.name} />}
                 </span>,
                 <span key="t" className="as-cell">
                   <span className="mono f trunc">{i.kind === "folder" ? "Folder" : mimeOf(i.name)}</span>

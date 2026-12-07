@@ -343,3 +343,15 @@ export function Sk({ w, h = 10, r = 4 }: { w: number | string; h?: number; r?: n
     </span>
   );
 }
+
+/** A file name cut in the middle when it overflows, so its end and extension stay readable: "Q4-board…v5-legal.pdf". */
+export function FileName({ name, title = name }: { name: string; title?: string }) {
+  const chars = Array.from(name);
+  if (chars.length <= 16) return <span className="trunc" title={title}>{name}</span>;
+  return (
+    <span className="midtrunc" title={title}>
+      <span>{chars.slice(0, -12).join("")}</span>
+      <span>{chars.slice(-12).join("")}</span>
+    </span>
+  );
+}
