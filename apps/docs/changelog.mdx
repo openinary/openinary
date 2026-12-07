@@ -3,10 +3,43 @@ title: "Changelog"
 description: "New features, improvements, and fixes shipped in Openinary"
 ---
 
-<Update label="Unreleased" description="Unreleased" tags={["Feature"]}>
+<Update label="December 7, 2026" description="v0.11.0" tags={["Feature", "Improvement", "Fix"]}>
   ## New features
 
+**A new dashboard**, Rebuilt screen by screen, the same on self-hosted and Cloud. Home shows what needs a look, your deliveries over 30 days, the most delivered files and a feed of what your team did. Assets gets a right-click menu, drag and drop onto folders and breadcrumbs, ZIP downloads of files and folders, and a detail panel with the preview, the renditions and the file's details. Your data, settings and URLs don't change.
+
+**Dark mode**, On every screen, charts included. It follows your system, or pick it in the account menu.
+
+**Buckets in your own S3 storage**, Connect several S3-compatible buckets from **Settings › Buckets** or the API and switch between them in the breadcrumb. File them under environments such as Production and Staging. An API key can be limited to one bucket, and its presigned uploads stay in it.
+
+**Invite people with a link**, Admins invite from **Settings › Users** with a role, and get a link to hand over: there is no email to set up. The link is shown once and can be regenerated, which cancels the old one. An invited address that signs in with single sign-on gets the invitation's role.
+
+**Set up as a team**, Onboarding starts with "Just me" or "My team". The team path names your workspace, sets its logo, shows which single sign-on providers are configured and leads to **Settings › Users** to add people.
+
 **Postgres for several nodes, opt-in**, Set `DATABASE_URL=postgres://...` and several Openinary nodes share one database: accounts, roles, sessions, API keys, settings and the delivery log. Without it nothing changes: SQLite stays the default, in the same single container, with nothing to migrate. The schema is created at startup, safely when several nodes start together, and `DATABASE_POOL_MAX` sizes the connection pool. A copy script moves an existing SQLite instance over, passwords and API keys included, and leaves the SQLite file untouched so you can go back. Nodes never claim the same video job twice, and `VIDEO_MAX_CONCURRENT` caps each node on its own, but there are no leases yet: a job left by a crashed node waits up to two hours (the rest of the queue doesn't), and every node needs the same S3/R2 bucket. See [database](/configuration/database). Thanks to [pankajmyt](https://github.com/pankajmyt), building on the proposal by [tolstenko](https://github.com/tolstenko).
+
+## Improvements
+
+**Video jobs show their progress**, A running video job shows how far it has got, like `Running · 65%`. Thanks to [josh-lr](https://github.com/josh-lr).
+
+**Storage statistics on local disk**, Set `STORAGE_STATS_PATH=/app/data/stats.json` and the storage and cache statistics are kept on the instance's disk instead of being rewritten in your bucket every few seconds. On providers with a minimum storage duration, such as Wasabi, each overwrite was billed as deleted storage. Without the variable nothing changes. Thanks to [josh-lr](https://github.com/josh-lr).
+
+**`g_auto` keeps the subject in frame**, `g_auto` crops on salience, like `g_face`, instead of on the busiest region, so a person by a lake no longer gets cut in half at some widths. It's closer to how Cloudinary's `g_auto` frames, for migrated URLs. Thanks to [pankajmyt](https://github.com/pankajmyt).
+
+**Shared caches serve the right format**, Images whose format is picked from the browser (no `f_`, or `f_auto`) are sent with `Vary: Accept`, so nginx, Varnish or a CDN in front of your instance can't hand one browser's AVIF to another.
+
+## Bug fixes
+
+- **Videos can be seeked**, Originals answer range requests, so players can seek and fragmented MP4s show their full duration.
+- **A failed video stops spinning**, Once a video job has spent its retries, its URL answers 422 for 10 minutes instead of 202 forever.
+- **`x-api-key` works**, The self-hosted API now accepts `x-api-key` as well as `Authorization: Bearer`, as the dashboard says.
+- **`w_` above 1920 px**, Sources over 5 MB were capped at 1920 px even when the URL asked for more. The cap now applies only without `w_` or `h_`.
+- **Opening a file no longer freezes the tab**, A file name with two spaces in a row froze the browser tab.
+- **Security updates**, Dependencies flagged as critical were upgraded.
+
+## Upgrading
+
+The database updates itself at startup and only adds tables: there is nothing to run. Existing `g_auto` derivatives stay cached with their old crop until you purge them or the file changes.
 </Update>
 
 <Update label="November 25, 2026" description="v0.10.0" tags={["Feature", "Improvement", "Fix"]}>
