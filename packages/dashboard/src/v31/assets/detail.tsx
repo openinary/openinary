@@ -123,12 +123,8 @@ export function AssetDetail({ path, onClose }: { path: string; onClose: () => vo
       </div>
       <div className="tray nohead">
         <div className="tb stage as-stage">
-          {type === "video" && url ? (
-            // biome-ignore lint/a11y/useMediaCaption: user media, no captions to offer
-            <video key={path} src={url} poster={act.thumbOf(path, "video")} controls preload="none" playsInline />
-          ) : (
-            <Thumb key={path} src={act.thumbOf(path, type)} type={type} big />
-          )}
+          {/* The grid's and the list's own preview, videos included: a still, never a player. */}
+          <Thumb key={path} src={act.thumbOf(path, type)} type={type} big />
         </div>
       </div>
       <div className="as-title">

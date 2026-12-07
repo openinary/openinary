@@ -774,7 +774,7 @@ export function AssetsView({
       </span>
     ) : (
       <span className={cx("thumb as-tw", lg && "lg")}>
-        <Thumb src={thumbOf(i.path, i.type, "square")} type={i.type} />
+        <Thumb src={thumbOf(i.path, i.type)} type={i.type} />
       </span>
     );
 
