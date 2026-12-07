@@ -30,7 +30,7 @@ import {
 import { resolveStatusTarget } from "../cdn/overlay.js";
 import { recordBrowserRendition } from "../browser-renditions.js";
 import * as r2 from "../r2-storage.js";
-import { parseLevelList, parseList, storageFilePath } from "./params.js";
+import { parseLevelList, parseList, rawQuery, storageFilePath } from "./params.js";
 import { type App, type Ctx, mediaOf, tenantOf } from "./tenant.js";
 
 // A real webp thumbnail is a few to tens of KB - this just caps how much
@@ -64,7 +64,7 @@ export function storageRoutes(app: App): void {
 
   // Fixed sub-paths, registered before the generic "/storage/*" routes below.
   app.get("/storage/folder-summaries", async (c) => {
-    const paths = parseLevelList(c.req.query("paths"), FOLDER_SUMMARIES_MAX_PATHS);
+    const paths = parseLevelList(rawQuery(c.req.url, "paths"), FOLDER_SUMMARIES_MAX_PATHS);
     if (typeof paths === "string") return badRequest(c, paths);
     if (paths.length === 0) return c.json({ summaries: {} });
     try {
@@ -96,7 +96,7 @@ export function storageRoutes(app: App): void {
   // the key its dashboard previews ask for already in the transform cache?
   // Nothing else would ever backfill it.
   app.get("/storage/thumbnails-missing", async (c) => {
-    const requested = parseList(c.req.query("paths"), THUMBNAILS_MISSING_MAX_PATHS);
+    const requested = parseList(rawQuery(c.req.url, "paths"), THUMBNAILS_MISSING_MAX_PATHS);
     if (typeof requested === "string") return badRequest(c, requested);
     if (requested.length === 0) return c.json({ missing: [] });
     const tenantRoot = c.get("tenantRoot");
