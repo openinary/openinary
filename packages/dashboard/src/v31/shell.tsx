@@ -6,7 +6,7 @@
  * frame, optional detail panel); tablet and mobile put the frame alone on
  * screen and the sidebar in a drawer.
  */
-import { createContext, forwardRef, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createContext, forwardRef, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { useDashboard } from "../adapter";
 import { useHydrated } from "../hooks/use-hydrated";
@@ -67,6 +67,9 @@ export function Shell({
   }, []);
   // Following a link in the drawer closes it.
   useEffect(() => setNav(false), [pathname]);
+  const appRef = useRef<HTMLDivElement>(null);
+  const columns = `${folded ? "0px" : "216px"} minmax(0,1fr) ${detail ? "342px" : "0"}`;
+  useSteadyGrids(appRef, columns, vp);
   const setFolded = (f: boolean) => {
     setFoldedState(f);
     localStorage.setItem(FOLD_KEY, f ? "1" : "0");
@@ -111,8 +114,9 @@ export function Shell({
     <ShellContext.Provider value={ctx}>
       <ShellDetailContext.Provider value={setPageDetail}>
       <div
+        ref={appRef}
         className={cx("app", anim && "v31-anim")}
-        style={{ gridTemplateColumns: `${folded ? "0px" : "216px"} minmax(0,1fr) ${detail ? "342px" : "0"}` }}
+        style={{ gridTemplateColumns: columns }}
       >
         <div className="v31-sidewrap" inert={folded || undefined}>
           {sidebar}
@@ -530,4 +534,127 @@ export function SidebarNotice({
       {action}
     </div>
   );
+}
+
+/**
+ * While the sidebar or the detail column slides, the frame's width moves every
+ * frame, and an auto-fill grid in it (the asset tiles, the folders) would
+ * change its column count partway through: tiles jump to another row and
+ * change size in one frame. So when the slide starts, each grid takes its final
+ * layout at once, frozen in pixels, and every tile glides there from where it
+ * was (FLIP: transform only), on the slide's own curve and duration; a tile
+ * changing rows travels under the others. The grid's height follows the same
+ * way, so what sits below it does not jump. Released when the slide ends,
+ * where auto-fill lands on that same layout.
+ *
+ * Started in a layout effect, before the first frame is painted: the
+ * transitionrun event can arrive a frame late, once the grid has already
+ * reflowed at the moving width.
+ */
+function useSteadyGrids(appRef: React.RefObject<HTMLDivElement | null>, columns: string, vp: string) {
+  const prev = useRef(columns);
+  const held = useRef<{ g: HTMLElement; anims: Animation[] }[]>([]);
+  const release = useCallback(() => {
+    for (const { g, anims } of held.current) {
+      for (const a of anims) a.cancel();
+      g.style.gridTemplateColumns = "";
+      g.style.alignContent = "";
+      g.style.height = "";
+    }
+    held.current = [];
+    const frame = appRef.current?.querySelector<HTMLElement>("main.frame");
+    if (frame) frame.style.overflowX = "";
+  }, [appRef]);
+
+  useLayoutEffect(() => {
+    const from = prev.current;
+    prev.current = columns;
+    const app = appRef.current;
+    if (!app || from === columns) return;
+    release();
+    const cs = getComputedStyle(app);
+    const duration = Number.parseFloat(cs.transitionDuration) * 1000;
+    if (!app.classList.contains("v31-anim") || !duration) return;
+    const px = (track: string | undefined) => Number.parseFloat(track ?? "") || 0;
+    // Side columns, before and after; the middle one is the frame.
+    const a = from.split(" ");
+    const b = columns.split(" ");
+    const delta = px(b[0]) + px(b.at(-1)) - (px(a[0]) + px(a.at(-1)));
+    if (!delta) return;
+    const timing = { duration, easing: cs.transitionTimingFunction };
+    // Growing, the final grid is wider than the frame until the slide ends:
+    // no scrollbar for that moment.
+    const frame = app.querySelector<HTMLElement>("main.frame");
+    if (frame && delta < 0) frame.style.overflowX = "hidden";
+    // Every grid is measured before any changes: changing one moves the
+    // ones below it.
+    const grids = [...app.querySelectorAll<HTMLElement>("main .agrid, main .fgrid")]
+      .filter((g) => g.offsetWidth) // not laid out: a hidden copy
+      .map((g) => ({
+        g,
+        // The frame is zoomed: rects are screen pixels, styles CSS pixels.
+        zoom: g.getBoundingClientRect().width / g.offsetWidth || 1,
+        width: g.offsetWidth,
+        h0: g.offsetHeight,
+        first: [...g.children].map((t) => t.getBoundingClientRect()),
+      }));
+    const moved = grids.flatMap(({ g, zoom, width, h0, first }) => {
+      // Lay it out at its final width, and keep exactly those tracks.
+      g.style.width = `${width - delta / zoom}px`;
+      const tracks = getComputedStyle(g).gridTemplateColumns;
+      g.style.width = "";
+      if (tracks.includes("(")) return [];
+      g.style.gridTemplateColumns = tracks;
+      // Its height is animated below: rows stay at the top, not stretched,
+      // and it keeps its current height until then, so nothing under it moves.
+      g.style.alignContent = "start";
+      const h1 = g.offsetHeight;
+      g.style.height = `${h0}px`;
+      return [{ g, zoom, h0, h1, first }];
+    });
+    for (const { g, zoom, h0, h1, first } of moved) {
+      const anims: Animation[] = [];
+      [...g.children].forEach((child, i) => {
+        const t = child as HTMLElement;
+        const r0 = first[i];
+        const r1 = t.getBoundingClientRect();
+        if (!r0?.width || !r1.width || !r1.height) return;
+        const dx = (r0.left - r1.left) / zoom;
+        const dy = (r0.top - r1.top) / zoom;
+        // Two scales: a tile with a label under its picture is not square.
+        const sx = r0.width / r1.width;
+        const sy = r0.height / r1.height;
+        if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(sx - 1) < 0.002 && Math.abs(sy - 1) < 0.002) return;
+        // A tile changing rows travels under the others rather than over them.
+        const z = Math.abs(dy) > r1.height / zoom / 2 ? 0 : 1;
+        anims.push(
+          t.animate(
+            [
+              { transformOrigin: "0 0", transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, zIndex: z },
+              { transformOrigin: "0 0", transform: "none", zIndex: z },
+            ],
+            timing,
+          ),
+        );
+      });
+      // Forwards: it holds the final height until the release clears both.
+      if (h0 !== h1) anims.push(g.animate([{ height: `${h0}px` }, { height: `${h1}px` }], { ...timing, fill: "forwards" }));
+      held.current.push({ g, anims });
+    }
+  }, [appRef, columns, release]);
+
+  useEffect(() => {
+    const app = appRef.current;
+    if (!app) return;
+    const onEnd = (e: TransitionEvent) => {
+      if (e.target === app && e.propertyName === "grid-template-columns") release();
+    };
+    // Not transitioncancel: a slide cut short by the next one has already
+    // been replaced by that one's hold, which this would undo.
+    app.addEventListener("transitionend", onEnd);
+    return () => {
+      release();
+      app.removeEventListener("transitionend", onEnd);
+    };
+  }, [appRef, vp, release]);
 }
