@@ -8,6 +8,8 @@
 #
 # Usage (from the repo root, Docker running):
 #   scripts/preprod-cloud.sh data      # refresh the data from prod (DB + files)
+#   scripts/preprod-cloud.sh files     # only copy the files missing from preprod
+#   scripts/preprod-cloud.sh reseal    # external buckets readable by preprod (part of data)
 #   scripts/preprod-cloud.sh deploy    # deploy this checkout to preprod (secrets included)
 #   scripts/preprod-cloud.sh secrets   # only update the secrets (after editing .env.preprod)
 #   scripts/preprod-cloud.sh all       # data, then deploy (first run)
@@ -46,38 +48,66 @@ neon() {
   command npx --yes neonctl@2 "$@" --project-id "$NEON_PROJECT_ID"
 }
 
-data() {
+database() {
   echo "== Database: Neon branch $NEON_BRANCH from prod"
   if neon branches get "$NEON_BRANCH" >/dev/null 2>&1; then
     neon branches reset "$NEON_BRANCH" --parent
   else
     neon branches create --name "$NEON_BRANCH"
   fi
+}
 
+files() {
   echo "== Files: $PROD_BUCKET -> $PREPROD_BUCKET (prod is only read)"
   local s3=(--endpoint-url "$(val "$SERVER/.env" R2_ENDPOINT)" --region auto)
   export AWS_ACCESS_KEY_ID="$(val "$SERVER/.env" R2_ACCESS_KEY_ID)"
   export AWS_SECRET_ACCESS_KEY="$(val "$SERVER/.env" R2_SECRET_ACCESS_KEY)"
-  # metadata-directive: the default also copies tags, and R2 answers
-  # NotImplemented to GetObjectTagging, which fails every multipart copy.
-  aws s3 sync "s3://$PROD_BUCKET" "s3://$PREPROD_BUCKET" --delete --only-show-errors \
-    --copy-props metadata-directive "${s3[@]}"
-  # sync skips empty "folder/" marker objects: they are the empty folders.
-  aws s3api list-objects-v2 --bucket "$PROD_BUCKET" "${s3[@]}" \
-    --query "Contents[?ends_with(Key, '/')].Key" --output text | tr '\t' '\n' | grep -v '^None$' |
-    while read -r key; do
-      [ -n "$key" ] && aws s3api put-object --bucket "$PREPROD_BUCKET" --key "$key" "${s3[@]}" >/dev/null
-    done
+  # Object by object rather than `aws s3 sync`: R2 answers NotImplemented to
+  # the tagging header sync sends on every copy. copy-object keeps the
+  # metadata, and the list includes the empty "folder/" marker objects.
+  # ponytail: keys already in preprod are skipped, not re-copied: fine while
+  # stored files never change in place; reset the bucket if that changes.
+  keys() { aws s3api list-objects-v2 --bucket "$1" "${s3[@]}" --query 'Contents[].Key' --output text |
+    tr '\t' '\n' | grep -v '^None$' | LC_ALL=C sort || true; }
+  local prod_keys preprod_keys; prod_keys="$(mktemp)"; preprod_keys="$(mktemp)"
+  keys "$PROD_BUCKET" >"$prod_keys"; keys "$PREPROD_BUCKET" >"$preprod_keys"
+  LC_ALL=C comm -13 "$prod_keys" "$preprod_keys" | tr '\n' '\0' |
+    xargs -0 -n 1 -P 16 sh -c 'aws s3api delete-object --bucket "$1" --key "$3" --endpoint-url "$2" --region auto >/dev/null' _ \
+      "$PREPROD_BUCKET" "${s3[1]}"
+  echo "$(LC_ALL=C comm -23 "$prod_keys" "$preprod_keys" | wc -l | tr -d ' ') files to copy"
+  LC_ALL=C comm -23 "$prod_keys" "$preprod_keys" | tr '\n' '\0' |
+    xargs -0 -n 1 -P 16 sh -c 'aws s3api copy-object --copy-source "$1/$4" --bucket "$2" --key "$4" \
+      --endpoint-url "$3" --region auto >/dev/null' _ "$PROD_BUCKET" "$PREPROD_BUCKET" "${s3[1]}"
+  rm -f "$prod_keys" "$preprod_keys"
   echo "Data refreshed."
 }
 
-secrets_json() {
+ensure_preprod_env() {
   if [ ! -f "$PREPROD_ENV" ]; then
     # Its own auth secret: prod sessions copied with the DB stay unusable here.
     printf 'BETTER_AUTH_SECRET=%s\n# Optional: CLOUDFLARE_EMAIL_TOKEN=... to receive sign-in codes by email.\n# Without it the code is printed in `wrangler tail --env preprod` (run in apps/cloud/server).\n' \
       "$(openssl rand -hex 32)" >"$PREPROD_ENV"
     echo "Created $PREPROD_ENV" >&2
   fi
+}
+
+# External buckets' keys are sealed with the prod auth secret (apps/cloud/server/.env
+# holds it); preprod has its own, so they are sealed again for it and published
+# in preprod's KV. See apps/cloud/server/scripts/preprod-reseal.ts.
+reseal() {
+  echo "== External buckets: keys sealed again for preprod"
+  ensure_preprod_env
+  local file; file="$(mktemp)"; trap 'rm -f "$file"' RETURN
+  (cd "$SERVER" &&
+    DATABASE_URL="$(neon connection-string "$NEON_BRANCH" --pooled)" \
+    PROD_SECRET="$(val .env BETTER_AUTH_SECRET)" \
+    PREPROD_SECRET="$(val "$PREPROD_ENV" BETTER_AUTH_SECRET)" \
+      command npx --no tsx scripts/preprod-reseal.ts) >"$file"
+  wrangler "$SERVER" kv bulk put "$file" --binding BUCKET_OWNERS --env preprod --remote
+}
+
+secrets_json() {
+  ensure_preprod_env
   local db account
   db="$(neon connection-string "$NEON_BRANCH" --pooled)"
   account="$(wrangler "$SERVER" whoami 2>/dev/null | grep -oE '[0-9a-f]{32}' | head -1)"
@@ -85,7 +115,8 @@ secrets_json() {
     AUTH="$(val "$PREPROD_ENV" BETTER_AUTH_SECRET)" \
     MAIL="$(val "$PREPROD_ENV" CLOUDFLARE_EMAIL_TOKEN)" \
     AUTUMN="$(val "$SERVER/.env" AUTUMN_SECRET_KEY)" \
-    ADMIN_ID="$(val "$SERVER/.env" ADMIN_USER_ID)" \
+    ADMIN_ID="$(val "$PREPROD_ENV" ADMIN_USER_ID || true)" \
+    PROD_ADMIN_ID="$(val "$SERVER/.env" ADMIN_USER_ID)" \
     R2_ID="$(val "$SERVER/.env" R2_ACCESS_KEY_ID)" \
     R2_KEY="$(val "$SERVER/.env" R2_SECRET_ACCESS_KEY)" \
     R2_URL="$(val "$SERVER/.env" R2_ENDPOINT)" \
@@ -99,7 +130,9 @@ secrets_json() {
       };
       if (e.MAIL) s.CLOUDFLARE_EMAIL_TOKEN = e.MAIL;
       // The prod admin account exists in the copied data: same id, same panel.
-      if (e.ADMIN_ID) s.ADMIN_USER_ID = e.ADMIN_ID;
+      // .env.preprod can name others (ADMIN_USER_ID=id1,id2), e.g. a test admin.
+      const admins = e.ADMIN_ID || e.PROD_ADMIN_ID;
+      if (admins) s.ADMIN_USER_ID = admins;
       process.stdout.write(JSON.stringify(s));
     '
 }
@@ -131,9 +164,11 @@ deploy() {
 }
 
 case "${1:-}" in
-  data) data ;;
+  data) database && reseal && files ;;
+  reseal) reseal ;;
+  files) files ;;
   secrets) secrets ;;
   deploy) deploy ;;
-  all) data && deploy ;;
-  *) sed -n '2,13p' "$0"; exit 1 ;;
+  all) database && reseal && files && deploy ;;
+  *) sed -n '2,15p' "$0"; exit 1 ;;
 esac

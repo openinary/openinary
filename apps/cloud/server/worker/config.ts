@@ -93,14 +93,15 @@ export const dashboardUrl = {
 export const planSettingsUrl = DASHBOARD_ORIGIN ? `${DASHBOARD_ORIGIN}/?settings=plan` : undefined;
 
 /**
- * The single account allowed into the admin panel: a Worker secret, because
- * this repo is public and that id is the only thing standing between a
- * signed-in customer and the admin surface. Unset refuses everyone.
+ * The accounts allowed into the admin panel (comma separated, one in prod):
+ * a Worker secret, because this repo is public and those ids are the only
+ * thing standing between a signed-in customer and the admin surface. Unset
+ * leaves [""], which no row can match, so everyone is refused.
  */
-export const ADMIN_USER_ID = env.ADMIN_USER_ID ?? "";
+export const ADMIN_USER_IDS = (env.ADMIN_USER_ID ?? "").split(",").map((id) => id.trim());
 
 export function isAdmin(userId: string | undefined): boolean {
-  return ADMIN_USER_ID !== "" && userId === ADMIN_USER_ID;
+  return !!userId && ADMIN_USER_IDS.includes(userId);
 }
 
 /**
