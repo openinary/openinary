@@ -98,7 +98,7 @@ export const planSettingsUrl = DASHBOARD_ORIGIN ? `${DASHBOARD_ORIGIN}/?settings
  * thing standing between a signed-in customer and the admin surface. Unset
  * leaves [""], which no row can match, so everyone is refused.
  */
-export const ADMIN_USER_IDS = (env.ADMIN_USER_ID ?? "").split(",").map((id) => id.trim());
+export const ADMIN_USER_IDS = (env.ADMIN_USER_ID ?? "").split(",").map((id: string) => id.trim());
 
 export function isAdmin(userId: string | undefined): boolean {
   return !!userId && ADMIN_USER_IDS.includes(userId);
