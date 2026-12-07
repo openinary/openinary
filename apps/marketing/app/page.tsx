@@ -209,7 +209,8 @@ export default function Home() {
           <div aria-hidden className="pointer-events-none absolute top-[20%] left-1/2 -z-10 h-[36.7%] w-[141.7%] -translate-x-1/2 -translate-y-1/2 rotate-[8deg] rounded-[50%] bg-brand-600/30 blur-[40px]" />
           <div aria-hidden className="pointer-events-none absolute top-[20%] left-1/2 -z-10 h-[8.3%] w-[125%] -translate-x-1/2 -translate-y-1/2 rotate-[8deg] rounded-[50%] bg-brand-300/25 blur-[17px]" />
           <div className="absolute inset-x-[4%] top-[8%] bottom-0 overflow-hidden rounded-t-xl bg-page shadow-[0_8px_24px_-8px_rgb(0_0_0/0.3)]">
-            <DashboardShot page="buckets" />
+            {/* Mobile: zoomed on the top left so the table reads and fills the frame. */}
+            <DashboardShot page="buckets" className="aspect-auto h-full bg-[length:175%_auto] bg-left-top sm:aspect-[2400/1500] sm:h-auto sm:bg-cover sm:bg-top" />
             <div aria-hidden className="pointer-events-none absolute inset-0 rounded-t-xl ring-[0.5px] ring-hair ring-inset" />
           </div>
         </div>

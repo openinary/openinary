@@ -38,23 +38,23 @@ A first account created through `/setup` or `OPENINARY_ADMIN_*` skips the email 
 Once the first account exists, nobody can sign up with a password. New people get in one of two ways:
 
 - **Through SSO.** The first time someone signs in with a configured provider, an account is created with `AUTH_DEFAULT_ROLE` (`viewer` unless you change it), or admin if their address is in `AUTH_ADMIN_EMAILS`. The [email domain allowlist](#limit-sign-in-to-your-domains) decides who may.
-- **By an admin.** Go to **Settings → Users** to add someone (**Add user**), change their role, suspend them or remove them.
+- **By an admin.** Go to **Settings → Members** and choose **Invite people**: each person gets a link to create their account, shown once for you to send them. The same page changes roles, suspends or removes people.
 
 <Frame>
   <img
-    alt="The Add user dialog: name, email, password and role"
-    src="/docs/images/self-hosted/add-user-light.webp"
-    className="mx-auto w-full max-w-[440px] dark:hidden"
+    alt="The Invite people dialog: email addresses and role"
+    src="/docs/images/self-hosted/invite-people-light.webp"
+    className="mx-auto w-full max-w-[480px] dark:hidden"
   />
   <img
-    alt="The Add user dialog: name, email, password and role"
-    src="/docs/images/self-hosted/add-user-dark.webp"
-    className="mx-auto hidden w-full max-w-[440px] dark:block"
+    alt="The Invite people dialog: email addresses and role"
+    src="/docs/images/self-hosted/invite-people-dark.webp"
+    className="mx-auto hidden w-full max-w-[480px] dark:block"
   />
 </Frame>
 
 
-Promote people in **Settings → Users** after their first sign-in, or set `AUTH_DEFAULT_ROLE=member` if everyone who can sign in should be able to upload.
+Promote people in **Settings → Members** after their first sign-in, or set `AUTH_DEFAULT_ROLE=member` if everyone who can sign in should be able to upload.
 
 <Warning>
   With a provider whose sign-up is open to anyone, such as a Google OAuth app
@@ -292,7 +292,7 @@ Before v0.10.0 an instance allowed exactly one account. On upgrade, that account
 
 An admin from before the upgrade doesn't see the first-run setup, so if your workspace was never named, set its name and logo in **Settings → Workspace**.
 
-To bring your team in, either add them from **Settings → Users** or configure a provider. If you sign in with SSO using the same verified email as your existing account, it is linked to that account rather than creating a new one.
+To bring your team in, either invite them from **Settings → Members** or configure a provider. If you sign in with SSO using the same verified email as your existing account, it is linked to that account rather than creating a new one.
 
 ## Troubleshooting
 
@@ -304,7 +304,7 @@ To bring your team in, either add them from **Settings → Users** or configure 
 
 **"Your identity provider didn't confirm your email address belongs to an allowed organisation."** With an allowlist, the provider didn't mark the email as verified, or, for Google, the account is a personal one without a matching Workspace `hd`. Sign in with the work account. For a provider that never sends `email_verified` but owns all its addresses, set `AUTH_<ID>_TRUST_EMAIL=true`.
 
-**"Your account has been suspended on this instance."** An admin can restore it in **Settings → Users**.
+**"Your account has been suspended on this instance."** An admin can restore it in **Settings → Members**.
 
 **"Your account no longer has access to this instance."** The account exists, but its email domain is no longer in `AUTH_ALLOWED_EMAIL_DOMAINS`.
 
