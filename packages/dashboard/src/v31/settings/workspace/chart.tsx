@@ -72,7 +72,7 @@ export function BarChart({
       </div>
       {empty && (
         <div className="ws-chart-empty">
-          <span className="badge" style={{ background: "#fff" }}>
+          <span className="badge" style={{ background: "var(--card)" }}>
             {empty}
           </span>
         </div>
