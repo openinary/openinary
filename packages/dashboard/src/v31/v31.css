@@ -849,7 +849,8 @@ html[data-tl-drag=resize] *{cursor:ew-resize!important}
 .au-btn.pri{border-color:var(--acc2)}
 .au-ic,.au-ic svg{width:14px;height:14px}
 .au-ic .i{width:13px;height:13px}
-.au-last{right:10px;height:17px;line-height:15px;padding:0 5px;border-radius:4px;background:var(--acc-bg);border-color:var(--acc-line);color:var(--acc2);font-size:11px}
+.au-in > span.au-last{top:50%;display:flex;line-height:1} /* else the field span rule (line-height 20px) sinks the label */
+.au-last{right:10px;height:17px;display:inline-flex;align-items:center;line-height:1;padding:0 5px;border-radius:4px;background:var(--acc-bg);border-color:var(--acc-line);color:var(--acc2);font-size:11px}
 .au-or{margin:16px 0}
 .au-row{margin-top:14px}
 .au-otps{gap:6px}

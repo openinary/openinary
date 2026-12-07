@@ -31,6 +31,7 @@ import { useState } from "react";
 import { Skeleton } from "skullet/react";
 
 import { useBucketSwitch } from "@/components/sidebar/bucket-switch-context";
+import { ReleaseNotice } from "./release-notice";
 import { UpgradeCard } from "@/components/sidebar/upgrade-card";
 import { openSupport } from "@/components/support";
 import { useAccount } from "@/hooks/use-account";
@@ -112,7 +113,12 @@ export function AppSidebar() {
     <SidebarApp
       brand={<img src="/icon.svg" alt="" width={16} height={16} />}
       onSearch={openQuickActions}
-      notice={<UpgradeCard />}
+      notice={
+        <>
+          <ReleaseNotice />
+          <UpgradeCard />
+        </>
+      }
       footer={
         <>
           <NavLink href={DOCS_SITE_URL} icon="docs" external>
