@@ -17,16 +17,22 @@ function current(): string | null {
   return stack[i]?.title ?? null;
 }
 
+// document.title reads back with its ASCII whitespace collapsed and trimmed
+// (a no-break space stays, hence not \s). Compared raw, a file named
+// "a  b.mp4" never matches, and the observer below rewrote the title forever:
+// the tab froze on opening such a file.
+const same = (title: string) => document.title === title.replace(/[\t\n\f\r ]+/g, " ").replace(/^ | $/g, "");
+
 function apply() {
   fallback ??= document.title;
   const title = current() ?? fallback;
-  if (document.title !== title) document.title = title;
+  if (!same(title)) document.title = title;
   // Next swaps its metadata <title> on every client navigation, after the new
   // page's effects ran, which would put the layout's title back over ours.
   // Only while a page holds a title: otherwise Next's (the 404's) stands.
   observer ??= new MutationObserver(() => {
     const title = current();
-    if (title && document.title !== title) document.title = title;
+    if (title && !same(title)) document.title = title;
   });
   observer.observe(document.head, { childList: true, subtree: true, characterData: true });
 }
