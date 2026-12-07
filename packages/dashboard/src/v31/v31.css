@@ -593,7 +593,7 @@ html[data-tl-drag=resize] *{cursor:ew-resize!important}
 .tl-sel .hd i{width:2px;height:14px;border-radius:1px;background:rgb(255 255 255 / .9)}
 .tl-head{top:-20px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink);border-radius:1px;z-index:3;box-shadow:none}
 .tl-head::before{display:none}
-.tl-head span{pointer-events:auto;cursor:grab;position:absolute;top:0;left:1px;transform:translateX(-50%);height:17px;padding:0 5px;border-radius:4px;background:var(--ink);color:#fff;font-size:10.5px;line-height:17px;white-space:nowrap}
+.tl-head span{pointer-events:auto;cursor:grab;position:absolute;top:0;left:1px;transform:translateX(-50%);height:17px;padding:0 5px;border-radius:4px;background:var(--ink);color:var(--card);font-size:10.5px;line-height:17px;white-space:nowrap}
 
 /* Form alignment (Florian, 2026-12-03). An icon button inside a 28 px field sits with the same 3 px inset on top, bottom and right.
    Segments next to buttons in a toolbar take the toolbar height, so a row of controls shares one height. */
