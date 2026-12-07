@@ -142,7 +142,7 @@ export function VideosPage() {
           const zb = z.ok ? ((await z.json()) as { size?: number }) : null;
           return { kind: "ready", size: zb?.size ?? null };
         }
-        if (b.status === "failed") return { kind: "failed", error: b.error ?? "Processing failed" };
+        if (b.status === "error") return { kind: "failed", error: b.error ?? "Processing failed" };
         return { kind: "processing", progress: b.progress ?? 0 };
       },
       refetchInterval: (q: { state: { data?: RendStatus } }) => (q.state.data?.kind === "processing" ? 2500 : false),

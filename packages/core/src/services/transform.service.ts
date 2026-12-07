@@ -17,7 +17,7 @@ import {
 } from "./transform-steps";
 import { stageSource, type StagedSource } from "../utils/stage-source";
 import { TRANSFORMATION_PRIORITY } from "../utils/video/config";
-import { processingBody, processingHeaders } from "../eta";
+import { processingBody, processingHeaders, videoFailedResponse, videoFailureRetryIn } from "../eta";
 import {
   contentTypeForFormat,
   determineOutputFormat,
@@ -60,8 +60,9 @@ export interface TransformRequest {
  * - cache: a derivative rendered earlier
  * - transformed: rendered during this request
  * - queued: a video transcode handed to the job queue (202)
+ * - failed: a video transcode that failed for good, cooling down (422)
  */
-export type TransformOutcome = "original" | "cache" | "transformed" | "queued";
+export type TransformOutcome = "original" | "cache" | "transformed" | "queued" | "failed";
 
 export interface TransformMedia {
   kind: "media";
@@ -344,6 +345,27 @@ export class TransformService {
         await this.queue.resetJob(job.id);
         job = { ...job, status: "pending" };
       }
+    }
+
+    const retryIn = videoFailureRetryIn(
+      job && {
+        status: job.status,
+        completedAt: job.completed_at,
+        retryCount: job.retry_count,
+        maxRetries: job.max_retries,
+      },
+      Date.now(),
+    );
+    if (retryIn !== null) {
+      const failed = videoFailedResponse(retryIn);
+      return {
+        kind: "media",
+        buffer: Buffer.from(JSON.stringify(failed.body)),
+        contentType: "application/json",
+        status: failed.status,
+        outcome: "failed",
+        headers: failed.headers,
+      };
     }
 
     if (!job || job.status === "error" || job.status === "pending") {

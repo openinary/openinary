@@ -8,7 +8,9 @@ import {
   expectedVideoJob,
   queueWait,
   summarizeVideoSamples,
+  VIDEO_FAILURE_COOLDOWN_MS,
   videoCodecFamily,
+  videoFailureRetryIn,
 } from "./eta";
 
 test("trim parameters shorten the expected output like applyTrimming does", () => {
@@ -97,4 +99,15 @@ test("an image already in flight only waits for what is left", () => {
   assert.equal(fresh.estimatedSeconds, 3);
   assert.equal(halfway.estimatedSeconds, 1);
   assert.equal(estimateImage({ transform: [1, 2], wake: [5, 10] }).phase, "waking");
+});
+
+test("a video job that failed for good cools down, then may run again", () => {
+  const failed = { status: "error", completedAt: 1_000_000, retryCount: 3, maxRetries: 3 };
+  assert.equal(videoFailureRetryIn(failed, 1_000_000), VIDEO_FAILURE_COOLDOWN_MS / 1000);
+  assert.equal(videoFailureRetryIn(failed, 1_000_000 + VIDEO_FAILURE_COOLDOWN_MS - 1500), 2);
+  assert.equal(videoFailureRetryIn(failed, 1_000_000 + VIDEO_FAILURE_COOLDOWN_MS), null);
+  // Retries left: the worker is about to put it back to pending.
+  assert.equal(videoFailureRetryIn({ ...failed, retryCount: 1 }, 1_000_000), null);
+  assert.equal(videoFailureRetryIn({ ...failed, status: "processing" }, 1_000_000), null);
+  assert.equal(videoFailureRetryIn(null, 1_000_000), null);
 });
