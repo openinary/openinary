@@ -27,11 +27,24 @@ export async function generateVideoThumbnail(
     const videoTrack = await input.getPrimaryVideoTrack();
     if (!videoTrack || !(await videoTrack.canDecode())) return null;
     const duration = await videoTrack.computeDuration();
-    const sink = new VideoSampleSink(videoTrack);
-    const sample = await sink.getSample(
-      Math.min(THUMB_TIMESTAMP_SECONDS, duration / 2),
-    );
-    if (!sample) return null;
+    // Some files carry packets that no decoder accepts (the browser's own
+    // player fails at the same spot): an earlier frame then, rather than no
+    // preview at all. A fresh sink per try, since a failed decode closes it.
+    let sample = null;
+    let failure: unknown = null;
+    for (const at of [Math.min(THUMB_TIMESTAMP_SECONDS, duration / 2), 1, 0]) {
+      if (at > duration) continue;
+      try {
+        sample = await new VideoSampleSink(videoTrack).getSample(at);
+        if (sample) break;
+      } catch (error) {
+        failure = error;
+      }
+    }
+    if (!sample) {
+      if (failure) throw failure;
+      return null;
+    }
     try {
       const paint = (ctx: OffscreenCanvasRenderingContext2D) =>
         sample.drawWithFit(ctx, { fit: "cover" });
