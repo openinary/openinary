@@ -19,7 +19,7 @@ import { UploadModal, useUploads } from "../assets/upload";
 import { ROUTES } from "../nav";
 import { docs, PageHead, Thumb } from "../playgrounds/common";
 import { FWLOGO } from "../playgrounds/integrate";
-import { Avatar, Btn, cx, I, Meter, Sec, Sk } from "../primitives";
+import { Avatar, Btn, cx, FileName, I, Meter, Sec, Sk } from "../primitives";
 import { AgentLogo, copyWithToast } from "../settings/mcp/agents";
 import { useViewport } from "../viewport";
 import { DayChart } from "./chart";
@@ -650,9 +650,7 @@ export function HomePage({
                   <I n="file" s="xs" />
                 </span>
               )}
-              <span className="trunc" title={f.path}>
-                {f.name}
-              </span>
+              <FileName name={f.name} title={f.path} />
             </span>
             <span className="r">
               <span className="q num">{ago(Date.parse(f.mtime))}</span>

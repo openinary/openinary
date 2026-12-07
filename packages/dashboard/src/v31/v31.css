@@ -46,6 +46,7 @@ a{color:inherit;text-decoration:none}
 .mono{font-family:var(--mono);font-size:11px;letter-spacing:0}
 .q{color:var(--ink2)} .f{color:var(--ink3)} .num{font-variant-numeric:tabular-nums}
 .nowrap{white-space:nowrap} .trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.midtrunc{display:flex;min-width:0;white-space:pre} .midtrunc > *{overflow:hidden;text-overflow:ellipsis} .midtrunc > :first-child{min-width:2.6em} .midtrunc > :last-child{flex:none;max-width:calc(100% - 2.6em)}
 
 /* icons: CSS masks, 16px */
 .i{width:16px;height:16px;flex:none;display:inline-block;background:currentColor;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}
@@ -423,7 +424,7 @@ button.chip{cursor:pointer}
 .tacts .hov{background:var(--card);border-radius:7px;padding:1px;box-shadow:0 1px 3px rgb(0 0 0 / .18)}
 .tacts .btn.ic.sm{width:24px;height:24px}
 .ovl{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-end;gap:8px;padding:26px 9px 7px;background:linear-gradient(transparent,rgb(0 0 0 / .62));color:#fff;font-size:12px;opacity:0;transition:opacity .12s}
-.ovl b{font-weight:500;flex:1;min-width:0} .ovl span{opacity:.8;font-variant-numeric:tabular-nums}
+.ovl b{font-weight:500;flex:1;min-width:0} .ovl > span{opacity:.8;font-variant-numeric:tabular-nums}
 .atb:hover .ovl,.atb.hover .ovl{opacity:1}
 .atb:hover .vdur,.atb.hover .vdur{opacity:0}
 .at .nm{padding:6px 2px 0;font-size:12px;color:var(--ink)}
@@ -508,6 +509,9 @@ button.chip{cursor:pointer;font:inherit;font-size:12px}
 .lv3 .tr{min-height:32px;padding-top:2px;padding-bottom:2px}
 .lv3 .thumb,.lv3 .ficon{width:20px;height:20px;border-radius:5px}
 .lv3 .tr .acts-cell .btn.ic.sm,.lv3 .more{width:22px;height:22px}
+.alist .th,.alist .tr{column-gap:12px}
+.alist .acts-cell{position:relative}
+.alist .acts-cell .hov{position:absolute;right:calc(100% + 4px);top:50%;transform:translateY(-50%);background:var(--card);border-radius:7px;padding:1px;box-shadow:0 1px 3px rgb(0 0 0 / .18)}
 .lv4 .tr{min-height:54px}
 .thumb.lg,.ficon.lg{width:38px;height:38px;border-radius:7px}
 .two{display:flex;flex-direction:column;min-width:0;line-height:1.35} .two .f{font-size:12px}
@@ -1075,7 +1079,7 @@ html[data-tl-drag=resize] *{cursor:ew-resize!important}
   /* lists: two-line rows, 52 px */
   .mlist .mrow{display:flex!important;align-items:center;gap:12px;min-height:56px;padding:6px 6px 6px 12px}
   .mlist .mrow > .two{flex:1}
-  .mlist .mrow .two > .trunc:first-child{font-size:14px}
+  .mlist .mrow .two > :is(.trunc,.midtrunc):first-child{font-size:14px}
   .mlist .mrow .two .f{font-size:12px}
   .mlist .thumb.lg,.mlist .ficon.lg{width:38px;height:38px;border-radius:7px}
   .mlist .more{width:32px;height:32px;flex:none}
