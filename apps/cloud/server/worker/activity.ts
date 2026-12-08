@@ -26,6 +26,12 @@ export type ActivityPage = {
   source: "axiom" | "meter";
 };
 
+// When the Worker that ships to Axiom went live. The meter's deliveries before
+// it are in no Axiom row, so they're shown after the Axiom ones.
+// ponytail: temporary; the longest period is 30 days, so from 2027-01-08 no
+// legacy row can match and this (and its use below) can go.
+export const AXIOM_SINCE = Date.parse("2026-12-08T11:46:56Z");
+
 /** The fallback: the meter's recent log, with the same filters applied in memory. */
 async function fromMeter(
   env: Bindings,
@@ -76,7 +82,14 @@ export async function readActivityPage(
       new Date(range.start),
       new Date(range.end),
     );
-    return { ...toPage(rows, size), source: "axiom" };
+    const page = toPage(rows, size);
+    // The last Axiom page: the deliveries from before Axiom, still in the
+    // meter, go underneath so the switch loses no history.
+    if (!page.nextCursor) {
+      const legacy = await fromMeter(env, userId, filters);
+      page.deliveries.push(...legacy.deliveries.filter((d) => d.t < AXIOM_SINCE));
+    }
+    return { ...page, source: "axiom" };
   } catch (error) {
     console.error("%s", `Activity: Axiom read failed for ${userId}`, error);
     // A later page can't be answered from the meter; the first one can.
