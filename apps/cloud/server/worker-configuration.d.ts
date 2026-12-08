@@ -22,6 +22,7 @@ interface __BaseEnv_Env {
   R2_BUCKET_NAME: string;
   R2_ENDPOINT: string;
   TURNSTILE_SECRET_KEY: string;
+  ARCJET_KEY: string;
   ADMIN_ORIGIN: string;
   ADMIN_USER_ID: string;
   ATTIO_API_KEY: string;
@@ -63,6 +64,7 @@ declare namespace NodeJS {
         | "R2_BUCKET_NAME"
         | "R2_ENDPOINT"
         | "TURNSTILE_SECRET_KEY"
+        | "ARCJET_KEY"
         | "ADMIN_ORIGIN"
         | "ADMIN_USER_ID"
         | "ATTIO_API_KEY"

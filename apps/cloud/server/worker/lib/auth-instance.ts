@@ -169,6 +169,27 @@ export function createAuthInstance() {
       },
     },
     hooks: {
+      // New email signups only: Arcjet checks the address before a code is
+      // sent (disposable, no MX, invalid). Existing accounts and Google/GitHub
+      // signups, whose address the provider already verified, skip it.
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/email-otp/send-verification-otp") return;
+        if (ctx.body?.type !== "sign-in" || typeof ctx.body?.email !== "string") return;
+        const email = ctx.body.email.toLowerCase();
+        const [known] = await db
+          .select({ id: schema.user.id })
+          .from(schema.user)
+          .where(eq(schema.user.email, email))
+          .limit(1);
+        if (known || !ctx.headers) return;
+        const { checkSignupEmail } = await import("./arcjet.js");
+        const { deny } = await checkSignupEmail(email, ctx.headers);
+        if (deny) {
+          throw new APIError("BAD_REQUEST", {
+            message: "This email address can't be used to sign up. Use a permanent address.",
+          });
+        }
+      }),
       // Funnel step after agent_prompt_copied: someone clicked Allow on
       // /oauth/consent for a coding agent (Claude Code, Cursor...). Denials and
       // agents that already had consent never get here.
