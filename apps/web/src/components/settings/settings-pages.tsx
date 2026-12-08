@@ -7,6 +7,7 @@ import { ApiKeyManager } from "@/components/api-key-manager";
 import { ActivityTab } from "@/components/settings/activity-tab";
 import { BucketsTab } from "@/components/settings/buckets-tab";
 import { InstanceTab } from "@/components/settings/instance-tab";
+import { LogExportTab } from "@/components/settings/log-export-tab";
 import {
   AppearanceSettings,
   GeneralSettings,
@@ -27,6 +28,7 @@ export const SETTINGS_PAGES: { value: string; page: React.ComponentType; require
   { value: "buckets", page: BucketsTab },
   { value: "activity", page: ActivityTab },
   { value: "api-keys", page: ApiKeyManager, requires: "apiKeys:manage" },
+  { value: "log-export", page: LogExportTab, requires: "settings:manage" },
   { value: "instance", page: InstanceTab, requires: "settings:manage" },
 ];
 

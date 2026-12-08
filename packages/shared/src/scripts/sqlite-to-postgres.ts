@@ -42,7 +42,8 @@
  * same BETTER_AUTH_SECRET as the SQLite one (it refuses to start otherwise,
  * as SQLite does). Connected buckets' secret keys (storage_bucket.secret_enc)
  * are copied sealed, as they are: their key derives from that same secret
- * and each is bound to its bucket's id, which the copy keeps.
+ * and each is bound to its bucket's id, which the copy keeps. Log
+ * destinations' headers (log_destination.headers_enc) travel the same way.
  * `setup_claim` and `schema_version` are not copied.
  */
 import BetterSqlite3 from "better-sqlite3";
@@ -68,6 +69,7 @@ export const TABLES = [
   "verification",
   "apiKey",
   "storage_bucket",
+  "log_destination",
   "video_jobs",
   "app_state",
   "delivery_log",

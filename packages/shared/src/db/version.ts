@@ -5,6 +5,6 @@
  * release ran on it) is left alone, so older nodes keep working during a
  * rolling upgrade as long as each step is backwards compatible.
  */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export const SCHEMA_VERSION_KEY = "schema_version";

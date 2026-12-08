@@ -30,6 +30,20 @@ All the [SDK's standard variables](https://opentelemetry.io/docs/specs/otel/conf
 | `OTEL_SDK_DISABLED` | `false` | `true` turns the export off whatever else is set |
 | `OPENINARY_OTEL_DELIVERY_LOGS` | `true` | `false` keeps the metrics and drops the per-request log records |
 
+## Log destinations from the dashboard
+
+The delivery logs can also be sent without touching the environment: **Settings → Log export** (admins only) lists every destination and adds new ones. Each destination is an OTLP/HTTP logs endpoint and the headers that authenticate to it, so any backend that takes OpenTelemetry logs works, the way any S3-compatible service works for buckets. Add as many as you like: every log record goes to all the enabled ones at once.
+
+The form has presets that fill in the endpoint and header names for Axiom, Better Stack, Grafana Cloud, Honeycomb, New Relic, PostHog, SigNoz and an OpenTelemetry Collector. Everything stays editable; "Any OTLP endpoint" takes a URL and headers of your own. For a backend without an OTLP logs intake (Datadog, for one, takes OTLP through its Agent or a Collector), point a destination at a [Collector](https://opentelemetry.io/docs/collector/) and let it forward.
+
+- **Saving sends one test log record.** A destination that refuses it (wrong token, wrong dataset, unreachable host) is not saved, and the form shows the provider's answer. Settings → Log export → ⋯ → *Send a test log* checks a saved one again.
+- **Header values are write-only.** They are encrypted with a key derived from `BETTER_AUTH_SECRET` and never shown again; the list shows the last four characters. Leave a value empty when editing to keep it. Changing `BETTER_AUTH_SECRET` makes them unreadable: enter them again.
+- **Off by default.** Until a destination is enabled, nothing is sent and the OpenTelemetry SDK isn't loaded.
+- **Logs only.** Metrics still go to the `OTEL_*` endpoint. A destination set with the variables appears in the list as *Environment*, read-only; `OPENINARY_OTEL_DELIVERY_LOGS=false` turns off its logs, not the dashboard's destinations.
+- **Several API nodes** behind one database pick up a change within a minute; the node that saved it applies it at once.
+
+The records are the same as the ones below (`openinary.delivery`), with the resource attributes `service.name` and `service.version`.
+
 ## What is exported
 
 Only the public delivery routes are measured: `/t/*` and `/authenticated/*`. Every request counts, including repeats, rate-limited ones and the dashboard's own previews (labelled, so you can filter them out). The dashboard's Logs page, by contrast, leaves repeats and previews out.

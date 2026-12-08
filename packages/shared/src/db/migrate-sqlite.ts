@@ -111,6 +111,23 @@ const STEPS: { version: number; up: (db: RawDb) => void }[] = [
         );
       `),
   },
+  // Version 5: log destinations connected from the dashboard (apps/api
+  // config/log-destinations.ts). headers_enc is sealed, never plain headers.
+  {
+    version: 5,
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS log_destination (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          provider TEXT NOT NULL,
+          endpoint TEXT NOT NULL,
+          headers_enc TEXT NOT NULL,
+          enabled INTEGER NOT NULL DEFAULT 1,
+          created_at INTEGER NOT NULL
+        );
+      `),
+  },
 ];
 
 /**

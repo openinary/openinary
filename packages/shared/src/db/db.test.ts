@@ -453,7 +453,7 @@ describe("postgres only", { skip: testDatabaseUrl() ? undefined : "TEST_DATABASE
     const { rows } = await sql<{ n: number }>`
       SELECT COUNT(*) AS n FROM information_schema.tables WHERE table_schema = ${schema}
     `.execute(db!);
-    assert.equal(rows[0]!.n, 13);
+    assert.equal(rows[0]!.n, 14);
     const versions = await db!.selectFrom("app_state").selectAll().where("key", "=", "schema_version").execute();
     assert.deepEqual(versions, [{ key: "schema_version", value: String(SCHEMA_VERSION) }]);
     const triggers = await sql<{ n: number }>`

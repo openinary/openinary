@@ -153,6 +153,26 @@ export interface StorageBucketTable {
   created_at: number;
 }
 
+/**
+ * Log destinations connected from the dashboard: OTLP/HTTP endpoints that
+ * receive one log record per delivery (apps/api config/log-destinations.ts).
+ * headers_enc is the JSON list of headers, sealed like storage_bucket's
+ * secret (AES-256-GCM, BETTER_AUTH_SECRET-derived key), since header values
+ * are the credentials. The OTEL_* destination never lands here.
+ */
+export interface LogDestinationTable {
+  id: string;
+  name: string;
+  /** A preset id from @openinary/core/log-destination, "otlp" for a custom one. */
+  provider: string;
+  endpoint: string;
+  headers_enc: string;
+  /** 0 or 1, an integer on both dialects. */
+  enabled: WithDefault<number>;
+  /** Epoch ms. */
+  created_at: number;
+}
+
 /** app_state keys written by more than one module. */
 export const APP_STATE_KEYS = {
   setupClaim: "setup_claim",
@@ -256,6 +276,7 @@ export interface Schema {
   apiKey: ApiKeyTable;
   video_jobs: VideoJobsTable;
   storage_bucket: StorageBucketTable;
+  log_destination: LogDestinationTable;
   app_state: AppStateTable;
   delivery_log: DeliveryLogTable;
   delivery_counts: DeliveryCountsTable;

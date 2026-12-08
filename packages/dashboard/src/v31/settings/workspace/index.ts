@@ -6,3 +6,4 @@ export { ActivityScreen, lastDays, type ActDay, type ActLog, type CacheWord } fr
 export { KeysScreen, type KeyBucket, type WsKey } from "./keys";
 export { InstanceScreen, type InstanceHealth, type InstanceVersion, type QueueJob } from "./instance";
 export { BillingScreen, usd, type BillCallout, type BillFeature, type BillPeriod, type BillPlan, type BillSpend } from "./billing";
+export { LogExportScreen, type LogExportOps, type WsLogDestination, type WsLogDestinationChange } from "./log-export";
