@@ -87,6 +87,7 @@ export async function ingestRows(
       // only duplicate them (harmless, ids dedupe) while the refused ones
       // would be refused again.
       console.error(
+        "%s",
         `Axiom refused ${result.failed}/${rows.length} rows`,
         result.failures?.[0]?.error,
       );
