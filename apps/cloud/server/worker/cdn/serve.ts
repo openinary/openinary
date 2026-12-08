@@ -133,7 +133,7 @@ type DeliveryContext = {
   kind: DeliveryKind;
   cache: CacheOutcome;
   /**
-   * Reported to PostHog but kept out of the customer's activity tab: the
+   * Shipped to Axiom (flagged quiet) but kept out of the customer's activity tab: the
    * dashboard talking to itself (its thumbnail handshake, anything else
    * isDashboardTraffic catches), and the "still processing" 202s, which
    * delivered no bytes.

@@ -1,6 +1,6 @@
 /**
  * Server-side PostHog product events (account created, asset uploaded, ...),
- * distinct from worker/posthog.ts which ships delivery *logs* over OTLP.
+ * distinct from worker/axiom.ts, which ships delivery *logs* to Axiom.
  *
  * distinct_id is always the Better Auth user id: the web app calls
  * posthog.identify(user.id) after sign-in, which merges the visitor's

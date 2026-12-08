@@ -8,7 +8,7 @@ import {
   deliveryEvent,
   isDashboardTraffic,
   isDelivered,
-  otlpLogsBody,
+  axiomRows,
 } from "./delivery-log.js";
 
 // Bytes delivered, or nothing charged.
@@ -85,16 +85,24 @@ assert.deepEqual(ring, [2, 3, 4]);
 
 // OTLP: int64 fields are strings in proto3's JSON mapping, and a receiver that
 // gets a bare number drops the attribute.
-const body = otlpLogsBody("user_1", [hit, failed]);
-const records = body.resourceLogs[0].scopeLogs[0].logRecords;
-assert.equal(records.length, 2);
-assert.equal(records[0].timeUnixNano, "1700000000000000000");
-assert.equal(records[0].severityText, "INFO");
-assert.equal(records[1].severityText, "ERROR");
-const userAttr = records[0].attributes.find((a) => a.key === "user_id");
-assert.deepEqual(userAttr?.value, { stringValue: "user_1" });
-const cdnAttr = records[0].attributes.find((a) => a.key === "cdn_requests");
-assert.deepEqual(cdnAttr?.value, { intValue: "1" });
+// Axiom rows: one per event, named columns, ids stable across a resend.
+const thumbQuiet = deliveryEvent({ ...base, cache: "HIT", status: 200, quiet: true });
+const rows = axiomRows("user_1", 42, [hit, failed], [thumbQuiet]);
+assert.equal(rows.length, 3);
+assert.equal(rows[0]._time, "2023-11-14T22:13:20.000Z");
+assert.deepEqual(
+  rows.map((r) => [r.event_id, r.level, r.cdn_requests, r.quiet]),
+  [
+    ["42-p0", "info", 1, false],
+    ["42-p1", "error", 0, false],
+    ["42-q0", "info", 0, true],
+  ],
+);
+assert.equal(rows[0].user_id, "user_1");
+assert.deepEqual(axiomRows("user_1", 42, [hit, failed], [thumbQuiet]), rows);
+// A quiet row never carries a charge, even from an event that claims one
+// (an outbox entry written by an older build).
+assert.equal(axiomRows("u", 1, [], [hit])[0].cdn_requests, 0);
 
 // Our own dashboard looking at an asset is not a public delivery. Origin comes
 // from @openinary/ui's fetches, Referer from the <img> the details panel

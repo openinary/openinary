@@ -59,8 +59,28 @@ export const EMAIL = env.CLOUDFLARE_EMAIL_TOKEN
 
 /** Write-only phc_ key, a var in wrangler.jsonc (so `wrangler dev` has it too). */
 export const POSTHOG_PROJECT_TOKEN = env.POSTHOG_PROJECT_TOKEN;
-/** EU region, to match the project the events and logs are read in. */
+/** EU region, to match the project the product events are read in. */
 export const POSTHOG_HOST = "https://eu.i.posthog.com";
+
+/**
+ * Axiom, the delivery log (worker/axiom.ts). AXIOM_DATASET and AXIOM_URL are
+ * vars in wrangler.jsonc; the two tokens are Worker secrets, split by job so
+ * the one used on every alarm can only write:
+ *   AXIOM_INGEST_TOKEN  API token with ingest on the dataset, nothing else
+ *   AXIOM_QUERY_TOKEN   API token with query on the dataset (reconciliation)
+ * No dataset or no ingest token: shipping no-ops (local dev, a preprod without
+ * its secrets). The reconciliation alerts instead of no-oping when the
+ * dataset is set but a token is missing - see lib/reconcile.ts.
+ */
+export const AXIOM = env.AXIOM_DATASET
+  ? {
+      dataset: env.AXIOM_DATASET,
+      // US region by default; an EU organization has its own API host.
+      url: (env.AXIOM_URL || "https://api.axiom.co").replace(/\/+$/, ""),
+      ingestToken: env.AXIOM_INGEST_TOKEN,
+      queryToken: env.AXIOM_QUERY_TOKEN,
+    }
+  : undefined;
 
 export const ATTIO_API_KEY = env.ATTIO_API_KEY;
 export const LOOPS_API_KEY = env.LOOPS_API_KEY;
