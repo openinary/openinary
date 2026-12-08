@@ -19,7 +19,7 @@ const SERVER_URL = process.env.NEXT_PUBLIC_SERVER_URL ?? "";
 const DAY = 86_400_000;
 
 const NO_FILTERS: LogFilters = {
-  period: "24h",
+  period: "30d",
   status: "any",
   cache: null,
   bucketId: null,
