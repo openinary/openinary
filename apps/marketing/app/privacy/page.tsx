@@ -13,7 +13,7 @@ export default function PrivacyPage() {
   return (
     <PageShell>
       <PageIntro
-        eyebrow="Last updated July 24, 2026"
+        eyebrow="Last updated December 8, 2026"
         title="Privacy Policy"
         lede="Learn how Openinary collects, uses, and protects your data."
       />
@@ -80,6 +80,7 @@ export default function PrivacyPage() {
               <li><strong>Account data</strong> - for as long as your account is active, then deleted on request or after account closure</li>
               <li><strong>Media files</strong> - until you delete them or close your account</li>
               <li><strong>Session recordings</strong> - 30 days, then automatically deleted</li>
+              <li><strong>Cloud delivery logs</strong> - 30 days, then automatically deleted</li>
               <li><strong>Website analytics events</strong> - retained by PostHog on our behalf, then automatically deleted</li>
               <li><strong>Billing &amp; invoicing records</strong> - kept for up to 10 years to meet French accounting and tax obligations</li>
             </Ul>
@@ -106,6 +107,7 @@ export default function PrivacyPage() {
               <li><strong>Cloudflare</strong> - server hosting (Workers), media storage (R2), content delivery and DDoS protection</li>
               <li><strong>Neon</strong> - managed database hosting for account and usage data</li>
               <li><strong>PostHog</strong> - product analytics and session replay (EU hosted)</li>
+              <li><strong>Axiom</strong> - Cloud delivery logs (account, bucket, file path, status) for your Activity page and billing checks (EU hosted)</li>
               <li><strong>Autumn &amp; Stripe</strong> - subscription management and payment processing</li>
               <li><strong>Google</strong> - sign-in, only if you choose to log in with Google</li>
               <li><strong>Attio</strong> - customer relationship management, including the Cloud waitlist</li>
