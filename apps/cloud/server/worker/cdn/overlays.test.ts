@@ -124,6 +124,9 @@ for (const segment of ["l_..:x.png", "l_%2Fetc%2Fx.png", "l_:abs.png", "l_a..b.p
   // A group that only carried d_ disappears.
   const dropped = scopeCdnOverlay(parseCdnPath("/b/bucket_abc/t/d_x.png/w_50/a.jpg")!, ROOT);
   assert.ok(dropped.ok && dropped.path.transform === "w_50");
+  // More groups than core accepts are refused here, without the container.
+  const tooMany = scopeCdnOverlay(parseCdnPath("/b/bucket_abc/t/w_1/w_2/w_3/w_4/w_5/w_6/a.jpg")!, ROOT);
+  assert.equal(tooMany.ok, false);
 }
 // Video status keys use the scoped overlay too.
 assert.equal(

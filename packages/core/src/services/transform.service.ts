@@ -1,3 +1,4 @@
+import { stat } from "fs/promises";
 import path from "path";
 import { derivativeCachePath, deleteCachedFiles } from "../utils/cache";
 import { transformGroups, transformParams } from "../url/grammar";
@@ -298,13 +299,20 @@ export class TransformService {
       let result: Awaited<ReturnType<typeof processImage>>;
       try {
         let input = source.path;
+        let sizing: Parameters<typeof processImage>[4] = {};
         if (chain.length > 0) {
           chained = await applyChain(source.path, chain, this.paths.temp, (overlayPath) =>
             stageSource(this.storage, this.paths, overlayPath),
           );
           input = chained.path;
+          // The last pass reads a lossless PNG: judge size by the original,
+          // and count a size set in any group as asked for.
+          sizing = {
+            sized: [...chain, lastGroup].some((group) => group.width || group.height),
+            sizeHint: (await stat(source.path)).size,
+          };
         }
-        result = await processImage(input, imageParams, this.compression, this.paths.temp);
+        result = await processImage(input, imageParams, this.compression, this.paths.temp, sizing);
       } catch (error) {
         // Do not make the uploaded original unreachable: serve it untouched,
         // without writing it into the transformed cache under a misleading key.

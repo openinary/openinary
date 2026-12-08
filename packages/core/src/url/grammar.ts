@@ -345,14 +345,35 @@ const parseTransform = (transform: string): CombindedTransformParams => {
     })
     .filter((step) => Object.keys(step).length > 0);
   if (chain.length === 0) return params;
+  // A last group of output keys only (w_100/f_webp) is the group before it,
+  // encoded: fold it in, so both spellings render and cache as one.
+  let last = params;
+  if (Object.keys(params).every((key) => isOutputOnlyKey(key))) {
+    const { ignoreOrientation: _ignore, ...output } = params;
+    last = { ...chain.pop()!, ...output };
+    if (chain.length === 0) {
+      if (ignoreOrientation) last.ignoreOrientation = true;
+      return last;
+    }
+  }
   if (ignoreOrientation) {
     chain[0].ignoreOrientation = true;
-    delete params.ignoreOrientation;
+    delete last.ignoreOrientation;
   }
-  return { ...params, chain };
+  // sortedKey only sorts the top level: sort each step too, so the order
+  // pairs are written in within a group never splits a cache key.
+  return { ...last, chain: chain.map(sortKeys) };
 };
 
 const HOISTED_KEYS = ["format", "quality", "defaultImage"] as const;
+
+const isOutputOnlyKey = (key: string): boolean =>
+  key === "ignoreOrientation" || (HOISTED_KEYS as readonly string[]).includes(key);
+
+const sortKeys = <T extends object>(object: T): T =>
+  Object.fromEntries(
+    Object.keys(object).sort().map((key) => [key, object[key as keyof T]]),
+  ) as T;
 
 const parseGroup = (segment: string): CombindedTransformParams => {
   const params: CombindedTransformParams = {};

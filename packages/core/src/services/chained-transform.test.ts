@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir, readdir, rm } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
@@ -99,4 +100,23 @@ test("chains on a video are refused with a 400", async () => {
     assert.equal(result.kind, "error");
     assert.equal(result.kind === "error" && result.status, 400);
   });
+});
+
+test("a size set in an earlier group is not capped like an unsized delivery", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "chained-big-"));
+  try {
+    await mkdir(join(dir, "public"));
+    // Noise: its PNG intermediate is far above the 5MB "very large" mark.
+    const width = 2400;
+    const height = 1600;
+    await sharp(randomBytes(width * height * 3), { raw: { width, height, channels: 3 } })
+      .jpeg({ quality: 90 })
+      .toFile(join(dir, "public", "noise.jpg"));
+    const service = new TransformService(null, queue, enginePathsIn(dir));
+    const out = await render(service, "w_2400,h_1600,c_fill/e_negate,f_jpg/noise.jpg");
+    const meta = await sharp(out).metadata();
+    assert.deepEqual([meta.width, meta.height], [2400, 1600]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

@@ -95,6 +95,7 @@ export async function processImage(
   params: CombindedTransformParams,
   compression: Compression,
   tempDir: string,
+  options: Parameters<Compression["optimizeForDelivery"]>[2] = {},
 ): Promise<{ buffer: Buffer; contentType: string; optimizationResult?: any }> {
   const basicBuffer = await transformImage(originalPath, params as ImageTransformParams);
 
@@ -107,6 +108,7 @@ export async function processImage(
     const optimizationResult = await compression.optimizeForDelivery(
       tempOptimPath,
       params as ImageTransformParams,
+      options,
     );
     return {
       buffer: optimizationResult.buffer,

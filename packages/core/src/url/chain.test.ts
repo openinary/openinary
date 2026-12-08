@@ -62,6 +62,27 @@ test("a chain of output keys only is the single group it amounts to", () => {
   );
 });
 
+test("a last group of output keys only folds into the group before it", () => {
+  assert.deepEqual(parseParams("/t/w_100/f_webp,q_50/a.jpg"), { width: 100, format: "webp", quality: 50 });
+  assert.equal(
+    sortedKey("a.jpg", parseParams("/t/w_100/f_webp/a.jpg")),
+    sortedKey("a.jpg", parseParams("/t/w_100,f_webp/a.jpg")),
+  );
+  assert.deepEqual(parseParams("/t/w_200/w_100/f_png/a.jpg"), {
+    width: 100,
+    format: "png",
+    chain: [{ width: 200 }],
+  });
+  assert.deepEqual(parseParams("/t/w_100/a_ignore/a.jpg"), { width: 100, ignoreOrientation: true });
+});
+
+test("pair order within a chained group does not change the cache key", () => {
+  assert.equal(
+    sortedKey("a.jpg", parseParams("/t/w_100,h_50,c_fill/w_10/a.jpg")),
+    sortedKey("a.jpg", parseParams("/t/c_fill,h_50,w_100/w_10/a.jpg")),
+  );
+});
+
 test("a_ignore anywhere goes to the pass that reads the original", () => {
   assert.deepEqual(parseParams("/t/w_100/w_50,a_ignore/a.jpg"), {
     width: 50,

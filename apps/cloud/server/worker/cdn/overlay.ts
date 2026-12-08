@@ -4,6 +4,7 @@ import {
   deliveryTarget,
   isTransformSegment,
   legacyCloudParams,
+  MAX_TRANSFORM_GROUPS,
   overlayPathFromValue,
   splitTransformPath,
   transformGroups,
@@ -94,9 +95,17 @@ export function scopeOverlayTransform(
 ):
   | { ok: true; transform: string; overlayRelativePaths: string[] }
   | { ok: false; error: string } {
+  const all = transformGroups(transform);
+  // core refuses these with a 400: do not wake the container to hear it.
+  if (all.length > MAX_TRANSFORM_GROUPS) {
+    return {
+      ok: false,
+      error: `At most ${MAX_TRANSFORM_GROUPS} chained transformation groups are supported.`,
+    };
+  }
   const groups: string[] = [];
   const overlayRelativePaths: string[] = [];
-  for (const group of transformGroups(transform)) {
+  for (const group of all) {
     const scoped = scopeOverlaySegment(group, tenantRoot);
     if (!scoped.ok) return scoped;
     if (scoped.segment) groups.push(scoped.segment);

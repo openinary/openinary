@@ -189,5 +189,6 @@ export const transformImage = async (
     // correctly preserve transparency or the filled background color.
   }
 
-  return await (options.lossless ? image.png() : image).toBuffer();
+  // Intermediates are read once and deleted: spend no time compressing them.
+  return await (options.lossless ? image.png({ compressionLevel: 1 }) : image).toBuffer();
 };
