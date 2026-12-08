@@ -17,6 +17,8 @@ import {
   withPendingCdn,
 } from "../lib/meter.js";
 import { MAX_EVENTS } from "../lib/delivery-log.js";
+import { readActivityPage } from "../activity.js";
+import { ACTIVITY_RETENTION_DAYS, activityFilters, decodeCursor, PAGE_SIZE } from "../lib/activity-query.js";
 import { recentVideoJobs } from "../video-jobs.js";
 import { accountProcedure, protectedProcedure } from "./orpc.js";
 
@@ -116,6 +118,20 @@ export const usageRouter = {
       });
       await meterFor(context.env.USAGE_METER, userId).markOnboarded();
       return { success: true };
+    }),
+
+  /**
+   * Settings > Activity > Logs: one page of the account's deliveries from the
+   * Axiom delivery log, filtered there, newest first. `cursor` is the
+   * previous page's nextCursor. The same filters drive the CSV export
+   * (GET /api/activity/deliveries.csv, routes/activity.ts).
+   */
+  deliveries: protectedProcedure
+    .input(activityFilters.extend({ cursor: z.string().max(200).nullable().default(null) }))
+    .handler(async ({ context, input }) => {
+      const { cursor, ...filters } = input;
+      const page = await readActivityPage(context.env, context.account.accountId, filters, decodeCursor(cursor));
+      return { ...page, pageSize: PAGE_SIZE, retentionDays: ACTIVITY_RETENTION_DAYS };
     }),
 
   /**

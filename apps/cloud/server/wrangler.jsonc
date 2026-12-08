@@ -158,13 +158,23 @@
     // `wrangler secret put ADMIN_USER_ID`; unset = the panel refuses everyone.
     // Write-only ingestion token (the "phc_" project token PostHog ships in
     // client bundles), not a personal API key - a var rather than a secret on
-    // purpose. Consumed by worker/posthog.ts from UsageMeter's alarm; unset it
-    // and delivery logging silently no-ops, which is what local dev wants.
+    // purpose. Consumed by worker/lib/analytics.ts for product events (the
+    // delivery log moved to Axiom, below); muted outside production.
     "POSTHOG_PROJECT_TOKEN": "phc_kSWX2q7bTDJPoqv5oLWAYzShJ5u7kaqjgzAzeosShVzc",
     // Public alpha: unknown emails may sign up (see signUpClosed in
     // worker/lib/auth.ts). Set to anything but "true" - or remove - to close
     // signups again; existing accounts keep working either way.
     "ALLOW_PUBLIC_SIGNUP": "true",
+    // The delivery log (worker/axiom.ts): one row per delivery, the record the
+    // daily reconciliation checks Autumn against (worker/lib/reconcile.ts).
+    // Its two tokens are Worker secrets - AXIOM_INGEST_TOKEN (ingest only) and
+    // AXIOM_QUERY_TOKEN (query only). Without the ingest token nothing ships;
+    // without the query token the 07:00 reconciliation alerts in Telegram.
+    // The organization is on the EU Central 1 edge deployment: rows are
+    // ingested there (AXIOM_EDGE_URL); queries use AXIOM_URL, unset = the
+    // API host https://api.axiom.co.
+    "AXIOM_DATASET": "openinary-deliveries",
+    "AXIOM_EDGE_URL": "https://eu-central-1.aws.edge.axiom.co",
     // Teams (worker/rpc/team.ts), open to every account: the TEAMS_ALLOWLIST
     // Worker secret is unset in prod. Setting it again (comma-separated
     // account ids) narrows teams back to those accounts; "false" here turns
@@ -234,6 +244,10 @@
         "BETTER_AUTH_URL": "https://preprod-cdn.openinary.dev",
         "ADMIN_ORIGIN": "https://preprod-admin.openinary.dev",
         "AUTH_COOKIE_PREFIX": "openinary-preprod",
+        // Its own dataset, so preprod traffic never meets prod's in the
+        // reconciliation. No cron here: reconcile by hand, GET /admin/reconcile.
+        "AXIOM_DATASET": "openinary-deliveries-preprod",
+        "AXIOM_EDGE_URL": "https://eu-central-1.aws.edge.axiom.co",
         "ALLOW_PUBLIC_SIGNUP": "true",
         "TEAMS_ENABLED": "true"
       },

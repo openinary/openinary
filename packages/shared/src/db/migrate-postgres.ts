@@ -235,6 +235,19 @@ const V4: string[] = [
   )`,
 ];
 
+/** Version 5: log destinations connected from the dashboard (apps/api config/log-destinations.ts). Additive. */
+const V5: string[] = [
+  `CREATE TABLE IF NOT EXISTS "log_destination" (
+    "id" text PRIMARY KEY,
+    "name" text NOT NULL,
+    "provider" text NOT NULL,
+    "endpoint" text NOT NULL,
+    "headers_enc" text NOT NULL,
+    "enabled" integer NOT NULL DEFAULT 1,
+    "created_at" bigint NOT NULL
+  )`,
+];
+
 /**
  * Steps by the version they bring the schema to. Add one here (and the same
  * version in migrate-sqlite.ts) for every change; write it idempotently.
@@ -244,6 +257,7 @@ const STEPS: { version: number; statements: string[] }[] = [
   { version: 2, statements: V2 },
   { version: 3, statements: V3 },
   { version: 4, statements: V4 },
+  { version: 5, statements: V5 },
 ];
 
 async function currentVersion(trx: Transaction<Schema>): Promise<number> {

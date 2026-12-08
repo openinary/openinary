@@ -22,7 +22,10 @@ import { getBucketOwner, ownsBucket, setStorageStats } from "../lib/bucket.js";
 import { sealedConnection } from "../lib/external-bucket.js";
 import { mediaForRoot } from "../lib/external-media.js";
 import { meterFor } from "../lib/meter.js";
+import { formatReport, parseDay } from "../lib/reconcile.js";
+import { notify } from "../lib/push.js";
 import { deleteAccountEverywhere } from "../lib/teardown.js";
+import { reconcileDay } from "../reconcile.js";
 import * as r2 from "../r2-storage.js";
 import { objectResponse, servedRange } from "../responses.js";
 import { parseList, rawQuery } from "./params.js";
@@ -52,6 +55,28 @@ export function adminRoutes(app: App): void {
    * without holding its own copy of ADMIN_USER_ID, which would drift.
    */
   app.get("/admin/check", (c) => c.body(null, 204));
+
+  /**
+   * GET /admin/reconcile?day=YYYY-MM-DD[&notify=1] - the daily Axiom <->
+   * Autumn check (lib/reconcile.ts) for any UTC day, yesterday by default,
+   * as JSON. The cron runs the same thing at 07:00; this is for trying it by
+   * hand and for re-checking a day after a fix. notify=1 also sends the
+   * Telegram message the cron would, mismatches or not.
+   */
+  app.get("/admin/reconcile", async (c) => {
+    const dayParam = c.req.query("day");
+    const at = dayParam ? parseDay(dayParam) : Date.now() - 86_400_000;
+    if (at === null) return c.json({ error: "Bad request", message: "day must be YYYY-MM-DD" }, 400);
+    try {
+      const report = await reconcileDay(at);
+      if (c.req.query("notify") === "1") {
+        await notify("Openinary Cloud: reconciliation (manual)", formatReport(report));
+      }
+      return c.json(report);
+    } catch (error) {
+      return c.json({ error: "Reconciliation failed", message: String(error) }, 502);
+    }
+  });
 
   /**
    * GET /admin/storage?users=a,b,c - each account's footprint across all of its

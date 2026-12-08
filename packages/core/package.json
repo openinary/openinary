@@ -31,6 +31,11 @@
       "import": "./dist/external-bucket.js",
       "default": "./dist/external-bucket.js"
     },
+    "./log-destination": {
+      "types": "./dist/log-destination.d.ts",
+      "import": "./dist/log-destination.js",
+      "default": "./dist/log-destination.js"
+    },
     "./url": {
       "types": "./dist/url/index.d.ts",
       "import": "./dist/url/index.js",

@@ -4,11 +4,13 @@ import { user } from "../shared/db/schema/auth.js";
 import { videoJob } from "../shared/db/schema/video-job.js";
 import { meterJob } from "../shared/video-metering.js";
 import { app } from "./app.js";
-import { AUTH_URL, DASHBOARD_ORIGIN } from "./config.js";
+import { AUTH_URL, AXIOM, DASHBOARD_ORIGIN } from "./config.js";
 import { meterStorageDay } from "./lib/billing.js";
 import { syncLifecycle } from "./lib/loops.js";
 import { notify } from "./lib/push.js";
+import { DAY_MS, formatReport } from "./lib/reconcile.js";
 import { probeSignIn } from "./lib/sign-in-probe.js";
+import { reconcileDay } from "./reconcile.js";
 
 // Must match the daily entry in wrangler.jsonc's triggers.crons verbatim -
 // `controller.cron` is the raw expression, so a typo here silently turns the
@@ -69,6 +71,26 @@ async function checkSignIn(env: Env, ctx: ExecutionContext): Promise<void> {
 }
 
 /**
+ * Yesterday (UTC), Axiom's delivery log against Autumn's cdn_requests (see
+ * lib/reconcile.ts). Runs at 07:00, so the last flushes of the day - up to a
+ * minute late, longer while Autumn was down - are long in. Silent when they
+ * agree; a message with the accounts that don't otherwise. Off where Axiom
+ * isn't configured (local dev); configured without a query token, it throws,
+ * and the cron alert says so.
+ */
+async function reconcileDeliveries(): Promise<void> {
+  if (!AXIOM) return;
+  const report = await reconcileDay(Date.now() - DAY_MS);
+  console.log(
+    "%s",
+    `[reconcile] ${report.day}: ${report.accounts} accounts, Axiom ${report.axiomTotal}, Autumn ${report.autumnTotal}, ${report.mismatches.length} mismatches`,
+  );
+  if (report.mismatches.length > 0) {
+    await notify("Openinary Cloud: Axiom and Autumn disagree", formatReport(report));
+  }
+}
+
+/**
  * Two schedules, one handler (see wrangler.jsonc's triggers.crons). The
  * lifecycle sync scans every account and talks to Autumn and Loops once per
  * account, so it runs daily and never on the six-hourly tick - and
@@ -95,6 +117,7 @@ export function scheduled(
 
   if (controller.cron === DAILY_CRON) {
     ctx.waitUntil(syncLifecycle().catch(alert("syncLifecycle")));
+    ctx.waitUntil(reconcileDeliveries().catch(alert("reconcileDeliveries")));
     // One day of storage on every Pay as you go account. Daily, and only
     // here: each run bills a full day (see meterStorageDay).
     ctx.waitUntil(

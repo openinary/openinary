@@ -10,8 +10,9 @@
 /**
  * Single-letter keys on purpose. 500 of these are held per account and
  * written to Durable Object storage once per flush window, and the same JSON
- * is billed by the byte on PostHog's side - full names roughly double both.
- * The expansion into something readable happens once, in the UI.
+ * also what a failed Axiom batch is kept as in the outbox - full names
+ * roughly double both. The expansion into something readable happens once,
+ * in the UI and in axiomRows below.
  */
 export type DeliveryEvent = {
   /** Epoch ms. */
@@ -44,7 +45,7 @@ export type DeliveryKind = "image" | "video" | "other";
  * happens for two unrelated reasons. Quota is spent (see
  * serveOriginalFallback): the customer still gets bytes and still pays one
  * CDN request. Or a video transform is mid-encode and core streams the source
- * as a stopgap: that one is `quiet`, so it reaches PostHog but never the
+ * as a stopgap: that one is `quiet`, so it reaches Axiom but never the
  * customer's tab. `cdn` carries the difference, not this field.
  */
 export type CacheOutcome = "HIT" | "MISS" | "ORIGINAL" | "NONE";
@@ -120,7 +121,7 @@ export function deliveryEvent(input: {
   status: number;
   /**
    * Kept out of the customer's activity tab and charged nothing. Still shipped
-   * to PostHog, which is where we watch what the product itself is doing.
+   * to Axiom (flagged quiet), which is where we watch what the product itself is doing.
    *
    * Two sources, both traffic the customer did not ask for:
    *
@@ -155,71 +156,78 @@ export function appendCapped<T>(list: T[], item: T, max: number): T[] {
   return list.length > max ? list.slice(list.length - max) : list;
 }
 
-// --- PostHog Logs (OTLP/HTTP, JSON encoding) ---
-
-// OTLP severity numbers, from the spec's ranges.
-const SEVERITY = {
-  INFO: [9, "INFO"],
-  WARN: [13, "WARN"],
-  ERROR: [17, "ERROR"],
-} as const;
-
-function severityOf(status: number) {
-  if (status >= 500) return SEVERITY.ERROR;
-  if (status >= 400) return SEVERITY.WARN;
-  return SEVERITY.INFO;
-}
-
-const attr = (key: string, value: string | number) => ({
-  key,
-  // int64 is a string in proto3's JSON mapping; sending a bare number is the
-  // usual reason a receiver drops the attribute rather than the whole record.
-  value:
-    typeof value === "number"
-      ? { intValue: String(value) }
-      : { stringValue: value },
-});
+// --- Axiom (native ingest API, flat JSON rows) ---
 
 /**
- * An OTLP ExportLogsServiceRequest for one account's window of deliveries.
- * PostHog's endpoint is a generic OTLP receiver that accepts plain JSON, so
- * this is a fetch away and needs no OpenTelemetry SDK in the Worker.
+ * One row of the Axiom delivery dataset. Flat and fully named, because these
+ * are the columns the APL queries filter on (lib/reconcile.ts, and later the customer
+ * activity view) - Axiom stores and compresses them per column, so the long
+ * names cost nothing like what they would in Durable Object storage.
  *
- * Attributes are flat and named the way they'd be filtered in the logs view
- * (user_id, bucket_id, cache, status...), which is also what keeps the
- * per-record byte count - what PostHog bills - down.
+ * This dataset is the record of what was delivered: every unit UsageMeter
+ * reports to Autumn as cdn_requests has a row here with cdn_requests = 1, and
+ * the daily reconciliation (worker/lib/reconcile.ts) checks exactly that.
  */
-export function otlpLogsBody(userId: string, events: DeliveryEvent[]) {
-  return {
-    resourceLogs: [
-      {
-        resource: { attributes: [attr("service.name", "openinary-cdn")] },
-        scopeLogs: [
-          {
-            logRecords: events.map((event) => {
-              const [severityNumber, severityText] = severityOf(event.s);
-              return {
-                timeUnixNano: String(event.t * 1_000_000),
-                severityNumber,
-                severityText,
-                body: {
-                  stringValue: `${event.c} ${event.s} ${event.b}/${event.p}`,
-                },
-                attributes: [
-                  attr("user_id", userId),
-                  attr("bucket_id", event.b),
-                  attr("path", event.p),
-                  attr("kind", event.k),
-                  attr("cache", event.c),
-                  attr("status", event.s),
-                  attr("cdn_requests", event.cdn),
-                  attr("image_transformations", event.img),
-                ],
-              };
-            }),
-          },
-        ],
-      },
-    ],
-  };
+export type AxiomDeliveryRow = {
+  /** ISO 8601. The delivery's own time, not when the batch was shipped. */
+  _time: string;
+  /**
+   * Unique per account. Neither Axiom's ingest nor our retry is idempotent,
+   * so a batch resent after an ambiguous failure lands twice; every query
+   * that counts deliveries de-duplicates on (user_id, event_id).
+   */
+  event_id: string;
+  user_id: string;
+  bucket_id: string;
+  path: string;
+  kind: DeliveryKind;
+  cache: CacheOutcome;
+  status: number;
+  level: "info" | "warn" | "error";
+  cdn_requests: 0 | 1;
+  image_transformations: 0;
+  /**
+   * Our own traffic (dashboard thumbnails, the stopgap original during an
+   * encode): always cdn_requests 0, and never shown to the customer.
+   */
+  quiet: boolean;
+};
+
+function levelOf(status: number): AxiomDeliveryRow["level"] {
+  if (status >= 500) return "error";
+  if (status >= 400) return "warn";
+  return "info";
+}
+
+/**
+ * The rows for one UsageMeter window. `batch` is the window's id (the epoch
+ * ms its alarm ran at): the event ids derive from it and from each event's
+ * position, so the same window re-sent from the outbox carries the same ids.
+ */
+export function axiomRows(
+  userId: string,
+  batch: number,
+  events: DeliveryEvent[],
+  quiet: DeliveryEvent[],
+): AxiomDeliveryRow[] {
+  const row = (event: DeliveryEvent, id: string, isQuiet: boolean): AxiomDeliveryRow => ({
+    _time: new Date(event.t).toISOString(),
+    event_id: id,
+    user_id: userId,
+    bucket_id: event.b,
+    path: event.p,
+    kind: event.k,
+    cache: event.c,
+    status: event.s,
+    level: levelOf(event.s),
+    // Quiet events already carry 0 (deliveryEvent), but the outbox outlives
+    // deploys, so the invariant is enforced where the row is made too.
+    cdn_requests: isQuiet ? 0 : event.cdn,
+    image_transformations: 0,
+    quiet: isQuiet,
+  });
+  return [
+    ...events.map((event, i) => row(event, `${batch}-p${i}`, false)),
+    ...quiet.map((event, i) => row(event, `${batch}-q${i}`, true)),
+  ];
 }

@@ -6,7 +6,7 @@
  * recent requests with one opened beside it (a sheet on smaller screens).
  * Same screen on Cloud and self-hosted; the apps map their data in.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Skeleton } from "skullet/react";
 import { toast } from "sonner";
 
@@ -46,6 +46,38 @@ export type ActLog = {
   /** Cloud: what this request added to the bill. */
   billed?: string | null;
 };
+
+/** The Logs tab's filters when the server applies them (Cloud). */
+export type LogFilters = {
+  period: "24h" | "7d" | "30d";
+  status: "any" | "ok" | "4xx" | "5xx";
+  cache: "HIT" | "MISS" | "ORIGINAL" | null;
+  bucketId: string | null;
+  search: string | null;
+};
+
+/**
+ * Cloud: the log is read from the delivery log page by page, filtered on the
+ * server, so it reaches back `retentionDays` and not just the last requests.
+ * Without it (self-hosted) the screen filters the `logs` it was given.
+ */
+export type LogQuery = {
+  filters: LogFilters;
+  onFilters: (filters: LogFilters) => void;
+  buckets: { id: string; name: string }[];
+  hasMore: boolean;
+  loadingMore: boolean;
+  onLoadMore: () => void;
+  /** Every request matching the filters, not only the loaded pages. */
+  onExport: () => Promise<void>;
+  retentionDays: number;
+};
+
+const PERIODS = [
+  ["24h", "Last 24 hours"],
+  ["7d", "Last 7 days"],
+  ["30d", "Last 30 days"],
+] as const;
 
 const SERIES = [
   { k: "deliveries", l: "Deliveries", c: "#4a7de8", hc: "var(--acc2)" },
@@ -116,7 +148,9 @@ export function ActivityScreen({
   logsError,
   onRetryLogs,
   limit,
+  query,
   onOpenAsset,
+  logExportHref,
 }: {
   cloud: boolean;
   /** The last 30 days, oldest first, today last. */
@@ -133,7 +167,10 @@ export function ActivityScreen({
   logsError?: string | null;
   onRetryLogs?: () => void;
   limit: number;
+  query?: LogQuery;
   onOpenAsset?: (l: ActLog) => void;
+  /** Self-hosted, for those who manage settings: the Log export page. */
+  logExportHref?: string;
 }) {
   const [tab, setTab] = useState<"overview" | "logs">("overview");
   const tabsRef = useSlide<HTMLDivElement>();
@@ -147,8 +184,18 @@ export function ActivityScreen({
     }
   }, []);
 
-  const exportCsv = () => {
-    if (tab === "logs") {
+  const [exporting, setExporting] = useState(false);
+  const exportCsv = async () => {
+    if (tab === "logs" && query) {
+      setExporting(true);
+      try {
+        await query.onExport();
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Couldn't export the log");
+      } finally {
+        setExporting(false);
+      }
+    } else if (tab === "logs") {
       const rows = (logs ?? []).map((l) => [
         new Date(l.t).toISOString(),
         l.status,
@@ -177,8 +224,8 @@ export function ActivityScreen({
     <SettingsPage
       title="Activity"
       acts={
-        <Btn icon="download" onClick={exportCsv}>
-          Export CSV
+        <Btn icon="download" disabled={exporting} onClick={() => void exportCsv()}>
+          {exporting ? "Exporting…" : "Export CSV"}
         </Btn>
       }
     >
@@ -193,7 +240,7 @@ export function ActivityScreen({
       {tab === "overview" ? (
         <Overview {...{ cloud, days, daysLoading, daysError, onRetryDays, buckets, bucket, onBucket }} />
       ) : (
-        <Logs {...{ cloud, logs, logsLoading, logsError, onRetryLogs, limit, onOpenAsset, open, setOpen }} />
+        <Logs {...{ cloud, logs, logsLoading, logsError, onRetryLogs, limit, query, onOpenAsset, logExportHref, open, setOpen }} />
       )}
     </SettingsPage>
   );
@@ -469,6 +516,8 @@ const STATUS_FILTERS = [
   ["5xx", "Server errors (5xx)"],
 ] as const;
 type StatusFilter = (typeof STATUS_FILTERS)[number][0];
+// What the server's search takes (activity-query.ts): anything else is dropped as typed.
+const SEARCH_OUT = /[^A-Za-z0-9 ._~\-/,%@+=:()!*]/g;
 
 function Logs({
   cloud,
@@ -477,7 +526,9 @@ function Logs({
   logsError,
   onRetryLogs,
   limit,
+  query,
   onOpenAsset,
+  logExportHref,
   open,
   setOpen,
 }: {
@@ -487,28 +538,68 @@ function Logs({
   logsError?: string | null;
   onRetryLogs?: () => void;
   limit: number;
+  query?: LogQuery;
   onOpenAsset?: (l: ActLog) => void;
+  logExportHref?: string;
   open: string | null;
   setOpen: (id: string | null) => void;
 }) {
   const vp = useViewport();
   const narrow = vp !== "desktop";
-  const [bucket, setBucket] = useState<string | null>(null);
-  const [status, setStatus] = useState<StatusFilter>("any");
-  const [cache, setCache] = useState<CacheWord | null>(null);
-  const bucketNames = useMemo(() => [...new Set((logs ?? []).map((l) => l.bucket).filter((b): b is string => !!b))].sort(), [logs]);
-  const rows = (logs ?? []).filter(
-    (l) =>
-      (!bucket || l.bucket === bucket) &&
-      (!cache || l.cache === cache) &&
-      (status === "any" ||
-        (status === "ok" && l.status < 400) ||
-        (status === "4xx" && l.status >= 400 && l.status < 500) ||
-        (status === "5xx" && l.status >= 500)),
+  // Self-hosted: filters kept here, applied to the loaded requests. Cloud:
+  // the query owns them and the server applies them.
+  const [local, setLocal] = useState<{ bucket: string | null; status: StatusFilter; cache: CacheWord | null }>({
+    bucket: null,
+    status: "any",
+    cache: null,
+  });
+  const status = query ? query.filters.status : local.status;
+  const cache = query ? query.filters.cache : local.cache;
+  const bucket = query ? query.filters.bucketId : local.bucket;
+  const set = (change: { bucket?: string | null; status?: StatusFilter; cache?: CacheWord | null }) => {
+    if (!query) return setLocal((x) => ({ ...x, ...change }));
+    const { bucket: bucketId, ...rest } = change;
+    query.onFilters({
+      ...query.filters,
+      ...(rest as Partial<LogFilters>),
+      ...(bucketId !== undefined ? { bucketId } : {}),
+    });
+  };
+  const bucketChoices = useMemo(
+    () =>
+      query
+        ? query.buckets
+        : [...new Set((logs ?? []).map((l) => l.bucket).filter((b): b is string => !!b))].sort().map((b) => ({ id: b, name: b })),
+    [logs, query],
   );
+  const rows = query
+    ? (logs ?? [])
+    : (logs ?? []).filter(
+        (l) =>
+          (!bucket || l.bucket === bucket) &&
+          (!cache || l.cache === cache) &&
+          (status === "any" ||
+            (status === "ok" && l.status < 400) ||
+            (status === "4xx" && l.status >= 400 && l.status < 500) ||
+            (status === "5xx" && l.status >= 500)),
+      );
   const shown = (logs ?? []).find((l) => l.id === open) ?? null;
   const side = !!shown && !narrow;
-  const filtered = !!bucket || status !== "any" || !!cache;
+  const filtered = !!bucket || status !== "any" || !!cache || !!query?.filters.search;
+
+  // The search box types freely; the query follows once typing pauses.
+  const [q, setQ] = useState(query?.filters.search ?? "");
+  const searchNow = query?.filters.search ?? "";
+  useEffect(() => setQ(searchNow), [searchNow]);
+  const queryRef = useRef(query);
+  queryRef.current = query;
+  useEffect(() => {
+    const current = queryRef.current;
+    const next = q.trim() || null;
+    if (!current || next === (searchNow || null)) return;
+    const timer = setTimeout(() => current.onFilters({ ...current.filters, search: next }), 350);
+    return () => clearTimeout(timer);
+  }, [q, searchNow]);
 
   const badge = (l: ActLog) => (
     <Badge dot={tone(l.status)} className="mono">
@@ -520,13 +611,31 @@ function Logs({
   return (
     <>
       <div className="toolbar">
+        {query && (
+          <label className="search ws-search">
+            <I n="search" />
+            <input
+              className="v31-bare"
+              value={q}
+              onChange={(e) => setQ(e.target.value.replace(SEARCH_OUT, "").slice(0, 120))}
+              placeholder="Search paths"
+              aria-label="Search request paths"
+              spellCheck={false}
+            />
+            {q && (
+              <button type="button" className="ws-clear" aria-label="Clear search" onClick={() => setQ("")}>
+                <I n="x" s="xs" />
+              </button>
+            )}
+          </label>
+        )}
         <Menu align="start" title="Filter" trigger={<Btn icon="filter">{cache ? `Cache ${cache}` : "Filter"}</Btn>}>
           <MenuLabel>Cache</MenuLabel>
-          <MenuItem checked={!cache} onSelect={() => setCache(null)}>
+          <MenuItem checked={!cache} onSelect={() => set({ cache: null })}>
             Any
           </MenuItem>
           {(["HIT", "MISS", "ORIGINAL"] as const).map((c) => (
-            <MenuItem key={c} checked={cache === c} onSelect={() => setCache(c)}>
+            <MenuItem key={c} checked={cache === c} onSelect={() => set({ cache: c })}>
               <span className="mono">{c}</span>
               <span className="f" style={{ marginLeft: 6 }}>
                 {c === "HIT" ? (cloud ? "from the edge" : "from the cache") : c === "MISS" ? "transformed" : "the file as is"}
@@ -534,20 +643,24 @@ function Logs({
             </MenuItem>
           ))}
         </Menu>
-        <Menu align="start" title="Bucket" trigger={<Chip icon="db">{bucket ?? "All buckets"}</Chip>}>
-          <MenuItem checked={!bucket} onSelect={() => setBucket(null)}>
+        <Menu
+          align="start"
+          title="Bucket"
+          trigger={<Chip icon="db">{bucketChoices.find((b) => b.id === bucket)?.name ?? bucket ?? "All buckets"}</Chip>}
+        >
+          <MenuItem checked={!bucket} onSelect={() => set({ bucket: null })}>
             All buckets
           </MenuItem>
-          {bucketNames.length > 0 && <MenuSep />}
-          {bucketNames.map((b) => (
-            <MenuItem key={b} checked={bucket === b} onSelect={() => setBucket(b)}>
-              {b}
+          {bucketChoices.length > 0 && <MenuSep />}
+          {bucketChoices.map((b) => (
+            <MenuItem key={b.id} checked={bucket === b.id} onSelect={() => set({ bucket: b.id })}>
+              {b.name}
             </MenuItem>
           ))}
         </Menu>
         <Menu align="start" title="Status" trigger={<Chip icon="dot">{STATUS_FILTERS.find(([k]) => k === status)![1]}</Chip>}>
           {STATUS_FILTERS.map(([k, l]) => (
-            <MenuItem key={k} checked={status === k} onSelect={() => setStatus(k)}>
+            <MenuItem key={k} checked={status === k} onSelect={() => set({ status: k })}>
               {l}
             </MenuItem>
           ))}
@@ -556,13 +669,29 @@ function Logs({
           <Btn
             v="ghost sm"
             onClick={() => {
-              setBucket(null);
-              setStatus("any");
-              setCache(null);
+              if (query) {
+                setQ("");
+                query.onFilters({ ...query.filters, status: "any", cache: null, bucketId: null, search: null });
+              } else setLocal({ bucket: null, status: "any", cache: null });
             }}
           >
             Clear
           </Btn>
+        )}
+        {query && (
+          <span style={{ marginLeft: "auto" }}>
+            <Menu
+              align="end"
+              title="Period"
+              trigger={<Chip icon="calendar">{PERIODS.find(([k]) => k === query.filters.period)![1]}</Chip>}
+            >
+              {PERIODS.map(([k, l]) => (
+                <MenuItem key={k} checked={query.filters.period === k} onSelect={() => query.onFilters({ ...query.filters, period: k })}>
+                  {l}
+                </MenuItem>
+              ))}
+            </Menu>
+          </span>
         )}
       </div>
       <div className={cx("logwrap", side && "open")}>
@@ -602,11 +731,34 @@ function Logs({
             trs: (l) => (l.size != null ? fmtBytes(l.size) : null),
           }}
           foot={
-            <div className="tf">
-              <span>
-                The last {limit.toLocaleString("en-US")} requests are kept. Older ones are dropped.
-              </span>
-            </div>
+            query ? (
+              <>
+                {query.hasMore && (
+                  <div className="ws-more">
+                    <Btn v="sm" disabled={query.loadingMore} onClick={query.onLoadMore}>
+                      {query.loadingMore ? "Loading…" : "Load more"}
+                    </Btn>
+                  </div>
+                )}
+                <div className="tf">
+                  <span>
+                    Requests are kept for {query.retentionDays} days. Export CSV saves every request matching these filters.
+                  </span>
+                </div>
+              </>
+            ) : (
+              <div className="tf">
+                <span>
+                  The last {limit.toLocaleString("en-US")} requests are kept. Older ones are dropped.
+                </span>
+                {logExportHref && (
+                  <a className="tf-link" href={logExportHref}>
+                    Export logs
+                    <I n="right" />
+                  </a>
+                )}
+              </div>
+            )
           }
         />
         {side && shown && (

@@ -95,6 +95,7 @@ export function useSettingsGroups(): { label: string; items: SettingsNavItem[] }
         ...(admin ? [{ href: "/settings/members", title: "Members", icon: "users" }] : []),
         { href: "/settings/buckets", title: "Buckets", icon: "db" },
         { href: "/settings/activity", title: "Activity", icon: "activity" },
+        ...(manages ? [{ href: "/settings/log-export", title: "Log export", icon: "plug2" }] : []),
         ...(manages ? [{ href: "/settings/instance", title: "Instance", icon: "server" }] : []),
       ],
     },

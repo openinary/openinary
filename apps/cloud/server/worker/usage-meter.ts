@@ -2,13 +2,14 @@ import { DurableObject } from "cloudflare:workers";
 import { type CustomerData, trackFeature } from "../shared/autumn.js";
 import { getFeatureBalance, storageMbDelta } from "./lib/billing.js";
 import { seenRecently, splitTransformPath } from "@openinary/core/url";
+import { axiomIngestEnabled, ingestRows } from "./axiom.js";
 import {
   appendCapped,
+  axiomRows,
   type DeliveryEvent,
   MAX_EVENTS,
 } from "./lib/delivery-log.js";
 import { writeBlocked } from "./owner-cache.js";
-import { sendDeliveryLogs } from "./posthog.js";
 
 // How long counts and log lines may exist only in this instance's memory.
 // Bounded by eviction, not by cost: an idle Durable Object is dropped from
@@ -55,6 +56,17 @@ const DAY_MS = 86_400_000;
 const TOP_PATHS_PER_DAY = 400;
 const TOP_RETENTION_DAYS = 35;
 
+// The Axiom outbox: windows whose rows Axiom did not accept, kept and resent
+// so the delivery dataset stays a complete record (the daily reconciliation
+// against Autumn depends on it). Retried this often while anything is owed...
+const OUTBOX_RETRY_MS = 5 * 60_000;
+// ...this many windows per alarm, oldest first...
+const OUTBOX_RESEND_PER_ALARM = 20;
+// ...and at most this many windows kept (a busy account opens about one per
+// 5s of traffic, so ~2.7 hours of solid traffic, days for a typical one).
+// Past it the oldest are dropped and the reconciliation reports the gap.
+const OUTBOX_MAX_BATCHES = 2_000;
+
 /** Counters that have to outlive an eviction; written as one row. */
 type MeterState = { count: number; flushDueAt: number };
 
@@ -77,11 +89,16 @@ type Unconfirmed = Record<string, number>;
 export class UsageMeter extends DurableObject<Env> {
   #count = 0;
   #pending: DeliveryEvent[] = [];
-  // Shipped to PostHog, then dropped. Never persisted and never returned by
-  // recent() - see DeliveryContext.quiet in cdn/serve.ts for what lands
-  // here. Losing a window of it to an eviction costs observability, not money,
-  // which is why it is the one thing here that does not earn a storage write.
+  // Shipped to Axiom (flagged quiet), then dropped. Never persisted and never
+  // returned by recent() - see DeliveryContext.quiet in cdn/serve.ts for what
+  // lands here. Losing a window of it to an eviction costs observability, not
+  // money, which is why it is the one thing here that does not earn a storage
+  // write - unless Axiom refuses it, when it rides in the outbox with the rest.
   #quiet: DeliveryEvent[] = [];
+  // Ids (epoch ms) of the windows waiting in the Axiom outbox, oldest first.
+  // Their events sit under outbox:{id}:p and outbox:{id}:q - two keys, so
+  // each stays inside the 128 KiB a value may hold.
+  #outbox: number[] = [];
   #buckets: string[] = [];
   // Last time each viewer opened each asset, for the re-open collapsing in
   // hit(). Memory only, and deliberately so: this exists to stop a duplicate
@@ -133,6 +150,7 @@ export class UsageMeter extends DurableObject<Env> {
       this.#onboarded = (await ctx.storage.get<boolean>("onboarded")) ?? false;
       this.#delivered = (await ctx.storage.get<boolean>("delivered")) ?? false;
       this.#storageBytes = (await ctx.storage.get<number>("storageBytes")) ?? 0;
+      this.#outbox = (await ctx.storage.get<number[]>("outbox")) ?? [];
       this.#alarmAt = await ctx.storage.getAlarm();
     });
   }
@@ -365,6 +383,7 @@ export class UsageMeter extends DurableObject<Env> {
     this.#onboarded = false;
     this.#delivered = false;
     this.#storageBytes = 0;
+    this.#outbox = [];
     this.#flushDueAt = 0;
     this.#alarmAt = null;
     await this.ctx.storage.deleteAlarm();
@@ -394,6 +413,7 @@ export class UsageMeter extends DurableObject<Env> {
     // emptied the buffers would silently destroy a window of usage.
     if (!userId) return;
 
+    const batch = Date.now();
     const events = this.#pending;
     const quiet = this.#quiet;
     this.#pending = [];
@@ -402,13 +422,10 @@ export class UsageMeter extends DurableObject<Env> {
     await this.#persist(events);
     await this.#confirmTransforms(userId);
     if (Date.now() >= this.#flushDueAt) await this.#flush(userId);
-    // Shipped per persist window rather than per Autumn flush, so PostHog is
+    // Shipped per persist window rather than per Autumn flush, so Axiom is
     // exactly as durable as the log: buffering these for a whole minute meant
-    // an eviction dropped them, which is why the logs view stayed empty.
-    await sendDeliveryLogs(userId, [
-      ...events,
-      ...quiet,
-    ]);
+    // an eviction dropped them (seen with PostHog Logs, the previous store).
+    await this.#ship(userId, batch, events, quiet);
 
     // Only the Autumn flush can still be owed - everything else is now either
     // durable or sent - so the next alarm is its deadline rather than another
@@ -419,6 +436,71 @@ export class UsageMeter extends DurableObject<Env> {
     // whose count is zero.
     if (Object.keys(this.#unconfirmed).length > 0)
       await this.#arm(Date.now() + TRANSFORM_RECHECK_MS);
+    if (this.#outbox.length > 0) await this.#arm(Date.now() + OUTBOX_RETRY_MS);
+  }
+
+  /**
+   * Sends this window to Axiom, after first resending what earlier windows
+   * still owe. A window Axiom does not take goes to the outbox, kept in the
+   * compact single-letter form; one it refuses for good (a 400) is dropped,
+   * because resending a malformed payload cannot fix it.
+   *
+   * Never throws, like everything else in alarm() after #persist.
+   */
+  async #ship(
+    userId: string,
+    batch: number,
+    events: DeliveryEvent[],
+    quiet: DeliveryEvent[],
+  ): Promise<void> {
+    if (!axiomIngestEnabled()) return;
+    try {
+      let reachable = true;
+      if (this.#outbox.length > 0) reachable = await this.#resendOutbox(userId);
+      if (events.length === 0 && quiet.length === 0) return;
+      // While Axiom is down, skip straight to the outbox rather than spending
+      // a subrequest per window on a call that just failed.
+      const outcome = reachable
+        ? await ingestRows(axiomRows(userId, batch, events, quiet))
+        : "retry";
+      if (outcome === "retry") await this.#enqueue(batch, events, quiet);
+    } catch (error) {
+      console.error("%s", `Axiom shipping failed for ${userId}`, error);
+    }
+  }
+
+  /** @returns false if Axiom still isn't taking rows. */
+  async #resendOutbox(userId: string): Promise<boolean> {
+    const due = this.#outbox.slice(0, OUTBOX_RESEND_PER_ALARM);
+    const sent: number[] = [];
+    let reachable = true;
+    for (const id of due) {
+      const events = (await this.ctx.storage.get<DeliveryEvent[]>(`outbox:${id}:p`)) ?? [];
+      const quiet = (await this.ctx.storage.get<DeliveryEvent[]>(`outbox:${id}:q`)) ?? [];
+      const outcome = await ingestRows(axiomRows(userId, id, events, quiet));
+      if (outcome === "retry") {
+        reachable = false;
+        break;
+      }
+      sent.push(id);
+    }
+    if (sent.length > 0) {
+      await this.ctx.storage.delete(sent.flatMap((id) => [`outbox:${id}:p`, `outbox:${id}:q`]));
+      this.#outbox = this.#outbox.filter((id) => !sent.includes(id));
+      await this.ctx.storage.put("outbox", this.#outbox);
+    }
+    return reachable;
+  }
+
+  async #enqueue(batch: number, events: DeliveryEvent[], quiet: DeliveryEvent[]): Promise<void> {
+    await this.ctx.storage.put({ [`outbox:${batch}:p`]: events, [`outbox:${batch}:q`]: quiet });
+    this.#outbox.push(batch);
+    if (this.#outbox.length > OUTBOX_MAX_BATCHES) {
+      const dropped = this.#outbox.splice(0, this.#outbox.length - OUTBOX_MAX_BATCHES);
+      await this.ctx.storage.delete(dropped.flatMap((id) => [`outbox:${id}:p`, `outbox:${id}:q`]));
+      console.error("%s", `Axiom outbox full for ${this.ctx.id.name}: dropped ${dropped.length} windows`);
+    }
+    await this.ctx.storage.put("outbox", this.#outbox);
   }
 
   // setAlarm overwrites, so this only ever moves the alarm earlier: a burst

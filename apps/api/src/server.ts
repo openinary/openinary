@@ -14,6 +14,7 @@ import {
 } from "./config/buckets";
 import { initTelemetry } from "./utils/telemetry";
 import { initOtel, recordVideoTranscode, shutdownOtel } from "./utils/otel";
+import { startLogExport, stopLogExport } from "./config/log-destinations";
 import { deploymentMode } from "./config/mode";
 import { onboardingSince } from "./routes/onboarding";
 
@@ -47,8 +48,10 @@ startBucketQueues().catch((error: unknown) => {
   process.exit(1);
 });
 
-// Opt-in OpenTelemetry export (OTEL_EXPORTER_OTLP_ENDPOINT); a no-op otherwise.
+// Opt-in OpenTelemetry export (OTEL_EXPORTER_OTLP_ENDPOINT), then the log
+// destinations connected from the dashboard; both no-ops when nothing is set.
 await initOtel();
+await startLogExport();
 onEveryJobCompleted(recordVideoTranscode);
 
 /**
@@ -170,7 +173,10 @@ function shutdown(signal: string) {
     .catch((error: unknown) => {
       logger.error({ error: serializeError(error) }, "Failed to release running video jobs");
     })
-    .then(() => shutdownOtel())
+    .then(() => {
+      stopLogExport();
+      return shutdownOtel();
+    })
     .finally(() => process.exit(0));
 }
 
