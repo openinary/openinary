@@ -157,11 +157,7 @@ export function LogExportScreen({
       <div className="card" style={{ marginBottom: "var(--secgap)" }}>
         <div className="row" style={{ borderTop: 0 }}>
           <div className="t">
-            <b>Send every delivery to your own tools</b>
-            <span>
-              One OpenTelemetry log record per request, to as many destinations as you like: Axiom, Grafana,
-              Honeycomb, Datadog through a Collector, or anything else that speaks OTLP. Off until you add one.
-            </span>
+            <b>Sends each delivery as an OpenTelemetry log record (OTLP/HTTP), so logs outlive the 500 requests kept here</b>
           </div>
           <a className="btn" href={DOCS} target="_blank" rel="noreferrer">
             <I n="docs" />

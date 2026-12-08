@@ -137,3 +137,6 @@
 .ws-search .ws-clear{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:4px;color:var(--ink3);cursor:pointer}
 .ws-search .ws-clear:hover{background:var(--hov-ghost);color:var(--ink)}
 .ws-more{display:flex;justify-content:center;padding:10px 0 2px}
+.tf-link{margin-left:auto;display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 6px 0 8px;border-radius:var(--r);color:var(--ink2);font-weight:500;white-space:nowrap}
+.tf-link:hover{color:var(--ink);background:var(--hov-ghost)}
+.tf-link .i{width:12px;height:12px;color:var(--ink3)}

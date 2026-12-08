@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { useActiveBucket } from "@/components/active-bucket";
+import { useSettingsGroups } from "@/components/sidebar/app-sidebar";
 
 // Wire format: single-letter keys, see apps/api/src/utils/activity-log.ts.
 type Delivery = {
@@ -38,6 +39,7 @@ export function ActivityTab() {
   const deliveryRoot = useDeliveryBase()?.replace(/\/b\/[^/]+$/, "") ?? null;
   const buckets = useBuckets();
   const [bucket, setBucket] = useState<string | null>(null);
+  const logExport = useSettingsGroups().some((g) => g.items.some((i) => i.href === "/settings/log-export"));
 
   const activity = useQuery({
     queryKey: ["openinary", "activity", root],
@@ -107,6 +109,7 @@ export function ActivityTab() {
       logsError={activity.isError ? "Couldn't load the requests." : null}
       onRetryLogs={() => void activity.refetch()}
       limit={data?.limit ?? 500}
+      logExportHref={logExport ? "/settings/log-export" : undefined}
       onOpenAsset={(l) => {
         const id = data?.deliveries.find((d, i) => (d.rid ?? `${d.t}-${i}`) === l.id)?.b;
         setBucketId(id || null);

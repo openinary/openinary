@@ -150,6 +150,7 @@ export function ActivityScreen({
   limit,
   query,
   onOpenAsset,
+  logExportHref,
 }: {
   cloud: boolean;
   /** The last 30 days, oldest first, today last. */
@@ -168,6 +169,8 @@ export function ActivityScreen({
   limit: number;
   query?: LogQuery;
   onOpenAsset?: (l: ActLog) => void;
+  /** Self-hosted, for those who manage settings: the Log export page. */
+  logExportHref?: string;
 }) {
   const [tab, setTab] = useState<"overview" | "logs">("overview");
   const tabsRef = useSlide<HTMLDivElement>();
@@ -237,7 +240,7 @@ export function ActivityScreen({
       {tab === "overview" ? (
         <Overview {...{ cloud, days, daysLoading, daysError, onRetryDays, buckets, bucket, onBucket }} />
       ) : (
-        <Logs {...{ cloud, logs, logsLoading, logsError, onRetryLogs, limit, query, onOpenAsset, open, setOpen }} />
+        <Logs {...{ cloud, logs, logsLoading, logsError, onRetryLogs, limit, query, onOpenAsset, logExportHref, open, setOpen }} />
       )}
     </SettingsPage>
   );
@@ -525,6 +528,7 @@ function Logs({
   limit,
   query,
   onOpenAsset,
+  logExportHref,
   open,
   setOpen,
 }: {
@@ -536,6 +540,7 @@ function Logs({
   limit: number;
   query?: LogQuery;
   onOpenAsset?: (l: ActLog) => void;
+  logExportHref?: string;
   open: string | null;
   setOpen: (id: string | null) => void;
 }) {
@@ -746,6 +751,12 @@ function Logs({
                 <span>
                   The last {limit.toLocaleString("en-US")} requests are kept. Older ones are dropped.
                 </span>
+                {logExportHref && (
+                  <a className="tf-link" href={logExportHref}>
+                    Export logs
+                    <I n="right" />
+                  </a>
+                )}
               </div>
             )
           }
