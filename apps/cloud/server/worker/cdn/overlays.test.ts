@@ -105,6 +105,26 @@ for (const segment of ["l_..:x.png", "l_%2Fetc%2Fx.png", "l_:abs.png", "l_a..b.p
   const none = scopeCdnOverlay(parseCdnPath("/b/bucket_abc/t/w_500/a.jpg")!, ROOT);
   assert.ok(none.ok && none.path.transform === "w_500");
 }
+// Chained transforms: an l_ in every group is scoped, and each one is
+// checked for existence.
+{
+  const r = scopeCdnOverlay(
+    parseCdnPath("/b/bucket_abc/t/w_360,l_a.png/w_120,l_brand:b.png,d_x.png/c.jpg")!,
+    ROOT,
+  );
+  assert.ok(r.ok);
+  assert.equal(
+    r.path.transform,
+    "w_360,l_ugc:user_123:bucket_abc:a.png/w_120,l_ugc:user_123:bucket_abc:brand:b.png",
+  );
+  assert.deepEqual(r.overlayRelativePaths, ["a.png", "brand/b.png"]);
+  // An escape attempt in a later group is refused like in the first.
+  const bad = scopeCdnOverlay(parseCdnPath("/b/bucket_abc/t/w_360/l_ugc:x:y:z.png/a.jpg")!, ROOT);
+  assert.equal(bad.ok, false);
+  // A group that only carried d_ disappears.
+  const dropped = scopeCdnOverlay(parseCdnPath("/b/bucket_abc/t/d_x.png/w_50/a.jpg")!, ROOT);
+  assert.ok(dropped.ok && dropped.path.transform === "w_50");
+}
 // Video status keys use the scoped overlay too.
 assert.equal(
   resolveStatusTarget(ROOT, "l_logo.png,f_mp4/clip.mp4").params.overlayPath,

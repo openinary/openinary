@@ -39,6 +39,11 @@ async function decodePsd(inputPath: string): Promise<sharp.Sharp> {
 export const transformImage = async (
   inputPath: string,
   inputParams: ImageTransformParams,
+  /**
+   * Encode as PNG whatever the input was: a chained group's output is the
+   * next group's input, so it must lose neither pixels nor alpha.
+   */
+  options: { lossless?: boolean } = {},
 ): Promise<Buffer> => {
   let image = inputPath.toLowerCase().endsWith(".psd")
     ? await decodePsd(inputPath)
@@ -184,5 +189,5 @@ export const transformImage = async (
     // correctly preserve transparency or the filled background color.
   }
 
-  return await image.toBuffer();
+  return await (options.lossless ? image.png() : image).toBuffer();
 };
