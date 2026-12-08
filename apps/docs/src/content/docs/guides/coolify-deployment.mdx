@@ -33,7 +33,7 @@ Then expose port `3000`, set the environment variables, and add the volumes. You
 
     Generate each secret with `openssl rand -hex 32`. Never change `BETTER_AUTH_SECRET` after the first start: the instance refuses to boot with a different secret. `API_SECRET` signs URLs and the [file uploader](/guides/file-uploader)'s presigned uploads.
 
-    For `BETTER_AUTH_URL`, use the full URL Coolify generates in the **General** tab under **Domains** (or your own domain), with the scheme and no trailing slash. To pin a version, use an image tag such as `openinary/openinary:v0.11.2` in the resource instead of `latest`.
+    For `BETTER_AUTH_URL`, use the full URL Coolify generates in the **General** tab under **Domains** (or your own domain), with the scheme and no trailing slash. To pin a version, use an image tag such as `openinary/openinary:v0.11.3` in the resource instead of `latest`.
 
     With local file storage, that is all you need. For an S3-compatible bucket, add its configuration too:
 
