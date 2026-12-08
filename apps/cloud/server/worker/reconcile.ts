@@ -41,9 +41,10 @@ async function axiomCounts(
   return counts;
 }
 
-// Above Autumn's default of 9: past maxGroups the remaining customers are
-// lumped into one "Other" value, and then the per-customer fallback runs.
-const MAX_GROUPS = 1000;
+// Autumn's ceiling (its default is 9, and it refuses more than 250): past
+// maxGroups the remaining customers are lumped into one "Other" value, and
+// then the per-customer fallback runs.
+const MAX_GROUPS = 250;
 const OTHER = "Other";
 
 /** cdn_requests per customer that Autumn recorded in [start, end). */
