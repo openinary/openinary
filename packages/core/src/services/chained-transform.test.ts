@@ -59,7 +59,7 @@ test("each group applies to the previous group's output", async () => {
   });
 });
 
-test("the incident URL shape renders: fill, then thumb with round corners and an overlay", async () => {
+test("a typical avatar chain renders: fill, then thumb with round corners and an overlay", async () => {
   await withService(async (service) => {
     const out = await render(
       service,

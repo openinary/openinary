@@ -3,10 +3,9 @@ import assert from "node:assert/strict";
 import { deliveryTarget, MAX_TRANSFORM_GROUPS, parseParams, splitTransformPath } from "./grammar";
 import { legacyCloudParams, sortedKey } from "./cache-key";
 
-// The URL from the incident: a face-cropped avatar, then a round thumbnail
-// with an icon overlaid on it.
+// A face-cropped avatar, then a round thumbnail with a badge overlaid on it.
 const CHAINED =
-  "w_360,h_360,c_fill,g_face,f_auto/w_120,h_120,c_thumb,r_60,l_group-class-icon.png,lw_50,lx_36,ly_70";
+  "w_360,h_360,c_fill,g_face,f_auto/w_120,h_120,c_thumb,r_60,l_badge.png,lw_50,lx_36,ly_70";
 
 test("consecutive transform segments chain, the file name is never one", () => {
   assert.deepEqual(splitTransformPath(`${CHAINED}/classes/a.jpg`), {
@@ -32,7 +31,7 @@ test("a chain parses to the last group, earlier groups in chain", () => {
     height: 120,
     crop: "crop",
     radius: "60",
-    overlayPath: "group-class-icon.png",
+    overlayPath: "badge.png",
     overlayWidth: 50,
     overlayXOffset: 36,
     overlayYOffset: 70,
@@ -92,7 +91,7 @@ test("Cloud keys: a chain adds its earlier groups, a single group is unchanged",
   assert.deepEqual(legacyCloudParams("/t/w_500,q_80/f"), { quality: "80", width: "500" });
   assert.deepEqual(legacyCloudParams(`/t/${CHAINED}/f`), {
     radius: "60",
-    overlayPath: "group-class-icon.png",
+    overlayPath: "badge.png",
     overlayWidth: "50",
     overlayXOffset: "36",
     overlayYOffset: "70",
