@@ -17,6 +17,7 @@ import { auth, bindSessionKv } from "./lib/auth.js";
 import type { Bindings } from "./bindings.js";
 import { appRouter } from "./rpc/index.js";
 import { accountRoutes } from "./routes/account.js";
+import { activityRoutes } from "./routes/activity.js";
 import { adminRoutes } from "./routes/admin.js";
 import { bucketRoutes } from "./routes/buckets.js";
 import { downloadRoutes } from "./routes/download.js";
@@ -219,6 +220,7 @@ app.get("/api", (c) => c.text("OK"));
 
 bucketRoutes(app);
 accountRoutes(app);
+activityRoutes(app);
 adminRoutes(app);
 storageRoutes(app);
 uploadRoutes(app);

@@ -24,6 +24,18 @@ export function axiomIngestEnabled(): boolean {
   );
 }
 
+/** Reading is on: a dataset and a query token (any environment, so `wrangler dev` can read prod's preprod dataset if given one). */
+export function axiomQueryEnabled(): boolean {
+  return Boolean(AXIOM?.queryToken && isDatasetName(AXIOM.dataset));
+}
+
+/** The dataset's name, once axiomQueryEnabled() said yes. */
+export function axiomDataset(): string {
+  if (!AXIOM || !isDatasetName(AXIOM.dataset))
+    throw new Error("AXIOM_DATASET is unset or not a valid dataset name");
+  return AXIOM.dataset;
+}
+
 export type IngestOutcome =
   /** Accepted, or nothing to do. */
   | "ok"

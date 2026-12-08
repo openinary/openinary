@@ -131,3 +131,9 @@
 /* Mobile list: a long right-hand sub line (a key's creator) ellipsizes instead of spilling left */
 .mt-r{min-width:0}
 .mt-rs{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+/* Activity > Logs, Cloud: the server-side search over paths. */
+.ws-search{flex:1;min-width:160px;max-width:320px}
+.ws-search input{font-size:12px}
+.ws-search .ws-clear{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:4px;color:var(--ink3);cursor:pointer}
+.ws-search .ws-clear:hover{background:var(--hov-ghost);color:var(--ink)}
+.ws-more{display:flex;justify-content:center;padding:10px 0 2px}
