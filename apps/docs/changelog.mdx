@@ -3,6 +3,16 @@ title: "Changelog"
 description: "New features, improvements, and fixes shipped in Openinary"
 ---
 
+<Update label="December 8, 2026" description="v0.11.2" tags={["Feature", "Improvement"]}>
+  ## New features
+
+**Log export over OpenTelemetry**, Admins add destinations in **Settings › Log export**, and every delivery is sent as an OpenTelemetry log record over OTLP/HTTP, so your logs outlive the last 500 requests the instance keeps. Presets cover Axiom, Better Stack, Grafana Cloud, Honeycomb, New Relic, PostHog, SigNoz and an OpenTelemetry Collector. Headers are stored encrypted. Nothing is sent until you add a destination. See [OpenTelemetry](/configuration/opentelemetry).
+
+## Improvements
+
+**Activity on Cloud**, Logs keep 30 days of requests, with filters by period, status, cache, bucket and path, and **Export CSV** saves every request matching them.
+</Update>
+
 <Update label="December 7, 2026" description="v0.11.1" tags={["Improvement"]}>
   ## Improvements
 
