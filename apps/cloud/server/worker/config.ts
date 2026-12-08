@@ -75,8 +75,12 @@ export const POSTHOG_HOST = "https://eu.i.posthog.com";
 export const AXIOM = env.AXIOM_DATASET
   ? {
       dataset: env.AXIOM_DATASET,
-      // US region by default; an EU organization has its own API host.
+      // Queries go to the API host (US by default).
       url: (env.AXIOM_URL || "https://api.axiom.co").replace(/\/+$/, ""),
+      // An organization on an edge deployment (EU Central 1 for Openinary)
+      // ingests at its edge domain, POST {edge}/v1/ingest/{dataset}. Unset:
+      // the legacy POST {url}/v1/datasets/{dataset}/ingest.
+      edgeUrl: env.AXIOM_EDGE_URL ? env.AXIOM_EDGE_URL.replace(/\/+$/, "") : null,
       ingestToken: env.AXIOM_INGEST_TOKEN,
       queryToken: env.AXIOM_QUERY_TOKEN,
     }

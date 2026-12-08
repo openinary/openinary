@@ -170,9 +170,11 @@
     // Its two tokens are Worker secrets - AXIOM_INGEST_TOKEN (ingest only) and
     // AXIOM_QUERY_TOKEN (query only). Without the ingest token nothing ships;
     // without the query token the 07:00 reconciliation alerts in Telegram.
-    // AXIOM_URL, unset, is the US API (https://api.axiom.co): set it to the
-    // organization's regional API host if it lives elsewhere.
+    // The organization is on the EU Central 1 edge deployment: rows are
+    // ingested there (AXIOM_EDGE_URL); queries use AXIOM_URL, unset = the
+    // API host https://api.axiom.co.
     "AXIOM_DATASET": "openinary-deliveries",
+    "AXIOM_EDGE_URL": "https://eu-central-1.aws.edge.axiom.co",
     // Teams (worker/rpc/team.ts), open to every account: the TEAMS_ALLOWLIST
     // Worker secret is unset in prod. Setting it again (comma-separated
     // account ids) narrows teams back to those accounts; "false" here turns
@@ -245,6 +247,7 @@
         // Its own dataset, so preprod traffic never meets prod's in the
         // reconciliation. No cron here: reconcile by hand, GET /admin/reconcile.
         "AXIOM_DATASET": "openinary-deliveries-preprod",
+        "AXIOM_EDGE_URL": "https://eu-central-1.aws.edge.axiom.co",
         "ALLOW_PUBLIC_SIGNUP": "true",
         "TEAMS_ENABLED": "true"
       },

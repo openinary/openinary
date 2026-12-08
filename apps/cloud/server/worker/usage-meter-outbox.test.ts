@@ -19,6 +19,8 @@ process.env.DATABASE_URL ??= "postgresql://u:p@localhost/db";
 process.env.BETTER_AUTH_URL = "https://cdn.openinary.dev";
 process.env.AXIOM_DATASET = "test-deliveries";
 process.env.AXIOM_INGEST_TOKEN = "xaat-test";
+// The EU edge deployment Openinary is on: ingest goes to the edge domain.
+process.env.AXIOM_EDGE_URL = "https://eu-central-1.aws.edge.axiom.co/";
 
 const { autumn } = await import("../shared/autumn.js");
 const { UsageMeter } = await import("./usage-meter.js");
@@ -34,7 +36,7 @@ let axiomDown = false;
 const ingested: { event_id: string; quiet: boolean; cdn_requests: number }[][] =
   [];
 globalThis.fetch = (async (url: string, init: RequestInit) => {
-  assert.equal(url, "https://api.axiom.co/v1/datasets/test-deliveries/ingest");
+  assert.equal(url, "https://eu-central-1.aws.edge.axiom.co/v1/ingest/test-deliveries");
   if (axiomDown) return new Response("unavailable", { status: 503 });
   const rows = JSON.parse(String(init.body));
   ingested.push(rows);

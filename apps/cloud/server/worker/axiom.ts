@@ -54,7 +54,9 @@ export async function ingestRows(
   if (rows.length === 0 || !AXIOM || !axiomIngestEnabled()) return "ok";
   try {
     const response = await fetch(
-      `${AXIOM.url}/v1/datasets/${AXIOM.dataset}/ingest`,
+      AXIOM.edgeUrl
+        ? `${AXIOM.edgeUrl}/v1/ingest/${AXIOM.dataset}`
+        : `${AXIOM.url}/v1/datasets/${AXIOM.dataset}/ingest`,
       {
         method: "POST",
         headers: {
