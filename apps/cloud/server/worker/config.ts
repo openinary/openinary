@@ -52,6 +52,9 @@ export const GITHUB_OAUTH = env.GITHUB_CLIENT_ID
 /** Unset turns the captcha plugin off (local dev). */
 export const TURNSTILE_SECRET_KEY = env.TURNSTILE_SECRET_KEY;
 
+/** Arcjet email check on new email signups. Unset turns it off (local dev, self-hosted never has it). */
+export const ARCJET_KEY = env.ARCJET_KEY;
+
 /** Cloudflare Email Sending. Without a token, sendEmail logs the mail instead (local dev). */
 export const EMAIL = env.CLOUDFLARE_EMAIL_TOKEN
   ? { accountId: env.CLOUDFLARE_ACCOUNT_ID ?? "", token: env.CLOUDFLARE_EMAIL_TOKEN }

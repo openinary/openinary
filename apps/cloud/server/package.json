@@ -21,6 +21,8 @@
     "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
+    "@arcjet/protocol": "1.17.0",
+    "@arcjet/transport": "1.17.0",
     "@better-auth/api-key": "1.7.28",
     "@better-auth/mcp": "1.7.28",
     "@better-auth/oauth-provider": "1.7.28",
@@ -32,6 +34,7 @@
     "@openinary/plans": "workspace:*",
     "@orpc/client": "^1.14.8",
     "@orpc/server": "^1.14.8",
+    "arcjet": "1.17.0",
     "autumn-js": "1.2.43",
     "aws4fetch": "^1.0.20",
     "better-auth": "^1.7.28",
