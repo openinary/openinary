@@ -34,6 +34,8 @@ API_SECRET=$(openssl rand -hex 32)
 | `MAX_FILE_SIZE_MB` | `50` | Maximum upload size. This is the only ceiling: nginx in the `full` image passes bodies through without a limit of its own |
 | `PUBLIC_RATE_LIMIT_MAX` | `100` | Requests per client IP per window on public routes (`/t/*`, `/authenticated/*`, `/download*`, `/video-status`, `/queue/events`, presigned `POST /upload`, `/health`). Counted in memory, per process |
 | `PUBLIC_RATE_LIMIT_WINDOW_MS` | `60000` | Window length in milliseconds. `60000` is a minute, `300000` five, `3600000` an hour |
+| `API_KEY_RATE_LIMIT_MAX` | `100` | Requests each API key may make per window. Over it, the key gets `429` with `Retry-After`. `0` turns the limit off, for example for a one-off bulk migration. Applied to existing keys at startup; a key whose limit was changed in the database keeps it. Unset it to go back to the default |
+| `API_KEY_RATE_LIMIT_WINDOW_MS` | `60000` | Window for `API_KEY_RATE_LIMIT_MAX`, in milliseconds. It starts again once a key has made no request for that long |
 
 ## Admin bootstrap
 

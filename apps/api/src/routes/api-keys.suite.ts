@@ -68,5 +68,77 @@ export function apiKeysSuite(dialect: Dialect) {
       assert.equal(deleted.status, 200);
       assert.equal((await (await apiKeys.request("/list", { headers })).json()).keys.length, 1);
     });
+
+    // A key over its rate limit is valid: 429 with Retry-After, never 401.
+    test("a rate-limited key answers 429 with Retry-After", async () => {
+      await useTestDatabase(dialect);
+      process.env.BETTER_AUTH_SECRET = "x".repeat(32);
+
+      const { getAuth } = await import("shared/auth");
+      const { getDatabase } = await import("shared");
+      const { default: apiKeys } = await import("./api-keys");
+
+      const auth = await getAuth();
+      const { user } = await auth.api.signUpEmail({
+        body: { email: "limited@example.com", password: `T1!${randomUUID()}`, name: "Limited" },
+      });
+      const created = await auth.api.createApiKey({ body: { userId: user.id } });
+      const db = await getDatabase();
+      // Not the first account, so not an admin: give it a role that may use keys.
+      await db.updateTable("user").set({ role: "admin" }).where("id", "=", user.id).execute();
+      await db.updateTable("apiKey").set({ rateLimitMax: 2 }).where("id", "=", created.id).execute();
+      const headers = { Authorization: `Bearer ${created.key}` };
+
+      assert.equal((await apiKeys.request("/list", { headers })).status, 200);
+      assert.equal((await apiKeys.request("/list", { headers })).status, 200);
+      const limited = await apiKeys.request("/list", { headers });
+      assert.equal(limited.status, 429);
+      const retryAfter = Number(limited.headers.get("Retry-After"));
+      assert.ok(retryAfter >= 1 && retryAfter <= 60, `Retry-After ${retryAfter}`);
+      const body = (await limited.json()) as { code: string; retryAfter: number };
+      assert.equal(body.code, "RATE_LIMITED");
+      assert.equal(body.retryAfter, retryAfter);
+      // A wrong key is still a 401.
+      const wrong = await apiKeys.request("/list", { headers: { Authorization: "Bearer nope" } });
+      assert.equal(wrong.status, 401);
+    });
+
+    test("API_KEY_RATE_LIMIT_* moves keys on the applied limit, and back", async () => {
+      await useTestDatabase(dialect);
+      process.env.BETTER_AUTH_SECRET = "x".repeat(32);
+
+      const { getAuth } = await import("shared/auth");
+      const { getDatabase, readApiKeyRateLimit, syncApiKeyRateLimits } = await import("shared");
+
+      const auth = await getAuth();
+      const { user } = await auth.api.signUpEmail({
+        body: { email: "sync@example.com", password: `T1!${randomUUID()}`, name: "Sync" },
+      });
+      const stock = await auth.api.createApiKey({ body: { userId: user.id } });
+      const custom = await auth.api.createApiKey({ body: { userId: user.id } });
+      const db = await getDatabase();
+      await db.updateTable("apiKey").set({ rateLimitMax: 7 }).where("id", "=", custom.id).execute();
+      const limitOf = async (id: string) =>
+        db
+          .selectFrom("apiKey")
+          .select(["rateLimitMax", "rateLimitTimeWindow"])
+          .where("id", "=", id)
+          .executeTakeFirstOrThrow();
+
+      const raised = readApiKeyRateLimit({ API_KEY_RATE_LIMIT_MAX: "5000", API_KEY_RATE_LIMIT_WINDOW_MS: "1000" });
+      // Keys made by the tests before this one move too.
+      assert.ok((await syncApiKeyRateLimits(db, raised)) >= 1);
+      assert.deepEqual(await limitOf(stock.id), { rateLimitMax: 5000, rateLimitTimeWindow: 1000 });
+      // A key changed by hand keeps its own limit.
+      assert.equal((await limitOf(custom.id)).rateLimitMax, 7);
+      // Starting again with the same variables changes nothing.
+      assert.equal(await syncApiKeyRateLimits(db, raised), 0);
+      // Turned off: no row is touched.
+      assert.equal(await syncApiKeyRateLimits(db, readApiKeyRateLimit({ API_KEY_RATE_LIMIT_MAX: "0" })), 0);
+      assert.equal((await limitOf(stock.id)).rateLimitMax, 5000);
+      // Unset: back to the default.
+      assert.ok((await syncApiKeyRateLimits(db, readApiKeyRateLimit({}))) >= 1);
+      assert.deepEqual(await limitOf(stock.id), { rateLimitMax: 100, rateLimitTimeWindow: 60000 });
+    });
   });
 }

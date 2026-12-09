@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { serve } from "@hono/node-server";
 import app from "./index";
-import { claimSetup, getDatabase, hasAdmin } from "shared";
+import { claimSetup, getDatabase, hasAdmin, syncApiKeyRateLimits } from "shared";
 import { getAuth } from "shared/auth";
 import { randomUUID } from "crypto";
 import { clearAllCache, logger, serializeError } from "@openinary/core";
@@ -59,12 +59,26 @@ onEveryJobCompleted(recordVideoTranscode);
  * or when asked, an initial API key printed once to the log (the CLI reads it
  * back from the "API Key: " line).
  */
+/**
+ * Moves existing API keys onto API_KEY_RATE_LIMIT_* (see syncApiKeyRateLimits).
+ * A failure is logged and keys keep their current limit.
+ */
+async function applyApiKeyRateLimit() {
+  try {
+    const moved = await syncApiKeyRateLimits(await getDatabase());
+    if (moved > 0) logger.info({ keys: moved }, "API key rate limit applied to existing keys");
+  } catch (error) {
+    logger.error({ error: serializeError(error) }, "Could not apply the API key rate limit to existing keys");
+  }
+}
+
 async function initializeAuth() {
   try {
     const mode = deploymentMode();
     const modeLabel = mode === "api" ? "API STANDALONE mode" : "FULLSTACK mode";
     // Fails fast on a missing or changed BETTER_AUTH_SECRET.
     const auth = await getAuth();
+    await applyApiKeyRateLimit();
     // Before any account can be created here, so a first admin created from
     // OPENINARY_ADMIN_* doesn't predate the questionnaire.
     await onboardingSince();

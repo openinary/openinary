@@ -125,6 +125,27 @@ async function admitUser(
 }
 
 /**
+ * A valid key over its rate limit: 429 with Retry-After, never 401, so a
+ * client backs off instead of treating its key as wrong. Better Auth gives
+ * the wait in milliseconds (details.tryAgainIn).
+ */
+function rateLimited(c: Context, error: { message?: unknown; details?: unknown }): Response {
+  const tryAgainIn = Number((error.details as { tryAgainIn?: unknown } | undefined)?.tryAgainIn);
+  const retryAfter = Number.isFinite(tryAgainIn) && tryAgainIn > 0 ? Math.ceil(tryAgainIn / 1000) : 60;
+  auditLog(c, "auth.api_key.rate_limited", { retryAfter });
+  c.header("Retry-After", String(retryAfter));
+  return c.json(
+    {
+      error: "Too Many Requests",
+      code: "RATE_LIMITED",
+      message: `This API key is over its rate limit. Retry in ${retryAfter} seconds.`,
+      retryAfter,
+    },
+    429,
+  );
+}
+
+/**
  * Verifies an API key (Authorization: Bearer) or a session cookie and puts
  * the user on the context. Returns true when authenticated, false when no
  * valid credentials were sent (callers decide whether to reject or try
@@ -168,6 +189,9 @@ export async function authenticateRequest(
           apiKeyName: result.key.name,
         });
         return true;
+      }
+      if (result.error?.code === "RATE_LIMITED") {
+        return rateLimited(c, result.error);
       }
       auditLog(c, "auth.api_key.failed", {
         reason: "invalid_key",
