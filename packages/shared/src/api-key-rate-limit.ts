@@ -33,12 +33,16 @@ function positiveInt(name: string, raw: string | undefined): number | undefined 
  */
 export function readApiKeyRateLimit(env: Record<string, string | undefined> = process.env): ApiKeyRateLimit {
   const max = positiveInt("API_KEY_RATE_LIMIT_MAX", env.API_KEY_RATE_LIMIT_MAX);
-  const window = positiveInt("API_KEY_RATE_LIMIT_WINDOW_MS", env.API_KEY_RATE_LIMIT_WINDOW_MS);
+  let window = positiveInt("API_KEY_RATE_LIMIT_WINDOW_MS", env.API_KEY_RATE_LIMIT_WINDOW_MS);
+  if (window === 0) {
+    console.warn("Ignoring API_KEY_RATE_LIMIT_WINDOW_MS=0: a window must be at least 1 ms.");
+    window = undefined;
+  }
   if (max === 0) return { ...DEFAULT_API_KEY_RATE_LIMIT, enabled: false };
   return {
     enabled: true,
     maxRequests: max ?? DEFAULT_API_KEY_RATE_LIMIT.maxRequests,
-    timeWindow: window || DEFAULT_API_KEY_RATE_LIMIT.timeWindow,
+    timeWindow: window ?? DEFAULT_API_KEY_RATE_LIMIT.timeWindow,
   };
 }
 

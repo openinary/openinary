@@ -20,4 +20,5 @@ test("API_KEY_RATE_LIMIT_* override the default, 0 turns it off", () => {
     readApiKeyRateLimit({ API_KEY_RATE_LIMIT_MAX: "lots", API_KEY_RATE_LIMIT_WINDOW_MS: "-5" }),
     DEFAULT_API_KEY_RATE_LIMIT,
   );
+  assert.equal(readApiKeyRateLimit({ API_KEY_RATE_LIMIT_WINDOW_MS: "0" }).timeWindow, 60_000);
 });

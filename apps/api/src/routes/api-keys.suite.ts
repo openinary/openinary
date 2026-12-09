@@ -86,7 +86,12 @@ export function apiKeysSuite(dialect: Dialect) {
       const db = await getDatabase();
       // Not the first account, so not an admin: give it a role that may use keys.
       await db.updateTable("user").set({ role: "admin" }).where("id", "=", user.id).execute();
-      await db.updateTable("apiKey").set({ rateLimitMax: 2 }).where("id", "=", created.id).execute();
+      // A short window, so Retry-After can only come from Better Auth's wait.
+      await db
+        .updateTable("apiKey")
+        .set({ rateLimitMax: 2, rateLimitTimeWindow: 10_000 })
+        .where("id", "=", created.id)
+        .execute();
       const headers = { Authorization: `Bearer ${created.key}` };
 
       assert.equal((await apiKeys.request("/list", { headers })).status, 200);
@@ -94,10 +99,19 @@ export function apiKeysSuite(dialect: Dialect) {
       const limited = await apiKeys.request("/list", { headers });
       assert.equal(limited.status, 429);
       const retryAfter = Number(limited.headers.get("Retry-After"));
-      assert.ok(retryAfter >= 1 && retryAfter <= 60, `Retry-After ${retryAfter}`);
+      assert.ok(retryAfter >= 1 && retryAfter <= 10, `Retry-After ${retryAfter}`);
       const body = (await limited.json()) as { code: string; retryAfter: number };
       assert.equal(body.code, "RATE_LIMITED");
       assert.equal(body.retryAfter, retryAfter);
+      // Only routes that need the key answer 429: a public route, or a
+      // session cookie, still gets through (authenticateRequest gives false).
+      const { Hono } = await import("hono");
+      const { authenticateRequest } = await import("../middleware/auth");
+      const probe = new Hono().get("/", async (c) => {
+        const result = await authenticateRequest(c as never);
+        return c.json({ result: result instanceof Response ? result.status : result });
+      });
+      assert.deepEqual(await (await probe.request("/", { headers })).json(), { result: false });
       // A wrong key is still a 401.
       const wrong = await apiKeys.request("/list", { headers: { Authorization: "Bearer nope" } });
       assert.equal(wrong.status, 401);

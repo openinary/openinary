@@ -55,11 +55,6 @@ await startLogExport();
 onEveryJobCompleted(recordVideoTranscode);
 
 /**
- * First boot only: creates the admin from OPENINARY_ADMIN_* and, in API mode
- * or when asked, an initial API key printed once to the log (the CLI reads it
- * back from the "API Key: " line).
- */
-/**
  * Moves existing API keys onto API_KEY_RATE_LIMIT_* (see syncApiKeyRateLimits).
  * A failure is logged and keys keep their current limit.
  */
@@ -72,6 +67,11 @@ async function applyApiKeyRateLimit() {
   }
 }
 
+/**
+ * First boot only: creates the admin from OPENINARY_ADMIN_* and, in API mode
+ * or when asked, an initial API key printed once to the log (the CLI reads it
+ * back from the "API Key: " line).
+ */
 async function initializeAuth() {
   try {
     const mode = deploymentMode();

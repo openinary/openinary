@@ -1,5 +1,5 @@
 import { Context, Next } from "hono";
-import { AuthVariables, authenticateRequest } from "./auth";
+import { AuthVariables, authenticateRequest, rateLimitedResponse } from "./auth";
 import { logger, serializeError } from "@openinary/core";
 import { verifyUploadSignature } from "../utils/signature";
 
@@ -96,7 +96,8 @@ export const presignedOrApiKeyAuth =
       }
     }
 
-    return c.json(
+    // A key over its rate limit, and no valid signature either: 429, not 401.
+    return rateLimitedResponse(c) ?? c.json(
       {
         error: "Authentication required",
         message:
