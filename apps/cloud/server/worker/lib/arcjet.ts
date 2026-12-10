@@ -60,15 +60,13 @@ export function verdictOf(results: Array<{
 
 /**
  * Gmail delivers every dot and +tag variant of an address to one inbox, which
- * temp-mail services rent out (joneltmp+c7uw9@gmail.com). Returns the local
- * part Google delivers to and whether the address had a +tag, or null when the
- * address isn't Gmail.
+ * temp-mail services rent out (joneltmp+c7uw9@gmail.com, ch.loeabele07@gmail.com)
+ * and Arcjet rightly sees as plain gmail.com. New Gmail signups go through
+ * Google sign-in instead, which only hands over the account owner's address.
  */
-export function gmailBase(email: string): { local: string; tagged: boolean } | null {
-  const [local, domain] = email.toLowerCase().split("@");
-  if (!local || (domain !== "gmail.com" && domain !== "googlemail.com")) return null;
-  const [name] = local.split("+");
-  return { local: name.replaceAll(".", ""), tagged: local.includes("+") };
+export function isGmail(email: string): boolean {
+  const domain = email.toLowerCase().split("@")[1];
+  return domain === "gmail.com" || domain === "googlemail.com";
 }
 
 /**
