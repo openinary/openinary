@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { verdictOf } from "./arcjet.js";
+import { gmailBase, verdictOf } from "./arcjet.js";
 
 const email = (state: string, conclusion: string, emailTypes: string[]) => ({
   state,
@@ -23,4 +23,9 @@ assert.deepEqual(verdictOf([{ state: "RUN", conclusion: "DENY", reason: { type: 
   deny: false,
   types: [],
 });
+
+// Gmail spellings that reach one inbox share a base; other domains are left alone.
+assert.deepEqual(gmailBase("joneltmp+c7uw9@gmail.com"), { local: "joneltmp", tagged: true });
+assert.deepEqual(gmailBase("J.Onel.Tmp@GoogleMail.com"), { local: "joneltmp", tagged: false });
+assert.equal(gmailBase("john.smith@outlook.com"), null);
 console.log("arcjet.test.ts ok");

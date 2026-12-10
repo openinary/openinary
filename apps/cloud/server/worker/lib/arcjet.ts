@@ -59,6 +59,19 @@ export function verdictOf(results: Array<{
 }
 
 /**
+ * Gmail delivers every dot and +tag variant of an address to one inbox, which
+ * temp-mail services rent out (joneltmp+c7uw9@gmail.com). Returns the local
+ * part Google delivers to and whether the address had a +tag, or null when the
+ * address isn't Gmail.
+ */
+export function gmailBase(email: string): { local: string; tagged: boolean } | null {
+  const [local, domain] = email.toLowerCase().split("@");
+  if (!local || (domain !== "gmail.com" && domain !== "googlemail.com")) return null;
+  const [name] = local.split("+");
+  return { local: name.replaceAll(".", ""), tagged: local.includes("+") };
+}
+
+/**
  * Checks the address of someone signing up by email. Fails open: no key, an
  * Arcjet outage or a timeout lets the signup through, Turnstile still gates it.
  */
