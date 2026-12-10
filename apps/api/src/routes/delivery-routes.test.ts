@@ -138,3 +138,25 @@ test("/download labels every type the shared media table knows", async () => {
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("/download streams the original from the bucket", async () => {
+  const app = new Hono().route(
+    "/download",
+    createDownloadRoute({
+      storage: {
+        downloadOriginal: async () => assert.fail("buffered the whole original"),
+        downloadOriginalStream: async (path: string) => ({
+          stream: new Blob([`bytes of ${path}`]).stream(),
+          contentLength: `bytes of ${path}`.length,
+        }),
+      },
+      queue: {},
+      paths: enginePathsIn(tmpdir()),
+    } as any),
+  );
+  const response = await app.request("/download/clips/a.mp4");
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Content-Length"), "20");
+  assert.match(response.headers.get("Content-Disposition") ?? "", /^attachment; filename="a.mp4"/);
+  assert.equal(await response.text(), "bytes of clips/a.mp4");
+});
