@@ -151,5 +151,6 @@ curl -X POST https://cdn.openinary.dev/api/auth/agent/start-claim \
 It answers `{"sent_to": "<address>", "expires_at": "<ISO date>"}`. Tell the user to open the email from Openinary and click **Claim workspace** within the hour: that address becomes their sign-in. The link only exists in that email: never ask them to paste it, or any code, into the chat.
 
 - If the address already has an Openinary account, the email tells them so, and they need another address: an account can't be merged into an existing one. The answer you get is the same either way.
+- Gmail addresses (`gmail.com`, `googlemail.com`) can't claim by email yet: ask for another address.
 - At most 3 claim emails an hour per account. Calling again sends a new link.
 - After the claim, the same key, files and bucket carry over. To manage files from the chat as well, add the MCP server (2b).

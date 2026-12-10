@@ -210,8 +210,16 @@ export const agentProvision = () =>
             throw new APIError("TOO_MANY_REQUESTS", { message: "Too many claim emails for this account in the last hour. Try again later." });
           }
           const { email } = ctx.body;
+          const { checkSignupEmail, isGmail } = await import("./arcjet.js");
+          // Same rule as an email-code signup (auth-instance.ts): temp-mail
+          // services rent out dot variants of their Gmail inboxes, so a link
+          // that reaches one proves nothing. Gmail sign-ups go through Google.
+          if (isGmail(email)) {
+            throw new APIError("BAD_REQUEST", {
+              message: "Gmail addresses can't claim an account by email yet. Use another address.",
+            });
+          }
           if (ctx.request) {
-            const { checkSignupEmail } = await import("./arcjet.js");
             if ((await checkSignupEmail(email, ctx.request.headers)).deny) {
               throw new APIError("BAD_REQUEST", { message: "This email address can't be used to sign up. Use a permanent address." });
             }
