@@ -73,6 +73,8 @@ Public routes are limited by IP: 100 requests per 60 seconds, tunable with `PUBL
 
 Most API-key endpoints sit outside that limiter, but `POST /upload` and `GET /health/database` do not, so a burst of uploads can be throttled even with a valid key.
 
+Each API key also has its own limit: 100 requests per 60 seconds, tunable with `API_KEY_RATE_LIMIT_MAX` (`0` turns it off) and `API_KEY_RATE_LIMIT_WINDOW_MS`. A key over it gets `429` with a `Retry-After` header and `"code": "RATE_LIMITED"`, never `401`.
+
 Those numbers are self-hosted. Cloud limits delivery only, 300 requests per 60 seconds per IP and 1,000 per account, and leaves upload, signing and storage calls unlimited. See [Cloud rate limits](/cloud/api#rate-limits).
 
 ## Errors

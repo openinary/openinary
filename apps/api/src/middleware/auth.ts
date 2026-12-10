@@ -125,6 +125,40 @@ async function admitUser(
 }
 
 /**
+ * Requests whose key was refused for its rate limit, with the seconds to
+ * wait. authenticateRequest only records it and goes on (to the session
+ * cookie, or a public route that needs no key at all); the middleware that
+ * would answer 401 answers rateLimitedResponse instead.
+ */
+const rateLimitedRequests = new WeakMap<Request, number>();
+
+/** Seconds to wait, from Better Auth's details.tryAgainIn (milliseconds). */
+function retryAfterOf(error: { details?: unknown }): number {
+  const tryAgainIn = Number((error.details as { tryAgainIn?: unknown } | undefined)?.tryAgainIn);
+  return Number.isFinite(tryAgainIn) && tryAgainIn > 0 ? Math.ceil(tryAgainIn / 1000) : 60;
+}
+
+/**
+ * A valid key over its rate limit: 429 with Retry-After, never 401, so a
+ * client backs off instead of treating its key as wrong. Null when this
+ * request's key was not rate-limited.
+ */
+export function rateLimitedResponse(c: Context): Response | null {
+  const retryAfter = rateLimitedRequests.get(c.req.raw);
+  if (retryAfter === undefined) return null;
+  c.header("Retry-After", String(retryAfter));
+  return c.json(
+    {
+      error: "Too Many Requests",
+      code: "RATE_LIMITED",
+      message: `This API key is over its rate limit. Retry in ${retryAfter} seconds.`,
+      retryAfter,
+    },
+    429,
+  );
+}
+
+/**
  * Verifies an API key (Authorization: Bearer) or a session cookie and puts
  * the user on the context. Returns true when authenticated, false when no
  * valid credentials were sent (callers decide whether to reject or try
@@ -169,10 +203,16 @@ export async function authenticateRequest(
         });
         return true;
       }
-      auditLog(c, "auth.api_key.failed", {
-        reason: "invalid_key",
-        tokenPrefix: token.substring(0, 8) + "...",
-      });
+      if (result.error?.code === "RATE_LIMITED") {
+        const retryAfter = retryAfterOf(result.error as { details?: unknown });
+        rateLimitedRequests.set(c.req.raw, retryAfter);
+        auditLog(c, "auth.api_key.rate_limited", { retryAfter });
+      } else {
+        auditLog(c, "auth.api_key.failed", {
+          reason: "invalid_key",
+          tokenPrefix: token.substring(0, 8) + "...",
+        });
+      }
     } catch (error) {
       auditLog(c, "auth.api_key.error", {
         error: error instanceof Error ? error.message : "unknown",
@@ -212,7 +252,10 @@ export async function authenticateRequest(
   return false;
 }
 
-/** Rejects with 401 (or 403 for a banned or locked-out account) unless authenticateRequest succeeds. */
+/**
+ * Rejects with 401 (403 for a banned or locked-out account, 429 for a key
+ * over its rate limit) unless authenticateRequest succeeds.
+ */
 export async function apiKeyAuth(c: Context<AuthVariables>, next: Next) {
   const result = await authenticateRequest(c);
   if (result instanceof Response) return result;
@@ -221,7 +264,7 @@ export async function apiKeyAuth(c: Context<AuthVariables>, next: Next) {
     return;
   }
 
-  return c.json(
+  return rateLimitedResponse(c) ?? c.json(
     {
       error: "Authentication required",
       message:
