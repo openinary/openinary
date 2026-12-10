@@ -22,7 +22,7 @@ import {
   ownerAc,
 } from "better-auth/plugins/organization/access";
 import { DOCS_SITE_URL } from "@openinary/site";
-import { count, eq, sql } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import { db } from "../../shared/db/index.js";
 import * as schema from "../../shared/db/schema/auth.js";
 import {
@@ -182,29 +182,11 @@ export function createAuthInstance() {
           .where(eq(schema.user.email, email))
           .limit(1);
         if (known || !ctx.headers) return;
-        const { checkSignupEmail, gmailBase } = await import("./arcjet.js");
-        const gmail = gmailBase(email);
-        if (gmail?.tagged) {
+        const { checkSignupEmail, isGmail } = await import("./arcjet.js");
+        if (isGmail(email)) {
           throw new APIError("BAD_REQUEST", {
-            message: "Sign up with your Gmail address without the + part.",
+            message: "Gmail addresses sign up with Continue with Google.",
           });
-        }
-        if (gmail) {
-          // ponytail: scans every Gmail account; add a stored canonical column if users grow past ~100k
-          const [twin] = await db
-            .select({ id: schema.user.id })
-            .from(schema.user)
-            .where(
-              sql`split_part(lower(${schema.user.email}), '@', 2) in ('gmail.com', 'googlemail.com')
-                and replace(split_part(split_part(lower(${schema.user.email}), '@', 1), '+', 1), '.', '') = ${gmail.local}`,
-            )
-            .limit(1);
-          if (twin) {
-            console.warn("[signup] refused: Gmail address already has an account under another spelling");
-            throw new APIError("BAD_REQUEST", {
-              message: "This email address can't be used to sign up. Use a permanent address.",
-            });
-          }
         }
         const { deny } = await checkSignupEmail(email, ctx.headers);
         if (deny) {
