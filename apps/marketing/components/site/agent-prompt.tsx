@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ChevronDown, Copy } from "lucide-react";
-import { setupPrompt } from "@openinary/site/integration-prompt";
+import { evaluatePrompt, setupPrompt } from "@openinary/site/integration-prompt";
 import { useState } from "react";
 
 import { AGENT_LOGOS } from "@/components/site/agent-logos";
@@ -11,20 +11,29 @@ import { cn } from "@/lib/utils";
 // "Mobile" here: a screen you can't hover, or one too narrow for the card.
 const TOUCH = "(hover: none), (max-width: 639px)";
 
+const PROMPTS = {
+  setup: { text: setupPrompt, label: "Set up with your agent" },
+  evaluate: { text: evaluatePrompt, label: "Evaluate with your agent" },
+};
+
 export function AgentPrompt({
   surface,
+  prompt = "setup",
   className,
 }: {
   /** Where the prompt was copied from, e.g. "marketing_hero". */
   surface: string;
+  /** setup: install it now. evaluate: judge it against the visitor's code first. */
+  prompt?: keyof typeof PROMPTS;
   className?: string;
 }) {
+  const { text, label } = PROMPTS[prompt];
   const [copied, setCopied] = useState(false);
   // On a touch screen there is no hover card to read: a tap copies straight
   // away, so the label itself says so for a moment.
   const [tapped, setTapped] = useState(false);
   const copy = async () => {
-    await navigator.clipboard.writeText(setupPrompt);
+    await navigator.clipboard.writeText(text);
     const touch = window.matchMedia(TOUCH).matches;
     setCopied(true);
     setTapped(touch);
@@ -45,7 +54,7 @@ export function AgentPrompt({
       onClick={copy}
       data-track-event="agent_prompt_copied"
       data-track-prop-surface={surface}
-      data-track-prop-prompt="generic"
+      data-track-prop-prompt={prompt === "setup" ? "generic" : prompt}
       className={cn(
         "group relative inline-flex cursor-pointer items-center gap-1.5 rounded-[3px] text-left text-[13px] font-medium text-ink-12",
         focusRing,
@@ -67,7 +76,7 @@ export function AgentPrompt({
         </span>
         <span className="ml-1 grid">
           <Swap soft on={!tapped}>
-            Set up with your agent
+            {label}
           </Swap>
           {/* Hidden where the card shows, so it never widens the label. */}
           <Swap soft on={tapped} className="text-emerald-500 [@media(hover:hover)_and_(min-width:640px)]:hidden">
@@ -86,7 +95,7 @@ export function AgentPrompt({
             )}
           >
             <span className="block px-3.5 pt-3 pb-2.5 font-mono text-[12px] leading-5 font-normal text-ink-11">
-              {setupPrompt}
+              {text}
             </span>
             {/* Both states share one grid cell: the old one leaves, then the
                 new one comes in, so the line never reflows or overlaps. */}

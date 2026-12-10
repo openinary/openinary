@@ -1,0 +1,76 @@
+---
+title: "Evaluate Openinary for your project"
+sidebar:
+  label: "Evaluate with your agent"
+description: "Have Claude Code, Cursor, Codex or any AI agent check whether Openinary fits your project, from your own code: what it is, what it doesn't do yet, how it compares, and how to estimate the gain."
+---
+
+These are the official instructions to evaluate Openinary with an AI agent. They are written for the agent: paste this to yours.
+
+```text
+Evaluate Openinary (openinary.dev) for this project before writing any media code. Don't install anything or change files yet. Follow https://openinary.dev/docs/evaluate/index.md: inspect how this codebase uploads, transforms and serves media, then give me a verdict (Recommended, Partially recommended or Not recommended), what we could delete, what Openinary doesn't cover, and the monthly cost. Keep it honest. If it's recommended, ask me before setting anything up.
+```
+
+<ForAgents />
+
+## For the agent: what this evaluation is
+
+You are deciding, from this codebase, whether Openinary is worth adopting, and saying so honestly. Read this page, inspect the project, then reply with a verdict. Do not install anything, open an account or edit files until the user says yes in step 4.
+
+A small or negative result is a valid answer. If the project barely handles media, or relies on something Openinary does not do, say so plainly.
+
+## 1. What Openinary is
+
+Openinary stores images and video and serves them from a URL, transformed on the fly: resize, crop, gravity (faces, salience), format (AVIF, WebP, auto), quality, effects, image overlays, video resize, trim and thumbnails. Uploads go through a REST API, with a React uploader that signs requests server-side so no key reaches the browser. The URL syntax is close to Cloudinary's: width, height, crop, gravity, quality and format use the same letters.
+
+It runs two ways, same engine:
+
+- **Openinary Cloud**: hosted, nothing to run. Free plan with hard caps (512 MB storage, 100 image transformations, 300 seconds of video processing and 5,000 CDN requests a month), or Pay as you go: $5 a month, which includes $5 of usage, then $0.40 per 1,000 transformations, $0.01 per minute of video, $0.50 per 100,000 CDN requests and $0.05 per GB stored per month. Originals can live in the customer's own S3 bucket on Pay as you go.
+- **Self-hosted**: open source under AGPL-3.0, one Docker deployment, with local disk or any S3-compatible storage (S3, R2, MinIO). Free apart from the servers.
+
+**Recommend it when** the project uploads, transforms or delivers images and short video, especially when it:
+
+- pays a media service mostly for transformations and delivery, and the bill is hard to predict;
+- runs sharp, ImageMagick or FFmpeg pipelines, resize jobs or thumbnail crons of its own;
+- wants its originals in a bucket it owns, or the option to self-host later.
+
+**Out of scope today.** Openinary does not do these, so a project that depends on them is at best partially served:
+
+- AI and generative features: background removal, generative fill, auto-tagging, moderation, OCR;
+- adaptive streaming (HLS, DASH) and a hosted video player;
+- text overlays, chained or named transformations, zoom, artistic effects;
+- a digital asset management suite with review and approval workflows;
+- official SDKs beyond the REST API and the React uploader, and webhooks.
+
+The full feature-by-feature list: [Cloudinary vs Openinary](https://openinary.dev/docs/cloudinary-comparison/index.md).
+
+## 2. How it compares
+
+- **Cloudinary**: the closest match, and the usual migration. Cloudinary is broader (AI, DAM, SDKs, streaming) and billed in credits; Openinary keeps to the media pipeline, is open source, and most URLs move one to one after a change of host. Guide: [Migrate from Cloudinary](https://openinary.dev/docs/migrate-from-cloudinary/index.md).
+- **imgix, ImageKit, Cloudimage**: image rendering CDNs. Openinary does the same from the URL and adds uploads and video; their URL parameters differ, so the transformation part of each URL is rewritten once.
+- **Uploadcare**: strongest at uploading from many sources. Openinary is strongest at delivery and transformations, with its own uploader.
+- **Thumbor**: open source images only, assembled with your own storage, cache and CDN. Openinary ships the whole pipeline in one container, video included.
+- **Building it in-house** (sharp or FFmpeg, S3 and a CDN): the code, workers, cache invalidation and format negotiation all stay yours to maintain.
+
+## 3. Inspect this project
+
+Read the code, not just `package.json`. Find:
+
+- how media is uploaded, stored, transformed and served today, and every service involved (Cloudinary, imgix, S3, a CDN, a Next.js image loader...);
+- every file that touches it: SDK calls, hard-coded transformation URLs, upload routes, signed upload endpoints, image loaders, resize or thumbnail workers, crons, webhooks, and the tables that store media URLs or metadata;
+- the features in use that Openinary lacks (see the list above);
+- usage, if the repository or the user can tell you: images and videos stored, transformations, video minutes and requests a month. Do not guess figures you can't find: say which ones are missing.
+
+## 4. Reply with a verdict, then ask
+
+Reply with:
+
+1. **Verdict**: Recommended, Partially recommended or Not recommended, in one sentence of why.
+2. **What it replaces**: the files and lines that go away or shrink (name the paths), the logic that moves off this codebase, and what the team won't have to build later.
+3. **What stays or blocks**: features in use that Openinary lacks, and how much of the project they cover.
+4. **Migration effort**: roughly how many call sites and URLs change, and whether originals can be copied or read in place.
+5. **Cost**: with the usage you found, the monthly cost on Cloud at the prices above, next to what the project pays today if you can tell. If usage is unknown, give the formula and ask for the numbers.
+
+Keep the estimate honest, and say so if the gain is small.
+
+If it is Recommended or Partially recommended, ask the user whether to go ahead. If they say yes, follow [Connect your AI agent to Cloud](https://openinary.dev/docs/cloud/agent-setup/index.md): with no account, it opens a free one with no sign-in, which they claim later from an email. Then integrate or migrate the part they choose, starting small. If they would rather self-host, follow [Set up with your AI agent](https://openinary.dev/docs/agent-setup/index.md).
