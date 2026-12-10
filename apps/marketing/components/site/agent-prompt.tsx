@@ -13,7 +13,7 @@ const TOUCH = "(hover: none), (max-width: 639px)";
 
 const PROMPTS = {
   setup: { text: setupPrompt, label: "Set up with your agent" },
-  evaluate: { text: evaluatePrompt, label: "Evaluate with your agent" },
+  evaluate: { text: evaluatePrompt, label: "Ask your agent" },
 };
 
 export function AgentPrompt({
