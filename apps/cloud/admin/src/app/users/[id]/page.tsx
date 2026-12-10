@@ -36,7 +36,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatBytes, formatDate, formatMoney } from "@/lib/utils";
+import { formatBytes, formatDate, formatMoney, unclaimedAgent } from "@/lib/utils";
 import { adminFetch, orpc } from "@/utils/orpc";
 
 // Autumn's sandbox and live dashboards live under different paths; the panel
@@ -124,7 +124,11 @@ export default function UserPage() {
           <StatusBadge tone="bad">suspended</StatusBadge>
         ) : null}
         {user.banned ? <StatusBadge tone="warn">banned</StatusBadge> : null}
-        {!user.suspended && !user.banned ? (
+        {unclaimedAgent(user.email, user.createdAt) ? (
+          <StatusBadge tone="warn">
+            unclaimed agent · deleted {formatDate(unclaimedAgent(user.email, user.createdAt)!)}
+          </StatusBadge>
+        ) : !user.suspended && !user.banned ? (
           <StatusBadge tone="good">active</StatusBadge>
         ) : null}
         <div className="ml-auto">

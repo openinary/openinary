@@ -26,7 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatBytes, formatDate } from "@/lib/utils";
+import { formatBytes, formatDate, unclaimedAgent } from "@/lib/utils";
 import { adminFetch, orpc } from "@/utils/orpc";
 
 const PAGE_SIZE = 50;
@@ -160,7 +160,9 @@ export default function UsersPage() {
                     {account.banned ? (
                       <StatusBadge tone="warn">banned</StatusBadge>
                     ) : null}
-                    {!account.suspended && !account.banned ? (
+                    {unclaimedAgent(account.email, account.createdAt) ? (
+                      <StatusBadge tone="warn">unclaimed agent</StatusBadge>
+                    ) : !account.suspended && !account.banned ? (
                       <StatusBadge tone="good">active</StatusBadge>
                     ) : null}
                   </div>
