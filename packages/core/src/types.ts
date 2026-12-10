@@ -84,6 +84,14 @@ export type CombindedTransformParams = ImageTransformParams &
      * Taken out of the params before anything is keyed or cached.
      */
     defaultImage?: string;
+    /**
+     * Chained transformations ("/t/w_360,c_fill/w_120,r_max/a.jpg"): the
+     * groups before the last one, in URL order, each applied to the result of
+     * the one before it; the rest of these params is the last group. Unset on
+     * a single group, so those params (and cache keys) stay as they were.
+     * Output-only keys (format, quality) and d_ are hoisted to the top level.
+     */
+    chain?: CombindedTransformParams[];
   };
 
 export interface StorageConfig {

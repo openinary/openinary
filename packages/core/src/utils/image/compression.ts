@@ -17,9 +17,17 @@ export class Compression {
   async optimizeForDelivery(
     inputPath: string,
     params: ImageTransformParams,
+    /**
+     * For a chained render, whose input is a lossless PNG intermediate: its
+     * byte size says nothing about the image, and its own params may set no
+     * size although an earlier group did. `sized` is whether any group set
+     * one, `sizeHint` the size the large-file heuristics go by instead.
+     */
+    options: { sized?: boolean; sizeHint?: number } = {},
   ): Promise<OptimizationResult> {
     const originalBuffer = await sharp(inputPath, SHARP_INPUT_OPTIONS).toBuffer();
     const originalSize = originalBuffer.length;
+    const heuristicSize = options.sizeHint ?? originalSize;
     const metadata = await sharp(inputPath, SHARP_INPUT_OPTIONS).metadata();
 
     const requested = params.format && Compression.ENCODABLE_FORMATS.has(params.format)
@@ -27,11 +35,11 @@ export class Compression {
       : metadata.format === 'png' ? 'png' : 'jpeg';
     const format = requested === 'jpg' ? 'jpeg' : requested;
     const userQuality = params.quality ? parseInt(String(params.quality)) : undefined;
-    const quality = this.calculateOptimalQuality(originalSize, format, userQuality);
+    const quality = this.calculateOptimalQuality(heuristicSize, format, userQuality);
 
     // A size the URL asked for was already applied; only an unsized delivery is capped.
-    const sized = Boolean(params.width || params.height);
-    let pipeline = this.preparePipeline(inputPath, metadata, sized ? 0 : originalSize);
+    const sized = options.sized ?? Boolean(params.width || params.height);
+    let pipeline = this.preparePipeline(inputPath, metadata, sized ? 0 : heuristicSize);
     pipeline = this.applyFormat(pipeline, format, quality, params.background);
 
     const optimizedBuffer = await pipeline.toBuffer();

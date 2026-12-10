@@ -132,15 +132,44 @@ export const parseParams = (path: string): CombindedTransformParams => {
 };
 
 /**
+ * Most transformation groups one URL may chain. Each is a full sharp pass, so
+ * the cap bounds the work one request can ask for.
+ */
+export const MAX_TRANSFORM_GROUPS = 5;
+
+/**
+ * Takes the leading transform segments off `segments` (in place) and returns
+ * them joined with "/" ("w_360,c_fill/w_120,r_max"), "" when there is none.
+ * Like Cloudinary, consecutive groups chain. A segment after the first is only
+ * taken while a segment remains after it, so the file name itself is never
+ * read as a transform.
+ */
+export function shiftTransformSegments(segments: string[]): string {
+  const groups: string[] = [];
+  while (
+    isTransformSegment(segments[0]) &&
+    (groups.length === 0 || segments.length > 1)
+  ) {
+    groups.push(segments.shift()!);
+  }
+  return groups.join("/");
+}
+
+/** The groups of a (possibly chained) transform, in URL order. */
+export const transformGroups = (transform: string): string[] =>
+  transform.split("/").filter(Boolean);
+
+/**
  * Splits what follows a transform mount ("w_300,h_200/photos/a.jpg") into its
- * transform segment ("" when there is none) and the file path.
+ * transform ("" when there is none; chained groups joined with "/") and the
+ * file path.
  */
 export function splitTransformPath(rest: string): {
   transform: string;
   filePath: string;
 } {
   const segments = rest.replace(/^\/+/, "").split("/");
-  const transform = isTransformSegment(segments[0]) ? segments.shift()! : "";
+  const transform = shiftTransformSegments(segments);
   return { transform, filePath: segments.join("/") };
 }
 
@@ -282,7 +311,71 @@ export function transformPairs(segment: string): [string, string][] {
   return pairs;
 }
 
-const parseTransform = (segment: string): CombindedTransformParams => {
+/**
+ * Typed params of a transform, chained groups included: the last group is the
+ * top level and the ones before it go to `chain`. A chain whose earlier
+ * groups only carried output keys collapses to a single group.
+ */
+const parseTransform = (transform: string): CombindedTransformParams => {
+  const groups = transformGroups(transform);
+  if (groups.length > MAX_TRANSFORM_GROUPS) {
+    throw new ValidationError(
+      `At most ${MAX_TRANSFORM_GROUPS} chained transformation groups are supported.`,
+    );
+  }
+  const parsed = groups.map(parseGroup);
+  const params = parsed.pop() ?? {};
+  // Only the final encode has a format and a quality, and a fallback image
+  // stands in for the whole chain: whichever group sets one, the last wins.
+  for (const group of [...parsed].reverse()) {
+    for (const key of HOISTED_KEYS) {
+      if (group[key] !== undefined && params[key] === undefined) {
+        (params as Record<string, unknown>)[key] = group[key];
+      }
+    }
+  }
+  // Only the first pass reads the original's EXIF: a_ignore anywhere in the
+  // chain is meant for it.
+  const ignoreOrientation = [...parsed, params].some((g) => g.ignoreOrientation);
+  const chain = parsed
+    .map((group) => {
+      const step = { ...group };
+      for (const key of HOISTED_KEYS) delete step[key];
+      return step;
+    })
+    .filter((step) => Object.keys(step).length > 0);
+  if (chain.length === 0) return params;
+  // A last group of output keys only (w_100/f_webp) is the group before it,
+  // encoded: fold it in, so both spellings render and cache as one.
+  let last = params;
+  if (Object.keys(params).every((key) => isOutputOnlyKey(key))) {
+    const { ignoreOrientation: _ignore, ...output } = params;
+    last = { ...chain.pop()!, ...output };
+    if (chain.length === 0) {
+      if (ignoreOrientation) last.ignoreOrientation = true;
+      return last;
+    }
+  }
+  if (ignoreOrientation) {
+    chain[0].ignoreOrientation = true;
+    delete last.ignoreOrientation;
+  }
+  // sortedKey only sorts the top level: sort each step too, so the order
+  // pairs are written in within a group never splits a cache key.
+  return { ...last, chain: chain.map(sortKeys) };
+};
+
+const HOISTED_KEYS = ["format", "quality", "defaultImage"] as const;
+
+const isOutputOnlyKey = (key: string): boolean =>
+  key === "ignoreOrientation" || (HOISTED_KEYS as readonly string[]).includes(key);
+
+const sortKeys = <T extends object>(object: T): T =>
+  Object.fromEntries(
+    Object.keys(object).sort().map((key) => [key, object[key as keyof T]]),
+  ) as T;
+
+const parseGroup = (segment: string): CombindedTransformParams => {
   const params: CombindedTransformParams = {};
   let dpr: number | undefined;
 

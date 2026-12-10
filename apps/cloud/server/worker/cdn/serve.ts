@@ -572,11 +572,11 @@ async function serveCdnRequest(
     return textResponse(404, "Not found");
   }
   // The overlay must exist too, for the same reason.
-  if (overlayScope.overlayRelativePath !== null) {
+  for (const overlayRelativePath of overlayScope.overlayRelativePaths) {
     const missing = await overlayMissingResponse(
       await mediaForRoot(env, tenantRoot),
       tenantRoot,
-      overlayScope.overlayRelativePath,
+      overlayRelativePath,
     );
     if (missing) return missing;
   }

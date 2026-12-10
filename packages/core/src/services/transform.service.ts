@@ -1,6 +1,7 @@
+import { stat } from "fs/promises";
 import path from "path";
 import { derivativeCachePath, deleteCachedFiles } from "../utils/cache";
-import { transformParams } from "../url/grammar";
+import { transformGroups, transformParams } from "../url/grammar";
 import type { CloudStorage } from "../utils/storage/index";
 import { determineOptimalFormatForCache } from "../url/negotiate";
 import { Compression } from "../utils/image/compression";
@@ -8,6 +9,7 @@ import logger, { serializeError } from "../utils/logger";
 import type { VideoJobQueue } from "../utils/video-job-queue";
 import type { EnginePaths } from "../config/paths";
 import {
+  applyChain,
   checkCloudCache,
   checkLocalCache,
   findSource,
@@ -154,10 +156,17 @@ export class TransformService {
     request: TransformRequest,
     defaultImage: string,
   ): Promise<TransformResult> {
-    const transform = request.transform
-      .split(",")
-      .filter((part) => part && !part.startsWith("d_"))
-      .join(",");
+    // d_ may sit in any chained group: drop it from each, and any group it
+    // was alone in.
+    const transform = transformGroups(request.transform)
+      .map((group) =>
+        group
+          .split(",")
+          .filter((part) => part && !part.startsWith("d_"))
+          .join(","),
+      )
+      .filter(Boolean)
+      .join("/");
     const result = await this.transform({ ...request, transform, filePath: defaultImage });
     if (result.kind === "media" && (!result.status || result.status === 200)) {
       result.headers = {
@@ -216,6 +225,12 @@ export class TransformService {
     request: TransformRequest,
   ): Promise<TransformMedia> {
     const { filePath, sourceUrl } = request;
+    const chain = effectiveParams.chain ?? [];
+    // Chaining is an image feature: a transcode is one ffmpeg pass, and a
+    // thumbnail is a single frame grab.
+    if (chain.length > 0 && !isTransformableImageExt(ext)) {
+      throw new ValidationError("Chained transformations are only supported on images.");
+    }
     // Video transformations (non-thumbnail) are processed by the background
     // job queue, which stages its own source copy when it picks the job up,
     // possibly minutes later and long after a signed sourceUrl would have
@@ -239,12 +254,15 @@ export class TransformService {
     }
 
     // Checked before the source is staged, so a bad l_ never downloads it.
-    if (effectiveParams.overlayPath && (await findSource(this.storage, this.paths.public, effectiveParams.overlayPath))) {
-      throw new ValidationError(`Overlay image not found: ${effectiveParams.overlayPath}`);
+    for (const { overlayPath } of [...chain, effectiveParams]) {
+      if (overlayPath && (await findSource(this.storage, this.paths.public, overlayPath))) {
+        throw new ValidationError(`Overlay image not found: ${overlayPath}`);
+      }
     }
 
     let source: StagedSource | undefined;
     let overlay: StagedSource | undefined;
+    let chained: Awaited<ReturnType<typeof applyChain>> | undefined;
     try {
       source = await stageSource(this.storage, this.paths, filePath, sourceUrl);
 
@@ -269,15 +287,32 @@ export class TransformService {
 
       // The staged overlay lives in a copy of the params so the cache key and
       // ETag keep the public overlay path.
-      let imageParams = effectiveParams;
+      // The chain field stays on effectiveParams (it is part of the cache
+      // key); the last pass only gets its own group.
+      const { chain: _chain, ...lastGroup } = effectiveParams;
+      let imageParams: CombindedTransformParams = lastGroup;
       if (effectiveParams.overlayPath) {
         overlay = await stageSource(this.storage, this.paths, effectiveParams.overlayPath);
-        imageParams = { ...effectiveParams, overlayPath: overlay.path };
+        imageParams = { ...lastGroup, overlayPath: overlay.path };
       }
 
       let result: Awaited<ReturnType<typeof processImage>>;
       try {
-        result = await processImage(source.path, imageParams, this.compression, this.paths.temp);
+        let input = source.path;
+        let sizing: Parameters<typeof processImage>[4] = {};
+        if (chain.length > 0) {
+          chained = await applyChain(source.path, chain, this.paths.temp, (overlayPath) =>
+            stageSource(this.storage, this.paths, overlayPath),
+          );
+          input = chained.path;
+          // The last pass reads a lossless PNG: judge size by the original,
+          // and count a size set in any group as asked for.
+          sizing = {
+            sized: [...chain, lastGroup].some((group) => group.width || group.height),
+            sizeHint: (await stat(source.path)).size,
+          };
+        }
+        result = await processImage(input, imageParams, this.compression, this.paths.temp, sizing);
       } catch (error) {
         // Do not make the uploaded original unreachable: serve it untouched,
         // without writing it into the transformed cache under a misleading key.
@@ -307,6 +342,7 @@ export class TransformService {
     } finally {
       await source?.cleanup();
       await overlay?.cleanup();
+      await chained?.cleanup();
     }
   }
 

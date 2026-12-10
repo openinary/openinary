@@ -57,6 +57,21 @@ Request no format and Openinary serves AVIF, WebP, or the original's JPEG or PNG
 GET /t/w_1200,f_avif,q_80/photo.jpg
 ```
 
+## Chained transformations
+
+Separate groups with `/` and each one is applied to the result of the one before it, like Cloudinary's chained transformations:
+
+```http
+GET /t/w_360,h_360,c_fill,g_face/w_120,h_120,c_thumb,r_max,l_badge.png,lw_40,lx_80,ly_80/portrait.jpg
+```
+
+This crops the portrait on the face first, then shrinks that crop to a 120 px circle and draws the badge over it. Within one group the order of parameters does not matter; across groups it does.
+
+- Up to 5 groups per URL. More is a `400`.
+- `f_`, `q_` and `d_` apply to the delivered image whichever group carries them. If two groups set one, the last one wins.
+- Each group can have its own `l_` overlay.
+- Images only: a chain on a video is a `400`.
+
 ## Responsive images
 
 Nothing special is required: build a `srcset` by varying `w`. Each width is rendered once and cached from then on.

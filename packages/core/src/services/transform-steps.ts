@@ -95,6 +95,7 @@ export async function processImage(
   params: CombindedTransformParams,
   compression: Compression,
   tempDir: string,
+  options: Parameters<Compression["optimizeForDelivery"]>[2] = {},
 ): Promise<{ buffer: Buffer; contentType: string; optimizationResult?: any }> {
   const basicBuffer = await transformImage(originalPath, params as ImageTransformParams);
 
@@ -107,6 +108,7 @@ export async function processImage(
     const optimizationResult = await compression.optimizeForDelivery(
       tempOptimPath,
       params as ImageTransformParams,
+      options,
     );
     return {
       buffer: optimizationResult.buffer,
@@ -199,4 +201,46 @@ export async function saveToCaches(
     return;
   }
   if (!keepLocal) await unlink(cachePath).catch(() => {});
+}
+
+/**
+ * Runs the chained groups before the last one (params.chain), each a full
+ * pass over the previous one's output, and returns the image the last group
+ * starts from. Intermediates are lossless PNGs in tempDir; the caller removes
+ * them with cleanup(). `stageOverlay` fetches a group's l_ image.
+ */
+export async function applyChain(
+  sourcePath: string,
+  chain: CombindedTransformParams[],
+  tempDir: string,
+  stageOverlay: (overlayPath: string) => Promise<{ path: string; cleanup(): Promise<void> }>,
+): Promise<{ path: string; cleanup(): Promise<void> }> {
+  const intermediates: string[] = [];
+  const cleanup = async () => {
+    await Promise.all(intermediates.map((file) => unlink(file).catch(() => {})));
+  };
+  let input = sourcePath;
+  try {
+    await mkdir(tempDir, { recursive: true });
+    for (const step of chain) {
+      const overlay = step.overlayPath ? await stageOverlay(step.overlayPath) : undefined;
+      let buffer: Buffer;
+      try {
+        buffer = await transformImage(
+          input,
+          { ...step, ...(overlay && { overlayPath: overlay.path }) } as ImageTransformParams,
+          { lossless: true },
+        );
+      } finally {
+        await overlay?.cleanup();
+      }
+      input = path.join(tempDir, `${crypto.randomUUID()}-chain.png`);
+      intermediates.push(input);
+      await writeFile(input, buffer);
+    }
+  } catch (error) {
+    await cleanup();
+    throw error;
+  }
+  return { path: input, cleanup };
 }
