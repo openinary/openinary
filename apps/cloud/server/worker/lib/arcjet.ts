@@ -7,10 +7,10 @@
 import { ARCJET_KEY } from "../config.js";
 
 /**
- * DRY_RUN: Arcjet records what it would block, nothing is refused. Switch to
- * LIVE once the Arcjet console shows only real junk among the denials.
+ * LIVE: a flagged address gets the refusal below. DRY_RUN instead only records
+ * what it would block, to watch a rule change before it refuses anyone.
  */
-const MODE = "DRY_RUN" as const;
+const MODE = "LIVE" as const;
 
 const BASE_URL = "https://decide.arcjet.com";
 
