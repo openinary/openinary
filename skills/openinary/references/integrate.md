@@ -4,6 +4,11 @@ Replace the placeholders with this account's values from the Openinary MCP
 tool `get_account` (or the dashboard's Integrate page): <API_HOST>,
 <DELIVERY_BASE>, <BUCKET_ID>.
 
+If you opened this account during the agent setup, the values are the
+provision answer's `api_base`, `delivery_base` and `bucket_id`, and
+OPENINARY_API_KEY is already in the project's .env: in step 2, do not ask the
+user for it. Only move it if the backend reads another env file.
+
 # Integrate Openinary
 
 Wire file uploads and media delivery into this project using Openinary Cloud.
