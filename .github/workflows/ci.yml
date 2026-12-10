@@ -9,6 +9,11 @@ on:
   pull_request:
   workflow_dispatch: {}
 
+# A new push to a PR makes its previous run useless: cancel it. Never on main.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -45,6 +50,16 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      # turbo's local cache, kept between runs: packages a PR doesn't touch
+      # replay their build, test and type-check instead of running them.
+      # main's runs fill it, PRs restore the newest one.
+      - name: Restore turbo cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-
 
       - name: Check every Dockerfile copies every workspace manifest
         run: node scripts/check-docker-manifests.mjs
