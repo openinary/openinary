@@ -3,6 +3,16 @@ title: "Changelog"
 description: "New features, improvements, and fixes shipped in Openinary"
 ---
 
+<Update label="December 13, 2026" description="v0.11.4" tags={["Fix", "Improvement"]}>
+  ## Improvements
+
+**API key rate limit**: a valid key over its limit now gets `429 Too Many Requests` with a `Retry-After` header, instead of `401`. The limit is set with `API_KEY_RATE_LIMIT_MAX` and `API_KEY_RATE_LIMIT_WINDOW_MS` (100 requests per minute by default, `0` turns it off), and existing keys follow it on the next start.
+
+  ## Bug fixes
+
+**Video `c_fit` and `c_pad`**: videos now keep their aspect ratio. `c_fit` fits the video inside the box, and `c_pad` adds black bars instead of stretching the picture.
+</Update>
+
 <Update label="December 8, 2026" description="v0.11.3" tags={["Fix"]}>
   ## Bug fixes
 
