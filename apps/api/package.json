@@ -12,7 +12,7 @@
     "test": "node --import tsx --test $(find src -name '*.test.ts')"
   },
   "dependencies": {
-    "@hono/node-server": "^1.8.0",
+    "@hono/node-server": "^2.1.11",
     "@openinary/core": "workspace:*",
     "@openinary/telemetry-schema": "workspace:*",
     "@opentelemetry/api": "1.9.1",
