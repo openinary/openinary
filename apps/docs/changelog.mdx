@@ -3,6 +3,12 @@ title: "Changelog"
 description: "New features, improvements, and fixes shipped in Openinary"
 ---
 
+<Update label="December 13, 2026" description="v0.11.5" tags={["Fix"]}>
+  ## Bug fixes
+
+**Media stops loading with S3 storage**: a request the browser dropped (seeking in a video, scrolling it out of view, changing page fast) kept its connection to the bucket open for good. After 50 of them, every file request hung until the proxy timed out. Dropped requests now release their connection.
+</Update>
+
 <Update label="December 13, 2026" description="v0.11.4" tags={["Fix", "Improvement"]}>
   ## Improvements
 
