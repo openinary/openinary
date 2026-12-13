@@ -26,6 +26,7 @@ import {
   userAccessFrom,
 } from "./db";
 import { allowedOrigins, BUILD_TIME_SECRET, isPlaceholderSecret, resolveSecret } from "./env";
+import { readApiKeyRateLimit } from "./api-key-rate-limit";
 import { acceptInvitationsFor, pendingInvitationFor } from "./invitations";
 import { AUTH_ERROR, can, isRole, ownerIdOf } from "./permissions";
 
@@ -486,7 +487,9 @@ export function createAuth(db: Database, secret: string, policy: AuthPolicy = re
         schema: { apikey: { modelName: "apiKey" } },
         permissions: { defaultPermissions: { api: ["read", "write"] } },
         keyExpiration: { maxExpiresIn: 3650 },
-        rateLimit: { enabled: true, timeWindow: 60000, maxRequests: 100 },
+        // API_KEY_RATE_LIMIT_MAX / _WINDOW_MS. New keys copy it onto their
+        // row; syncApiKeyRateLimits moves existing ones at startup.
+        rateLimit: readApiKeyRateLimit(),
         // Where a key's bucket limit lives ({ bucketId }), as on Cloud.
         enableMetadata: true,
       }),

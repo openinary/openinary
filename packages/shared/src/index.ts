@@ -5,3 +5,4 @@ export * from "./permissions";
 export * from "./auth-config";
 export type { Auth, AuthSession, AuthUser } from "./auth";
 export * from "./invitations";
+export * from "./api-key-rate-limit";
