@@ -1,9 +1,7 @@
 # Multi-stage build for a monolithic image containing API, Web, and Nginx
 
 # Stage 1: Build API
-FROM node:22.23.4-slim@sha256:de170b39439eb0e5a3444ad7d60b015614a381e10fecae2e30ec9e735122f38d AS api-builder
-RUN apt-get update && apt-get install -y --no-install-recommends openssl ffmpeg && \
-    rm -rf /var/lib/apt/lists/*
+FROM node:22.24.0-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS api-builder
 RUN corepack enable && corepack prepare pnpm@10.13.1 --activate
 
 WORKDIR /app
@@ -40,16 +38,20 @@ COPY apps/cloud/admin/package.json ./apps/cloud/admin/
 # for build. No `pnpm fetch` first: it downloads everything the lockfile names,
 # which since the monorepo merge means the Cloud apps and the marketing site.
 RUN pnpm install --filter shared... --filter api... --frozen-lockfile
-RUN mkdir -p apps/api/cache apps/api/public
 
 # "api..." builds the API after every workspace package it depends on.
 RUN pnpm --filter api... build
 
-# Prune devDependencies pour ne garder que les deps de production
-RUN pnpm prune --prod
+# A self-contained copy of the API with its production dependencies only, the
+# same way docker/api.Dockerfile makes it (see the comment there for the two
+# trims).
+RUN pnpm --filter api deploy --legacy --prod \
+      --config.resolve-peers-from-workspace-root=false --config.auto-install-peers=false \
+      /prod/api && \
+    rm -rf /prod/api/node_modules/.pnpm/*musl*
 
 # Stage 2: Build Web
-FROM node:22.23.4-slim@sha256:de170b39439eb0e5a3444ad7d60b015614a381e10fecae2e30ec9e735122f38d AS web-builder
+FROM node:22.24.0-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS web-builder
 ARG NEXT_PUBLIC_API_BASE_URL="/api"
 ARG IMAGE_TAG="latest"
 RUN apt-get update && apt-get install -y --no-install-recommends openssl && \
@@ -87,19 +89,40 @@ ENV NODE_ENV=production
 ENV NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL}
 RUN mkdir -p /app/apps/web/public && cp /app/apps/web/src/app/favicon.ico /app/apps/web/public/favicon.ico
 RUN pnpm --filter web build
+# The standalone server's traced node_modules carry sharp's musl builds too;
+# the final image is glibc, they can never load.
+RUN rm -rf /app/apps/web/.next/standalone/node_modules/.pnpm/*musl*
 
-# Stage 3: Final monolithic image
-FROM node:22.23.4-slim@sha256:de170b39439eb0e5a3444ad7d60b015614a381e10fecae2e30ec9e735122f38d
+# Stage 3: a minimal ffmpeg, see scripts/build-ffmpeg.sh. Its own stage so
+# the build cache keeps it across every code change.
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS ffmpeg
+COPY scripts/build-ffmpeg.sh /tmp/
+RUN sh /tmp/build-ffmpeg.sh
+
+# Stage 4: Final monolithic image
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+
+# Debian slim plus the node binary from the build stage (same Debian release):
+# the official node image's npm, yarn, corepack and C headers (~30 MB) have no
+# use at runtime.
+COPY --from=api-builder /usr/local/bin/node /usr/local/bin/node
+RUN groupadd --gid 1000 node && useradd --uid 1000 --gid node --shell /bin/bash --create-home node
 # Runtime args only - will be overridden by docker-compose environment
 ARG NEXT_PUBLIC_API_BASE_URL="/api"
 ARG IMAGE_TAG="latest"
 
-# Install nginx, ffmpeg, supervisor, cron, sqlite3 and jemalloc for process management
-# jemalloc replaces glibc malloc to avoid RSS bloat from arena fragmentation under
-# sharp/libvips and ffmpeg workloads (freed memory not returned to the OS)
-RUN apt-get update && apt-get install -y --no-install-recommends nginx ffmpeg supervisor cron sqlite3 libjemalloc2 && \
+# nginx and supervisor run the three processes, ffmpeg's runtime libraries
+# (see scripts/build-ffmpeg.sh), sqlite3 for the backup and integrity commands
+# the docs give, and jemalloc, which replaces glibc malloc to avoid RSS bloat
+# from arena fragmentation under sharp/libvips and ffmpeg workloads (freed
+# memory not returned to the OS)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      nginx supervisor libx264-164 libvpx7 libopus0 libdav1d6 sqlite3 libjemalloc2 && \
     rm -rf /var/lib/apt/lists/* && \
     ln -sf "$(dpkg -L libjemalloc2 | grep 'libjemalloc\.so\.2$')" /usr/lib/libjemalloc.so.2
+
+COPY --from=ffmpeg /opt/ffmpeg /opt/ffmpeg
+RUN ln -s /opt/ffmpeg/bin/ffmpeg /opt/ffmpeg/bin/ffprobe /usr/local/bin/ && ffmpeg -hide_banner -version | head -1
 
 # Reduce glibc malloc arena fragmentation and preload jemalloc as the allocator for
 # all supervised processes (api, web)
@@ -108,19 +131,19 @@ ENV LD_PRELOAD=/usr/lib/libjemalloc.so.2
 
 WORKDIR /app
 
-# Copy API built files
-COPY --from=api-builder /app/package.json /app/pnpm-lock.yaml /app/pnpm-workspace.yaml ./
-COPY --from=api-builder /app/packages ./packages/
-COPY --from=api-builder /app/apps/api ./apps/api/
-COPY --from=api-builder /app/node_modules ./node_modules/
+# Copy the API with its production dependencies
+COPY --from=api-builder /prod/api ./apps/api/
+# The docs run `node /app/packages/shared/dist/scripts/sqlite-to-postgres.js`
+# (configuration/database.mdx), the path images before the two-stage build had.
+RUN mkdir -p /app/packages && ln -s /app/apps/api/node_modules/shared /app/packages/shared
 
 # Copy Web built files (standalone mode)
 COPY --from=web-builder /app/apps/web/.next/standalone /app/web-standalone
 COPY --from=web-builder /app/apps/web/.next/static /app/web-standalone/apps/web/.next/static
 COPY --from=web-builder /app/apps/web/public /app/web-standalone/apps/web/public
 
-# Copy security scripts
-COPY scripts/ ./scripts/
+# Copy the startup scripts
+COPY scripts/init-env.js scripts/init-env-wrapper.sh scripts/secure-db.js ./scripts/
 
 # Write version file at build time (ARG is available here)
 RUN echo "${IMAGE_TAG}" > /app/version.txt && \
