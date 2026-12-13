@@ -39,6 +39,13 @@ export const AUTH_SECRET = env.BETTER_AUTH_SECRET;
  */
 export const signUpClosed = isProduction && env.ALLOW_PUBLIC_SIGNUP !== "true";
 
+/**
+ * Kill switch for agent provisioning (lib/agent-provision.ts): a coding agent
+ * opening an unclaimed account over HTTP. Off unless AGENT_PROVISION=true, and
+ * always off while signups are closed.
+ */
+export const AGENT_PROVISION = env.AGENT_PROVISION === "true";
+
 /** Preprod shares the .openinary.dev cookie domain with prod, so it needs its own prefix. */
 export const AUTH_COOKIE_PREFIX = env.AUTH_COOKIE_PREFIX || undefined;
 

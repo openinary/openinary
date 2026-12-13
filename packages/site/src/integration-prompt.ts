@@ -28,6 +28,13 @@ export const selfHostedAgentSetupPrompt = `Connect Openinary to my coding agent 
 
 export const setupPrompt = `Set up Openinary for me. Follow the instructions at ${DOCS_SITE_URL}/agent-setup/index.md`;
 
+/**
+ * The site hero's prompt, on useautumn.com's model: the agent judges Openinary
+ * against this visitor's own code before anything is set up, and opens an
+ * account only once they say yes (docs evaluate.mdx, which repeats it).
+ */
+export const evaluatePrompt = `Evaluate Openinary (openinary.dev) for this project before writing any media code. Don't install anything or change files yet. Follow ${DOCS_SITE_URL}/evaluate/index.md: inspect how this codebase uploads, transforms and serves media, then give me a verdict (Recommended, Partially recommended or Not recommended), what we could delete, what Openinary doesn't cover, and the monthly cost. Keep it honest. If it's recommended, ask me before setting anything up.`;
+
 export type IntegrationPromptInput =
   | {
       product: "cloud";

@@ -11,12 +11,13 @@
 // Every failure is swallowed, exactly like captureEvent in lib/analytics.ts:
 // a marketing platform being down must never cost a signup.
 
-import { count, eq, isNull, max } from "drizzle-orm";
+import { and, count, eq, isNull, max, notLike } from "drizzle-orm";
 import { db } from "../../shared/db/index.js";
 import { apikey, session, user } from "../../shared/db/schema/auth.js";
 import { bucket } from "../../shared/db/schema/bucket.js";
 import { usageRatio } from "@openinary/plans";
 import { LOOPS_API_KEY } from "../config.js";
+import { AGENT_EMAIL_DOMAIN } from "./agent-account.js";
 import { getUsage } from "./billing.js";
 import {
   APPROACHING_LIMIT,
@@ -162,7 +163,8 @@ export async function syncLifecycle(): Promise<void> {
       createdAt: user.createdAt,
     })
     .from(user)
-    .where(eq(user.suspended, false))
+    // Unclaimed agent accounts have no person behind them yet (agent-provision.ts).
+    .where(and(eq(user.suspended, false), notLike(user.email, `%@${AGENT_EMAIL_DOMAIN}`)))
     .limit(MAX_CONTACTS_PER_RUN);
   if (accounts.length === MAX_CONTACTS_PER_RUN) {
     console.warn(

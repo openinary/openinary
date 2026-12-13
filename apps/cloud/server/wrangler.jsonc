@@ -165,6 +165,9 @@
     // worker/lib/auth.ts). Set to anything but "true" - or remove - to close
     // signups again; existing accounts keep working either way.
     "ALLOW_PUBLIC_SIGNUP": "true",
+    // A coding agent may open an unclaimed account over HTTP
+    // (worker/lib/agent-provision.ts). Anything but "true" turns it off.
+    "AGENT_PROVISION": "true",
     // The delivery log (worker/axiom.ts): one row per delivery, the record the
     // daily reconciliation checks Autumn against (worker/lib/reconcile.ts).
     // Its two tokens are Worker secrets - AXIOM_INGEST_TOKEN (ingest only) and
@@ -249,6 +252,7 @@
         "AXIOM_DATASET": "openinary-deliveries-preprod",
         "AXIOM_EDGE_URL": "https://eu-central-1.aws.edge.axiom.co",
         "ALLOW_PUBLIC_SIGNUP": "true",
+        "AGENT_PROVISION": "true",
         "TEAMS_ENABLED": "true"
       },
       "triggers": { "crons": [] }

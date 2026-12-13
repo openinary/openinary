@@ -141,7 +141,7 @@ export default function Home() {
         actions={<StartButtons location="hero" secondaryClassName="max-sm:hidden" />}
         location="hero"
         shot
-        note={<AgentPrompt surface="marketing_hero" />}
+        note={<AgentPrompt surface="marketing_hero" prompt="evaluate" />}
       >
         <ProofLine />
       </PageHero>

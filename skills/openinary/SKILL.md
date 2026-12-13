@@ -25,7 +25,9 @@ already said what they want, ask, and do only what they pick:
 
 The guides use placeholders: `<API_HOST>`, `<DELIVERY_BASE>`, `<BUCKET_ID>`.
 Get them from the Openinary MCP tool `get_account`. Without the MCP server,
-the user finds them on the dashboard's Integrate page.
+the user finds them on the dashboard's Integrate page. If you opened the
+account during the agent setup, they are the provision answer's `api_base`,
+`delivery_base` and `bucket_id`.
 
 Self-hosted has no MCP server and no bucket id. `<DELIVERY_BASE>` is the
 server URL (e.g. `http://localhost:3000`), so delivery is
@@ -38,8 +40,10 @@ apply; check the docs when in doubt.
 The API key (`OPENINARY_API_KEY`) is the one value only the user has. It is a
 secret: the user creates it under API keys in the dashboard
 (https://app.openinary.dev/settings/api-keys on Cloud) and
-writes it into the backend environment themselves. Never ask for it in chat,
-never put it in client code or the repository.
+writes it into the backend environment themselves. The exception is an
+account you opened during the agent setup: its key is already in the
+project's `.env`. Never ask for it in chat, never print it, never put it in
+client code or the repository.
 
 ## MCP tools
 
