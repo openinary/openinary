@@ -40,7 +40,7 @@ export default function WaitlistPage() {
         title={`Open an account for ${person.email}?`}
         description="Creates the account and emails them a way in. This reaches a real inbox."
         consequences={[
-          "The account is created on the free plan, with no password: sign-in is by email.",
+          "The account is created on the free plan and signs in by email, without a password.",
           "A sign-in link is emailed to them straight away, valid for 24 hours.",
           "No paid plan is attached: choosing and paying for one is theirs to do, with their own card.",
         ]}
