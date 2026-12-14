@@ -13,7 +13,6 @@
 // so this ships without a migration.
 
 import { randomBytes, randomUUID } from "node:crypto";
-import { FEATURES } from "@openinary/plans";
 import { APIError } from "better-auth";
 import { createAuthEndpoint } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
@@ -29,7 +28,9 @@ import {
   signUpClosed,
 } from "../config.js";
 import { DOCS_SITE_URL } from "@openinary/site";
-import { AGENT_EMAIL_DOMAIN, isAgentEmail, unclaimedDeletesAt } from "./agent-account.js";
+import { AGENT_EMAIL_DOMAIN, isAgentEmail, UNCLAIMED_HOLD, unclaimedDeletesAt } from "./agent-account.js";
+
+export { UNCLAIMED_HOLD };
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -42,22 +43,6 @@ const CLAIM_LINK_HOURS = 1;
 /** Max the apiKey plugin allows. The key carries over to the claimed account unchanged. */
 const KEY_DAYS = 365;
 
-const freeOf = (id: string) => FEATURES.find((f) => f.id === id)?.free ?? 0;
-
-/**
- * Usage booked in Autumn when an account opens and handed back when it is
- * claimed, so the normal Free plan leaves 100 MB and no video to an account
- * nobody has signed up for, with no check of its own on the upload or CDN path.
- *
- * ponytail: video allowances reset monthly, so an account opened just before
- * its reset gets Free's video for the rest of its 7 days, and a claim after a
- * reset hands back seconds that were never held. Give unclaimed accounts their
- * own Autumn plan if either ever matters.
- */
-export const UNCLAIMED_HOLD = {
-  storage_mb: freeOf("storage_mb") - 100,
-  video_processing_seconds: freeOf("video_processing_seconds"),
-} as const;
 
 const sha256 = async (text: string) =>
   [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))]

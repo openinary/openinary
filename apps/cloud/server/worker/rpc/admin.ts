@@ -12,7 +12,7 @@ import { and, desc, eq, gte, inArray, like, or, type SQL, sql } from "drizzle-or
 import { z } from "zod";
 import { chunks, db } from "../../shared/db/index.js";
 import { apikey, user } from "../../shared/db/schema/auth.js";
-import { AGENT_EMAIL_DOMAIN } from "../lib/agent-account.js";
+import { AGENT_EMAIL_DOMAIN, withoutUnclaimedHold } from "../lib/agent-account.js";
 import { DASHBOARD_ORIGIN } from "../config.js";
 import {
   type AttioPerson,
@@ -298,7 +298,7 @@ export const adminRouter = {
           [],
           "sessions",
         ),
-        getUsage(userId, customerData),
+        getUsage(userId, customerData).then((u) => withoutUnclaimedHold(u, account.email)),
         settle(pendingCdnRequests(context.env, userId), 0, "pending usage"),
         settle(getAdminBilling(userId), null, "billing"),
         settle(readDeliveries(context.env, userId), [], "deliveries"),

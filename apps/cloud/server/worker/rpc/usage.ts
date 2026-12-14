@@ -20,6 +20,7 @@ import { MAX_EVENTS } from "../lib/delivery-log.js";
 import { readActivityPage } from "../activity.js";
 import { ACTIVITY_RETENTION_DAYS, activityFilters, decodeCursor, PAGE_SIZE } from "../lib/activity-query.js";
 import { recentVideoJobs } from "../video-jobs.js";
+import { withoutUnclaimedHold } from "../lib/agent-account.js";
 import { accountProcedure, protectedProcedure } from "./orpc.js";
 
 /** Option ids from the onboarding form, never free text. */
@@ -39,7 +40,10 @@ export const usageRouter = {
       getUsage(userId, context.account.customerData),
       pendingCdnRequests(context.env, userId),
     ]);
-    return withPendingCdn(summary, pendingCdn);
+    return withPendingCdn(
+      withoutUnclaimedHold(summary, context.account.customerData.email),
+      pendingCdn,
+    );
   }),
 
   /**
