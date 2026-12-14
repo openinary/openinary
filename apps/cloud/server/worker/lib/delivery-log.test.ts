@@ -9,6 +9,7 @@ import {
   isDashboardTraffic,
   isDelivered,
   axiomRows,
+  withoutTransform,
 } from "./delivery-log.js";
 
 // Bytes delivered, or nothing charged.
@@ -100,6 +101,12 @@ assert.deepEqual(
 );
 assert.equal(rows[0].user_id, "user_1");
 assert.deepEqual(axiomRows("user_1", 42, [hit, failed], [thumbQuiet]), rows);
+
+// The transform reaches Axiom, never storage.
+const sized = deliveryEvent({ ...base, cache: "MISS", status: 202, transform: "w_400,c_fill" });
+assert.equal(axiomRows("u", 1, [sized], [])[0].transform, "w_400,c_fill");
+assert.equal("transform" in rows[0], false);
+assert.deepEqual(withoutTransform([sized]), [deliveryEvent({ ...base, cache: "MISS", status: 202 })]);
 // A quiet row never carries a charge, even from an event that claims one
 // (an outbox entry written by an older build).
 assert.equal(axiomRows("u", 1, [], [hit])[0].cdn_requests, 0);

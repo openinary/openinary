@@ -8,6 +8,7 @@ import {
   axiomRows,
   type DeliveryEvent,
   MAX_EVENTS,
+  withoutTransform,
 } from "./lib/delivery-log.js";
 import { writeBlocked } from "./owner-cache.js";
 
@@ -493,7 +494,10 @@ export class UsageMeter extends DurableObject<Env> {
   }
 
   async #enqueue(batch: number, events: DeliveryEvent[], quiet: DeliveryEvent[]): Promise<void> {
-    await this.ctx.storage.put({ [`outbox:${batch}:p`]: events, [`outbox:${batch}:q`]: quiet });
+    await this.ctx.storage.put({
+      [`outbox:${batch}:p`]: withoutTransform(events),
+      [`outbox:${batch}:q`]: withoutTransform(quiet),
+    });
     this.#outbox.push(batch);
     if (this.#outbox.length > OUTBOX_MAX_BATCHES) {
       const dropped = this.#outbox.splice(0, this.#outbox.length - OUTBOX_MAX_BATCHES);
@@ -522,7 +526,7 @@ export class UsageMeter extends DurableObject<Env> {
     });
     await this.#persistPaths();
     if (events.length === 0) return;
-    await this.ctx.storage.put(`log:${Date.now()}`, events);
+    await this.ctx.storage.put(`log:${Date.now()}`, withoutTransform(events));
 
     const segments = await this.ctx.storage.list<DeliveryEvent[]>({
       prefix: "log:",

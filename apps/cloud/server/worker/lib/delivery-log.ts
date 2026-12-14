@@ -34,6 +34,13 @@ export type DeliveryEvent = {
    * because stored log segments and the activity tab read it.
    */
   img: 0;
+  /**
+   * The transform segment the URL asked for (`w_400,c_fill`), truncated to
+   * TRANSFORM_MAX. Axiom only, so we can see which parameters customers use:
+   * never persisted (see withoutTransform), because the stored log segment
+   * already sits near the 128 KiB a storage value may hold.
+   */
+  x?: string;
 };
 
 export type DeliveryKind = "image" | "video" | "other";
@@ -60,6 +67,7 @@ export const MAX_EVENTS = 500;
 // Long enough for a real nested path, short enough that 500 rows stay well
 // inside the 128 KiB a single Durable Object storage value may hold.
 const PATH_MAX = 120;
+const TRANSFORM_MAX = 120;
 
 // What counts as one delivery (the opening range of a playback, one per
 // viewer per 15s) is @openinary/core/url's isOpeningRange and seenRecently,
@@ -136,9 +144,11 @@ export function deliveryEvent(input: {
    * would be traffic they never caused.
    */
   quiet?: boolean;
+  transform?: string;
 }): DeliveryEvent {
   const delivered = isDelivered(input.status) && !input.quiet;
   return {
+    ...(input.transform ? { x: input.transform.slice(0, TRANSFORM_MAX) } : {}),
     t: input.now,
     b: input.bucketId,
     p: input.path.slice(0, PATH_MAX),
@@ -148,6 +158,16 @@ export function deliveryEvent(input: {
     cdn: delivered ? 1 : 0,
     img: 0,
   };
+}
+
+/**
+ * The events as they may be stored: without the transform. 500 worst-case
+ * events already serialize to about 112 KiB of the 128 KiB one Durable Object
+ * value may hold, so the transform rides to Axiom from memory only. A window
+ * resent from the outbox arrives without it.
+ */
+export function withoutTransform(events: DeliveryEvent[]): DeliveryEvent[] {
+  return events.map(({ x: _x, ...event }) => event);
 }
 
 /** Newest last, capped at `max` by dropping from the front. */
@@ -191,6 +211,8 @@ export type AxiomDeliveryRow = {
    * encode): always cdn_requests 0, and never shown to the customer.
    */
   quiet: boolean;
+  /** The URL's transform segment, when it had one and the row came from memory. */
+  transform?: string;
 };
 
 function levelOf(status: number): AxiomDeliveryRow["level"] {
@@ -225,6 +247,7 @@ export function axiomRows(
     cdn_requests: isQuiet ? 0 : event.cdn,
     image_transformations: 0,
     quiet: isQuiet,
+    ...(event.x ? { transform: event.x } : {}),
   });
   return [
     ...events.map((event, i) => row(event, `${batch}-p${i}`, false)),
