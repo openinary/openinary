@@ -132,6 +132,8 @@ type DeliveryContext = {
   path: string;
   kind: DeliveryKind;
   cache: CacheOutcome;
+  /** The parsed transform segment, for the Axiom row only. */
+  transform?: string;
   /**
    * Shipped to Axiom (flagged quiet) but kept out of the customer's activity tab: the
    * dashboard talking to itself (its thumbnail handshake, anything else
@@ -406,6 +408,7 @@ export async function handleCdnRequest(
       cache: delivery.cache,
       status: response.status,
       quiet: delivery.quiet,
+      transform: delivery.transform,
     });
     const userId = delivery.userId;
     // Viewer + asset, so UsageMeter can tell one viewing that re-opened the
@@ -508,6 +511,8 @@ async function serveCdnRequest(
   if (!overlayScope.ok) return textResponse(400, overlayScope.error);
   const req = classify(overlayScope.path);
   delivery.path = req.relativePath;
+  // As the customer wrote it, before l_ was rewritten into the tenant scope.
+  delivery.transform = requested.transform || undefined;
   delivery.kind = req.isImage ? "image" : req.isVideo ? "video" : "other";
   // Set here, not on the 404 branch further down: once the browser has filled
   // the thumbnail cache these requests are served, and marking them only on
