@@ -1,6 +1,8 @@
 import { Hono } from "hono";
 import { type RouteDeps, logger, serializeError, pathBelowMount } from "@openinary/core";
-import fs from "fs";
+import { createReadStream } from "fs";
+import { stat } from "fs/promises";
+import { Readable } from "stream";
 import path from "path";
 import { contentTypeForExt, extOf } from "@openinary/core/url";
 
@@ -23,20 +25,25 @@ export function createDownloadRoute(deps: RouteDeps) {
     const filename = path.basename(filePath);
 
     try {
-      let buffer: Buffer;
+      let body: ReadableStream<Uint8Array>;
+      let size: number | undefined;
 
       if (storage) {
         try {
-          buffer = await storage.downloadOriginal(filePath);
+          const original = await storage.downloadOriginalStream(filePath);
+          body = original.stream;
+          size = original.contentLength;
         } catch {
           return c.text("File not found", 404);
         }
       } else {
         const localPath = path.join(paths.public, filePath);
-        if (!fs.existsSync(localPath) || fs.statSync(localPath).isDirectory()) {
+        const stats = await stat(localPath).catch(() => null);
+        if (!stats || stats.isDirectory()) {
           return c.text("File not found", 404);
         }
-        buffer = fs.readFileSync(localPath);
+        body = Readable.toWeb(createReadStream(localPath)) as ReadableStream<Uint8Array>;
+        size = stats.size;
       }
 
       c.header("Content-Type", contentTypeForExt(extOf(filename)));
@@ -44,9 +51,9 @@ export function createDownloadRoute(deps: RouteDeps) {
         "Content-Disposition",
         `attachment; filename="${encodeURIComponent(filename)}"`,
       );
-      c.header("Content-Length", buffer.length.toString());
+      if (size !== undefined) c.header("Content-Length", size.toString());
       c.header("Cache-Control", "private, no-store");
-      return c.body(new Uint8Array(buffer));
+      return c.body(body);
     } catch (error) {
       logger.error(
         { error: serializeError(error), filePath },
