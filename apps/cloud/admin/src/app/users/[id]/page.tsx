@@ -46,29 +46,16 @@ const AUTUMN_DASHBOARD =
   "https://app.useautumn.com/sandbox";
 
 /**
- * PostHog's log view takes its filters as URL-encoded JSON. Built here rather
- * than pasted as an opaque encoded string so the filter it applies - this
- * account's deliveries, last seven days - is readable.
+ * This account's deliveries over the last seven days, in Axiom's query view.
+ * The dataset is the one the server's delivery log writes (AXIOM_DATASET in
+ * apps/cloud/server/wrangler.jsonc). Better Auth ids are alphanumeric, so
+ * splicing one into the APL string needs no escaping.
  */
-const posthogLogsUrl = (userId: string) =>
-  `https://eu.posthog.com/project/214489/logs?dateRange=${encodeURIComponent(
-    JSON.stringify({ date_from: "-7d", date_to: null }),
-  )}&filterGroup=${encodeURIComponent(
+const axiomDeliveriesUrl = (userId: string) =>
+  `https://app.axiom.co/openinary-cloud-wezt/query?initForm=${encodeURIComponent(
     JSON.stringify({
-      type: "AND",
-      values: [
-        {
-          type: "AND",
-          values: [
-            {
-              key: "user_id",
-              value: [userId],
-              operator: "exact",
-              type: "log_attribute",
-            },
-          ],
-        },
-      ],
+      apl: `['openinary-deliveries'] | where user_id == '${userId}'`,
+      queryOptions: { quickRange: "7d" },
     }),
   )}`;
 
@@ -507,7 +494,7 @@ export default function UserPage() {
             Recent deliveries ({activity.deliveries.length})
           </CardTitle>
           <CardAction>
-            <CardLink href={posthogLogsUrl(userId)}>Open in PostHog</CardLink>
+            <CardLink href={axiomDeliveriesUrl(userId)}>Open in Axiom</CardLink>
           </CardAction>
         </CardHeader>
         {activity.deliveries.length === 0 ? (
