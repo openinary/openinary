@@ -19,7 +19,7 @@ export async function containerDb(request: Request, env: Env): Promise<Response>
   try {
     return await answer(body);
   } catch (error) {
-    console.error(`db.internal ${body.op} failed`, error);
+    console.error("db.internal failed:", body.op, error);
     return new Response(String(error), { status: 500 });
   }
 }
