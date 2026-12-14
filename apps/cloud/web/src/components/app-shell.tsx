@@ -9,6 +9,7 @@ import { toast } from "sonner";
 
 import { CloudDashboardProvider } from "@/components/dashboard-providers";
 import { OnboardingGate } from "@/components/onboarding-gate";
+import { CdnLimitBar } from "@/components/cdn-limit";
 import { AppSidebar, AppTopBar, UPLOADER_HREF, useSettingsGroups } from "@/components/sidebar/app-sidebar";
 import { BucketSwitchProvider } from "@/components/sidebar/bucket-switch-context";
 import SignInForm from "@/components/sign-in-form";
@@ -142,7 +143,7 @@ export function AppShell({
       <CloudDashboardProvider>
         <BucketSwitchProvider>
           <Suspense>
-            <Shell sidebar={<AppSidebar />} top={<AppTopBar />}>
+            <Shell sidebar={<AppSidebar />} top={<AppTopBar />} banner={<CdnLimitBar />}>
               {children}
             </Shell>
             <CloudPalette />

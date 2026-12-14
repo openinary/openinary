@@ -24,6 +24,7 @@ export type Bindings = {
       trackStorage(bytes: number, customer?: CustomerData): Promise<void>;
       forgetBucket(bucketId: string): Promise<void>;
       topPaths(since: number, limit: number): Promise<{ b: string; p: string; n: number }[]>;
+      refused(since: number): Promise<{ since: number | null; days: { day: number; n: number }[] }>;
       wipe(): Promise<void>;
     };
   };

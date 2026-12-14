@@ -5,12 +5,13 @@ import {
   type BillFeature,
   BillingScreen,
   type BillSpend,
+  UpgradeDone,
   usd,
 } from "@openinary/dashboard";
 import { PLANS, UPGRADE_PLAN } from "@openinary/plans";
 import { SITE_URL } from "@openinary/site";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { useUpgrade } from "@/components/settings/upgrade";
@@ -208,6 +209,20 @@ export function BillingTab() {
     if (!isMeteredPlan(data.planId) && canBill) openUpgrade(from);
   }, [data, canBill]);
 
+  // Back from Stripe (?upgraded=1): say it worked. Autumn's webhook can land a
+  // moment after the redirect, so the plan is read again until it is metered.
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.search).has("upgraded")) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    setDone(true);
+  }, []);
+  useEffect(() => {
+    if (!done || isMetered || !data) return;
+    const t = setTimeout(() => void refetch(), 2000);
+    return () => clearTimeout(t);
+  }, [done, isMetered, data, refetch]);
+
   const resetDate = periodEnd ? shortDate(periodEnd) : "the reset";
   const enable = canBill ? { label: "Enable pay as you go", onClick: () => openUpgrade("banner"), pri: true } : undefined;
   const portalAction = (label: string) => (canBill ? { label, onClick: () => void openPortal(), busy: portal.isPending } : undefined);
@@ -229,7 +244,9 @@ export function BillingTab() {
               pausedLabels.length > 1
                 ? `${pausedLabels.slice(0, -1).join(", ")} and ${inSentence(pausedLabels[pausedLabels.length - 1])} stopped`
                 : `${pausedLabels[0]} stopped${features.find((f) => f.id === exhausted[0].feature.id)?.pausedSince ? ` on ${features.find((f) => f.id === exhausted[0].feature.id)?.pausedSince}` : ""}`,
-            text: `Originals are still served. ${exhausted.length > 1 ? "They resume" : "It resumes"} on ${resetDate}, or right away with pay as you go.`,
+            text: exhausted.some((r) => r.feature.id === "cdn_requests")
+              ? `Your images and videos return an error to visitors. They load again on ${resetDate}, or right away with pay as you go.`
+              : `Originals are still served. ${exhausted.length > 1 ? "They resume" : "It resumes"} on ${resetDate}, or right away with pay as you go.`,
             action: enable,
           }
         : runningOut?.pausesAt
@@ -332,6 +349,12 @@ export function BillingTab() {
               : undefined,
         usage,
       })}
+      <UpgradeDone
+        open={done}
+        onOpenChange={setDone}
+        plan={PAID}
+        firstInvoice={isMetered && renewsAt ? shortDate(renewsAt) : null}
+      />
     </>
   );
 }
