@@ -2,13 +2,14 @@
 import { createHash } from "node:crypto";
 import { parseColor, parseAngle, parseDpr } from "./effect-spec";
 import {
-  isTransformSegment,
   mapBackground,
   mapCropMode,
   mapFullGravity,
   mapGravity,
   overlayPathFromValue,
   RESIZE_LIMITS,
+  shiftTransformSegments,
+  transformGroups,
   transformPairs,
 } from "./grammar";
 import { DERIVATIVE_PREFIX } from "./storage-layout";
@@ -61,9 +62,37 @@ export const CACHE_PARAMS_HEADER = "X-Openinary-Cache-Params";
 export function legacyCloudParams(path: string): LegacyCloudParams {
   const segments = path.split("/");
   const tIndex = segments.indexOf("t");
-  const segment = tIndex === -1 ? undefined : segments[tIndex + 1];
-  if (!segment || !isTransformSegment(segment)) return {};
+  const transform = tIndex === -1 ? "" : shiftTransformSegments(segments.slice(tIndex + 1));
+  if (!transform) return {};
+  const groups = transformGroups(transform);
+  const params = legacyGroupParams(groups.pop()!);
+  if (groups.length === 0) return params;
 
+  // Chained groups (see CombindedTransformParams.chain). A single group keeps
+  // exactly the params it always had; a chain adds the earlier groups, as
+  // written, under "chain". f_ and q_ only apply to the final encode, so
+  // they are hoisted like core does (the last group naming one wins), and d_
+  // never reaches a key.
+  const chain: string[] = [];
+  for (const group of groups) {
+    const kept = group
+      .split(",")
+      .filter((part) => part && !/^(f|q|d)_/.test(part))
+      .join(",");
+    if (kept) chain.push(kept);
+  }
+  for (const group of [...groups].reverse()) {
+    for (const [key, value] of transformPairs(group)) {
+      if (key === "f" && params.format === undefined) params.format = value;
+      if (key === "q" && params.quality === undefined) params.quality = value;
+    }
+  }
+  if (chain.length > 0) params.chain = chain.join("/");
+  return params;
+}
+
+/** legacyCloudParams of one transformation group. */
+function legacyGroupParams(segment: string): LegacyCloudParams {
   const params: LegacyCloudParams = {};
   let width: string | undefined;
   let height: string | undefined;

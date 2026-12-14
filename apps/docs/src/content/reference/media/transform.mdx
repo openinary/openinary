@@ -102,6 +102,10 @@ For gradients, `number` is `2` (default) or `4`. With 2 colors, `direction` is `
   Self-hosted only for now. On Cloud `d_` is accepted and ignored: a missing file still answers `404`.
 </Note>
 
+### Chained transformations
+
+Separate groups with `/` to apply them one after another, each to the previous group's result: `w_360,h_360,c_fill,g_face/w_120,h_120,c_thumb,r_max/portrait.jpg`. Up to 5 groups, images only (more groups, or a chain on a video, is a `400`). `f_`, `q_` and `d_` apply to the delivered image whichever group carries them, the last one winning. Each group can have its own `l_` overlay.
+
 ### Effects
 
 Effects run after resizing, so they work on the delivered pixels, and before the overlay, so a watermark is left untouched. Put several in one segment and they apply left to right: `e_negate,e_brightness:30` and `e_brightness:30,e_negate` give different results.

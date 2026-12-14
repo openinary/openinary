@@ -4,6 +4,7 @@ import {
   cdnFilePath,
   parseAssetRef,
   parseCdnPath,
+  resolveAutoFormat,
   statusPath,
   upstreamPath,
 } from "./path.js";
@@ -98,3 +99,25 @@ assert.equal(parseAssetRef("/b/buck_1"), null);
 assert.equal(parseAssetRef("   "), null);
 
 console.log("cdn path: ok");
+
+// --- chained transforms ---
+
+{
+  const chained = parseCdnPath("/b/bucket_abc/t/w_360,c_fill,f_auto/w_120,r_60/classes/a.jpg");
+  assert.ok(chained);
+  assert.equal(chained.transform, "w_360,c_fill,f_auto/w_120,r_60");
+  assert.equal(chained.relativePath, "classes/a.jpg");
+  assert.equal(chained.params.chain, "w_360,c_fill");
+  assert.equal(chained.params.format, "auto");
+  assert.equal(
+    upstreamPath(chained, ROOT),
+    `/t/w_360,c_fill,f_auto/w_120,r_60/${ROOT}/classes/a.jpg`,
+  );
+  // f_auto is resolved in whichever group carries it.
+  assert.equal(
+    resolveAutoFormat(chained.transform, "webp"),
+    "w_360,c_fill,f_webp/w_120,r_60",
+  );
+  // The file name is never read as a group.
+  assert.equal(parseCdnPath("/b/bucket_abc/t/w_100/w_50")?.relativePath, "w_50");
+}

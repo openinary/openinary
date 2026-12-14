@@ -4,7 +4,10 @@ import {
   deliveryTarget,
   isTransformSegment,
   legacyCloudParams,
+  MAX_TRANSFORM_GROUPS,
   overlayPathFromValue,
+  splitTransformPath,
+  transformGroups,
 } from "@openinary/core/url";
 import { parseTenantPath } from "../../shared/tenant.js";
 import { existsOriginal } from "../r2-storage.js";
@@ -81,18 +84,49 @@ export function scopeOverlaySegment(
 }
 
 /**
+ * scopeOverlaySegment over every group of a (possibly chained) transform, so
+ * an l_ in any chained group is confined to the tenant too. Groups left empty
+ * (they only carried d_) are dropped. One l_ per group, each returned in
+ * overlayRelativePaths for the existence check.
+ */
+export function scopeOverlayTransform(
+  transform: string,
+  tenantRoot: string,
+):
+  | { ok: true; transform: string; overlayRelativePaths: string[] }
+  | { ok: false; error: string } {
+  const all = transformGroups(transform);
+  // core refuses these with a 400: do not wake the container to hear it.
+  if (all.length > MAX_TRANSFORM_GROUPS) {
+    return {
+      ok: false,
+      error: `At most ${MAX_TRANSFORM_GROUPS} chained transformation groups are supported.`,
+    };
+  }
+  const groups: string[] = [];
+  const overlayRelativePaths: string[] = [];
+  for (const group of all) {
+    const scoped = scopeOverlaySegment(group, tenantRoot);
+    if (!scoped.ok) return scoped;
+    if (scoped.segment) groups.push(scoped.segment);
+    if (scoped.overlayRelativePath !== null) overlayRelativePaths.push(scoped.overlayRelativePath);
+  }
+  return { ok: true, transform: groups.join("/"), overlayRelativePaths };
+}
+
+/**
  * What a /video-status path resolves to: the file path, the legacy params its
  * R2 cache key is built from, and core's params its video_job row is keyed on.
  * The transform segment belongs to the params, never to the file path.
  */
 export function resolveStatusTarget(tenantRoot: string, clientPath: string) {
-  const segments = clientPath.split("/");
+  const { transform, filePath } = splitTransformPath(clientPath);
   // Overlay transforms are keyed on the tenant-scoped l_ the CDN path
   // forwarded, not the one the client sent - see scopeOverlaySegment. An
   // invalid one leaves the path as-is: it can only ever be "not found".
-  const scoped = scopeOverlaySegment(segments[0] ?? "", tenantRoot);
-  if (scoped.ok) segments[0] = scoped.segment;
-  const scopedPath = segments.join("/");
+  const scoped = transform ? scopeOverlayTransform(transform, tenantRoot) : null;
+  const scopedTransform = scoped?.ok ? scoped.transform : transform;
+  const scopedPath = scopedTransform ? `${scopedTransform}/${filePath}` : filePath;
   const target = deliveryTarget(scopedPath);
   return {
     filePath: `${tenantRoot}/${target.filePath}`,
@@ -102,26 +136,26 @@ export function resolveStatusTarget(tenantRoot: string, clientPath: string) {
 }
 
 /**
- * Applies scopeOverlaySegment to a CDN path's transform segment. Returns the
- * path unchanged when it carries no overlay and no d_.
+ * Applies scopeOverlaySegment to each group of a CDN path's transform.
+ * Returns the path unchanged when it carries no overlay and no d_.
  */
 export function scopeCdnOverlay(
   path: CdnPath,
   tenantRoot: string,
 ):
-  | { ok: true; path: CdnPath; overlayRelativePath: string | null }
+  | { ok: true; path: CdnPath; overlayRelativePaths: string[] }
   | { ok: false; error: string } {
-  if (!path.transform) return { ok: true, path, overlayRelativePath: null };
-  const scoped = scopeOverlaySegment(path.transform, tenantRoot);
+  if (!path.transform) return { ok: true, path, overlayRelativePaths: [] };
+  const scoped = scopeOverlayTransform(path.transform, tenantRoot);
   if (!scoped.ok) return scoped;
   return {
     ok: true,
     // A segment that only carried d_ is gone entirely.
     path:
-      scoped.segment === path.transform
+      scoped.transform === path.transform
         ? path
-        : withTransform(path, scoped.segment),
-    overlayRelativePath: scoped.overlayRelativePath,
+        : withTransform(path, scoped.transform),
+    overlayRelativePaths: scoped.overlayRelativePaths,
   };
 }
 

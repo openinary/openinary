@@ -8,8 +8,8 @@
 
 import {
   extOf,
-  isTransformSegment,
   legacyCloudParams,
+  shiftTransformSegments,
 } from "@openinary/core/url";
 
 const BUCKET_PREFIX = /^\/b\/([^/]+)\//;
@@ -25,7 +25,10 @@ export function decodeSegment(segment: string): string {
 
 export type CdnPath = {
   bucketId: string;
-  /** The transform segment as sent, "" when the URL asks for the file as is. */
+  /**
+   * The transform segment as sent, "" when the URL asks for the file as is.
+   * Chained groups are joined with "/" ("w_360,c_fill/w_120,r_max").
+   */
   transform: string;
   /** File segments as sent (percent-encoded), never empty. */
   fileSegments: string[];
@@ -53,7 +56,7 @@ export function parseCdnPath(pathname: string): CdnPath | null {
   const rest = pathname.slice(`/b/${bucketId}/`.length);
   if (!rest.startsWith("t/")) return null;
   const segments = rest.slice(2).split("/").filter(Boolean);
-  const transform = isTransformSegment(segments[0]) ? segments.shift()! : "";
+  const transform = shiftTransformSegments(segments);
   if (segments.length === 0) return null;
   const relativePath = segments.map(decodeSegment).join("/");
   return {
@@ -132,8 +135,14 @@ export function parseAssetRef(
 // Resolved here, f_auto means "the best format this client supports" - one
 // predictable cached object per client class.
 export function resolveAutoFormat(transform: string, format: string): string {
+  // Per chained group: f_auto can sit in any of them.
   return transform
-    .split(",")
-    .map((pair) => (pair === "f_auto" ? `f_${format}` : pair))
-    .join(",");
+    .split("/")
+    .map((group) =>
+      group
+        .split(",")
+        .map((pair) => (pair === "f_auto" ? `f_${format}` : pair))
+        .join(","),
+    )
+    .join("/");
 }
