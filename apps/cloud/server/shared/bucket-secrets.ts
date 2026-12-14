@@ -3,7 +3,7 @@
 // them to read originals) share one implementation.
 //
 // The AES key is derived (HKDF-SHA256) from BETTER_AUTH_SECRET, which both
-// already hold and which never sits in Postgres or KV: a database or KV dump
+// already hold and which never sits in D1 or KV: a database or KV dump
 // alone reveals no customer credential, and there is no extra secret to
 // provision. Rotating BETTER_AUTH_SECRET (which also signs every session out)
 // means external buckets' keys have to be entered again.

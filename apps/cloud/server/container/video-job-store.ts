@@ -6,12 +6,24 @@ import {
   type VideoJobRecord,
   type VideoJobStore,
 } from "@openinary/core";
-import { and, eq, gte, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
-import type { db as Db } from "../shared/db/index.js";
-import { videoJob } from "../shared/db/schema/video-job.js";
-import { meterJob } from "../shared/video-metering.js";
+import { type ContainerDbRequest, CONTAINER_DB_HOST, type VideoJobRow } from "../shared/container-db.js";
 
-function toRow(job: VideoJobRecord) {
+/**
+ * One request to the Worker's database handler (worker/container-db.ts),
+ * through MediaContainer's outbound interception: plain http to a host that
+ * only exists for this container.
+ */
+export async function containerDb<T = unknown>(body: ContainerDbRequest): Promise<T> {
+  const res = await fetch(`http://${CONTAINER_DB_HOST}/`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`db.internal ${body.op}: ${res.status} ${await res.text()}`);
+  return (await res.json()) as T;
+}
+
+function toRow(job: VideoJobRecord): VideoJobRow {
   return {
     id: job.id,
     filePath: job.file_path,
@@ -29,7 +41,7 @@ function toRow(job: VideoJobRecord) {
   };
 }
 
-function fromRow(row: typeof videoJob.$inferSelect): VideoJobRecord {
+function fromRow(row: VideoJobRow): VideoJobRecord {
   return {
     id: row.id,
     file_path: row.filePath,
@@ -49,18 +61,19 @@ function fromRow(row: typeof videoJob.$inferSelect): VideoJobRecord {
 
 /**
  * VideoJobStore backed by an in-memory Map, mirrored in the background to
- * the `video_job` Postgres table so jobs survive a restart/redeploy.
+ * the `video_job` D1 table so jobs survive a restart/redeploy.
  *
  * The VideoJobStore interface is async, but this store still answers from
  * the Map: the container's VideoWorker polls the store every few seconds and
- * every video request looks its job up, and over neon-http each of those
- * would be an HTTPS round trip to Neon (and would keep Neon's compute from
- * ever suspending). The Map is therefore the actual source of truth for
- * every method below (each one resolves without awaiting anything, so its
- * read-modify-write stays atomic); Postgres writes are fire-and-forget
- * background mirrors, so a slow or failing write never fails a job.
+ * every video request looks its job up, and each of those would otherwise
+ * be a round trip through the Worker. The Map is therefore the actual source
+ * of truth for every method below (each one resolves without awaiting
+ * anything, so its read-modify-write stays atomic); database writes are
+ * fire-and-forget background mirrors, so a slow or failing write never fails
+ * a job. They go out one at a time, in order, so a late progress update can
+ * never land after the job's final status.
  * Call `hydrate()` once at startup, before wiring this into
- * `new VideoJobQueue(store)`, to repopulate the Map from Postgres.
+ * `new VideoJobQueue(store)`, to repopulate the Map from the database.
  *
  * This makes the queue durable across restarts of a single instance. It
  * does not coordinate multiple concurrent server instances - each keeps
@@ -69,58 +82,56 @@ function fromRow(row: typeof videoJob.$inferSelect): VideoJobRecord {
  *
  * Retention is two clocks. The Map drops finished jobs after core's
  * cleanupHours (cleanupOldJobs), which keeps the container's memory bounded.
- * Postgres keeps them PG_RETENTION_MS: the dashboard's activity tab and the
+ * The database keeps them PG_RETENTION_MS: the dashboard's activity tab and the
  * 14-day speed stats (worker/processing-eta.ts) read them from there.
  */
 const PG_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
 // Core's default cleanupHours: what hydrate() loads back into the Map. The
 // first cleanupOldJobs afterwards trims to the configured value anyway.
 const HYDRATE_WINDOW_MS = 24 * 60 * 60 * 1000;
-// At most this often: a query on every 10-minute cleanup tick would keep
-// Neon's compute from ever suspending while the container is awake.
+// At most this often: no need to sweep on every 10-minute cleanup tick.
 const PG_RETENTION_EVERY_MS = 60 * 60 * 1000;
 const PG_RETENTION_BATCH = 1000;
 
-export class PgVideoJobStore implements VideoJobStore {
+export class RemoteVideoJobStore implements VideoJobStore {
   private jobs = new Map<string, VideoJobRecord>();
   private retentionRanAt = 0;
+  /** The tail of the write queue: each write starts once the previous settled. */
+  private writes: Promise<unknown> = Promise.resolve();
 
-  constructor(private db: typeof Db) {}
+  constructor(private send: typeof containerDb = containerDb) {}
 
   /** Unfinished jobs, and the ones finished within HYDRATE_WINDOW_MS. */
   async hydrate(): Promise<void> {
-    const rows = await this.db
-      .select()
-      .from(videoJob)
-      .where(
-        or(
-          isNull(videoJob.completedAt),
-          gte(videoJob.completedAt, Date.now() - HYDRATE_WINDOW_MS),
-        ),
-      );
+    const rows = await this.send<VideoJobRow[]>({
+      op: "hydrate",
+      completedSince: Date.now() - HYDRATE_WINDOW_MS,
+    });
     for (const row of rows) {
       this.jobs.set(row.id, fromRow(row));
     }
     this.persistRetention();
   }
 
+  /** Settles once every write queued so far has (tests, shutdown). */
+  flushed(): Promise<unknown> {
+    return this.writes;
+  }
+
+  private write(body: ContainerDbRequest, failure: string): void {
+    this.writes = this.writes.then(() =>
+      this.send(body).catch((error: unknown) => {
+        console.error("%s", failure, error);
+      }),
+    );
+  }
+
   private persistUpsert(job: VideoJobRecord): void {
-    this.db
-      .insert(videoJob)
-      .values(toRow(job))
-      .onConflictDoUpdate({ target: videoJob.id, set: toRow(job) })
-      .catch((error: unknown) => {
-        console.error("%s", `Failed to persist video job ${job.id}`, error);
-      });
+    this.write({ op: "upsert", job: toRow(job) }, `Failed to persist video job ${job.id}`);
   }
 
   private persistDelete(id: string): void {
-    this.db
-      .delete(videoJob)
-      .where(eq(videoJob.id, id))
-      .catch((error: unknown) => {
-        console.error("%s", `Failed to delete persisted video job ${id}`, error);
-      });
+    this.write({ op: "delete", id }, `Failed to delete persisted video job ${id}`);
   }
 
   /**
@@ -131,17 +142,10 @@ export class PgVideoJobStore implements VideoJobStore {
   private persistRetention(now = Date.now()): void {
     if (now - this.retentionRanAt < PG_RETENTION_EVERY_MS) return;
     this.retentionRanAt = now;
-    const expired = this.db
-      .select({ id: videoJob.id })
-      .from(videoJob)
-      .where(and(isNotNull(videoJob.completedAt), lt(videoJob.completedAt, now - PG_RETENTION_MS)))
-      .limit(PG_RETENTION_BATCH);
-    this.db
-      .delete(videoJob)
-      .where(inArray(videoJob.id, expired))
-      .catch((error: unknown) => {
-        console.error("Failed to delete expired video jobs", error);
-      });
+    this.write(
+      { op: "retention", completedBefore: now - PG_RETENTION_MS, limit: PG_RETENTION_BATCH },
+      "Failed to delete expired video jobs",
+    );
   }
 
   async createJob(
@@ -237,17 +241,22 @@ export class PgVideoJobStore implements VideoJobStore {
    * is what keeps the two from billing the same job twice.
    *
    * Fire-and-forget like every other write in this class, so billing never
-   * delays or fails the job's own status update.
+   * delays or fails the job's own status update. Queued behind the upsert
+   * that closed the job, so the row it claims exists by then.
    */
   private meter(job: VideoJobRecord): void {
-    meterJob(this.db, {
-      id: job.id,
-      filePath: job.file_path,
-      startedAt: job.started_at,
-      completedAt: job.completed_at,
-    }).catch((error: unknown) => {
-      console.error("%s", `Failed to meter video job ${job.id}`, error);
-    });
+    this.write(
+      {
+        op: "meter",
+        job: {
+          id: job.id,
+          filePath: job.file_path,
+          startedAt: job.started_at,
+          completedAt: job.completed_at,
+        },
+      },
+      `Failed to meter video job ${job.id}`,
+    );
   }
 
   async getJobByFileAndParams(
@@ -384,12 +393,7 @@ export class PgVideoJobStore implements VideoJobStore {
       }
     }
     // Every row of the file, including those the Map no longer holds.
-    this.db
-      .delete(videoJob)
-      .where(eq(videoJob.filePath, filePath))
-      .catch((error: unknown) => {
-        console.error("%s", `Failed to delete persisted video jobs of ${filePath}`, error);
-      });
+    this.write({ op: "deleteFile", filePath }, `Failed to delete persisted video jobs of ${filePath}`);
     return count;
   }
 }

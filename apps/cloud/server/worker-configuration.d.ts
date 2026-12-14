@@ -7,8 +7,8 @@ interface __BaseEnv_Env {
   MEDIA_BUCKET: R2Bucket;
   CDN_RATE_LIMITER: RateLimit;
   ACCOUNT_RATE_LIMITER: RateLimit;
+  DB: D1Database;
   POSTHOG_PROJECT_TOKEN: "phc_kSWX2q7bTDJPoqv5oLWAYzShJ5u7kaqjgzAzeosShVzc";
-  DATABASE_URL: string;
   CORS_ORIGIN: string;
   BETTER_AUTH_SECRET: string;
   BETTER_AUTH_URL: string;
@@ -50,7 +50,6 @@ declare namespace NodeJS {
       Pick<
         Cloudflare.Env,
         | "POSTHOG_PROJECT_TOKEN"
-        | "DATABASE_URL"
         | "CORS_ORIGIN"
         | "BETTER_AUTH_SECRET"
         | "BETTER_AUTH_URL"

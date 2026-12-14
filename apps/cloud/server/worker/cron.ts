@@ -125,8 +125,9 @@ export function scheduled(
 ): void {
   // ctx.waitUntil discards a rejection, so both jobs could fail forever in
   // silence - meterCompletedVideoJobs threw on every tick for two days once
-  // Neon's compute allowance ran out, and the first report was a customer
-  // who couldn't sign in. The six-hourly tick queries Postgres unconditionally,
+  // the database's compute allowance ran out (Neon, August 2026), and the
+  // first report was a customer who couldn't sign in. The six-hourly tick
+  // queries the database unconditionally,
   // which makes it a database health check that already exists; this just
   // gives it a mouth, in the Telegram chat already watched for signups.
   //

@@ -335,7 +335,7 @@ export class UsageMeter extends DurableObject<Env> {
    * dropping a file into our dashboard - POST /upload takes both, and only
    * the token path can be reached without our session cookie.
    *
-   * Here rather than in a Postgres column because this object is already the
+   * Here rather than in a D1 column because this object is already the
    * per-account thing the Get started page reads (see pending()), so it costs
    * no migration and no extra round trip. One storage write per account, ever:
    * the guard makes every upload after the first free.

@@ -15,10 +15,8 @@
     "dev": "wrangler dev --port 3100",
     "dev:local": "wrangler dev --port 3100 --local",
     "deploy": "wrangler deploy",
-    "db:push": "drizzle-kit push",
-    "db:studio": "drizzle-kit studio",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate:local": "wrangler d1 migrations apply openinary-cloud --local"
   },
   "dependencies": {
     "@arcjet/protocol": "1.17.0",
@@ -29,7 +27,6 @@
     "@cloudflare/containers": "^0.3.7",
     "@hono/node-server": "^2.1.11",
     "@modelcontextprotocol/server": "2.4.0",
-    "@neondatabase/serverless": "^1.1.0",
     "@openinary/core": "workspace:*",
     "@openinary/plans": "workspace:*",
     "@orpc/client": "^1.14.8",
@@ -45,6 +42,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261116.1",
+    "@neondatabase/serverless": "^1.1.0",
     "@openinary/site": "workspace:*",
     "@types/node": "^22.13.11",
     "drizzle-kit": "^0.31.11",

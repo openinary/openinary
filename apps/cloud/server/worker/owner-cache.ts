@@ -89,7 +89,7 @@ const memo = new Map<string, { owner: BucketOwner; expiresAt: number }>();
 
 /**
  * Who owns a bucket, without ever asking the container: isolate memo, then
- * KV, then `fromDb` (Postgres) on a miss, caching the answer in KV for next
+ * KV, then `fromDb` (D1) on a miss, caching the answer in KV for next
  * time. `defer` keeps that KV write off the response path (ctx.waitUntil).
  */
 export async function resolveBucketOwner(

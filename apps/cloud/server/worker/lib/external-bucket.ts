@@ -16,7 +16,7 @@ import { S3Bucket } from "../s3-bucket.js";
 // connecting one. Free of Worker globals, as the routers import it;
 // lib/external-media.ts hands routes their storage.
 //
-// Postgres holds every bucket (the dashboard lists them from there), but the
+// D1 holds every bucket (the dashboard lists them from there), but the
 // paths that serve media never ask it: an external bucket's sealed
 // connection is also written to the BUCKET_OWNERS KV under "storage:{id}" when
 // it is connected, and removed when it is disconnected. No key means a

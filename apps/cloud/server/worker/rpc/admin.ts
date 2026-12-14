@@ -1,6 +1,6 @@
 // The admin panel's server side (apps/cloud/admin). One place to see everything an
 // account has done and to act on it, because the truth about a customer is
-// spread across four systems that don't know about each other: Postgres,
+// spread across four systems that don't know about each other: D1,
 // Autumn/Stripe, the account's UsageMeter durable object, and Attio.
 //
 // Everything here is behind `adminProcedure` (one account, named by
@@ -10,7 +10,7 @@
 import { ORPCError } from "@orpc/server";
 import { eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "../../shared/db/index.js";
+import { chunks, db } from "../../shared/db/index.js";
 import { apikey, user } from "../../shared/db/schema/auth.js";
 import { DASHBOARD_ORIGIN } from "../config.js";
 import {
@@ -155,7 +155,7 @@ type AdminUserDetail = {
 
 export const adminRouter = {
   /**
-   * The user list. Deliberately Postgres-only: resolving each row's plan would
+   * The user list. Deliberately database-only: resolving each row's plan would
    * be one Autumn round trip per user, and the plan is one click away on the
    * fiche.
    */
@@ -279,7 +279,7 @@ export const adminRouter = {
 
   /**
    * The cloud waitlist, with the accounts that already exist marked - so the
-   * same person doesn't get granted access twice. One extra Postgres query for
+   * same person doesn't get granted access twice. One extra D1 query for
    * the whole page.
    */
   waitlist: adminProcedure.handler(async () => {
@@ -287,12 +287,17 @@ export const adminRouter = {
     const emails = people
       .map((person) => person.email)
       .filter((email): email is string => Boolean(email));
-    const existing = emails.length
-      ? await db
-          .select({ id: user.id, email: user.email })
-          .from(user)
-          .where(inArray(user.email, emails))
-      : [];
+    // The whole waitlist, past D1's 100 parameters per statement.
+    const existing = (
+      await Promise.all(
+        chunks(emails).map((part) =>
+          db
+            .select({ id: user.id, email: user.email })
+            .from(user)
+            .where(inArray(user.email, part)),
+        ),
+      )
+    ).flat();
     const accountByEmail = new Map(existing.map((row) => [row.email, row.id]));
     return people.map((person) => ({
       ...person,

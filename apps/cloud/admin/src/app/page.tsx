@@ -34,7 +34,7 @@ const PAGE_SIZE = 50;
 export default function UsersPage() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
-  // What is actually asked for. Typing is a keystroke a Postgres LIKE behind
+  // What is actually asked for. Typing is a keystroke a SQL LIKE behind
   // otherwise, and the list flickering through four intermediate answers is
   // worse than seeing the one that matters a quarter-second later.
   const [query, setQuery] = useState("");

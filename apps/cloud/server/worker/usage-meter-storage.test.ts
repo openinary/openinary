@@ -18,7 +18,6 @@ register(
       `export async function resolve(s, c, next) { return s === "cloudflare:workers" ? { url: "data:text/javascript," + ${JSON.stringify(encodeURIComponent(stub))}, shortCircuit: true } : next(s, c); }`,
     ),
 );
-process.env.DATABASE_URL ??= "postgresql://u:p@localhost/db";
 const { autumn } = await import("../shared/autumn.js");
 const { UsageMeter } = await import("./usage-meter.js");
 

@@ -1,8 +1,7 @@
 import { enginePathsIn, VideoJobQueue } from "@openinary/core";
-import { db } from "../shared/db/index.js";
 import { cloudKeyFor } from "./cache-params.js";
 import { TenantStorage } from "./tenant-storage.js";
-import { PgVideoJobStore } from "./video-job-store.js";
+import { RemoteVideoJobStore } from "./video-job-store.js";
 
 // R2, with external buckets' originals read from their own storage.
 export const storage = new TenantStorage({
@@ -15,11 +14,12 @@ export const storage = new TenantStorage({
 });
 
 // TransformService needs a video job queue even for image-only usage.
-// PgVideoJobStore mirrors jobs to Neon in the background so they survive a
-// restart while the hot path stays in memory (see video-job-store.ts).
+// RemoteVideoJobStore mirrors jobs to D1 (through the Worker) in the
+// background so they survive a restart while the hot path stays in memory
+// (see video-job-store.ts).
 // The Worker (worker/routes/video.ts) reads these same video_job rows to serve
 // status/SSE without ever waking this container.
-const videoJobStore = new PgVideoJobStore(db);
+const videoJobStore = new RemoteVideoJobStore();
 await videoJobStore.hydrate();
 // public/ goes unused: storage is always configured here.
 export const paths = enginePathsIn(process.cwd());

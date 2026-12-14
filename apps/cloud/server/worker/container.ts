@@ -1,6 +1,9 @@
 import { Container } from "@cloudflare/containers";
 import { percentiles, type Span } from "@openinary/core/eta";
 import { extOf, isTransformableImageExt } from "@openinary/core/url";
+import { CONTAINER_DB_HOST } from "../shared/container-db.js";
+import { bindDb } from "../shared/db/index.js";
+import { containerDb } from "./container-db.js";
 import { activeVideoJobs } from "./video-jobs.js";
 
 // What a 202 needs to know about this instance to say when a transform will
@@ -53,13 +56,11 @@ export class MediaContainer extends Container<Env> {
 
   constructor(ctx: DurableObjectState<Env>, env: Env) {
     super(ctx, env);
-    // The container only serves /t/* (sharp/ffmpeg transforms). DATABASE_URL
-    // is for PgVideoJobStore's job mirroring (container/video-job-store.ts),
-    // AUTUMN_SECRET_KEY because that same store bills a video job the moment
-    // it closes.
+    // activeVideoJobs() queries from inside this Durable Object.
+    bindDb(env.DB);
+    // The container only serves /t/* (sharp/ffmpeg transforms). It reaches
+    // the database through outboundByHost (end of file), not with credentials.
     this.envVars = {
-      DATABASE_URL: env.DATABASE_URL,
-      AUTUMN_SECRET_KEY: env.AUTUMN_SECRET_KEY,
       R2_ACCESS_KEY_ID: env.R2_ACCESS_KEY_ID,
       R2_SECRET_ACCESS_KEY: env.R2_SECRET_ACCESS_KEY,
       R2_BUCKET_NAME: env.R2_BUCKET_NAME,
@@ -175,7 +176,7 @@ export class MediaContainer extends Container<Env> {
   }
 
   // sleepAfter counts *requests*, and a transcode makes none: status polling
-  // and the dashboard's SSE both read Postgres from the Worker (see
+  // and the dashboard's SSE both read D1 from the Worker (see
   // routes/video.ts) precisely so they never wake this container. So a job
   // longer than sleepAfter was killed mid-ffmpeg with nothing to show for it,
   // left "processing" in the dashboard until an unrelated request happened to
@@ -197,3 +198,13 @@ export class MediaContainer extends Container<Env> {
     await super.onActivityExpired();
   }
 }
+
+// The container's database: its plain-http requests to db.internal are
+// answered by the Worker with the D1 binding (worker/container-db.ts), so the
+// container holds no database credentials. Needs ContainerProxy exported from
+// worker/index.ts. An assignment, not a `static` field: a class field defines
+// its own property and skips the library's setter, which is what registers
+// the handler (the proxy then finds nothing and tries real DNS).
+MediaContainer.outboundByHost = {
+  [CONTAINER_DB_HOST]: (request: Request, env: Env) => containerDb(request, env),
+};

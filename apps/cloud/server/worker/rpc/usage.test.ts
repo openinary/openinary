@@ -4,18 +4,13 @@
 
 import assert from "node:assert/strict";
 import { call } from "@orpc/server";
+import { bindDb } from "../../shared/db/index.js";
+import { fakeD1 } from "../../shared/db/fake-d1.js";
 
-process.env.DATABASE_URL = "postgresql://u:p@db.test/db";
 process.env.TEAMS_ENABLED = "true";
 
 // The one query: the member's membership in owner-a's team.
-globalThis.fetch = (async () =>
-  Response.json({
-    command: "SELECT",
-    rowCount: 1,
-    fields: ["id", "role", "owner_user_id", "active_bucket_id"].map((name) => ({ name, dataTypeID: 25 })),
-    rows: [["m1", "member", "owner-a", null]],
-  })) as unknown as typeof fetch;
+bindDb(fakeD1(() => [["m1", "member", "owner-a", null]]));
 
 const { usageRouter } = await import("./usage.js");
 

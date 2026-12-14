@@ -88,7 +88,7 @@ export const mcpRouter = {
           userId: mcpCall.userId,
           clientId: mcpCall.clientId,
           last: sql`max(${mcpCall.createdAt})`.mapWith(mcpCall.createdAt),
-          week: sql<number>`(count(*) filter (where ${mcpCall.createdAt} > now() - interval '7 days'))::int`,
+          week: sql<number>`sum(case when ${mcpCall.createdAt} > ${Date.now() - 7 * 24 * 60 * 60 * 1000} then 1 else 0 end)`.mapWith(Number),
         })
         .from(mcpCall)
         .where(eq(mcpCall.accountId, accountId))
@@ -173,10 +173,14 @@ export const mcpRouter = {
     )
     .handler(async ({ context, input }) => {
       const { tool } = input;
+      // In SQL rather than read-then-write, so two admins toggling different
+      // tools at once both land: the list minus this tool, plus it again when
+      // it is being turned off.
+      const without = sql`(select coalesce(json_group_array(value), '[]') from json_each(${mcpSettings.disabledTools}) where value != ${tool?.name})`;
       const disabled = tool
         ? tool.enabled
-          ? sql`array_remove(${mcpSettings.disabledTools}, ${tool.name})`
-          : sql`array_append(array_remove(${mcpSettings.disabledTools}, ${tool.name}), ${tool.name})`
+          ? without
+          : sql`json_insert(${without}, '$[#]', ${tool.name})`
         : undefined;
       await db
         .insert(mcpSettings)

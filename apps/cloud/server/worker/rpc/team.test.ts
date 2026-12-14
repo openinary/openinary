@@ -5,7 +5,6 @@
 import assert from "node:assert/strict";
 import { call, ORPCError } from "@orpc/server";
 
-process.env.DATABASE_URL ??= "postgresql://u:p@localhost/db";
 process.env.TEAMS_ENABLED = "false";
 
 const { teamRouter } = await import("./team.js");

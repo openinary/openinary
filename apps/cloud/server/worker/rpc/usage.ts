@@ -138,7 +138,7 @@ export const usageRouter = {
    * Every publicly served asset this account delivered recently, and every
    * video job it paid container time for. Two sources because they are billed
    * by two different mechanisms and held in two different places: deliveries
-   * live in the account's UsageMeter instance, video jobs in Postgres, where
+   * live in the account's UsageMeter instance, video jobs in D1, where
    * they are durable and where the timestamps that were billed already sit.
    */
   activity: protectedProcedure.handler(async ({ context }) => {

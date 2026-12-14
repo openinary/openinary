@@ -4,8 +4,8 @@
 // move, copy and delete has to carry it along or the video silently drops out
 // of quota gating - not an error, just a file that is never gated again.
 
-import { eq, like } from "drizzle-orm";
-import { db } from "../shared/db/index.js";
+import { eq } from "drizzle-orm";
+import { db, startsWith } from "../shared/db/index.js";
 import { mediaDuration } from "../shared/db/schema/media-duration.js";
 
 export async function durationOf(fullPath: string): Promise<number | null> {
@@ -47,7 +47,7 @@ export async function moveDuration(
   const rows = await db
     .select({ filePath: mediaDuration.filePath })
     .from(mediaDuration)
-    .where(like(mediaDuration.filePath, `${from}/%`));
+    .where(startsWith(mediaDuration.filePath, `${from}/`));
   for (const row of rows) {
     await db
       .update(mediaDuration)
@@ -64,5 +64,5 @@ export async function deleteDuration(fullPath: string): Promise<void> {
 export async function deleteDurationsUnder(prefix: string): Promise<void> {
   await db
     .delete(mediaDuration)
-    .where(like(mediaDuration.filePath, `${prefix}/%`));
+    .where(startsWith(mediaDuration.filePath, `${prefix}/`));
 }

@@ -1,26 +1,17 @@
-import { sql } from "drizzle-orm";
-import {
-  boolean,
-  index,
-  pgTable,
-  text,
-  timestamp,
-  uniqueIndex,
-} from "drizzle-orm/pg-core";
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
-// The MCP server's own state, next to the hand-managed oauth_* tables (never
-// pushed: shared/db/sql/20261203-mcp-settings.sql creates these by hand).
+// The MCP server's own state, next to the oauth_* tables in auth.ts.
 // `accountId` is the owner's user id, like every tenant key.
 
 /** Per workspace: whether agents may call /mcp at all, and which tools are off. */
-export const mcpSettings = pgTable("mcp_settings", {
+export const mcpSettings = sqliteTable("mcp_settings", {
   accountId: text("account_id").primaryKey(),
-  allowAgents: boolean("allow_agents").notNull().default(true),
-  disabledTools: text("disabled_tools")
-    .array()
+  allowAgents: integer("allow_agents", { mode: "boolean" }).notNull().default(true),
+  disabledTools: text("disabled_tools", { mode: "json" })
+    .$type<string[]>()
     .notNull()
-    .default(sql`'{}'::text[]`),
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+    .$defaultFn(() => []),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
 });
 
 /**
@@ -28,7 +19,7 @@ export const mcpSettings = pgTable("mcp_settings", {
  * works in and when the person accepted the MCP terms. One row per person,
  * agent (OAuth client) and workspace.
  */
-export const mcpAgent = pgTable(
+export const mcpAgent = sqliteTable(
   "mcp_agent",
   {
     id: text("id").primaryKey(),
@@ -36,14 +27,14 @@ export const mcpAgent = pgTable(
     userId: text("user_id").notNull(),
     clientId: text("client_id").notNull(),
     bucketId: text("bucket_id"),
-    termsAcceptedAt: timestamp("terms_accepted_at"),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
+    termsAcceptedAt: integer("terms_accepted_at", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
   },
   (t) => [uniqueIndex("mcp_agent_who").on(t.accountId, t.userId, t.clientId)],
 );
 
 /** Recent tool calls, for Settings > AI & MCP. Pruned after 90 days (worker/mcp/log.ts). */
-export const mcpCall = pgTable(
+export const mcpCall = sqliteTable(
   "mcp_call",
   {
     id: text("id").primaryKey(),
@@ -52,8 +43,8 @@ export const mcpCall = pgTable(
     clientId: text("client_id").notNull(),
     tool: text("tool").notNull(),
     target: text("target"),
-    ok: boolean("ok").notNull(),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
+    ok: integer("ok", { mode: "boolean" }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
   },
   (t) => [index("mcp_call_recent").on(t.accountId, t.createdAt)],
 );

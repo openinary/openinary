@@ -1,4 +1,4 @@
-import { bigint, index, integer, pgTable, text } from "drizzle-orm/pg-core";
+import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /**
  * The Home's activity feed: who uploaded, deleted, made a folder, created or
@@ -6,14 +6,14 @@ import { bigint, index, integer, pgTable, text } from "drizzle-orm/pg-core";
  * oldest past EVENTS_LIMIT per account are pruned (worker/lib/events.ts).
  * Written best effort, an action never fails because of its line here.
  */
-export const workspaceEvent = pgTable(
+export const workspaceEvent = sqliteTable(
   "workspace_event",
   {
     id: text("id").primaryKey(),
     /** The account owner's user id, like every tenant key. */
     accountId: text("account_id").notNull(),
     /** Epoch ms. */
-    t: bigint("t", { mode: "number" }).notNull(),
+    t: integer("t").notNull(),
     /** A user id, an OAuth client id for an agent, null otherwise. */
     actorId: text("actor_id"),
     actorName: text("actor_name").notNull(),

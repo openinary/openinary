@@ -274,7 +274,7 @@ export default function UserPage() {
             description="Erases the customer from every system they exist in. There is no undo."
             consequences={[
               "Every file and cached transform in all of their buckets, from R2.",
-              "Their rows in Postgres: buckets, API keys, sessions, video jobs.",
+              "Their rows in the database: buckets, API keys, sessions, video jobs.",
               "Their delivery log, and their entry in the CDN owner cache.",
               "Their Autumn customer, and the Stripe customer behind it.",
               "Their record in Attio, if they have one.",

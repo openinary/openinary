@@ -1,4 +1,4 @@
-import { pgTable, real, text } from "drizzle-orm/pg-core";
+import { real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /**
  * Source duration (seconds) of every uploaded video, parsed once at upload
@@ -7,7 +7,7 @@ import { pgTable, real, text } from "drizzle-orm/pg-core";
  * throughout the Worker and video_job - one row per video, deleted
  * alongside the original.
  */
-export const mediaDuration = pgTable("media_duration", {
+export const mediaDuration = sqliteTable("media_duration", {
   filePath: text("file_path").primaryKey(),
   seconds: real("seconds").notNull(),
 });

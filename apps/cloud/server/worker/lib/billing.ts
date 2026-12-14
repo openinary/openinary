@@ -291,7 +291,7 @@ export async function quotaError(
 }
 
 /**
- * The account's plan, for the caps enforced from Postgres rather than as an
+ * The account's plan, for the caps enforced from D1 rather than as an
  * Autumn balance (buckets, seats owner included): see PLANS in @openinary/plans.
  */
 export async function getPlan(userId: string, data?: CustomerData) {

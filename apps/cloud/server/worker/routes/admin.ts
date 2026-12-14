@@ -9,7 +9,7 @@ import {
   isVideoExt,
   normalizeLevelPath,
 } from "@openinary/core/url";
-import { db } from "../../shared/db/index.js";
+import { chunks, db } from "../../shared/db/index.js";
 import { user } from "../../shared/db/schema/auth.js";
 import { bucket } from "../../shared/db/schema/bucket.js";
 import { tenantRootFor } from "../../shared/tenant.js";
@@ -80,7 +80,7 @@ export function adminRoutes(app: App): void {
 
   /**
    * GET /admin/storage?users=a,b,c - each account's footprint across all of its
-   * buckets, for the user list. The per-bucket snapshot in Postgres is only
+   * buckets, for the user list. The per-bucket snapshot in D1 is only
    * refreshed when the customer presses "Recalculate", which almost nobody
    * does, so this refreshes any bucket whose snapshot is older than an hour
    * straight from R2 and writes it back, so the fiche and the customer's own
@@ -99,16 +99,23 @@ export function adminRoutes(app: App): void {
     if (ids.length === 0) return c.json(footprint);
 
     try {
-      const rows = await db
-        .select({
-          id: bucket.id,
-          userId: bucket.userId,
-          storageBytes: bucket.storageBytes,
-          storageFileCount: bucket.storageFileCount,
-          statsUpdatedAt: bucket.statsUpdatedAt,
-        })
-        .from(bucket)
-        .where(inArray(bucket.userId, ids));
+      // Up to 200 ids, past D1's 100 parameters per statement.
+      const rows = (
+        await Promise.all(
+          chunks(ids).map((part) =>
+            db
+              .select({
+                id: bucket.id,
+                userId: bucket.userId,
+                storageBytes: bucket.storageBytes,
+                storageFileCount: bucket.storageFileCount,
+                statsUpdatedAt: bucket.statsUpdatedAt,
+              })
+              .from(bucket)
+              .where(inArray(bucket.userId, part)),
+          ),
+        )
+      ).flat();
 
       const now = Date.now();
       await Promise.all(
@@ -278,7 +285,7 @@ export function adminRoutes(app: App): void {
   /**
    * DELETE /admin/users/:userId - erases the account everywhere (see
    * lib/teardown.ts), then the user row itself, last for the same reason R2
-   * goes before Postgres there.
+   * goes before D1 there.
    */
   app.delete("/admin/users/:userId", async (c) => {
     const userId = c.req.param("userId");

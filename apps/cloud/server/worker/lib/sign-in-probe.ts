@@ -1,6 +1,6 @@
 /**
  * The exact call the dashboard's Google button makes. It exercises the auth
- * mount, Postgres (better-auth writes the OAuth state row) and the Google
+ * mount, D1 (better-auth writes the OAuth state row) and the Google
  * credentials in a single request - while all of that was broken
  * /api/auth/ok kept cheerfully answering 200.
  */
@@ -30,7 +30,7 @@ const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /**
  * Resolves to null when sign-in works, otherwise to a one-line description
  * of the last failure. Only alerts after every attempt failed, so a single
- * blip (Neon waking its suspended compute on the six-hourly tick) stays quiet
+ * blip on the six-hourly tick stays quiet
  * while an outage that outlasts the retry still gets reported.
  */
 export async function probeSignIn(

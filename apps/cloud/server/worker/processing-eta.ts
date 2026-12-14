@@ -6,7 +6,7 @@
 // back is most of the wait.
 //
 // Everything here is read without waking the container: video jobs from
-// Postgres (the same rows routes/video.ts serves /video-status from), the
+// D1 (the same rows routes/video.ts serves /video-status from), the
 // container's state and timings from its Durable Object, which answers for a
 // sleeping instance too.
 
@@ -115,7 +115,7 @@ async function containerTiming(
 
 /**
  * A video transform. filePath and params (core's, from deliveryTarget) are
- * the job's own key, as PgVideoJobStore writes it.
+ * the job's own key, as RemoteVideoJobStore writes it.
  */
 export async function videoProcessingEstimate(
   env: Env,
@@ -133,7 +133,7 @@ export async function videoProcessingEstimate(
   const job =
     active.find((j) => j.filePath === filePath && j.paramsJson === paramsJson) ??
     null;
-  // Same order PgVideoJobStore.getNextPendingJob claims in. Without a job
+  // Same order RemoteVideoJobStore.getNextPendingJob claims in. Without a job
   // yet (its first request is still reaching the queue), everything pending
   // is ahead of it.
   const jobsAhead = active.filter(
