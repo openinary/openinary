@@ -65,6 +65,21 @@ export const usageRouter = {
     }),
 
   /**
+   * Requests refused at a quota (402) per day over the last 30 days, and when
+   * the current run of refusals began: the "files not loading" bar and the
+   * Home chart's red bars. One Durable Object read.
+   */
+  refused: protectedProcedure.handler(({ context }) =>
+    meterFor(context.env.USAGE_METER, context.account.accountId)
+      .refused(Date.now() - 30 * 24 * 60 * 60 * 1000)
+      .catch((error) => {
+        // A nicety on top of the limit itself, which usage.get already says.
+        console.error("Failed to read refused requests", error);
+        return { since: null, days: [] };
+      }),
+  ),
+
+  /**
    * The one Get started step nothing else can answer: has this account's own
    * app ever uploaded, as opposed to the customer dropping a file into our
    * dashboard? One Durable Object read and no Autumn call - the checklist's
@@ -162,7 +177,7 @@ export const billingRouter = {
     .handler(async ({ context, input }) => {
       const paymentUrl = await startUpgradeCheckout(
         context.account.accountId,
-        input?.returnTo && DASHBOARD_ORIGIN ? dashboardUrl.getStarted : planSettingsUrl,
+        !DASHBOARD_ORIGIN ? undefined : input?.returnTo ? dashboardUrl.getStarted : dashboardUrl.upgraded,
       );
       return { paymentUrl };
     }),

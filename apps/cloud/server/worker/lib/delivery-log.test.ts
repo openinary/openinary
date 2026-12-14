@@ -9,6 +9,7 @@ import {
   isDashboardTraffic,
   isDelivered,
   axiomRows,
+  blockedSince,
   withoutTransform,
 } from "./delivery-log.js";
 
@@ -135,3 +136,14 @@ assert.equal(isDashboardTraffic(DASH, null, undefined), false);
 assert.equal(isDashboardTraffic("null", null, DASH), false);
 
 console.log("delivery-log: ok");
+
+// The run of quota refusals the dashboard's bar counts from: opened by the
+// first 402, kept by later ones and by other failures, closed by a delivery.
+{
+  const at = (t: number, s: number, cdn: 0 | 1 = 0) => ({ t, s, cdn });
+  assert.equal(blockedSince(null, at(10, 402)), 10);
+  assert.equal(blockedSince(10, at(20, 402)), 10);
+  assert.equal(blockedSince(10, at(30, 404)), 10);
+  assert.equal(blockedSince(10, at(40, 200, 1)), null);
+  assert.equal(blockedSince(null, at(50, 404)), null);
+}

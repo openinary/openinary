@@ -1384,3 +1384,24 @@ a.mi{color:inherit}
 .dark .au-shot{background-image:url(/auth-shot-dark.webp)!important;box-shadow:0 0 0 1px var(--line3),0 16px 48px rgb(0 0 0 / .4)}
 .dark .btn.pri{background:var(--acc);border-color:var(--acc);box-shadow:none}
 .dark .btn.pri:hover{background:var(--acc-hover)}
+
+/* A full-width bar above the whole app (Shell banner): the app below takes what is left. */
+.v31-bannered{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.v31-bannered > .app{flex:1;height:auto!important;min-height:0}
+.v31-bannered .v31-sidewrap{height:auto;min-height:0}
+.v31-bannered > .app.nar > .frame{height:calc(100% - 24px)}
+/* Cloud: files not loading at a plan limit. */
+.cd{flex:none;display:flex;align-items:center;gap:14px;height:40px;padding:0 8px 0 18px;background:var(--red);color:#fff;font-size:12.5px;animation:cd-drop .26s var(--v31-out) both;overflow:hidden}
+.cd .i{color:#fff}
+.cd b{font-weight:550}
+.cd .sep2{width:1px;height:16px;background:rgb(255 255 255 / .3);flex:none}
+.cd .live{font-variant-numeric:tabular-nums;font-weight:550}
+.cd .op{opacity:.8}
+.cd > span{white-space:nowrap}
+.cd .btn{margin-left:auto;flex:none;background:#fff;border-color:transparent;color:var(--red-ink);box-shadow:0 1px 2px rgb(0 0 0 / .12)}
+.cd .btn:hover{background:#fff4f4}
+.cd .btn .i{color:var(--red-ink)}
+@keyframes cd-drop{from{opacity:0;transform:translateY(-100%)}}
+@media (max-width:1100px){.cd .hide-n{display:none}}
+@media (prefers-reduced-motion:reduce){.cd{animation:none}}
+.nav .count{margin-left:auto;font-size:11px;font-weight:550;color:#fff;background:var(--red);border-radius:999px;padding:0 6px;height:17px;display:inline-flex;align-items:center;font-variant-numeric:tabular-nums}

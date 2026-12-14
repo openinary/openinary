@@ -140,7 +140,7 @@ export function UpgradeDone({
   onBilling?: () => void;
 }) {
   const perks: [string, string][] = [
-    ["image", "Image transformations are back on"],
+    ["image", "Your images and videos load again"],
     ...planPerks(plan),
     ...(firstInvoice ? ([["receipt", `First invoice on ${firstInvoice}`]] as [string, string][]) : []),
   ];

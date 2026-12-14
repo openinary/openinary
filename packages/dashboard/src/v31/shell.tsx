@@ -35,10 +35,13 @@ export function Shell({
   sidebar,
   top,
   detail: detailProp,
+  banner,
   children,
 }: {
   sidebar: React.ReactNode;
   top: React.ReactNode;
+  /** A full-width bar above the whole app, sidebar included (Cloud: files not loading at a limit). */
+  banner?: React.ReactNode;
   /** The asset detail: a floating column on desktop, a panel or a sheet below. */
   detail?: { node: React.ReactNode; onClose: () => void } | null;
   children: React.ReactNode;
@@ -79,17 +82,29 @@ export function Shell({
     );
   };
   const ctx = { openNav: () => setNav(true), folded, setFolded };
+  // The bar takes its height from the app, which then fills what is left.
+  const withBanner = (app: React.ReactNode) =>
+    banner ? (
+      <div className="v31-bannered">
+        {banner}
+        {app}
+      </div>
+    ) : (
+      app
+    );
 
   if (vp !== "desktop") {
     return (
       <ShellContext.Provider value={ctx}>
       <ShellDetailContext.Provider value={setPageDetail}>
-        <div className={cx("app nar", vp === "mobile" ? "is-m" : "is-t")}>
-          <main className="frame mok">
-            {hydrated && top}
-            {hydrated && children}
-          </main>
-        </div>
+        {withBanner(
+          <div className={cx("app nar", vp === "mobile" ? "is-m" : "is-t")}>
+            <main className="frame mok">
+              {hydrated && top}
+              {hydrated && children}
+            </main>
+          </div>,
+        )}
         {nav && (
           <Drawer dir="left" cls="drawer" onClose={() => setNav(false)} label="Navigation">
             {sidebar}
@@ -113,6 +128,7 @@ export function Shell({
   return (
     <ShellContext.Provider value={ctx}>
       <ShellDetailContext.Provider value={setPageDetail}>
+      {withBanner(
       <div
         ref={appRef}
         className={cx("app", anim && "v31-anim")}
@@ -126,7 +142,8 @@ export function Shell({
           {hydrated && children}
         </main>
         {detail ? detail.node : <span />}
-      </div>
+      </div>,
+      )}
     </ShellDetailContext.Provider>
       </ShellContext.Provider>
   );

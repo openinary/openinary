@@ -38,11 +38,11 @@ export function pageOf(pathname: string, uploaderHref: string, settings: Setting
   return { title: "Assets", group: null, settings: false };
 }
 
-/** Home and Assets, then the Build group. */
-export function AppNavLinks({ uploaderHref }: { uploaderHref: string }) {
+/** Home and Assets, then the Build group. `homeTag` sits at the end of Home's row (Cloud: requests refused at a limit). */
+export function AppNavLinks({ uploaderHref, homeTag }: { uploaderHref: string; homeTag?: React.ReactNode }) {
   return (
     <>
-      <NavLink href={ROUTES.home} icon="home" exact>
+      <NavLink href={ROUTES.home} icon="home" exact tag={homeTag}>
         Home
       </NavLink>
       <NavLink href={ROUTES.assets} icon="assets" exact>

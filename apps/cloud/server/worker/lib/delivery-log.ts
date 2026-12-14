@@ -254,3 +254,14 @@ export function axiomRows(
     ...quiet.map((event, i) => row(event, `${batch}-q${i}`, true)),
   ];
 }
+
+/**
+ * When the account's current run of quota refusals began, after `event`:
+ * set by the first 402, kept through the ones after it, cleared by the first
+ * delivery that went out. Feeds the dashboard's "files not loading for 3 d"
+ * bar, so a refusal of anything else (a 404, a 429) leaves it alone.
+ */
+export function blockedSince(prev: number | null, event: Pick<DeliveryEvent, "t" | "s" | "cdn">): number | null {
+  if (event.s === 402) return prev ?? event.t;
+  return event.cdn > 0 ? null : prev;
+}

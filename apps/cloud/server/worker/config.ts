@@ -117,6 +117,8 @@ export const DASHBOARD_ORIGINS = [DASHBOARD_ORIGIN, ADMIN_ORIGIN].filter(Boolean
 /** Dashboard pages the server links to. The routes themselves live in apps/cloud/web. */
 export const dashboardUrl = {
   getStarted: `${DASHBOARD_ORIGIN}/get-started`,
+  /** Back from a paid checkout: Billing says it worked. */
+  upgraded: `${DASHBOARD_ORIGIN}/settings/billing?upgraded=1`,
   apiKeys: `${DASHBOARD_ORIGIN}/settings/api-keys`,
   oauthConsent: `${DASHBOARD_ORIGIN}/oauth/consent`,
   mcpSettings: `${DASHBOARD_ORIGIN}/settings/mcp`,
