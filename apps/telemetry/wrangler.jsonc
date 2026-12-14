@@ -5,7 +5,10 @@
   "compatibility_date": "2026-06-01",
   "observability": {
     "enabled": true,
-    "head_sampling_rate": 1
+    "head_sampling_rate": 1,
+    // Exported to Axiom (dataset openinary-workers) through the "axiom-logs"
+    // destination in Cloudflare Observability > Destinations.
+    "logs": { "enabled": true, "destinations": ["axiom-logs"] }
   },
   "vars": {
     "POSTHOG_HOST": "https://eu.i.posthog.com"
