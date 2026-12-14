@@ -1,7 +1,7 @@
 "use client";
 
 import { I, SettingsPage } from "@openinary/dashboard";
-import Link from "next/link";
+import { Link } from "@/lib/nav";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmAction } from "@/components/confirm-action";

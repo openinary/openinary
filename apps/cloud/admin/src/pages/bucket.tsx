@@ -2,13 +2,11 @@
 
 import { cx, FileName, fmtDate, fmtSize, I, mimeOf, Thumb, useDocumentTitle, useViewport } from "@openinary/dashboard";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
 import { toast } from "sonner";
 import { ConfirmAction } from "@/components/confirm-action";
-import { Freshness, LoadingRows, NoData } from "@/components/fields";
+import { Freshness, NoData } from "@/components/fields";
 import { adminFetch, adminUrl, orpc } from "@/utils/orpc";
+import { Link, useParams, useRouter, useSearchParams } from "@/lib/nav";
 
 /** GET /admin/users/:userId/buckets/:bucketId/storage - see worker/app.ts. */
 type Level = {
@@ -245,12 +243,4 @@ function Browser() {
   );
 }
 
-// useSearchParams needs a Suspense boundary above it or the static build
-// bails on the whole page.
-export default function BucketPage() {
-  return (
-    <Suspense fallback={<LoadingRows rows={6} />}>
-      <Browser />
-    </Suspense>
-  );
-}
+export default Browser;

@@ -4,8 +4,7 @@ import { type DashboardAdapter, DashboardProvider } from "@openinary/dashboard";
 import { DOCS_SITE_URL } from "@openinary/site";
 import { Toaster } from "@openinary/ui";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
-import Link from "next/link";
-import { notFound, usePathname, useRouter } from "next/navigation";
+import { Link, notFound, usePathname, useRouter } from "@/lib/nav";
 import { ThemeProvider } from "next-themes";
 import { CACHE_MAX_AGE, persister, queryClient } from "@/utils/orpc";
 

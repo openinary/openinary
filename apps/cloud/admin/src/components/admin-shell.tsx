@@ -13,7 +13,7 @@ import {
   useHydrated,
 } from "@openinary/dashboard";
 import { useQuery } from "@tanstack/react-query";
-import { useParams, usePathname } from "next/navigation";
+import { useParams, usePathname } from "@/lib/nav";
 import { useTheme } from "next-themes";
 import { Skeleton } from "skullet/react";
 import { adminFetch, orpc } from "@/utils/orpc";

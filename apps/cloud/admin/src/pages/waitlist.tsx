@@ -2,7 +2,7 @@
 
 import { SettingsPage, Table } from "@openinary/dashboard";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
+import { Link } from "@/lib/nav";
 import { toast } from "sonner";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Freshness } from "@/components/fields";

@@ -3,14 +3,13 @@
 import { Avatar, I, Meter, Sec, Table, useDocumentTitle } from "@openinary/dashboard";
 import { DEFAULT_PLAN, FEATURES, formatAmount, PLAN_IDS, PLANS } from "@openinary/plans";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
 import type * as React from "react";
 import { toast } from "sonner";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Dot, Empty, Freshness, NoData } from "@/components/fields";
 import { formatBytes, formatDate, formatMoney, unclaimedAgent } from "@/lib/utils";
 import { adminFetch, orpc } from "@/utils/orpc";
+import { Link, useParams, useRouter } from "@/lib/nav";
 
 // Autumn's sandbox and live dashboards live under different paths; the panel
 // points at whichever environment AUTUMN_SECRET_KEY on the server belongs to.

@@ -2,12 +2,11 @@
 
 import { I, SettingsPage, Table } from "@openinary/dashboard";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AccountState, Freshness } from "@/components/fields";
 import { formatBytes, formatDate } from "@/lib/utils";
 import { adminFetch, orpc } from "@/utils/orpc";
+import { Link, useRouter } from "@/lib/nav";
 
 const PAGE_SIZE = 50;
 

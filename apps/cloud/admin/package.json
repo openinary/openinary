@@ -4,26 +4,28 @@
   "private": true,
   "license": "SEE LICENSE IN ../LICENSE",
   "scripts": {
-    "dev": "next dev --turbopack --port=3102",
-    "build": "next build",
-    "start": "next start",
+    "dev": "vite",
+    "build": "vite build",
+    "start": "vite preview",
     "type-check": "tsc --noEmit",
-    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
+    "preview": "vite build && wrangler dev",
+    "deploy": "vite build && wrangler deploy",
+    "test": "node --import tsx --test test/*.test.ts"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource/geist-mono": "^5.3.1",
     "@openinary/dashboard": "workspace:*",
     "@openinary/plans": "workspace:*",
     "@openinary/site": "workspace:*",
     "@openinary/ui": "workspace:*",
-    "@opennextjs/cloudflare": "^1.20.17",
     "@orpc/client": "^1.14.8",
     "@orpc/server": "^1.14.8",
     "@orpc/tanstack-query": "^1.14.8",
     "@tanstack/query-async-storage-persister": "5.101.4",
     "@tanstack/react-query": "^5.101.4",
     "@tanstack/react-query-persist-client": "^5.101.4",
-    "next": "16.4.6",
+    "@tanstack/react-router": "^1.171.0",
     "next-themes": "^0.4.6",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
@@ -32,13 +34,16 @@
     "tw-animate-css": "^1.4.0"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.3.2",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.3.1",
     "cloud-server": "workspace:*",
     "tailwindcss": "^4.3.2",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.3",
+    "vite": "^8.4.3",
     "wrangler": "^4.162.0"
   }
 }

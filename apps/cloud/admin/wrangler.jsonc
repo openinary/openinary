@@ -1,12 +1,22 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "openinary-admin",
-  "main": ".open-next/worker.js",
+  "main": "worker.ts",
   "compatibility_date": "2026-07-16",
   "compatibility_flags": ["nodejs_compat"],
   "assets": {
-    "directory": ".open-next/assets",
-    "binding": "ASSETS"
+    "directory": "dist",
+    "binding": "ASSETS",
+    // Any path that is not a file gets index.html: the router takes it from there.
+    "not_found_handling": "single-page-application",
+    // Every request meets the gate in worker.ts first, files included.
+    "run_worker_first": true
+  },
+  // Read by the gate in worker.ts. The SPA bakes its own copies at build time
+  // (NEXT_PUBLIC_*, vite.config.ts): keep the two in step.
+  "vars": {
+    "SERVER_URL": "https://cdn.openinary.dev",
+    "APP_URL": "https://app.openinary.dev"
   },
   "routes": [{ "pattern": "admin.openinary.dev", "custom_domain": true }],
   // Production lives on the custom domain only. Left undeclared, a deploy
@@ -19,6 +29,10 @@
       "name": "openinary-admin-preprod",
       "workers_dev": false,
       "preview_urls": false,
+      "vars": {
+        "SERVER_URL": "https://preprod-cdn.openinary.dev",
+        "APP_URL": "https://preprod-app.openinary.dev"
+      },
       "routes": [{ "pattern": "preprod-admin.openinary.dev", "custom_domain": true }]
     }
   },

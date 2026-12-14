@@ -12,6 +12,13 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* The theme's font tokens read these: @fontsource imports in main.tsx ship
+   the faces, as in apps/cloud/web. */
+:root {
+  --font-inter: "Inter Variable";
+  --font-geist-mono: "Geist Mono";
+}
+
 html,
 body {
   @media (prefers-color-scheme: dark) {
