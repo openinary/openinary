@@ -1,4 +1,5 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
+import { bindDb } from "../shared/db/index.js";
 import { app } from "./app.js";
 import { handleCdnRequest } from "./cdn/serve.js";
 import { MediaContainer } from "./container.js";
@@ -7,6 +8,8 @@ import { scheduled } from "./cron.js";
 import { UsageMeter } from "./usage-meter.js";
 
 export { MediaContainer, UsageMeter };
+// Carries MediaContainer's outbound interception (its db.internal host).
+export { ContainerProxy } from "@cloudflare/containers";
 
 // Named entrypoint so Workers Caching (see wrangler.jsonc's "exports" block)
 // can sit in front of the container: tiered caching (shared across
@@ -38,11 +41,15 @@ export default {
     env: Env,
     ctx: ExecutionContext,
   ): Promise<Response> {
+    bindDb(env.DB);
     const url = new URL(request.url);
     if (url.pathname.startsWith("/b/")) {
       return handleCdnRequest(request, env, ctx, url);
     }
     return app.fetch(request, env, ctx);
   },
-  scheduled,
+  scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext) {
+    bindDb(env.DB);
+    return scheduled(controller, env, ctx);
+  },
 };

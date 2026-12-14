@@ -1,6 +1,6 @@
 // Every non-CDN endpoint, served by the Worker itself: auth, oRPC, and the
 // /storage, /upload, /download, /buckets, /admin, /video-status and /queue
-// routes, backed by the R2 binding and Postgres. Only /b/* ever reaches the
+// routes, backed by the R2 binding and D1. Only /b/* ever reaches the
 // container (see index.ts).
 
 import { onError, ORPCError, ValidationError } from "@orpc/server";

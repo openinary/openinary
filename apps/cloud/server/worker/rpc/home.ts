@@ -1,7 +1,7 @@
-import { and, eq, gte, like, sql } from "drizzle-orm";
+import { and, eq, gte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { autumn } from "../../shared/autumn.js";
-import { db } from "../../shared/db/index.js";
+import { db, startsWith } from "../../shared/db/index.js";
 import { videoJob } from "../../shared/db/schema/video-job.js";
 import { accountRootFor } from "../../shared/tenant.js";
 import type { Bindings } from "../bindings.js";
@@ -73,11 +73,11 @@ export const homeRouter = {
       degrade(dailyUsage(accountId, now - 60 * DAY_MS), null, "read home usage"),
       degrade(meterFor(context.env.USAGE_METER, accountId).topPaths(now - 30 * DAY_MS, 5), null, "read top paths"),
       db
-        .select({ n: sql<number>`count(*)::int`, last: sql<number | null>`max(${videoJob.createdAt})` })
+        .select({ n: sql<number>`count(*)`, last: sql<number | null>`max(${videoJob.createdAt})` })
         .from(videoJob)
         .where(
           and(
-            like(videoJob.filePath, `${accountRootFor(accountId)}/%`),
+            startsWith(videoJob.filePath, `${accountRootFor(accountId)}/`),
             eq(videoJob.status, "error"),
             gte(videoJob.createdAt, now - 7 * DAY_MS),
           ),

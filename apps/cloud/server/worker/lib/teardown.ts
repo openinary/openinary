@@ -3,7 +3,7 @@
 // deletion used to skip unpublishConnection and leave external buckets'
 // sealed secrets in BUCKET_OWNERS for good.
 //
-// R2 before Postgres: nothing but a `bucket` row maps a tenant root back to an
+// R2 before D1: nothing but a `bucket` row maps a tenant root back to an
 // account, so dropping the rows first would orphan every object, while a
 // half-finished sweep leaves something that can just be deleted again.
 
@@ -62,7 +62,7 @@ export async function deleteBucketEverywhere(
 }
 
 /**
- * Erases an account (its avatar and logo included) from R2, Postgres, the KV owner cache, its UsageMeter,
+ * Erases an account (its avatar and logo included) from R2, D1, the KV owner cache, its UsageMeter,
  * Autumn (and Stripe), Attio and Loops. The `user` row is left to the caller,
  * which removes it through better-auth (sessions, keys and memberships go with
  * it through their foreign keys) once this has returned.

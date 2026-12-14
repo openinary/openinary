@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 process.env.BETTER_AUTH_SECRET ??= "check-secret-long-enough-to-not-warn-xx";
 process.env.BETTER_AUTH_URL ??= "http://localhost:3100";
 process.env.CORS_ORIGIN ??= "https://app.openinary.dev";
-process.env.DATABASE_URL ??= "postgresql://u:p@localhost/db";
 
 const { downloadPath } = await import("./download.js");
 

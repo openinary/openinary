@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 
 // The modules open a (lazy) database client at import: any URL will do.
-process.env.DATABASE_URL ??= "postgresql://u:p@localhost/db";
 const { isAgentEmail, unclaimedDeletesAt } = await import("./agent-account.js");
 const { PROVISION_LIMITS, provisionRefusal, UNCLAIMED_HOLD } = await import("./agent-provision.js");
 

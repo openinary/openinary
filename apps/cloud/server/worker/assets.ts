@@ -105,7 +105,7 @@ export async function deleteFolder(
 }
 
 /**
- * Everything one bucket holds. R2 before Postgres: a half-failed sweep leaves
+ * Everything one bucket holds. R2 before D1: a half-failed sweep leaves
  * an emptied bucket that can just be deleted again, whereas dropping the rows
  * first orphans every object - nothing else maps a tenant root back to an
  * account. Returns the bytes of originals freed.

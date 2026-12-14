@@ -3,7 +3,6 @@
 
 import assert from "node:assert/strict";
 
-process.env.DATABASE_URL ??= "postgresql://u:p@localhost/db";
 process.env.TEAMS_ENABLED = "true";
 process.env.TEAMS_ALLOWLIST = "owner-a, owner-b";
 

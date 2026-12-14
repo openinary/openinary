@@ -1,26 +1,24 @@
 // scripts/preprod-cloud.sh's "reseal" step. External buckets keep their secret
 // key sealed with BETTER_AUTH_SECRET, and preprod runs with its own secret, so
 // the copied rows could not be opened there: every transform of an external
-// bucket's file failed. This opens each one with the prod secret, seals it
-// again with preprod's, writes the row back and publishes the connection in
-// preprod's BUCKET_OWNERS KV (the prod KV is not copied), the way connecting a
-// bucket does. Prints the KV entries as JSON for the script to upload; never
-// prints a key.
+// bucket's file failed. This opens each one with the prod secret and seals it
+// again with preprod's. It writes the UPDATEs for the preprod D1 to
+// UPDATES_FILE and prints the connections for preprod's BUCKET_OWNERS KV
+// (the prod KV is not copied) as JSON, the way connecting a bucket publishes
+// them. Never prints a key.
 //
-// Env: DATABASE_URL (the preprod branch), PROD_SECRET, PREPROD_SECRET.
+// Stdin: the --json output of `wrangler d1 execute openinary-cloud-preprod`
+// selecting the external buckets (see the script). Env: UPDATES_FILE,
+// PROD_SECRET, PREPROD_SECRET.
 
-import { neon } from "@neondatabase/serverless";
+import { readFileSync, writeFileSync } from "node:fs";
 import { openSecret, sealSecret } from "../shared/bucket-secrets.js";
 import { endpointOf, normalizePrefix, type SealedConnection } from "../shared/external-connection.js";
 
-const { DATABASE_URL, PROD_SECRET, PREPROD_SECRET } = process.env;
-if (!DATABASE_URL || !PROD_SECRET || !PREPROD_SECRET) throw new Error("DATABASE_URL, PROD_SECRET, PREPROD_SECRET");
-if (DATABASE_URL.includes("ep-winter-lake")) throw new Error("That is the prod database");
+const { UPDATES_FILE, PROD_SECRET, PREPROD_SECRET } = process.env;
+if (!UPDATES_FILE || !PROD_SECRET || !PREPROD_SECRET) throw new Error("UPDATES_FILE, PROD_SECRET, PREPROD_SECRET");
 
-const sql = neon(DATABASE_URL);
-const rows = (await sql`
-  select id, endpoint, region, bucket_name, prefix, access_key_id, secret_enc
-  from bucket where storage = 'external' and secret_enc is not null`) as {
+type Row = {
   id: string;
   endpoint: string | null;
   region: string | null;
@@ -28,8 +26,11 @@ const rows = (await sql`
   prefix: string | null;
   access_key_id: string;
   secret_enc: string;
-}[];
+};
+const rows = (JSON.parse(readFileSync(0, "utf8")) as { results: Row[] }[])[0]?.results ?? [];
 
+const quote = (value: string) => `'${value.replaceAll("'", "''")}'`;
+const updates: string[] = [];
 const entries: { key: string; value: string }[] = [];
 for (const row of rows) {
   let secretEnc: string;
@@ -45,7 +46,9 @@ for (const row of rows) {
       continue;
     }
   }
-  if (secretEnc !== row.secret_enc) await sql`update bucket set secret_enc = ${secretEnc} where id = ${row.id}`;
+  if (secretEnc !== row.secret_enc) {
+    updates.push(`UPDATE bucket SET secret_enc = ${quote(secretEnc)} WHERE id = ${quote(row.id)};`);
+  }
   const sealed: SealedConnection = {
     bucketId: row.id,
     endpoint: endpointOf(row),
@@ -57,5 +60,6 @@ for (const row of rows) {
   };
   entries.push({ key: `storage:${row.id}`, value: JSON.stringify(sealed) });
 }
+writeFileSync(UPDATES_FILE, updates.join("\n"));
 process.stdout.write(JSON.stringify(entries));
 console.error(`${entries.length} external bucket(s) resealed for preprod`);

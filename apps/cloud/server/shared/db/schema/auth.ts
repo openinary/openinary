@@ -1,29 +1,22 @@
-import {
-  boolean,
-  integer,
-  jsonb,
-  pgTable,
-  text,
-  timestamp,
-} from "drizzle-orm/pg-core";
+import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
-export const user = pgTable("user", {
+export const user = sqliteTable("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
-  emailVerified: boolean("email_verified").notNull(),
+  emailVerified: integer("email_verified", { mode: "boolean" }).notNull(),
   image: text("image"),
-  createdAt: timestamp("created_at").notNull(),
-  updatedAt: timestamp("updated_at").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 
   // --- better-auth admin plugin (see its schema.ts) ---
   // Declared here because the drizzle adapter builds its SELECTs from this
   // table: a field the plugin knows about but this file doesn't makes every
   // user read fail, not just the admin routes.
   role: text("role"),
-  banned: boolean("banned").default(false),
+  banned: integer("banned", { mode: "boolean" }).default(false),
   banReason: text("ban_reason"),
-  banExpires: timestamp("ban_expires"),
+  banExpires: integer("ban_expires", { mode: "timestamp_ms" }),
 
   /**
    * Service cut off by an admin, as opposed to `banned` (which only stops
@@ -32,15 +25,15 @@ export const user = pgTable("user", {
    * reads; this column is the source of truth the admin UI lists and filters
    * on, so a suspended account is visible without one KV read per bucket.
    */
-  suspended: boolean("suspended").notNull().default(false),
+  suspended: integer("suspended", { mode: "boolean" }).notNull().default(false),
 });
 
-export const session = pgTable("session", {
+export const session = sqliteTable("session", {
   id: text("id").primaryKey(),
-  expiresAt: timestamp("expires_at").notNull(),
+  expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
   token: text("token").notNull().unique(),
-  createdAt: timestamp("created_at").notNull(),
-  updatedAt: timestamp("updated_at").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
   ipAddress: text("ip_address"),
   userAgent: text("user_agent"),
   userId: text("user_id")
@@ -56,7 +49,7 @@ export const session = pgTable("session", {
   activeOrganizationId: text("active_organization_id"),
 });
 
-export const account = pgTable("account", {
+export const account = sqliteTable("account", {
   id: text("id").primaryKey(),
   accountId: text("account_id").notNull(),
   providerId: text("provider_id").notNull(),
@@ -66,22 +59,22 @@ export const account = pgTable("account", {
   accessToken: text("access_token"),
   refreshToken: text("refresh_token"),
   idToken: text("id_token"),
-  accessTokenExpiresAt: timestamp("access_token_expires_at"),
-  refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
+  accessTokenExpiresAt: integer("access_token_expires_at", { mode: "timestamp_ms" }),
+  refreshTokenExpiresAt: integer("refresh_token_expires_at", { mode: "timestamp_ms" }),
   scope: text("scope"),
   password: text("password"),
-  createdAt: timestamp("created_at").notNull(),
-  updatedAt: timestamp("updated_at").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });
 
-export const verification = pgTable("verification", {
+export const verification = sqliteTable("verification", {
   id: text("id").primaryKey(),
   identifier: text("identifier").notNull(),
   value: text("value").notNull(),
-  expiresAt: timestamp("expires_at").notNull(),
-  createdAt: timestamp("created_at"),
-  updatedAt: timestamp("updated_at"),
-});
+  expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }),
+}, (t) => [index("verification_identifier_idx").on(t.identifier)]);
 
 /**
  * Shape mandated by better-auth's apiKey plugin (see its apiKeySchema) - the
@@ -92,7 +85,7 @@ export const verification = pgTable("verification", {
  * to one bucket, and its absence means "every bucket, follow the active one"
  * (see worker/routes/tenant.ts).
  */
-export const apikey = pgTable("apikey", {
+export const apikey = sqliteTable("apikey", {
   id: text("id").primaryKey(),
   // Which apiKey({...}) config in worker/lib/auth-instance.ts a key was minted under; we only
   // declare one, so every row carries the plugin's "default".
@@ -106,20 +99,22 @@ export const apikey = pgTable("apikey", {
     .references(() => user.id, { onDelete: "cascade" }),
   refillInterval: integer("refill_interval"),
   refillAmount: integer("refill_amount"),
-  lastRefillAt: timestamp("last_refill_at"),
-  enabled: boolean("enabled").default(true),
-  rateLimitEnabled: boolean("rate_limit_enabled").default(false),
+  lastRefillAt: integer("last_refill_at", { mode: "timestamp_ms" }),
+  enabled: integer("enabled", { mode: "boolean" }).default(true),
+  rateLimitEnabled: integer("rate_limit_enabled", { mode: "boolean" }).default(false),
   rateLimitTimeWindow: integer("rate_limit_time_window"),
   rateLimitMax: integer("rate_limit_max"),
   requestCount: integer("request_count").default(0),
   remaining: integer("remaining"),
-  lastRequest: timestamp("last_request"),
-  expiresAt: timestamp("expires_at"),
-  createdAt: timestamp("created_at").notNull(),
-  updatedAt: timestamp("updated_at").notNull(),
+  lastRequest: integer("last_request", { mode: "timestamp_ms" }),
+  expiresAt: integer("expires_at", { mode: "timestamp_ms" }),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
   permissions: text("permissions"),
   metadata: text("metadata"),
-});
+},
+// D1 bills rows read: every API request verifies its key by this column.
+(t) => [index("apikey_key_idx").on(t.key), index("apikey_reference_id_idx").on(t.referenceId)]);
 
 /**
  * Teams, in the shape better-auth's organization plugin expects (property
@@ -128,12 +123,12 @@ export const apikey = pgTable("apikey", {
  * account id every tenant key already uses (R2 prefix, Autumn customer,
  * UsageMeter, BUCKET_OWNERS), so joining a team never moves data.
  */
-export const organization = pgTable("organization", {
+export const organization = sqliteTable("organization", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(),
   logo: text("logo"),
-  createdAt: timestamp("created_at").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   metadata: text("metadata"),
   ownerUserId: text("owner_user_id")
     .notNull()
@@ -141,7 +136,7 @@ export const organization = pgTable("organization", {
     .references(() => user.id, { onDelete: "cascade" }),
 });
 
-export const member = pgTable("member", {
+export const member = sqliteTable("member", {
   id: text("id").primaryKey(),
   organizationId: text("organization_id")
     .notNull()
@@ -150,14 +145,14 @@ export const member = pgTable("member", {
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
   role: text("role").notNull().default("member"),
-  createdAt: timestamp("created_at").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   // The bucket this person views inside the team, so one member switching
   // doesn't move everyone (the owner keeps bucket.active). No FK: bucket.ts
   // can't be imported here (see schema/bucket.ts), and a stale id falls back.
   activeBucketId: text("active_bucket_id"),
 });
 
-export const invitation = pgTable("invitation", {
+export const invitation = sqliteTable("invitation", {
   id: text("id").primaryKey(),
   organizationId: text("organization_id")
     .notNull()
@@ -165,8 +160,8 @@ export const invitation = pgTable("invitation", {
   email: text("email").notNull(),
   role: text("role"),
   status: text("status").notNull().default("pending"),
-  expiresAt: timestamp("expires_at").notNull(),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
+  expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
   inviterId: text("inviter_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
@@ -174,64 +169,63 @@ export const invitation = pgTable("invitation", {
 
 // --- better-auth jwt + @better-auth/mcp: the OAuth provider behind /mcp ---
 // Property names are what the drizzle adapter looks up; column types follow
-// the plugins' schemas (string[] -> text[], json -> jsonb on Postgres).
+// the plugins' schemas. On SQLite better-auth JSON-encodes string[] and json
+// fields itself, so those columns are plain text here (never mode: "json").
 // better-auth applies field defaults on insert, so few are repeated here.
 
 /** Access-token signing keys. The plugin encrypts the private key. */
-export const jwks = pgTable("jwks", {
+export const jwks = sqliteTable("jwks", {
   id: text("id").primaryKey(),
   publicKey: text("public_key").notNull(),
   privateKey: text("private_key").notNull(),
-  createdAt: timestamp("created_at").notNull(),
-  expiresAt: timestamp("expires_at"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  expiresAt: integer("expires_at", { mode: "timestamp_ms" }),
   alg: text("alg"),
   crv: text("crv"),
 });
 
 /** Agents (Claude Code, Cursor...) that registered themselves to connect. */
-export const oauthClient = pgTable("oauth_client", {
+export const oauthClient = sqliteTable("oauth_client", {
   id: text("id").primaryKey(),
   clientId: text("client_id").notNull().unique(),
   clientSecret: text("client_secret"),
   clientDiscoveryId: text("client_discovery_id"),
-  disabled: boolean("disabled").default(false),
-  skipConsent: boolean("skip_consent"),
-  enableEndSession: boolean("enable_end_session"),
+  disabled: integer("disabled", { mode: "boolean" }).default(false),
+  skipConsent: integer("skip_consent", { mode: "boolean" }),
+  enableEndSession: integer("enable_end_session", { mode: "boolean" }),
   subjectType: text("subject_type"),
-  scopes: text("scopes").array(),
-  clientCredentialsScopes: text("client_credentials_scopes").array(),
+  scopes: text("scopes"),
+  clientCredentialsScopes: text("client_credentials_scopes"),
   userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
-  createdAt: timestamp("created_at"),
-  updatedAt: timestamp("updated_at"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }),
   name: text("name"),
   uri: text("uri"),
   icon: text("icon"),
-  contacts: text("contacts").array(),
+  contacts: text("contacts"),
   tos: text("tos"),
   policy: text("policy"),
   softwareId: text("software_id"),
   softwareVersion: text("software_version"),
   softwareStatement: text("software_statement"),
-  redirectUris: text("redirect_uris").array().notNull(),
-  postLogoutRedirectUris: text("post_logout_redirect_uris").array(),
+  redirectUris: text("redirect_uris").notNull(),
+  postLogoutRedirectUris: text("post_logout_redirect_uris"),
   backchannelLogoutUri: text("backchannel_logout_uri"),
-  backchannelLogoutSessionRequired: boolean(
-    "backchannel_logout_session_required",
-  ),
+  backchannelLogoutSessionRequired: integer("backchannel_logout_session_required", { mode: "boolean" }),
   tokenEndpointAuthMethod: text("token_endpoint_auth_method"),
   applicationType: text("application_type"),
   jwks: text("jwks"),
   jwksUri: text("jwks_uri"),
-  grantTypes: text("grant_types").array(),
-  responseTypes: text("response_types").array(),
-  requirePKCE: boolean("require_pkce"),
-  dpopBoundAccessTokens: boolean("dpop_bound_access_tokens").default(false),
+  grantTypes: text("grant_types"),
+  responseTypes: text("response_types"),
+  requirePKCE: integer("require_pkce", { mode: "boolean" }),
+  dpopBoundAccessTokens: integer("dpop_bound_access_tokens", { mode: "boolean" }).default(false),
   referenceId: text("reference_id"),
-  metadata: jsonb("metadata"),
+  metadata: text("metadata"),
 });
 
 /** The one protected resource: this Worker's /mcp endpoint. */
-export const oauthResource = pgTable("oauth_resource", {
+export const oauthResource = sqliteTable("oauth_resource", {
   id: text("id").primaryKey(),
   identifier: text("identifier").notNull().unique(),
   name: text("name").notNull(),
@@ -239,19 +233,17 @@ export const oauthResource = pgTable("oauth_resource", {
   refreshTokenTtl: integer("refresh_token_ttl"),
   signingAlgorithm: text("signing_algorithm"),
   signingKeyId: text("signing_key_id"),
-  allowedScopes: text("allowed_scopes").array(),
-  customClaims: jsonb("custom_claims"),
-  dpopBoundAccessTokensRequired: boolean(
-    "dpop_bound_access_tokens_required",
-  ).default(false),
-  disabled: boolean("disabled").default(false),
-  createdAt: timestamp("created_at"),
-  updatedAt: timestamp("updated_at"),
+  allowedScopes: text("allowed_scopes"),
+  customClaims: text("custom_claims"),
+  dpopBoundAccessTokensRequired: integer("dpop_bound_access_tokens_required", { mode: "boolean" }).default(false),
+  disabled: integer("disabled", { mode: "boolean" }).default(false),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }),
   policyVersion: integer("policy_version"),
-  metadata: jsonb("metadata"),
+  metadata: text("metadata"),
 });
 
-export const oauthClientResource = pgTable("oauth_client_resource", {
+export const oauthClientResource = sqliteTable("oauth_client_resource", {
   id: text("id").primaryKey(),
   clientId: text("client_id")
     .notNull()
@@ -259,11 +251,11 @@ export const oauthClientResource = pgTable("oauth_client_resource", {
   resourceId: text("resource_id")
     .notNull()
     .references(() => oauthResource.identifier, { onDelete: "cascade" }),
-  metadata: jsonb("metadata"),
-  createdAt: timestamp("created_at"),
+  metadata: text("metadata"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }),
 });
 
-export const oauthRefreshToken = pgTable("oauth_refresh_token", {
+export const oauthRefreshToken = sqliteTable("oauth_refresh_token", {
   id: text("id").primaryKey(),
   token: text("token").notNull().unique(),
   clientId: text("client_id")
@@ -277,21 +269,21 @@ export const oauthRefreshToken = pgTable("oauth_refresh_token", {
     .references(() => user.id, { onDelete: "cascade" }),
   referenceId: text("reference_id"),
   authorizationCodeId: text("authorization_code_id"),
-  resources: text("resources").array(),
-  requestedUserInfoClaims: text("requested_user_info_claims").array(),
-  expiresAt: timestamp("expires_at").notNull(),
-  createdAt: timestamp("created_at").notNull(),
-  revoked: timestamp("revoked"),
-  rotatedAt: timestamp("rotated_at"),
+  resources: text("resources"),
+  requestedUserInfoClaims: text("requested_user_info_claims"),
+  expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  revoked: integer("revoked", { mode: "timestamp_ms" }),
+  rotatedAt: integer("rotated_at", { mode: "timestamp_ms" }),
   rotationReplayResponse: text("rotation_replay_response"),
-  rotationReplayExpiresAt: timestamp("rotation_replay_expires_at"),
-  authTime: timestamp("auth_time"),
-  confirmation: jsonb("confirmation"),
-  scopes: text("scopes").array().notNull(),
+  rotationReplayExpiresAt: integer("rotation_replay_expires_at", { mode: "timestamp_ms" }),
+  authTime: integer("auth_time", { mode: "timestamp_ms" }),
+  confirmation: text("confirmation"),
+  scopes: text("scopes").notNull(),
 });
 
 /** Only opaque tokens land here; the JWTs /mcp accepts are never stored. */
-export const oauthAccessToken = pgTable("oauth_access_token", {
+export const oauthAccessToken = sqliteTable("oauth_access_token", {
   id: text("id").primaryKey(),
   token: text("token").notNull().unique(),
   clientId: text("client_id")
@@ -303,34 +295,34 @@ export const oauthAccessToken = pgTable("oauth_access_token", {
   userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
   referenceId: text("reference_id"),
   authorizationCodeId: text("authorization_code_id"),
-  resources: text("resources").array(),
-  requestedUserInfoClaims: text("requested_user_info_claims").array(),
+  resources: text("resources"),
+  requestedUserInfoClaims: text("requested_user_info_claims"),
   refreshId: text("refresh_id").references(() => oauthRefreshToken.id, {
     onDelete: "cascade",
   }),
-  expiresAt: timestamp("expires_at").notNull(),
-  createdAt: timestamp("created_at").notNull(),
-  revoked: timestamp("revoked"),
-  confirmation: jsonb("confirmation"),
-  scopes: text("scopes").array().notNull(),
+  expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  revoked: integer("revoked", { mode: "timestamp_ms" }),
+  confirmation: text("confirmation"),
+  scopes: text("scopes").notNull(),
 });
 
-export const oauthConsent = pgTable("oauth_consent", {
+export const oauthConsent = sqliteTable("oauth_consent", {
   id: text("id").primaryKey(),
   clientId: text("client_id")
     .notNull()
     .references(() => oauthClient.clientId, { onDelete: "cascade" }),
   userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
   referenceId: text("reference_id"),
-  resources: text("resources").array(),
-  requestedUserInfoClaims: text("requested_user_info_claims").array(),
-  scopes: text("scopes").array().notNull(),
-  createdAt: timestamp("created_at").notNull(),
-  updatedAt: timestamp("updated_at").notNull(),
+  resources: text("resources"),
+  requestedUserInfoClaims: text("requested_user_info_claims"),
+  scopes: text("scopes").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });
 
 /** Spent client-assertion ids, kept until expiry to refuse replays. */
-export const oauthClientAssertion = pgTable("oauth_client_assertion", {
+export const oauthClientAssertion = sqliteTable("oauth_client_assertion", {
   id: text("id").primaryKey(),
-  expiresAt: timestamp("expires_at").notNull(),
+  expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
 });

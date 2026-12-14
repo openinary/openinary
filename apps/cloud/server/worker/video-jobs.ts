@@ -3,8 +3,8 @@
 // reads rows to answer status and estimates, and removes them along with the
 // file they belong to.
 
-import { and, desc, eq, gt, inArray, like } from "drizzle-orm";
-import { db } from "../shared/db/index.js";
+import { and, desc, eq, gt, inArray } from "drizzle-orm";
+import { db, startsWith } from "../shared/db/index.js";
 import { videoJob } from "../shared/db/schema/video-job.js";
 import { accountRootFor, parseTenantPath } from "../shared/tenant.js";
 import { billableJob } from "../shared/video-metering.js";
@@ -64,7 +64,7 @@ export function tenantVideoJobs(tenantRoot: string) {
   return db
     .select()
     .from(videoJob)
-    .where(like(videoJob.filePath, `${tenantRoot}/%`))
+    .where(startsWith(videoJob.filePath, `${tenantRoot}/`))
     .orderBy(desc(videoJob.createdAt))
     .limit(200);
 }
@@ -89,7 +89,7 @@ export async function deleteVideoJobs(fullPath: string): Promise<number> {
 
 /** Every job under a folder, bucket or account prefix. */
 export async function deleteVideoJobsUnder(prefix: string): Promise<void> {
-  await db.delete(videoJob).where(like(videoJob.filePath, `${prefix}/%`));
+  await db.delete(videoJob).where(startsWith(videoJob.filePath, `${prefix}/`));
 }
 
 // Video jobs are far rarer than deliveries and kept 14 days
@@ -116,7 +116,7 @@ export async function recentVideoJobs(userId: string) {
       meteredAt: videoJob.meteredAt,
     })
     .from(videoJob)
-    .where(like(videoJob.filePath, `${accountRootFor(userId)}/%`))
+    .where(startsWith(videoJob.filePath, `${accountRootFor(userId)}/`))
     .orderBy(desc(videoJob.createdAt))
     .limit(MAX_VIDEO_JOBS);
 

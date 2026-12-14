@@ -18,7 +18,7 @@ export function formatBytes(bytes: number): string {
 }
 
 // Timestamps arrive in every shape the four upstreams use: ISO strings from
-// Postgres rows, epoch ms from Autumn and the delivery log, and Date objects
+// D1 rows, epoch ms from Autumn and the delivery log, and Date objects
 // wherever oRPC's serializer preserved one.
 export function formatDate(value: string | number | Date | null): string {
   if (value === null) return "—";

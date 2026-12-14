@@ -632,7 +632,7 @@ async function serveCdnRequest(
   // key the container writes under (see container/cache-params.ts).
   upstream.headers.set(CACHE_PARAMS_HEADER, JSON.stringify(params));
   // Same rule: an external bucket's sealed connection (from the KV, never
-  // Postgres) so the container reads the original without a lookup of its
+  // D1) so the container reads the original without a lookup of its
   // own, and never anything a client sent under that name.
   const sealed = await sealedForRoot(env, tenantRoot);
   if (sealed) upstream.headers.set(CONNECTION_HEADER, JSON.stringify(sealed));
@@ -670,7 +670,7 @@ async function serveCdnRequest(
   // which useVideoStatus treats as "keep polling".
   if (req.isVideo && !req.isThumbnailRequest) {
     delivery.quiet = true;
-    // Read from Postgres and the container's Durable Object, never from the
+    // Read from D1 and the container's Durable Object, never from the
     // container itself: answering this must not cost the wake it predicts.
     const estimate = await videoProcessingEstimate(
       env,

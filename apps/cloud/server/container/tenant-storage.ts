@@ -2,9 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import dns from "node:dns";
 import type { LookupFunction } from "node:net";
 import { CloudStorage, createStorageClient, logger, serializeError } from "@openinary/core";
-import { eq } from "drizzle-orm";
-import { db } from "../shared/db/index.js";
-import { bucket } from "../shared/db/schema/bucket.js";
+import type { ExternalBucketRow } from "../shared/container-db.js";
 import { isPublicAddress } from "../shared/external-endpoint.js";
 import {
   endpointOf,
@@ -13,6 +11,7 @@ import {
   type SealedConnection,
 } from "../shared/external-connection.js";
 import { parseTenantPath } from "../shared/tenant.js";
+import { containerDb } from "./video-job-store.js";
 
 // The container's storage: our R2 bucket for everything, except the originals
 // of external buckets, which it reads from the customer's own bucket with
@@ -89,7 +88,7 @@ function clientFor(sealed: SealedConnection): Promise<CloudStorage> {
  * database. Never on a request's path.
  */
 async function fromDatabase(bucketId: string): Promise<SealedConnection | null> {
-  const [row] = await db.select().from(bucket).where(eq(bucket.id, bucketId));
+  const row = await containerDb<ExternalBucketRow | null>({ op: "bucket", id: bucketId });
   if (!row || row.storage !== "external" || !row.secretEnc || !row.bucketName || !row.accessKeyId) {
     return null;
   }

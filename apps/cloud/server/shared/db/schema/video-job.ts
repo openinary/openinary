@@ -1,14 +1,14 @@
 import type { JobStatus } from "@openinary/core/eta";
-import { bigint, integer, pgTable, text } from "drizzle-orm/pg-core";
+import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /**
  * Durable mirror of the video transformation job queue. The container never
- * queries this table on its request path - PgVideoJobStore (see
+ * queries this table on its request path - RemoteVideoJobStore (see
  * container/video-job-store.ts) keeps an in-memory Map as the source of truth
  * and mirrors every mutation here in the background, so jobs survive a server
  * restart/redeploy (and the Worker can read them without waking it).
  */
-export const videoJob = pgTable("video_job", {
+export const videoJob = sqliteTable("video_job", {
   id: text("id").primaryKey(),
   filePath: text("file_path").notNull(),
   paramsJson: text("params_json").notNull(),
@@ -19,13 +19,13 @@ export const videoJob = pgTable("video_job", {
   error: text("error"),
   retryCount: integer("retry_count").notNull().default(0),
   maxRetries: integer("max_retries").notNull().default(3),
-  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  createdAt: integer("created_at").notNull(),
   // These two are the billing quantity, not just diagnostics: their
   // difference is the container wall-clock a job consumed, which is what
   // video_processing_seconds meters (see shared/video-metering.ts). Anything that writes them has to keep that meaning intact.
-  startedAt: bigint("started_at", { mode: "number" }),
-  completedAt: bigint("completed_at", { mode: "number" }),
+  startedAt: integer("started_at"),
+  completedAt: integer("completed_at"),
   // Set once the completed job's video_processing_seconds usage has been
   // reported to Autumn - null means pending.
-  meteredAt: bigint("metered_at", { mode: "number" }),
-});
+  meteredAt: integer("metered_at"),
+}, (t) => [index("video_job_file_path_idx").on(t.filePath)]);

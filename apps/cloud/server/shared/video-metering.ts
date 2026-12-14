@@ -17,9 +17,9 @@ import { parseTenantPath } from "./tenant.js";
 type MeterableJob = {
   /** "ugc/{userId}/{bucketId}/..." - the owning account is recovered from it. */
   filePath: string;
-  /** Stamped by PgVideoJobStore.getNextPendingJob when the worker claims it. */
+  /** Stamped by RemoteVideoJobStore.getNextPendingJob when the worker claims it. */
   startedAt: number | null;
-  /** Stamped by PgVideoJobStore.updateJobStatus when the job closes. */
+  /** Stamped by RemoteVideoJobStore.updateJobStatus when the job closes. */
   completedAt: number | null;
 };
 

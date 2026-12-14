@@ -14,7 +14,6 @@ register(
       `export async function resolve(s, c, next) { return s === "cloudflare:workers" ? { url: "data:text/javascript," + ${JSON.stringify(encodeURIComponent(stub))}, shortCircuit: true } : next(s, c); }`,
     ),
 );
-process.env.DATABASE_URL ??= "postgresql://u:p@localhost/db";
 // A deployed Worker with Axiom configured (config.ts reads these at import).
 process.env.BETTER_AUTH_URL = "https://cdn.openinary.dev";
 process.env.AXIOM_DATASET = "test-deliveries";

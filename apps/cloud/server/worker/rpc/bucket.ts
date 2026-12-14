@@ -102,7 +102,7 @@ export const bucketRouter = {
       const external = externalInput(input);
       await probe(external);
       const { bucket, sealed } = await createExternalBucket(userId, external);
-      // What the CDN and routes serve from: never Postgres (external-bucket.ts).
+      // What the CDN and routes serve from: never D1 (external-bucket.ts).
       await publishConnection(context.env.BUCKET_OWNERS, sealed);
       await recordEvent(userId, {
         actor: userActor(context.session.user),

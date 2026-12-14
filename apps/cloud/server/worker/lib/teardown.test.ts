@@ -1,26 +1,27 @@
 // The two destructive paths, step by step: DELETE /buckets/:id and the admin
 // panel's account deletion. They used to be written twice and had drifted
 // (account deletion never unpublished an external bucket's sealed secret), so
-// this pins every system each one touches, in order. Postgres, Autumn, Attio
-// and Loops are all plain fetches, so one fetch stub records them.
+// this pins every system each one touches, in order. Autumn, Attio and Loops
+// are plain fetches, so one fetch stub records them; D1 is a fake binding.
 
 import assert from "node:assert/strict";
+import { bindDb } from "../../shared/db/index.js";
+import { fakeD1 } from "../../shared/db/fake-d1.js";
 
-process.env.DATABASE_URL = "postgresql://u:p@db.test/db";
 process.env.AUTUMN_SECRET_KEY = "am_sk_test_teardown";
 process.env.ATTIO_API_KEY = "attio-test";
 process.env.LOOPS_API_KEY = "loops-test";
 
 const steps: string[] = [];
 
-// --- Postgres (neon-http), with just enough state for the bucket table ---
+// --- D1, with just enough state for the bucket table ---
 type Row = Record<string, string | number | boolean | null>;
 const bucket = (id: string, active: boolean): Row => ({
   id,
   user_id: "acct",
   name: id,
   active,
-  created_at: "2026-01-01 00:00:00",
+  created_at: 1767225600000,
   storage_bytes: 0,
   storage_file_count: 0,
   storage: "managed",
@@ -33,8 +34,8 @@ const bucket = (id: string, active: boolean): Row => ({
 });
 let buckets: Row[] = [];
 const apikeys: Row[] = [
-  { id: "key-pinned", reference_id: "acct", metadata: '{"bucketId":"b1"}', enabled: true, created_at: "2026-01-01 00:00:00", request_count: 0 },
-  { id: "key-other", reference_id: "acct", metadata: '{"bucketId":"b2"}', enabled: true, created_at: "2026-01-01 00:00:00", request_count: 0 },
+  { id: "key-pinned", reference_id: "acct", metadata: '{"bucketId":"b1"}', enabled: true, created_at: 1767225600000, request_count: 0 },
+  { id: "key-other", reference_id: "acct", metadata: '{"bucketId":"b2"}', enabled: true, created_at: 1767225600000, request_count: 0 },
 ];
 
 function sqlResult(query: string, params: unknown[]) {
@@ -55,25 +56,13 @@ function sqlResult(query: string, params: unknown[]) {
           .split(", ")
           .map((c) => c.match(/"(\w+)"$/)?.[1] ?? c)
       : [];
-  return {
-    command: verb.toUpperCase(),
-    rowCount: rows.length,
-    fields: columns.map((name) => ({
-      name,
-      dataTypeID: typeof rows[0]?.[name] === "boolean" ? 16 : typeof rows[0]?.[name] === "number" ? 23 : 25,
-    })),
-    rows: rows.map((r) =>
-      columns.map((c) => (r[c] == null ? null : typeof r[c] === "boolean" ? (r[c] ? "t" : "f") : String(r[c]))),
-    ),
-  };
+  // SQLite has no booleans: 1 and 0, as D1 returns them.
+  return rows.map((r) => columns.map((c) => (typeof r[c] === "boolean" ? (r[c] ? 1 : 0) : (r[c] ?? null))));
 }
+bindDb(fakeD1(sqlResult));
 
 globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
   const url = new URL(input instanceof Request ? input.url : String(input));
-  if (url.pathname === "/sql") {
-    const { query, params } = JSON.parse(String(init?.body));
-    return Response.json(sqlResult(query, params));
-  }
   const method = input instanceof Request ? input.method : (init?.method ?? "GET");
   steps.push(`${url.hostname} ${method} ${url.pathname}`);
   return Response.json(url.hostname.includes("attio") ? { data: [] } : { success: true });

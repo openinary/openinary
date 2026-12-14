@@ -138,7 +138,7 @@ export type SessionKv = {
 // Set per request by app.ts's first middleware. Not imported from
 // "cloudflare:workers": this module runs under plain tsx in tests and is
 // type-checked by the dashboards, where that specifier doesn't exist. Unset
-// (tests, scripts), every read misses and falls back to Postgres, which is
+// (tests, scripts), every read misses and falls back to D1, which is
 // exactly how auth behaved before this store existed.
 let sessionKv: SessionKv | undefined;
 export function bindSessionKv(kv: SessionKv | undefined): void {

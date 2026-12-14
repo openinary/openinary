@@ -106,15 +106,14 @@ async function seatLimitOf(organizationId: string): Promise<number> {
 export function createAuthInstance() {
   return betterAuth({
     database: drizzleAdapter(db, {
-      provider: "pg",
+      provider: "sqlite",
 
       schema: schema,
     }),
-    // Session reads off Postgres. Every dashboard request checks its session,
-    // and each check used to be two queries that woke Neon's suspended compute
-    // (billed 5 minutes minimum per wake): it was most of the Neon bill.
+    // Session reads off the database. Every dashboard request checks its
+    // session, and each check would otherwise be two queries.
     //
-    // Postgres stays the source of truth (storeSessionInDatabase,
+    // D1 stays the source of truth (storeSessionInDatabase,
     // verification.storeInDatabase): writes still land there, a KV miss falls
     // back to it, and sessions created before this store existed keep working
     // until they expire. KV only absorbs the reads. The price is KV's

@@ -73,10 +73,22 @@
       "remote": true
     }
   ],
+  // The Cloud database (accounts, buckets, keys, video jobs...), bound as DB
+  // and handed to drizzle by bindDb (shared/db/index.ts). Schema changes:
+  // `pnpm db:generate`, then `wrangler d1 migrations apply openinary-cloud
+  // --local` (dev) or `--remote`. Located in WEUR, next to the R2 bucket.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "openinary-cloud",
+      "database_id": "89fcb83d-3da2-462a-a6ab-4b3695d62b57",
+      "migrations_dir": "shared/db/migrations"
+    }
+  ],
   // Caches the bucketId -> owning userId mapping (see worker/owner-cache.ts)
   // so the Worker can rebuild a transform's R2 cache key without a DB round
   // trip. Populated lazily: on a miss the Worker resolves ownership from
-  // Postgres and caches it here.
+  // the database and caches it here.
   "kv_namespaces": [
     {
       "binding": "BUCKET_OWNERS",
@@ -90,7 +102,7 @@
     },
     {
       // better-auth's secondaryStorage (see worker/lib/auth.ts): session
-      // reads served from here instead of waking Neon. Its own namespace, not
+      // reads served from here instead of the database. Its own namespace, not
       // BUCKET_OWNERS: the public CDN path reads that one by a key taken from
       // the URL, and session tokens must never be addressable from there.
       "binding": "AUTH_SESSIONS",
@@ -184,19 +196,9 @@
     // them off for everyone.
     "TEAMS_ENABLED": "true"
   },
-  // Hourly, NOT every 5 minutes: meterCompletedVideoJobs opens a Postgres
-  // connection on every tick, and Neon's Free plan suspends an idle compute
-  // after exactly 5 minutes and won't let that timeout be changed. A query
-  // every 5 minutes therefore reset the suspend timer forever, so the compute
-  // never scaled to zero and burned the plan's 100 CU-hours/month at
-  // 0.25 CU x 24/7 = ~182 CU-hours - the allowance ran out mid-month and
-  // every DB-backed route, sign-in included, started 500ing.
-  // Every 6 hours, not hourly, since the move to the Launch plan: every tick
-  // wakes a suspended compute, and Neon then bills at least 5 minutes of it,
-  // so 24 ticks a day were ~2 h of paid uptime for a few ms of queries. The
-  // 07:00 tick lands with the daily one below and shares its wake. Metering
-  // 6 hours late is invisible: Autumn bills on totals, not on when the tick
-  // landed.
+  // Every 6 hours: meters the video jobs the container missed and checks
+  // sign-in. Metering 6 hours late is invisible: Autumn bills on totals, not
+  // on when the tick landed.
   // Daily at 07:00 UTC: pushes every account's
   // marketing profile to Loops and fires the inactivity / near-limit events
   // (syncLifecycle). Both in worker/cron.ts's scheduled handler, which tells
@@ -205,7 +207,7 @@
   "triggers": {
     "crons": ["0 1,7,13,19 * * *", "0 7 * * *"]
   },
-  // Preprod: same code on a copy of prod data (Neon branch + copied R2
+  // Preprod: same code on a copy of prod data (its own D1 + copied R2
   // bucket), at preprod-cdn.openinary.dev. Deploy and refresh the data with
   // scripts/preprod-cloud.sh. Nothing here may point at a prod resource:
   // no crons (they meter usage in Autumn and send Loops lifecycle emails),
@@ -231,6 +233,14 @@
           { "name": "USAGE_METER", "class_name": "UsageMeter" }
         ]
       },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "openinary-cloud-preprod",
+          "database_id": "f6792922-edb0-4af3-8a4e-c9b7d9b6f71b",
+          "migrations_dir": "shared/db/migrations"
+        }
+      ],
       "r2_buckets": [
         { "binding": "MEDIA_BUCKET", "bucket_name": "openinary-cloud-storage-preprod" }
       ],

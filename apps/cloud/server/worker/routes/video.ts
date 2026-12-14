@@ -1,5 +1,5 @@
 // /video-status, /video-status/*/size and /queue/events SSE. Read from
-// Postgres (video_job, mirrored by the container's PgVideoJobStore) and R2
+// D1 (video_job, mirrored by the container's RemoteVideoJobStore) and R2
 // directly instead of the container's in-memory VideoJobQueue, so status
 // polling and the dashboard's SSE connection never wake or keep the
 // container alive.
@@ -82,12 +82,12 @@ async function videoSizeResponse(
 const HEARTBEAT_MS = 30_000;
 const ACTIVE_POLL_MS = 2_000;
 const IDLE_POLL_MS = 15_000;
-// ponytail: hard cap so a forgotten tab doesn't poll Postgres forever -
+// ponytail: hard cap so a forgotten tab doesn't poll D1 forever -
 // EventSource auto-reconnects, so the client just opens a fresh stream.
 const MAX_STREAM_MS = 5 * 60_000;
 
 // Same event names and shapes as the self-hosted queue events stream, which
-// @openinary/ui's useQueueEvents hook expects, but sourced by polling Postgres
+// @openinary/ui's useQueueEvents hook expects, but sourced by polling D1
 // for this tenant's jobs: the container's in-memory EventEmitter is out of
 // the Worker's reach.
 function queueEventsStream(tenantRoot: string): Response {

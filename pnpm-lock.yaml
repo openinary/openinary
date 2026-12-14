@@ -248,9 +248,6 @@ importers:
       '@modelcontextprotocol/server':
         specifier: 2.4.0
         version: 2.4.0
-      '@neondatabase/serverless':
-        specifier: ^1.1.0
-        version: 1.1.0
       '@openinary/core':
         specifier: workspace:*
         version: link:../../../packages/core
@@ -291,6 +288,9 @@ importers:
       '@cloudflare/workers-types':
         specifier: ^5.20261116.1
         version: 5.20261116.1
+      '@neondatabase/serverless':
+        specifier: ^1.1.0
+        version: 1.1.0
       '@openinary/site':
         specifier: workspace:*
         version: link:../../../packages/site
