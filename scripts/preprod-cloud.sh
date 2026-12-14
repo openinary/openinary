@@ -14,9 +14,9 @@
 #   scripts/preprod-cloud.sh secrets   # only update the secrets (after editing .env.preprod)
 #   scripts/preprod-cloud.sh all       # data, then deploy (first run)
 #
-# Data: the database is a Neon branch named "preprod", reset from its prod
-# parent on every `data` run (copy-on-write, prod is only read). Files are
-# copied from the prod R2 bucket into openinary-cloud-storage-preprod; the
+# Data: the D1 database openinary-cloud-preprod is emptied and refilled from
+# an export of openinary-cloud on every `data` run (prod is only read). Files
+# are copied from the prod R2 bucket into openinary-cloud-storage-preprod; the
 # prod bucket is only listed and read.
 #
 # Isolated from prod on purpose (see env.preprod in both wrangler.jsonc):
@@ -25,12 +25,12 @@
 # support widget, its own session cookie prefix. Customers that exist only in
 # prod Autumn show up on the free plan in preprod.
 #
-# Needs: wrangler logged in, `npx neonctl auth` done once, NEON_PROJECT_ID
-# below, apps/cloud/server/.env (R2 keys, Autumn sandbox key).
+# Needs: wrangler logged in, apps/cloud/server/.env (R2 keys, Autumn sandbox
+# key).
 set -euo pipefail
 
-NEON_PROJECT_ID="${NEON_PROJECT_ID:-delicate-snow-41435428}" # Openinary Cloud
-NEON_BRANCH=preprod
+PROD_DB=openinary-cloud
+PREPROD_DB=openinary-cloud-preprod
 PROD_BUCKET=openinary-cloud-storage
 PREPROD_BUCKET=openinary-cloud-storage-preprod
 
@@ -43,18 +43,19 @@ PREPROD_ENV="$SERVER/.env.preprod" # gitignored, holds the preprod-only secrets
 # Values from a dotenv file, without sourcing it (values hold & and quotes).
 val() { grep -E "^$2=" "$1" 2>/dev/null | head -1 | cut -d= -f2- | sed -E 's/^"(.*)"$/\1/'; }
 wrangler() { (cd "$1" && shift && command npx --no wrangler "$@"); }
-neon() {
-  [ -n "$NEON_PROJECT_ID" ] || { echo "Set NEON_PROJECT_ID (Neon console > project settings)." >&2; exit 1; }
-  command npx --yes neonctl@2 "$@" --project-id "$NEON_PROJECT_ID"
-}
 
 database() {
-  echo "== Database: Neon branch $NEON_BRANCH from prod"
-  if neon branches get "$NEON_BRANCH" >/dev/null 2>&1; then
-    neon branches reset "$NEON_BRANCH" --parent
-  else
-    neon branches create --name "$NEON_BRANCH"
-  fi
+  echo "== Database: $PROD_DB -> $PREPROD_DB (prod is only read)"
+  local tables dump load
+  # Parents first; emptied in the reverse order, children first.
+  tables="$(cd "$SERVER" && command npx --no tsx -e 'import("./shared/db/tables.ts").then((m) => console.log(m.TABLE_ORDER.join(" ")))')"
+  dump="$(mktemp)"; load="$(mktemp)"; trap 'rm -f "$dump" "$load"' RETURN
+  wrangler "$SERVER" d1 migrations apply "$PREPROD_DB" --env preprod --remote
+  # shellcheck disable=SC2046
+  wrangler "$SERVER" d1 export "$PROD_DB" --remote --no-schema --output "$dump" $(printf -- '--table %s ' $tables)
+  { for t in $(echo "$tables" | tr ' ' '\n' | tail -r); do echo "DELETE FROM \"$t\";"; done
+    cat "$dump"; } >"$load"
+  wrangler "$SERVER" d1 execute "$PREPROD_DB" --env preprod --remote --yes --file "$load"
 }
 
 files() {
@@ -98,20 +99,26 @@ reseal() {
   echo "== External buckets: keys sealed again for preprod"
   ensure_preprod_env
   local file; file="$(mktemp)"; trap 'rm -f "$file"' RETURN
-  (cd "$SERVER" &&
-    DATABASE_URL="$(neon connection-string "$NEON_BRANCH" --pooled)" \
-    PROD_SECRET="$(val .env BETTER_AUTH_SECRET)" \
-    PREPROD_SECRET="$(val "$PREPROD_ENV" BETTER_AUTH_SECRET)" \
-      command npx --no tsx scripts/preprod-reseal.ts) >"$file"
+  local updates; updates="$(mktemp)"
+  wrangler "$SERVER" d1 execute "$PREPROD_DB" --env preprod --remote --json --command \
+    "select id, endpoint, region, bucket_name, prefix, access_key_id, secret_enc from bucket where storage = 'external' and secret_enc is not null" |
+    (cd "$SERVER" &&
+      UPDATES_FILE="$updates" \
+      PROD_SECRET="$(val .env BETTER_AUTH_SECRET)" \
+      PREPROD_SECRET="$(val "$PREPROD_ENV" BETTER_AUTH_SECRET)" \
+        command npx --no tsx scripts/preprod-reseal.ts) >"$file"
+  if [ -s "$updates" ]; then
+    wrangler "$SERVER" d1 execute "$PREPROD_DB" --env preprod --remote --yes --file "$updates"
+  fi
+  rm -f "$updates"
   wrangler "$SERVER" kv bulk put "$file" --binding BUCKET_OWNERS --env preprod --remote
 }
 
 secrets_json() {
   ensure_preprod_env
-  local db account
-  db="$(neon connection-string "$NEON_BRANCH" --pooled)"
+  local account
   account="$(wrangler "$SERVER" whoami 2>/dev/null | grep -oE '[0-9a-f]{32}' | head -1)"
-  DB="$db" ACCOUNT="$account" \
+  ACCOUNT="$account" \
     AUTH="$(val "$PREPROD_ENV" BETTER_AUTH_SECRET)" \
     MAIL="$(val "$PREPROD_ENV" CLOUDFLARE_EMAIL_TOKEN)" \
     AUTUMN="$(val "$SERVER/.env" AUTUMN_SECRET_KEY)" \
@@ -124,7 +131,7 @@ secrets_json() {
       const e = process.env;
       if (!e.AUTUMN.startsWith("am_sk_test_")) throw new Error("preprod needs the Autumn sandbox key (am_sk_test_)");
       const s = {
-        DATABASE_URL: e.DB, BETTER_AUTH_SECRET: e.AUTH, AUTUMN_SECRET_KEY: e.AUTUMN,
+        BETTER_AUTH_SECRET: e.AUTH, AUTUMN_SECRET_KEY: e.AUTUMN,
         R2_ACCESS_KEY_ID: e.R2_ID, R2_SECRET_ACCESS_KEY: e.R2_KEY, R2_ENDPOINT: e.R2_URL,
         R2_BUCKET_NAME: e.BUCKET, CLOUDFLARE_ACCOUNT_ID: e.ACCOUNT,
       };
@@ -141,7 +148,7 @@ secrets() { secrets_json | wrangler "$SERVER" secret bulk --env preprod; }
 
 deploy() {
   echo "== Server -> openinary-server-preprod"
-  # Secrets go up with the version: the Worker refuses to start without DATABASE_URL.
+  # Secrets go up with the version: the Worker refuses to start without them.
   local file; file="$(mktemp)"; trap 'rm -f "$file"' RETURN
   secrets_json >"$file"
   wrangler "$SERVER" deploy --env preprod --secrets-file "$file"
