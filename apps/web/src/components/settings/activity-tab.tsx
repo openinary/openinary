@@ -3,7 +3,7 @@
 import { ActivityScreen, type ActLog, lastDays, splitDelivery, useBuckets, useDeliveryBase } from "@openinary/dashboard";
 import { assertOk, useOpeninary } from "@openinary/ui";
 import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/nav";
 import { useState } from "react";
 
 import { useActiveBucket } from "@/components/active-bucket";

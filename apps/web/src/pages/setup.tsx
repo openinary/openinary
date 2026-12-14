@@ -1,7 +1,7 @@
 "use client";
 
 import { AuBtn, AuHead, AuInput, AuOr } from "@openinary/dashboard";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/nav";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 

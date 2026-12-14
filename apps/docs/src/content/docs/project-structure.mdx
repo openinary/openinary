@@ -12,7 +12,7 @@ service, so a fix to the shared engine lands in both at once. The engine itself 
 openinary/
 ├── apps/
 │   ├── api/          # Hono.js media processing API         (AGPL-3.0)
-│   ├── web/          # Next.js admin dashboard              (AGPL-3.0)
+│   ├── web/          # Admin dashboard (Vite + React)       (AGPL-3.0)
 │   ├── telemetry/    # Anonymous self-host telemetry worker (AGPL-3.0)
 │   ├── marketing/    # openinary.dev                        (MIT)
 │   ├── docs/         # This documentation
@@ -98,29 +98,20 @@ apps/api/src/
 
 ## apps/web
 
-The Next.js 15 admin dashboard, for uploads, API keys and video queue status.
+The admin dashboard, a static React app (Vite, TanStack Router), for uploads, API keys and video queue status. Sign-in and setup are API routes (`apps/api/src/routes/dashboard.ts`).
 
 ```bash
-apps/web/src/app/
-├── (dashboard)/      # Protected dashboard routes (requires login)
-│   ├── page.tsx      # Media browser
-│   ├── get-started/  # First-run checklist
-│   ├── settings/     # API keys, logs and the other settings tabs
-│   └── debug/queue/  # Video queue inspector
-├── login/            # Login page
-├── setup/            # First-run admin account creation
-├── uploader-demo/    # File uploader playground
-└── api/
-    ├── auth/         # Better Auth handler
-    ├── check-setup/  # Whether first-run setup is still pending
-    ├── upload-token/ # Mints presigned upload signatures for the demo
-    └── version/      # Running version, used by the update banner
+apps/web/src/
+├── router.tsx        # Every route: the dashboard shell, settings tabs, login, setup, invite
+├── pages/            # Login, first-run setup, invite, Get started home, video queue inspector
+├── components/       # Shell, sidebar, settings tabs, the @openinary/dashboard adapter
+└── lib/nav.tsx       # next/navigation's API over TanStack Router, for shared code
 ```
 
 Most screens come from `@openinary/dashboard`; `apps/web` supplies the adapter
 that points them at the self-hosted API.
 
-**Key dependencies:** `next`, `react`, `@openinary/dashboard`, `@tanstack/react-query`, `better-auth`, Tailwind CSS v4
+**Key dependencies:** `vite`, `react`, `@tanstack/react-router`, `@openinary/dashboard`, `@tanstack/react-query`, `better-auth` (client), Tailwind CSS v4
 
 ## packages/shared
 

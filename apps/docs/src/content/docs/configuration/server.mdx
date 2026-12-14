@@ -118,6 +118,6 @@ The repository's `docker-compose.yml` passes only the variables it lists, and no
 
 - **Secret resolution**: `BETTER_AUTH_SECRET` from the environment, then `apps/api/.env`, then `/app/data/.secret`, else generated and saved there. Once a database has been used with a secret, a different one stops startup with `BETTER_AUTH_SECRET mismatch`. Never rotate it as a fix.
 - **Compose**: the repository's `docker-compose.yml` forwards only the variables it lists. A `create-openinary` project loads the whole `.env`. Check what reaches the container with `docker compose config`.
-- **Ports inside the full image**: nginx on 3000 (published), the dashboard on 3001, the API on 3002. Change the published port, never `PORT`.
+- **Ports inside the full image**: nginx on 3000 (published, it also serves the dashboard's static files), the API on 3002. Change the published port, never `PORT`.
 - **Initial API key** (API-only, or `OPENINARY_GENERATE_API_KEY=true`): `docker compose logs | grep "API Key:"`. It is shown once and is the user's: tell them where it is, don't repeat it.
 - **Check startup**: `curl -s http://localhost:3000/health`.

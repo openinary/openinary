@@ -2,7 +2,7 @@
 
 import { rememberOnboarded, useOpeninary, assertOk } from "@openinary/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/nav";
 import { useEffect } from "react";
 
 import { Onboarding, OnboardingBackdrop, useDocumentTitle } from "@openinary/dashboard";

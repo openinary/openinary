@@ -1,7 +1,7 @@
 "use client";
 
 import { AuBig, AuBtn, AuHead, AuInput, AuLink, AuOr, LastUsed } from "@openinary/dashboard";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/nav";
 import { useEffect, useState } from "react";
 
 import { AuthSkeleton, SelfAuthSplit } from "@/components/auth-shell";

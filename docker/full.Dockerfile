@@ -1,4 +1,5 @@
-# Multi-stage build for a monolithic image containing API, Web, and Nginx
+# Multi-stage build for a monolithic image: the API, and nginx serving the
+# static dashboard in front of it
 
 # Stage 1: Build API
 FROM node:22.24.0-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS api-builder
@@ -54,8 +55,6 @@ RUN pnpm --filter api deploy --legacy --prod \
 FROM node:22.24.0-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS web-builder
 ARG NEXT_PUBLIC_API_BASE_URL="/api"
 ARG IMAGE_TAG="latest"
-RUN apt-get update && apt-get install -y --no-install-recommends openssl && \
-    rm -rf /var/lib/apt/lists/*
 RUN corepack enable && corepack prepare pnpm@10.13.1 --activate
 
 WORKDIR /app
@@ -86,12 +85,10 @@ RUN pnpm install --filter web... --frozen-lockfile --prod=false
 RUN pnpm --filter "web^..." build
 
 ENV NODE_ENV=production
+# Baked into the static app: "/api" is same-origin, behind nginx.
 ENV NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL}
-RUN mkdir -p /app/apps/web/public && cp /app/apps/web/src/app/favicon.ico /app/apps/web/public/favicon.ico
+ENV IMAGE_TAG=${IMAGE_TAG}
 RUN pnpm --filter web build
-# The standalone server's traced node_modules carry sharp's musl builds too;
-# the final image is glibc, they can never load.
-RUN rm -rf /app/apps/web/.next/standalone/node_modules/.pnpm/*musl*
 
 # Stage 3: a minimal ffmpeg, see scripts/build-ffmpeg.sh. Its own stage so
 # the build cache keeps it across every code change.
@@ -108,10 +105,9 @@ FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad
 COPY --from=api-builder /usr/local/bin/node /usr/local/bin/node
 RUN groupadd --gid 1000 node && useradd --uid 1000 --gid node --shell /bin/bash --create-home node
 # Runtime args only - will be overridden by docker-compose environment
-ARG NEXT_PUBLIC_API_BASE_URL="/api"
 ARG IMAGE_TAG="latest"
 
-# nginx and supervisor run the three processes, ffmpeg's runtime libraries
+# nginx and supervisor run the two processes, ffmpeg's runtime libraries
 # (see scripts/build-ffmpeg.sh), sqlite3 for the backup and integrity commands
 # the docs give, and jemalloc, which replaces glibc malloc to avoid RSS bloat
 # from arena fragmentation under sharp/libvips and ffmpeg workloads (freed
@@ -125,7 +121,7 @@ COPY --from=ffmpeg /opt/ffmpeg /opt/ffmpeg
 RUN ln -s /opt/ffmpeg/bin/ffmpeg /opt/ffmpeg/bin/ffprobe /usr/local/bin/ && ffmpeg -hide_banner -version | head -1
 
 # Reduce glibc malloc arena fragmentation and preload jemalloc as the allocator for
-# all supervised processes (api, web)
+# the API
 ENV MALLOC_ARENA_MAX=2
 ENV LD_PRELOAD=/usr/lib/libjemalloc.so.2
 
@@ -137,10 +133,8 @@ COPY --from=api-builder /prod/api ./apps/api/
 # (configuration/database.mdx), the path images before the two-stage build had.
 RUN mkdir -p /app/packages && ln -s /app/apps/api/node_modules/shared /app/packages/shared
 
-# Copy Web built files (standalone mode)
-COPY --from=web-builder /app/apps/web/.next/standalone /app/web-standalone
-COPY --from=web-builder /app/apps/web/.next/static /app/web-standalone/apps/web/.next/static
-COPY --from=web-builder /app/apps/web/public /app/web-standalone/apps/web/public
+# The dashboard: static files nginx serves
+COPY --from=web-builder /app/apps/web/dist /app/web
 
 # Copy the startup scripts
 COPY scripts/init-env.js scripts/init-env-wrapper.sh scripts/secure-db.js ./scripts/
@@ -172,7 +166,6 @@ ENV NODE_ENV=production
 # the data volume or generates it.
 ENV BETTER_AUTH_SECRET=""
 # BETTER_AUTH_URL is left to runtime so the same image deploys anywhere.
-ENV NEXT_PUBLIC_API_BASE_URL="${NEXT_PUBLIC_API_BASE_URL}"
 ENV MODE="fullstack"
 ENV DB_PATH="/app/data/auth.db"
 

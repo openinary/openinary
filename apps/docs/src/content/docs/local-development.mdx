@@ -13,7 +13,7 @@ pnpm init-env
 pnpm dev
 ```
 
-`pnpm init-env` writes `apps/api/.env` with a generated `BETTER_AUTH_SECRET`, and `apps/web/.env` from its template. The API won't start without that secret. `pnpm dev` starts both services in parallel.
+`pnpm init-env` writes `apps/api/.env` with a generated `BETTER_AUTH_SECRET`, and `apps/web/.env` from its template. The dashboard's dev server forwards `/api` to the API, as nginx does in the Docker image. The API won't start without that secret. `pnpm dev` starts both services in parallel.
 
 | Service       | URL                   |
 | ------------- | --------------------- |

@@ -2,7 +2,7 @@
 
 import { AuBig, AuBtn, AuHead, AuInput, AuOr, AuWs } from "@openinary/dashboard";
 import { useQuery } from "@tanstack/react-query";
-import { useParams } from "next/navigation";
+import { useParams } from "@/lib/nav";
 import { useState } from "react";
 
 import { AuthSkeleton, SelfAuthSplit } from "@/components/auth-shell";

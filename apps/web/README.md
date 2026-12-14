@@ -1,9 +1,9 @@
 # web
 
-The self-hosted Openinary dashboard: a Next.js 15 app for browsing media,
-managing API keys and watching the video queue. It talks to `apps/api` over
-HTTP and shares auth configuration with it through `packages/shared`, so both
-read the same SQLite database.
+The self-hosted Openinary dashboard: a static React app (Vite, TanStack Router)
+for browsing media, managing API keys and watching the video queue. Everything
+it shows comes from `apps/api` over HTTP, sign-in included: the API serves
+Better Auth at `/api/auth`, first-run setup and the version check.
 
 Most of the interface comes from [`@openinary/ui`](../../packages/ui). Fix a
 component there and it lands here and in the Cloud dashboard at once.
@@ -31,21 +31,19 @@ for the full setup.
 ## Layout
 
 ```bash
-src/app/
-├── (dashboard)/      # Protected routes: media browser, API keys, queue inspector
-├── login/
-├── setup/            # First-run admin account creation
-├── uploader-demo/    # File uploader playground
-└── api/
-    ├── auth/         # Better Auth handler
-    ├── check-setup/  # Whether first-run setup is still pending
-    ├── upload-token/ # Mints presigned upload signatures for the demo
-    └── version/      # Running version, used by the update banner
+src/
+├── router.tsx        # Every route and its redirects
+├── pages/            # Login, setup, invite, Get started home, queue inspector
+├── components/       # Shell, sidebar, settings tabs, the @openinary/dashboard adapter
+└── lib/nav.tsx       # next/navigation's API over TanStack Router, for shared code
 ```
+
+In development Vite forwards `/api` to the API on 3000 the way nginx does in
+the Docker image: `/api/auth/*` as is, every other `/api/*` without the prefix.
 
 ## Environment
 
-The dashboard needs `NEXT_PUBLIC_API_BASE_URL` and the auth variables it shares
-with the API. In the bundled `full` Docker image that base URL is baked in as
-`/api`, since nginx proxies the API under that path. See
+`NEXT_PUBLIC_API_BASE_URL` is baked in at build time (`vite.config.ts`): `/api`
+in the bundled `full` Docker image, where nginx serves this app and proxies the
+API under that path. Auth variables belong to the API. See
 [Server Configuration](https://openinary.dev/docs/configuration/server).
