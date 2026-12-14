@@ -297,9 +297,15 @@ importers:
       '@openinary/site':
         specifier: workspace:*
         version: link:../../../packages/site
+      '@types/better-sqlite3':
+        specifier: ^7.6.13
+        version: 7.6.13
       '@types/node':
         specifier: ^22.13.11
         version: 22.20.1
+      better-sqlite3:
+        specifier: ^12.6.2
+        version: 12.6.2
       drizzle-kit:
         specifier: ^0.31.11
         version: 0.31.11
