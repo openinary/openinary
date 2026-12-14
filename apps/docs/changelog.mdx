@@ -3,6 +3,16 @@ title: "Changelog"
 description: "New features, improvements, and fixes shipped in Openinary"
 ---
 
+<Update label="December 14, 2026" description="v0.11.7" tags={["Feature", "Fix"]}>
+  ## New features
+
+**Chained transformations**: put several transformation groups one after the other, like `/t/w_360,c_fill/w_120,r_60/photo.jpg`, and each group works on the result of the previous one. Up to 5 groups per URL, for images. Before, the second group was read as a folder and the URL returned a 404. See [image transformations](/media-transformations/image-transformations).
+
+  ## Bug fixes
+
+**Downloads no longer load the whole file into memory**: `/download` now streams the original from local storage or your bucket, so downloading a large video no longer spikes the API's memory. Thanks to @flement for the fix.
+</Update>
+
 <Update label="December 14, 2026" description="v0.11.6" tags={["Improvement"]}>
   ## Improvements
 
