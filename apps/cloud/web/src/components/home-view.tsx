@@ -12,7 +12,7 @@ import { orpc } from "@/utils/orpc";
 const MB = 1024 * 1024;
 const DAY_MS = 86_400_000;
 
-export default function Page() {
+export function HomeView() {
   const { bucket } = useActiveBucket();
   const summary = useQuery({
     ...orpc.home.summary.queryOptions(),

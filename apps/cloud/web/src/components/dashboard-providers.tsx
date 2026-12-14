@@ -8,8 +8,8 @@ import {
 } from "@openinary/site/integration-prompt";
 import { OpeninaryProvider } from "@openinary/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
-import { notFound, usePathname, useRouter } from "next/navigation";
+import { Link } from "@/lib/nav";
+import { notFound, usePathname, useRouter } from "@/lib/nav";
 import { useQueryState } from "nuqs";
 
 import { useAccount } from "@/hooks/use-account";

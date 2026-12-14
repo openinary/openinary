@@ -20,7 +20,7 @@ import {
   defaultWorkspaceName,
 } from "@openinary/dashboard";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/nav";
 import { useState } from "react";
 import { toast } from "sonner";
 

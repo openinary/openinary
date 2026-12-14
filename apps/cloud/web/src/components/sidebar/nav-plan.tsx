@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Settings } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/lib/nav";
 import { Skeleton } from "skullet/react";
 
 import { useSettingsPage } from "@/components/settings/use-settings-page";

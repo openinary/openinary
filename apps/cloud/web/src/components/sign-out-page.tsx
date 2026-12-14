@@ -10,7 +10,7 @@ import { authClient } from "@/lib/auth-client";
  * to the site. Outside the (app) group, so no sign-in gate runs first. Always
  * the same destination, never one from the URL, so it can't redirect elsewhere.
  */
-export default function SignOutPage() {
+export function SignOutPage() {
   useEffect(() => {
     const prod = location.hostname === "app.openinary.dev";
     authClient.signOut().finally(() => {

@@ -17,7 +17,7 @@ import {
 import { PLANS, UPGRADE_PLAN } from "@openinary/plans";
 import { SITE_URL } from "@openinary/site";
 import { useQuery } from "@tanstack/react-query";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter } from "@/lib/nav";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 

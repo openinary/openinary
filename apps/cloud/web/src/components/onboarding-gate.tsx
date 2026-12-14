@@ -18,7 +18,7 @@ import {
 } from "@openinary/plans";
 import { rememberOnboarded } from "@openinary/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter } from "@/lib/nav";
 import { useEffect } from "react";
 
 import { openSupport } from "@/components/support";

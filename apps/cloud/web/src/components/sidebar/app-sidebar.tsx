@@ -26,7 +26,7 @@ import {
 } from "@openinary/dashboard";
 import { DOCS_SITE_URL } from "@openinary/site";
 import { useQuery } from "@tanstack/react-query";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter } from "@/lib/nav";
 import { useState } from "react";
 import { Skeleton } from "skullet/react";
 

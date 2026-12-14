@@ -8,7 +8,7 @@ import {
   splitDelivery,
 } from "@openinary/dashboard";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/nav";
 import { useState } from "react";
 
 import { useBucketSwitch } from "@/components/sidebar/bucket-switch-context";

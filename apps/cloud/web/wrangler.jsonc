@@ -1,31 +1,25 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "openinary-web",
-  "main": ".open-next/worker.js",
+  "main": "worker.ts",
   "compatibility_date": "2026-07-16",
   "compatibility_flags": ["nodejs_compat"],
   "assets": {
-    "directory": ".open-next/assets",
-    "binding": "ASSETS"
-  },
-  "vars": {
-    "NEXT_PUBLIC_SERVER_URL": "https://cdn.openinary.dev",
-    // Where "Stop impersonating" returns the admin (see app-shell.tsx).
-    "NEXT_PUBLIC_ADMIN_URL": "https://admin.openinary.dev"
+    "directory": "dist",
+    "binding": "ASSETS",
+    // Any path that is not a file gets index.html: the router takes it from there.
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/ingest/*"]
   },
   // Preprod dashboard on a copy of prod data, see apps/cloud/server/wrangler.jsonc.
-  // NEXT_PUBLIC_* are baked in at build time: scripts/preprod-cloud.sh exports
-  // the preprod values before building, these vars only cover server code.
+  // NEXT_PUBLIC_* are baked in at build time (vite.config.ts):
+  // scripts/preprod-cloud.sh exports the preprod values before building.
   "env": {
     "preprod": {
       "name": "openinary-web-preprod",
       "workers_dev": false,
       "preview_urls": false,
-      "routes": [{ "pattern": "preprod-app.openinary.dev", "custom_domain": true }],
-      "vars": {
-        "NEXT_PUBLIC_SERVER_URL": "https://preprod-cdn.openinary.dev",
-        "NEXT_PUBLIC_ADMIN_URL": "https://preprod-admin.openinary.dev"
-      }
+      "routes": [{ "pattern": "preprod-app.openinary.dev", "custom_domain": true }]
     }
   },
   "observability": {

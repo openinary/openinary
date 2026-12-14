@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/nav";
 
 import type { SETTINGS_PAGES } from "@/components/settings/settings-pages";
 
