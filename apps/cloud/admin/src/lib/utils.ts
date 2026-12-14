@@ -21,6 +21,17 @@ export function formatDate(value: string | number | Date | null): string {
   });
 }
 
+/** "now", "12 min", "5 h", "3 d", then the date: how long since, at a glance. */
+export function formatAgo(value: string | null): string {
+  if (!value) return "-";
+  const minutes = Math.round((Date.now() - new Date(value).getTime()) / 60_000);
+  if (minutes < 1) return "now";
+  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 48 * 60) return `${Math.round(minutes / 60)} h`;
+  if (minutes < 30 * 24 * 60) return `${Math.round(minutes / 1440)} d`;
+  return new Date(value).toLocaleDateString(undefined, { dateStyle: "medium" });
+}
+
 /** Autumn reports money in cents. */
 export function formatMoney(total: number, currency: string): string {
   return new Intl.NumberFormat(undefined, {

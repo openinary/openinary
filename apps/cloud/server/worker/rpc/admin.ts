@@ -8,10 +8,11 @@
 // routes in routes/admin.ts, which apps/cloud/admin calls by URL.
 
 import { ORPCError } from "@orpc/server";
-import { eq, inArray } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, like, or, type SQL, sql } from "drizzle-orm";
 import { z } from "zod";
 import { chunks, db } from "../../shared/db/index.js";
 import { apikey, user } from "../../shared/db/schema/auth.js";
+import { AGENT_EMAIL_DOMAIN } from "../lib/agent-account.js";
 import { DASHBOARD_ORIGIN } from "../config.js";
 import {
   type AttioPerson,
@@ -74,6 +75,100 @@ async function grantPlanOrExplain(
  * comes back on every user the admin endpoints return, but the plugin types
  * their result as its own UserWithRole, which knows nothing about it.
  */
+const DAY = 24 * 60 * 60 * 1000;
+const PERIOD = { "24h": 1, "7d": 7, "30d": 30 } as const;
+const period = z.enum(["any", "24h", "7d", "30d"]).default("any");
+const ago = (days: number) => Date.now() - days * DAY;
+
+export const listInput = z.object({
+  /** Part of the email or the name. */
+  search: z.string().trim().optional(),
+  status: z.enum(["any", "active", "suspended", "banned", "agent"]).default("any"),
+  joined: period,
+  /** Last sign-in activity; "inactive" is nothing in 30 days, or never. */
+  seen: z.enum(["any", "24h", "7d", "30d", "inactive"]).default("any"),
+  apiKey: z.enum(["any", "yes", "no"]).default("any"),
+  verified: z.enum(["any", "yes", "no"]).default("any"),
+  sort: z.enum(["joined", "seen"]).default("joined"),
+  limit: z.number().int().min(1).max(200).default(50),
+  offset: z.number().int().min(0).default(0),
+});
+
+/**
+ * When the account last used a session of its own. Sessions an admin opened
+ * by impersonating are left out, or looking at an account would make it look
+ * active. Only as old as the oldest session row still in D1.
+ */
+//
+// Spelled out with table names rather than ${column}: in a SELECT list drizzle
+// writes columns bare, and a bare "id" inside the subquery is the session's
+// (or the key's), not the user's (worker/rpc/admin-list.test.ts).
+const lastSeen = () =>
+  sql<number | null>`(select max("session"."updated_at") from "session" where "session"."user_id" = "user"."id" and "session"."impersonated_by" is null)`;
+const keyCount = () =>
+  sql<number>`(select count(*) from "apikey" where "apikey"."reference_id" = "user"."id")`;
+
+const AGENT = `%@${AGENT_EMAIL_DOMAIN}`;
+
+/** The list's WHERE, one condition per filter set. */
+function listFilters(input: z.output<typeof listInput>): SQL[] {
+  const where: (SQL | undefined)[] = [];
+  if (input.search) {
+    const term = `%${input.search}%`;
+    where.push(or(like(user.email, term), like(user.name, term)));
+  }
+  const banned = sql`coalesce(${user.banned}, 0) = 1`;
+  if (input.status === "suspended") where.push(eq(user.suspended, true));
+  if (input.status === "banned") where.push(banned);
+  if (input.status === "agent") where.push(like(user.email, AGENT));
+  if (input.status === "active")
+    where.push(eq(user.suspended, false), sql`not ${banned}`, sql`${user.email} not like ${AGENT}`);
+  if (input.joined !== "any") where.push(gte(user.createdAt, new Date(ago(PERIOD[input.joined]))));
+  if (input.seen === "inactive") where.push(sql`coalesce(${lastSeen()}, 0) < ${ago(30)}`);
+  else if (input.seen !== "any") where.push(sql`${lastSeen()} >= ${ago(PERIOD[input.seen])}`);
+  if (input.apiKey !== "any") where.push(input.apiKey === "yes" ? sql`${keyCount()} > 0` : sql`${keyCount()} = 0`);
+  if (input.verified !== "any") where.push(eq(user.emailVerified, input.verified === "yes"));
+  return where.filter((w): w is SQL => !!w);
+}
+
+/** One page of the filtered list, and how many accounts match in all. */
+export async function listAccounts(input: z.output<typeof listInput>) {
+  const where = and(...listFilters(input));
+  const [rows, [{ total }]] = await Promise.all([
+    db
+      .select({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        emailVerified: user.emailVerified,
+        createdAt: user.createdAt,
+        banned: user.banned,
+        suspended: user.suspended,
+        lastSeen: lastSeen(),
+        apiKeys: keyCount(),
+      })
+      .from(user)
+      .where(where)
+      .orderBy(
+        ...(input.sort === "seen"
+          ? [sql`${lastSeen()} is null`, desc(lastSeen())]
+          : [desc(user.createdAt)]),
+      )
+      .limit(input.limit)
+      .offset(input.offset),
+    db.select({ total: sql<number>`count(*)` }).from(user).where(where),
+  ]);
+  return {
+    total,
+    users: rows.map((row) => ({
+      ...row,
+      createdAt: row.createdAt.toISOString(),
+      banned: row.banned ?? false,
+      lastSeen: row.lastSeen ? new Date(row.lastSeen).toISOString() : null,
+    })),
+  };
+}
+
 function isSuspended(account: unknown): boolean {
   return Boolean((account as { suspended?: unknown }).suspended);
 }
@@ -155,47 +250,14 @@ type AdminUserDetail = {
 
 export const adminRouter = {
   /**
-   * The user list. Deliberately database-only: resolving each row's plan would
+   * The user list, filtered for moderation and for picking whom to
+   * impersonate. Deliberately database-only: resolving each row's plan would
    * be one Autumn round trip per user, and the plan is one click away on the
    * fiche.
    */
   list: adminProcedure
-    .input(
-      z.object({
-        search: z.string().trim().optional(),
-        limit: z.number().int().min(1).max(200).default(50),
-        offset: z.number().int().min(0).default(0),
-      }),
-    )
-    .handler(async ({ context, input }) => {
-      const { users, total } = await auth.api.listUsers({
-        headers: context.headers,
-        query: {
-          limit: input.limit,
-          offset: input.offset,
-          sortBy: "createdAt",
-          sortDirection: "desc",
-          ...(input.search
-            ? {
-                searchValue: input.search,
-                searchField: "email" as const,
-                searchOperator: "contains" as const,
-              }
-            : {}),
-        },
-      });
-      return {
-        total,
-        users: users.map((account) => ({
-          id: account.id,
-          name: account.name,
-          email: account.email,
-          createdAt: new Date(account.createdAt).toISOString(),
-          banned: account.banned ?? false,
-          suspended: isSuspended(account),
-        })),
-      };
-    }),
+    .input(listInput)
+    .handler(({ input }) => listAccounts(input)),
 
   /**
    * Everything about one account, in one call. The four sources are read in
