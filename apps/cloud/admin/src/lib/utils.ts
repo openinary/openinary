@@ -1,10 +1,3 @@
-import { type ClassValue, clsx } from "clsx";
-import { twMerge } from "tailwind-merge";
-
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
-
 const BYTE_UNITS = ["B", "KB", "MB", "GB", "TB"];
 
 export function formatBytes(bytes: number): string {
@@ -21,7 +14,7 @@ export function formatBytes(bytes: number): string {
 // D1 rows, epoch ms from Autumn and the delivery log, and Date objects
 // wherever oRPC's serializer preserved one.
 export function formatDate(value: string | number | Date | null): string {
-  if (value === null) return "—";
+  if (value === null) return "-";
   return new Date(value).toLocaleString(undefined, {
     dateStyle: "medium",
     timeStyle: "short",

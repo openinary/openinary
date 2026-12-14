@@ -274,6 +274,8 @@ export function NavGroup({ label, id, children }: { label: string; id: string; c
 /** The app sidebar: brand with search and fold, the product's links, a footer. */
 export function SidebarApp({
   brand,
+  tag,
+  homeHref = "/get-started",
   onSearch,
   children,
   notice,
@@ -281,7 +283,12 @@ export function SidebarApp({
   account,
 }: {
   brand: React.ReactNode;
-  onSearch: () => void;
+  /** A small badge after the name, telling this app apart ("Admin"). */
+  tag?: React.ReactNode;
+  /** Where the brand leads (the admin panel has no Home). */
+  homeHref?: string;
+  /** The search button; left out when there is nothing to search. */
+  onSearch?: () => void;
   children: React.ReactNode;
   notice?: React.ReactNode;
   footer: React.ReactNode;
@@ -294,14 +301,17 @@ export function SidebarApp({
   return (
     <aside className="side">
       <div className="brand">
-        <Link href="/get-started" style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+        <Link href={homeHref} style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
           {brand}
           <b>Openinary</b>
+          {tag}
         </Link>
         <span className="tools">
-          <button type="button" className="iconbtn" aria-label="Search" onClick={onSearch}>
-            <I n="search" s="s" />
-          </button>
+          {onSearch && (
+            <button type="button" className="iconbtn" aria-label="Search" onClick={onSearch}>
+              <I n="search" s="s" />
+            </button>
+          )}
           <button
             type="button"
             className="iconbtn"

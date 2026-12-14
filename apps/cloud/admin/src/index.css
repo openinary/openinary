@@ -1,146 +1,297 @@
-/* Tokens written by `shadcn apply --preset b397HrLgw` (style "radix-luma",
-   base colour "mist"). Deliberately no longer a copy of apps/cloud/web/src/index.css:
-   the panel is an internal tool and gets its own preset, so don't "fix" the
-   drift from the product's palette - it is the point.
-
-   Regenerating the preset overwrites everything below, and src/lib/utils.ts
-   with it. That file also holds formatBytes/formatDate/formatMoney; put them
-   back if you ever run it again. */
-
+/* The customer dashboard's design system (v3.1), imported as is: the panel
+   wears the same shell, tokens and classes as apps/cloud/web. Page-specific
+   bits it lacks go at the end, with the admin- prefix. */
 @import "tailwindcss";
-/* Defines the enter/exit utilities the AlertDialog and Sheet classes rely on
-   (animate-in, fade-in-0, zoom-in-95). shadcn/tailwind.css below brings the
-   data-open/data-closed variants but not these, so both imports are load-bearing. */
 @import "tw-animate-css";
-@import "shadcn/tailwind.css";
+@import "@openinary/dashboard/theme.css";
+@import "@openinary/dashboard/v31.css";
+@import "@openinary/dashboard/v31-lots.css";
+
+@source "../../../../packages/ui/src";
+@source "../../../../packages/dashboard/src";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-:root {
-  --radius: 0.625rem;
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.148 0.004 228.8);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.148 0.004 228.8);
-  --primary: oklch(0.218 0.008 223.9);
-  --primary-foreground: oklch(0.987 0.002 197.1);
-  --secondary: oklch(0.963 0.002 197.1);
-  --secondary-foreground: oklch(0.218 0.008 223.9);
-  --muted: oklch(0.963 0.002 197.1);
-  --muted-foreground: oklch(0.56 0.021 213.5);
-  --accent: oklch(0.963 0.002 197.1);
-  --accent-foreground: oklch(0.218 0.008 223.9);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.925 0.005 214.3);
-  --input: oklch(0.925 0.005 214.3);
-  --ring: oklch(0.723 0.014 214.4);
-  --chart-1: oklch(0.785 0.115 274.713);
-  --chart-2: oklch(0.585 0.233 277.117);
-  --chart-3: oklch(0.511 0.262 276.966);
-  --chart-4: oklch(0.457 0.24 277.023);
-  --chart-5: oklch(0.398 0.195 277.366);
-  --sidebar: oklch(0.987 0.002 197.1);
-  --sidebar-foreground: oklch(0.148 0.004 228.8);
-  --sidebar-primary: oklch(0.218 0.008 223.9);
-  --sidebar-primary-foreground: oklch(0.987 0.002 197.1);
-  --sidebar-accent: oklch(0.963 0.002 197.1);
-  --sidebar-accent-foreground: oklch(0.218 0.008 223.9);
-  --sidebar-border: oklch(0.925 0.005 214.3);
-  --sidebar-ring: oklch(0.723 0.014 214.4);
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.148 0.004 228.8);
+html,
+body {
+  @media (prefers-color-scheme: dark) {
+    color-scheme: dark;
+  }
 }
 
-.dark {
-  --background: oklch(0.148 0.004 228.8);
-  --foreground: oklch(0.987 0.002 197.1);
-  --card: oklch(0.218 0.008 223.9);
-  --card-foreground: oklch(0.987 0.002 197.1);
-  --popover: oklch(0.218 0.008 223.9);
-  --popover-foreground: oklch(0.987 0.002 197.1);
-  --primary: oklch(0.925 0.005 214.3);
-  --primary-foreground: oklch(0.218 0.008 223.9);
-  --secondary: oklch(0.275 0.011 216.9);
-  --secondary-foreground: oklch(0.987 0.002 197.1);
-  --muted: oklch(0.275 0.011 216.9);
-  --muted-foreground: oklch(0.723 0.014 214.4);
-  --accent: oklch(0.275 0.011 216.9);
-  --accent-foreground: oklch(0.987 0.002 197.1);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.56 0.021 213.5);
-  --chart-1: oklch(0.785 0.115 274.713);
-  --chart-2: oklch(0.585 0.233 277.117);
-  --chart-3: oklch(0.511 0.262 276.966);
-  --chart-4: oklch(0.457 0.24 277.023);
-  --chart-5: oklch(0.398 0.195 277.366);
-  --sidebar: oklch(0.218 0.008 223.9);
-  --sidebar-foreground: oklch(0.987 0.002 197.1);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.987 0.002 197.1);
-  --sidebar-accent: oklch(0.275 0.011 216.9);
-  --sidebar-accent-foreground: oklch(0.987 0.002 197.1);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.56 0.021 213.5);
+/* A stack of cards and tables, the gap a .sec would leave. */
+.admin-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+/* The fiche's quota tiles: four in a row, two by two, then one per line,
+   from the width of the column they sit in (not the window's). Borders
+   follow the grid so no tile ends up with a stray edge. */
+.admin-main {
+  container-type: inline-size;
+}
+.admin-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.admin-stats .stat .k {
+  white-space: nowrap;
+  gap: 8px;
+}
+.admin-stats .stat .k > :first-child,
+.admin-stats .stat .k {
+  min-width: 0;
+}
+@container (max-width: 600px) {
+  .admin-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-stats > div:nth-child(odd) {
+    border-left: 0;
+  }
+  .admin-stats > div:nth-child(n + 3) {
+    border-top: 1px solid var(--line2);
+  }
+}
+@container (max-width: 380px) {
+  .admin-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-stats > div {
+    border-left: 0;
+  }
+  .admin-stats > div + div {
+    border-top: 1px solid var(--line2);
+  }
+}
+/* The card's own label/value list, wider labels than .kv's 100px. */
+.card .kv {
+  grid-template-columns: minmax(90px, auto) minmax(0, 1fr);
+  border-top: 1px solid var(--line2);
+}
+.kv dd {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* Links out and secondary links: grey, ink on hover. Blue is kept for the
+   one primary button a page has. */
+.admin-out {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ink3);
+}
+.admin-out:hover,
+.admin-quiet:hover {
+  color: var(--ink);
+}
+.admin-quiet {
+  color: var(--ink2);
+  text-decoration: underline;
+  text-decoration-color: var(--line3);
+  text-underline-offset: 3px;
 }
 
-@theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --font-heading: var(--font-sans);
-  --font-sans: var(--font-sans);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+/* The account page: who, then what's wrong, then a main column and a
+   details column (stacked below 1100px). */
+.admin-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 4px 0 20px;
+  flex-wrap: wrap;
+}
+.admin-hero h1 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  min-width: 0;
+}
+.admin-hero .sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--ink3);
+}
+/* Text keeps at least 240px: below that the actions drop to their own line
+   instead of squeezing the email into a column. */
+.admin-hero .who {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.admin-hero .acts {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+@media (max-width: 640px) {
+  .admin-hero .acts {
+    margin-left: 54px;
+  }
+}
+.admin-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink3);
+}
+.admin-id:hover {
+  color: var(--ink);
+}
+/* The email is the title: it keeps the title's ink and size, only the
+   icon is grey. */
+.admin-id.admin-copy-ink {
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  gap: 6px;
+  min-width: 0;
+}
+.admin-id.admin-copy-ink .i {
+  color: var(--ink3);
+  flex: none;
+}
+.admin-id.admin-copy-ink:hover .i {
+  color: var(--ink);
+}
+.admin-banners {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+/* A state banner; its action wraps under the text on phones. */
+.admin-banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  padding: 10px 14px;
+}
+.admin-banner .txt {
+  flex: 1 1 200px;
+  min-width: 0;
+  font-size: 12.5px;
+}
+.admin-banner b {
+  font-weight: 500;
+}
+.admin-bannermark {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+/* The account's state is the page's most important fact: it keeps its colour. */
+.admin-banner.bad {
+  border-color: var(--red-line);
+}
+.admin-banner.bad .admin-bannermark {
+  background: var(--red-bg);
+  color: var(--red);
+}
+.admin-banner.bad b {
+  color: var(--red-ink);
+}
+.admin-banner.warn {
+  border-color: var(--amber-line);
+}
+.admin-banner.warn .admin-bannermark {
+  background: var(--amber-bg);
+  color: var(--amber);
+}
+.admin-banner.warn b {
+  color: var(--amber-ink);
+}
+/* Main and activity on the left, the details column beside both: whichever
+   side is taller, nothing leaves a hole. Stacked: main, details, activity. */
+.admin-fiche {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-areas: "main side" "act side";
+  grid-template-rows: auto 1fr;
+  column-gap: 28px;
+  align-items: start;
+}
+.admin-fiche > .admin-main {
+  grid-area: main;
+}
+.admin-fiche > .admin-side {
+  grid-area: side;
+}
+.admin-fiche > .admin-activity {
+  grid-area: act;
+  min-width: 0;
+  container-type: inline-size;
+}
+@media (max-width: 1280px) {
+  .admin-fiche {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "main" "side" "act";
+    grid-template-rows: auto;
+    row-gap: 0;
+  }
+  .admin-fiche > .admin-side {
+    margin-top: var(--secgap);
+  }
+}
+.admin-main {
+  min-width: 0;
+}
+.admin-activity {
+  margin-top: var(--secgap, 28px);
+}
+.admin-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.admin-sidehd {
+  padding: 10px 14px !important;
+  font-size: 12px;
+}
+.admin-sidehd b {
+  color: var(--ink2);
+  font-weight: 500;
+}
+.admin-side .kv {
+  font-size: 12.5px;
+  padding: 10px 14px;
+  row-gap: 8px;
+}
+.admin-side .row {
+  padding: 10px 14px;
+}
+.admin-side .row .t b {
+  font-size: 13px;
+}
+.admin-danger .row + .row {
+  border-top: 0;
+  padding-top: 0;
+}
+/* A video's first frame in the bucket list's thumbnail slot. */
+.as-tw video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
-  /* Tailwind v4 dropped the UA pointer cursor on buttons */
-  button:not(:disabled),
-  [role="button"]:not([aria-disabled="true"]) {
-    cursor: pointer;
-  }
-  html {
-    @apply font-sans;
-  }
+/* "Admin" after the sidebar's name, so the panel never passes for the product. */
+.admin-tag {
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+  color: var(--ink2);
 }

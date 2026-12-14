@@ -1,42 +1,22 @@
 "use client";
 
-import { Search01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  keepPreviousData,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { I, SettingsPage, Table } from "@openinary/dashboard";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import {
-  Empty,
-  Freshness,
-  LoadingRows,
-  StatusBadge,
-} from "@/components/fields";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { formatBytes, formatDate, unclaimedAgent } from "@/lib/utils";
+import { AccountState, Freshness } from "@/components/fields";
+import { formatBytes, formatDate } from "@/lib/utils";
 import { adminFetch, orpc } from "@/utils/orpc";
 
 const PAGE_SIZE = 50;
 
 export default function UsersPage() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
-  // What is actually asked for. Typing is a keystroke a SQL LIKE behind
-  // otherwise, and the list flickering through four intermediate answers is
-  // worse than seeing the one that matters a quarter-second later.
+  // What is actually asked for: a SQL LIKE per keystroke otherwise, and the
+  // list flickering through four intermediate answers.
   const [query, setQuery] = useState("");
   useEffect(() => {
     const timer = setTimeout(() => setQuery(search), 250);
@@ -46,179 +26,119 @@ export default function UsersPage() {
   const [offset, setOffset] = useState(0);
   useEffect(() => setOffset(0), [query]);
 
-  const { data, isPending, isFetching, dataUpdatedAt, error } = useQuery(
+  const { data, isPending, isFetching, dataUpdatedAt, error, refetch } = useQuery(
     orpc.admin.list.queryOptions({
       input: { search: query || undefined, limit: PAGE_SIZE, offset },
-      // Refining a search changes the key, which would otherwise empty the
-      // table on every keystroke. The previous matches stay put, marked as
-      // refreshing, until the narrower ones arrive.
+      // Refining a search keeps the previous matches, marked as refreshing,
+      // instead of emptying the table on every keystroke.
       placeholderData: keepPreviousData,
     }),
   );
 
-  // Storage is asked for separately, after the list: it may have to scan R2
-  // for accounts whose snapshot is stale (see GET /admin/storage in
-  // worker/app.ts), and the names and states should not wait for that.
+  // Storage is asked for after the list: it may have to scan R2 for accounts
+  // whose snapshot is stale (GET /admin/storage in worker/app.ts), and the
+  // names and states should not wait for that.
   const ids = data?.users.map((account) => account.id) ?? [];
   const { data: storage } = useQuery({
     queryKey: ["admin", "storage-footprint", ids],
-    queryFn: () =>
-      adminFetch<Record<string, { bytes: number; files: number }>>(
-        `/admin/storage?users=${ids.join(",")}`,
-      ),
+    queryFn: () => adminFetch<Record<string, { bytes: number; files: number }>>(`/admin/storage?users=${ids.join(",")}`),
     enabled: ids.length > 0,
   });
 
-  // The fiche reads four upstreams and is the slowest page here. Pointing at a
-  // row is a good enough guess that it is about to be opened, and warming it
-  // costs nothing when the guess is wrong. Focus counts too: keyboard use
-  // never hovers.
+  // The fiche reads four upstreams and is the slowest page here: pointing at
+  // a row is a good enough guess that it is about to be opened.
   const prefetch = (userId: string) =>
-    queryClient.prefetchQuery(
-      orpc.admin.get.queryOptions({ input: { userId } }),
+    void queryClient.prefetchQuery(orpc.admin.get.queryOptions({ input: { userId } }));
+
+  type Row = NonNullable<typeof data>["users"][number];
+  const size = (a: Row) =>
+    storage?.[a.id] ? (
+      <span className="num">
+        {formatBytes(storage[a.id].bytes)}
+        <span className="f"> · {storage[a.id].files.toLocaleString()} files</span>
+      </span>
+    ) : (
+      <span className="f">…</span>
     );
 
-  // Not-the-administrator never reaches here (src/middleware.ts answers it
-  // with a 403), so an error is a real failure worth reading verbatim.
-  if (error && !data) return <Empty>{error.message}</Empty>;
-
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="relative min-w-0 flex-1 sm:max-w-xs">
-          <HugeiconsIcon
-            icon={Search01Icon}
-            strokeWidth={2}
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
+    <SettingsPage title="Users" acts={<Freshness isFetching={isFetching} updatedAt={dataUpdatedAt} />}>
+      <div className="toolbar">
+        <label className="searchf" style={{ margin: 0, width: 280, maxWidth: "100%" }}>
+          <I n="search" s="s" />
+          <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search by email…"
-            className="pl-9"
+            placeholder="Search by email"
             type="search"
             autoComplete="off"
+            aria-label="Search by email"
+            style={{ flex: 1, minWidth: 0, border: 0, outline: 0, background: "none", font: "inherit", color: "var(--ink)" }}
           />
-        </div>
-        {data ? (
-          <span className="shrink-0 text-muted-foreground text-sm tabular-nums">
+        </label>
+        {data && (
+          <span className="f num" style={{ fontSize: 12 }}>
             {data.total} account{data.total === 1 ? "" : "s"}
           </span>
-        ) : null}
-        <div className="ml-auto">
-          <Freshness isFetching={isFetching} updatedAt={dataUpdatedAt} />
-        </div>
+        )}
+        {data && data.total > PAGE_SIZE && (
+          <div className="pager" style={{ marginLeft: "auto" }}>
+            <button type="button" aria-label="Previous page" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}>
+              <I n="left" s="s" />
+            </button>
+            <span className="num">
+              {offset + 1}-{Math.min(offset + PAGE_SIZE, data.total)} of {data.total}
+            </span>
+            <button
+              type="button"
+              aria-label="Next page"
+              disabled={offset + PAGE_SIZE >= data.total}
+              onClick={() => setOffset(offset + PAGE_SIZE)}
+            >
+              <I n="right" s="s" />
+            </button>
+          </div>
+        )}
       </div>
 
-      <Card className="gap-0 py-0">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Email</TableHead>
-              {/* Below md the name rides under the email instead of taking a
-                  column of its own, and the join date goes: on a phone the
-                  three that decide anything are who, what state, and nothing
-                  else. */}
-              <TableHead className="hidden md:table-cell">Name</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Storage</TableHead>
-              <TableHead className="hidden text-right sm:table-cell">
-                Joined
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data?.users.map((account) => (
-              // One link, stretched over the row: a <tr> cannot be a link
-              // itself, and repeating the href in every cell would break
-              // text selection and give the row four tab stops.
-              <TableRow
-                key={account.id}
-                className="relative"
-                onMouseEnter={() => prefetch(account.id)}
-                onFocusCapture={() => prefetch(account.id)}
+      <Table<Row>
+        id="admin-users"
+        label="Loading accounts"
+        loading={isPending}
+        skRows={8}
+        error={error && !data ? error.message : null}
+        onRetry={() => void refetch()}
+        rows={data?.users}
+        rowKey={(a) => a.id}
+        onRow={(a) => router.push(`/users/${a.id}`)}
+        empty="No accounts."
+        cols={[
+          {
+            h: "Email",
+            w: "minmax(0,1.6fr)",
+            cell: (a) => (
+              <Link
+                href={`/users/${a.id}`}
+                className="trunc"
+                onMouseEnter={() => prefetch(a.id)}
+                onFocus={() => prefetch(a.id)}
               >
-                <TableCell className="font-medium">
-                  <Link
-                    href={`/users/${account.id}`}
-                    className="after:absolute after:inset-0"
-                  >
-                    {account.email}
-                  </Link>
-                  <span className="block truncate font-normal text-muted-foreground text-xs md:hidden">
-                    {account.name}
-                  </span>
-                </TableCell>
-                <TableCell className="hidden text-muted-foreground md:table-cell">
-                  {account.name}
-                </TableCell>
-                <TableCell>
-                  <div className="flex gap-1.5">
-                    {account.suspended ? (
-                      <StatusBadge tone="bad">suspended</StatusBadge>
-                    ) : null}
-                    {account.banned ? (
-                      <StatusBadge tone="warn">banned</StatusBadge>
-                    ) : null}
-                    {unclaimedAgent(account.email, account.createdAt) ? (
-                      <StatusBadge tone="warn">unclaimed agent</StatusBadge>
-                    ) : !account.suspended && !account.banned ? (
-                      <StatusBadge tone="good">active</StatusBadge>
-                    ) : null}
-                  </div>
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  {storage?.[account.id] ? (
-                    <>
-                      {formatBytes(storage[account.id].bytes)}
-                      <span className="block text-muted-foreground text-xs">
-                        {storage[account.id].files.toLocaleString()} files
-                      </span>
-                    </>
-                  ) : (
-                    <span className="text-muted-foreground">…</span>
-                  )}
-                </TableCell>
-                <TableCell className="hidden text-right text-muted-foreground tabular-nums sm:table-cell">
-                  {formatDate(account.createdAt)}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-
-        {isPending ? <LoadingRows /> : null}
-        {data && data.users.length === 0 ? (
-          <div className="px-3 pb-2">
-            <Empty>No accounts.</Empty>
-          </div>
-        ) : null}
-      </Card>
-
-      {data && data.total > PAGE_SIZE ? (
-        <div className="flex items-center justify-end gap-2 text-muted-foreground text-sm tabular-nums">
-          <span>
-            {offset + 1}–{Math.min(offset + PAGE_SIZE, data.total)} of{" "}
-            {data.total}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={offset === 0}
-            onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
-          >
-            Previous
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={offset + PAGE_SIZE >= data.total}
-            onClick={() => setOffset(offset + PAGE_SIZE)}
-          >
-            Next
-          </Button>
-        </div>
-      ) : null}
-    </div>
+                {a.email}
+              </Link>
+            ),
+          },
+          { h: "Name", w: "minmax(0,1fr)", cell: (a) => <span className="trunc q">{a.name}</span> },
+          { h: "Status", w: "minmax(0,1fr)", cell: (a) => <AccountState user={a} /> },
+          { h: "Storage", w: "170px", r: true, cell: size },
+          { h: "Joined", w: "150px", r: true, cell: (a) => <span className="f num">{formatDate(a.createdAt)}</span> },
+        ]}
+        mobile={{
+          primary: (a) => a.email,
+          sub: [(a) => a.name, (a) => <AccountState user={a} />],
+          tr: (a) => (storage?.[a.id] ? formatBytes(storage[a.id].bytes) : "…"),
+          trs: (a) => formatDate(a.createdAt),
+        }}
+      />
+    </SettingsPage>
   );
 }

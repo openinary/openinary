@@ -1,132 +1,82 @@
 "use client";
 
+import { SettingsPage, Table } from "@openinary/dashboard";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { toast } from "sonner";
 import { ConfirmAction } from "@/components/confirm-action";
-import {
-  Empty,
-  Freshness,
-  NoData,
-  StatusBadge,
-} from "@/components/fields";
-import { Card } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Freshness } from "@/components/fields";
 import { formatDate } from "@/lib/utils";
 import { orpc } from "@/utils/orpc";
 
 export default function WaitlistPage() {
   const queryClient = useQueryClient();
   const query = orpc.admin.waitlist.queryOptions();
-  const { data, isFetching, dataUpdatedAt, error } = useQuery(query);
+  const { data, isPending, isFetching, dataUpdatedAt, error, refetch } = useQuery(query);
 
   const openAccount = useMutation({
-    mutationFn: (input: { email: string; name: string }) =>
-      orpc.admin.createUser.call(input),
-    // The account exists either way; only the email can have gone missing, and
-    // that is worth saying out loud rather than reporting a flat success.
+    mutationFn: (input: { email: string; name: string }) => orpc.admin.createUser.call(input),
+    // The account exists either way; only the email can have gone missing,
+    // and that is worth saying rather than reporting a flat success.
     onSuccess: ({ emailSent }) => {
-      if (emailSent) {
-        toast.success("Account created — sign-in link sent");
-      } else {
-        toast.warning(
-          "Account created, but the sign-in link didn't send. They can request a code from the sign-in form.",
-        );
-      }
+      if (emailSent) toast.success("Account created, sign-in link sent");
+      else toast.warning("Account created, but the sign-in link didn't send. They can request a code from the sign-in form.");
       queryClient.invalidateQueries({ queryKey: query.queryKey });
     },
   });
 
-  if (!data) return <NoData error={error} />;
+  type Person = NonNullable<typeof data>[number];
+  const action = (person: Person) =>
+    // Already opened: the same person must not get a second account.
+    person.userId ? (
+      <Link href={`/users/${person.userId}`}>
+        <span className="f admin-quiet">Has an account</span>
+      </Link>
+    ) : (
+      <ConfirmAction
+        label="Create account"
+        trigger="sm"
+        disabled={!person.email || openAccount.isPending}
+        title={`Open an account for ${person.email}?`}
+        description="Creates the account and emails them a way in. This reaches a real inbox."
+        consequences={[
+          "The account is created on the free plan, with no password: sign-in is by email.",
+          "A sign-in link is emailed to them straight away, valid for 24 hours.",
+          "No paid plan is attached: choosing and paying for one is theirs to do, with their own card.",
+        ]}
+        confirmLabel="Create account"
+        onConfirm={async () => {
+          if (!person.email) return;
+          // Attio can hold a record with no name; the account still needs
+          // one, and the local part is the best guess available.
+          await openAccount.mutateAsync({ email: person.email, name: person.name ?? person.email.split("@")[0] });
+        }}
+      />
+    );
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-end">
-        <Freshness isFetching={isFetching} updatedAt={dataUpdatedAt} />
-      </div>
-
-      {data.length === 0 ? (
-        <Empty>
-          Nothing on the waitlist — or ATTIO_API_KEY isn&apos;t set on the
-          server.
-        </Empty>
-      ) : (
-        <Card className="gap-0 py-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Email</TableHead>
-                {/* The name rides under the email below md, and the request
-                    date goes: the column that has to survive a phone is the
-                    action on the right. */}
-                <TableHead className="hidden md:table-cell">Name</TableHead>
-                <TableHead className="hidden sm:table-cell">
-                  Requested
-                </TableHead>
-                <TableHead className="text-right">Account</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.map((person) => (
-                <TableRow key={person.recordId}>
-                  <TableCell className="font-medium">
-                    {person.email ?? "no email"}
-                    <span className="block truncate font-normal text-muted-foreground text-xs md:hidden">
-                      {person.name ?? "—"}
-                    </span>
-                  </TableCell>
-                  <TableCell className="hidden text-muted-foreground md:table-cell">
-                    {person.name ?? "—"}
-                  </TableCell>
-                  <TableCell className="hidden text-muted-foreground tabular-nums sm:table-cell">
-                    {formatDate(person.createdAt)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {/* Already opened: the same person must not get a second
-                        account. */}
-                    {person.userId ? (
-                      <Link href={`/users/${person.userId}`}>
-                        <StatusBadge tone="good">has an account</StatusBadge>
-                      </Link>
-                    ) : (
-                      <ConfirmAction
-                        label="Create account"
-                        triggerVariant="default"
-                        disabled={!person.email || openAccount.isPending}
-                        title={`Open an account for ${person.email}?`}
-                        description="Creates the account and emails them a way in. This reaches a real inbox."
-                        consequences={[
-                          "The account is created on the free plan, with no password — sign-in is by email.",
-                          "A sign-in link is emailed to them straight away, valid for 24 hours.",
-                          "No paid plan is attached: choosing and paying for one is theirs to do, with their own card.",
-                        ]}
-                        confirmLabel="Create account"
-                        onConfirm={() => {
-                          if (!person.email) return;
-                          openAccount.mutate({
-                            email: person.email,
-                            // Attio can hold a record with no name; the account
-                            // still needs one, and the local part is the best
-                            // guess available.
-                            name: person.name ?? person.email.split("@")[0],
-                          });
-                        }}
-                      />
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
-      )}
-    </div>
+    <SettingsPage title="Waitlist" acts={<Freshness isFetching={isFetching} updatedAt={dataUpdatedAt} />}>
+      <Table<Person>
+        id="admin-waitlist"
+        label="Loading the waitlist"
+        loading={isPending}
+        error={error && !data ? error.message : null}
+        onRetry={() => void refetch()}
+        rows={data}
+        rowKey={(p) => p.recordId}
+        empty="Nothing on the waitlist, or ATTIO_API_KEY isn't set on the server."
+        cols={[
+          { h: "Email", w: "minmax(0,1.6fr)", cell: (p) => <span className="trunc">{p.email ?? "No email"}</span> },
+          { h: "Name", w: "minmax(0,1fr)", cell: (p) => <span className="trunc q">{p.name ?? "-"}</span> },
+          { h: "Requested", w: "160px", cell: (p) => <span className="f num">{formatDate(p.createdAt)}</span> },
+          { h: "Account", w: "150px", r: true, cell: action },
+        ]}
+        mobile={{
+          primary: (p) => p.email ?? "No email",
+          sub: [(p) => p.name ?? undefined, (p) => formatDate(p.createdAt)],
+          act: action,
+        }}
+      />
+    </SettingsPage>
   );
 }

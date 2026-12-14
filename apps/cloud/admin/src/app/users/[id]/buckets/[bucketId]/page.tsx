@@ -1,17 +1,13 @@
 "use client";
 
-import {
-  keepPreviousData,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { cx, FileName, fmtDate, fmtSize, I, mimeOf, Thumb, useDocumentTitle, useViewport } from "@openinary/dashboard";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
-import { Fragment, Suspense } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { toast } from "sonner";
 import { ConfirmAction } from "@/components/confirm-action";
-import { Empty, Freshness, LoadingRows, NoData } from "@/components/fields";
-import { cn, formatBytes, formatDate } from "@/lib/utils";
+import { Freshness, LoadingRows, NoData } from "@/components/fields";
 import { adminFetch, adminUrl, orpc } from "@/utils/orpc";
 
 /** GET /admin/users/:userId/buckets/:bucketId/storage - see worker/app.ts. */
@@ -20,272 +16,232 @@ type Level = {
   folders: { name: string; path: string }[];
   files: { name: string; path: string; size: number; mtime?: string }[];
 };
+type Row =
+  | { kind: "folder"; name: string; path: string }
+  | ({ kind: "file" } & Level["files"][number]);
 
 // What a browser can draw by itself. psd is an image to the server but not
-// to an <img>, so it falls through to the extension tile.
+// to an <img>, so it falls through to the file icon.
 const IMAGE = /\.(jpe?g|png|webp|avif|gif)$/i;
 const VIDEO = /\.(mp4|mov|webm)$/i;
 
-const encodePath = (filePath: string) =>
-  filePath.split("/").map(encodeURIComponent).join("/");
+const encodePath = (filePath: string) => filePath.split("/").map(encodeURIComponent).join("/");
 
 /**
- * One bucket, one directory level at a time, for moderation: the point is to
- * see at a glance what an account hosts, so files are a grid of previews, not
- * a table of names. The current folder lives in ?path= so the back button
- * walks back up.
+ * One bucket, one directory level at a time, for moderation. Same header
+ * breadcrumb and list as the web app's Assets page, read-only but for the
+ * takedown. The current folder lives in ?path= so the back button walks up.
  */
 function Browser() {
   const params = useParams<{ id: string; bucketId: string }>();
   const userId = String(params.id);
   const bucketId = String(params.bucketId);
   const path = useSearchParams().get("path") ?? "";
+  const router = useRouter();
   const queryClient = useQueryClient();
+  const mobile = useViewport() === "mobile";
 
   const base = `/admin/users/${userId}/buckets/${bucketId}`;
   const levelQuery = (folderPath: string) => ({
     queryKey: ["admin", "storage", userId, bucketId, folderPath],
-    queryFn: () =>
-      adminFetch<Level>(
-        `${base}/storage?path=${encodeURIComponent(folderPath)}`,
-      ),
+    queryFn: () => adminFetch<Level>(`${base}/storage?path=${encodeURIComponent(folderPath)}`),
   });
   const { data, error, isFetching, dataUpdatedAt } = useQuery({
     ...levelQuery(path),
     // Stepping into a folder keeps the current one on screen, marked as
-    // refreshing, rather than blanking the grid between levels.
+    // refreshing, rather than blanking the list between levels.
     placeholderData: keepPreviousData,
   });
 
-  // The fiche that linked here is already cached; it names the bucket and
-  // the account.
-  const { data: account } = useQuery(
-    orpc.admin.get.queryOptions({ input: { userId } }),
-  );
-  const bucketName =
-    account?.buckets.find((bucket) => bucket.id === bucketId)?.name ?? bucketId;
+  // The fiche that linked here is already cached; it names the bucket.
+  const { data: account } = useQuery(orpc.admin.get.queryOptions({ input: { userId } }));
+  const bucketName = account?.buckets.find((bucket) => bucket.id === bucketId)?.name ?? bucketId;
+  useDocumentTitle(bucketName);
 
   const levelHref = (folderPath: string) =>
-    `/users/${userId}/buckets/${bucketId}${
-      folderPath ? `?path=${encodeURIComponent(folderPath)}` : ""
-    }`;
+    `/users/${userId}/buckets/${bucketId}${folderPath ? `?path=${encodeURIComponent(folderPath)}` : ""}`;
   const fileUrl = (filePath: string, thumb = false) =>
     adminUrl(`${base}/file/${encodePath(filePath)}${thumb ? "?thumb=1" : ""}`);
+  // Pointing at a folder is a good enough guess that it is about to be opened.
+  const warm = (folderPath: string) => void queryClient.prefetchQuery(levelQuery(folderPath));
 
   const remove = async (filePath: string) => {
     // The same takedown the Takedown page performs, by "{bucketId}/{path}"
-    // reference - original, cached variants and the storage credit included.
+    // reference: original, cached variants and the storage credit included.
     await adminFetch("/admin/asset", {
       method: "DELETE",
       body: JSON.stringify({ ref: `${bucketId}/${filePath}` }),
     });
     toast.success("Asset removed");
-    queryClient.invalidateQueries({
-      queryKey: ["admin", "storage", userId, bucketId],
-    });
+    queryClient.invalidateQueries({ queryKey: ["admin", "storage", userId, bucketId] });
   };
 
-  const segments = path ? path.split("/") : [];
+  const crumbs = path ? path.split("/") : [];
+  const rows: Row[] = data
+    ? [
+        ...data.folders.map((f) => ({ kind: "folder" as const, ...f })),
+        ...data.files.map((f) => ({ kind: "file" as const, ...f })),
+      ]
+    : [];
 
-  return (
-    <div className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate font-semibold text-lg">{bucketName}</h1>
-          <p className="text-muted-foreground text-sm">
-            <Link
-              href={`/users/${userId}`}
-              className="underline underline-offset-4 hover:text-foreground"
-            >
-              {account?.user.email ?? userId}
-            </Link>
-          </p>
-        </div>
-        <Freshness isFetching={isFetching} updatedAt={dataUpdatedAt} />
-      </header>
+  const open = (r: Row) =>
+    r.kind === "folder" ? router.push(levelHref(r.path)) : window.open(fileUrl(r.path), "_blank", "noreferrer");
 
-      <nav
-        aria-label="Folder"
-        className="flex flex-wrap items-center gap-1 text-sm"
-      >
-        <Crumb href={levelHref("")} current={!path}>
-          {bucketName}
-        </Crumb>
-        {segments.map((segment, index) => {
-          const folderPath = segments.slice(0, index + 1).join("/");
-          return (
-            <Fragment key={folderPath}>
-              <span aria-hidden className="text-muted-foreground">
-                /
-              </span>
-              <Crumb
-                href={levelHref(folderPath)}
-                current={index === segments.length - 1}
-              >
-                {segment}
-              </Crumb>
-            </Fragment>
-          );
-        })}
-      </nav>
-
-      {!data ? (
-        <NoData error={error} rows={6} />
-      ) : data.folders.length === 0 && data.files.length === 0 ? (
-        <Empty>Empty folder.</Empty>
-      ) : (
-        <>
-          {data.folders.length > 0 ? (
-            <ul className="flex flex-wrap gap-2">
-              {data.folders.map((folder) => (
-                <li key={folder.path}>
-                  <Link
-                    href={levelHref(folder.path)}
-                    // Pointing at a folder is a good enough guess that it is
-                    // about to be opened - same warm-up the user list does.
-                    onMouseEnter={() =>
-                      queryClient.prefetchQuery(levelQuery(folder.path))
-                    }
-                    onFocus={() =>
-                      queryClient.prefetchQuery(levelQuery(folder.path))
-                    }
-                    className="flex items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm hover:bg-muted"
-                  >
-                    <span aria-hidden>📁</span>
-                    {folder.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-
-          {data.files.length > 0 ? (
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3">
-              {data.files.map((file) => (
-                <li
-                  key={file.path}
-                  className="flex flex-col overflow-hidden rounded-md border bg-card"
-                >
-                  {/* Opens the original in a new tab - full size, whatever
-                      the thumbnail hid. */}
-                  <a
-                    href={fileUrl(file.path)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex aspect-square items-center justify-center overflow-hidden bg-muted"
-                  >
-                    <Preview
-                      name={file.name}
-                      thumb={fileUrl(file.path, true)}
-                      original={fileUrl(file.path)}
-                    />
-                  </a>
-                  <div className="flex flex-col gap-1 p-2 text-xs">
-                    <span className="truncate font-medium" title={file.name}>
-                      {file.name}
-                    </span>
-                    <span className="truncate text-muted-foreground tabular-nums">
-                      {formatBytes(file.size)}
-                      {file.mtime ? ` · ${formatDate(file.mtime)}` : ""}
-                    </span>
-                    <div className="mt-1">
-                      <ConfirmAction
-                        label="Delete"
-                        triggerVariant="destructive"
-                        destructive
-                        confirmWith={file.name}
-                        title="Remove this asset?"
-                        description={`Deletes ${file.name} from this bucket. There is no undo.`}
-                        consequences={[
-                          "The original file, so nothing can regenerate a derivative from it.",
-                          "Every cached transform of it, whatever size or format was requested.",
-                          "The freed storage is credited back to the account.",
-                        ]}
-                        confirmLabel="Delete asset"
-                        onConfirm={() => remove(file.path)}
-                      />
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </>
-      )}
-    </div>
-  );
-}
-
-function Crumb({
-  href,
-  current,
-  children,
-}: {
-  href: string;
-  current: boolean;
-  children: string;
-}) {
-  return (
-    <Link
-      href={href}
-      aria-current={current ? "page" : undefined}
-      className={cn(
-        "max-w-[12rem] truncate rounded px-1 hover:bg-muted",
-        current ? "font-medium" : "text-muted-foreground",
-      )}
-    >
-      {children}
-    </Link>
-  );
-}
-
-/**
- * Images ask for the dashboard thumbnail (the server falls back to the
- * original when the customer's browser never generated one). Videos draw
- * their first frame straight off the original: a ranged metadata fetch, and
- * the only preview that is guaranteed to exist.
- *
- * ponytail: a folder of a thousand videos is a thousand ranged requests on
- * open. Serve the cached video thumbnail from the list route if that ever
- * hurts.
- */
-function Preview({
-  name,
-  thumb,
-  original,
-}: {
-  name: string;
-  thumb: string;
-  original: string;
-}) {
-  if (IMAGE.test(name))
-    return (
-      // next/image would fetch this through Next's optimizer, which has no
-      // session cookie for the admin route. The server-side thumbnail is
-      // already the optimisation.
-      // biome-ignore lint/performance/noImgElement: cookie-gated source
-      <img
-        src={thumb}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        className="size-full object-cover"
-      />
+  const lead = (r: Row, lg?: boolean) =>
+    r.kind === "folder" ? (
+      <span className={cx("ficon as-fold", lg && "lg")}>
+        <I n="folder" />
+      </span>
+    ) : (
+      <span className={cx("thumb as-tw", lg && "lg")}>
+        {VIDEO.test(r.name) ? (
+          // The first frame off the original: the only video preview sure to exist.
+          <video src={fileUrl(r.path)} preload="metadata" muted playsInline className="as-img in" />
+        ) : (
+          <Thumb src={IMAGE.test(r.name) ? fileUrl(r.path, true) : ""} type={IMAGE.test(r.name) ? "image" : "file"} />
+        )}
+      </span>
     );
-  if (VIDEO.test(name))
-    return (
-      <video
-        src={original}
-        preload="metadata"
-        muted
-        playsInline
-        className="size-full object-cover"
+
+  const del = (r: Row & { kind: "file" }) => (
+    // biome-ignore lint/a11y/noStaticElementInteractions: stops the row's click
+    <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+      <ConfirmAction
+        label={`Delete ${r.name}`}
+        trigger="ic ghost sm"
+        icon="trash"
+        destructive
+        confirmWith={r.name}
+        title="Remove this asset?"
+        description={`Deletes ${r.name} from this bucket. There is no undo.`}
+        consequences={[
+          "The original file, so nothing can regenerate a derivative from it.",
+          "Every cached transform of it, whatever size or format was requested.",
+          "The freed storage is credited back to the account.",
+        ]}
+        confirmLabel="Delete asset"
+        onConfirm={() => remove(r.path)}
       />
-    );
-  return (
-    <span className="font-medium text-muted-foreground text-xs uppercase">
-      {name.split(".").pop()}
     </span>
+  );
+
+  const rowProps = (r: Row) => ({
+    role: "button" as const,
+    tabIndex: 0,
+    "aria-label": r.kind === "folder" ? `Folder ${r.name}` : r.name,
+    onClick: () => open(r),
+    onKeyDown: (e: React.KeyboardEvent) => e.key === "Enter" && e.target === e.currentTarget && open(r),
+    onMouseEnter: r.kind === "folder" ? () => warm(r.path) : undefined,
+    onFocus: r.kind === "folder" ? () => warm(r.path) : undefined,
+  });
+
+  const cols = "minmax(0,1fr) 104px 72px 116px 22px";
+  let body: React.ReactNode;
+  if (!data) body = <NoData error={error} rows={6} />;
+  else if (!rows.length)
+    body = (
+      <div className="tray nohead">
+        <div className="tb">
+          <div className="as-empty">
+            <span className="as-emark">
+              <I n="folder" />
+            </span>
+            <b>This folder is empty</b>
+          </div>
+        </div>
+      </div>
+    );
+  else if (mobile)
+    body = (
+      <div className="tray nohead mlist">
+        <div className="tb">
+          {rows.map((r) => (
+            <div key={r.path} className="tr click mrow" {...rowProps(r)}>
+              {lead(r, true)}
+              <span className="two">
+                {r.kind === "folder" ? <span className="trunc">{r.name}</span> : <FileName name={r.name} />}
+                <span className="f trunc num">
+                  {r.kind === "folder" ? "Folder" : [fmtSize(r.size), fmtDate(r.mtime)].filter(Boolean).join(" · ")}
+                </span>
+              </span>
+              {r.kind === "file" && del(r)}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  else
+    body = (
+      <div className="tray alist lv3">
+        <div className="th" style={{ gridTemplateColumns: cols }}>
+          <span>Name</span>
+          <span>Type</span>
+          <span>Size</span>
+          <span>Uploaded</span>
+          <span />
+        </div>
+        <div className="tb">
+          {rows.map((r) => (
+            <div key={r.path} className="tr click" style={{ gridTemplateColumns: cols }} {...rowProps(r)}>
+              <span className="as-cell">
+                {lead(r)}
+                {r.kind === "folder" ? <span className="trunc">{r.name}</span> : <FileName name={r.name} />}
+              </span>
+              <span className="as-cell">
+                <span className="mono f trunc">{r.kind === "folder" ? "Folder" : mimeOf(r.name)}</span>
+              </span>
+              <span className="as-cell">
+                <span className="q num">{r.kind === "file" ? fmtSize(r.size) : ""}</span>
+              </span>
+              <span className="as-cell">
+                <span className="q num trunc">{r.kind === "file" ? fmtDate(r.mtime) : ""}</span>
+              </span>
+              <span className="as-cell">{r.kind === "file" && del(r)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+
+  return (
+    <div className="page">
+      {/* The web Assets header: the bucket, then each folder, as a breadcrumb title. */}
+      <div className="ph">
+        <h1 style={{ minWidth: 0 }}>
+          <I n="db" />
+          {crumbs.length ? (
+            <Link href={levelHref("")} className="q as-crumb" onMouseEnter={() => warm("")}>
+              {bucketName}
+            </Link>
+          ) : (
+            bucketName
+          )}
+          {crumbs.map((c, i) => {
+            const p = crumbs.slice(0, i + 1).join("/");
+            return (
+              <span key={p} style={{ display: "contents" }}>
+                <span className="f" style={{ display: "inline-flex" }}>
+                  <I n="right" s="s" />
+                </span>
+                {i === crumbs.length - 1 ? (
+                  <span className="trunc" aria-current="page">
+                    {c}
+                  </span>
+                ) : (
+                  <Link href={levelHref(p)} className="q as-crumb trunc" onMouseEnter={() => warm(p)}>
+                    {c}
+                  </Link>
+                )}
+              </span>
+            );
+          })}
+        </h1>
+        <div className="acts">
+          <Freshness isFetching={isFetching} updatedAt={dataUpdatedAt} />
+        </div>
+      </div>
+      {body}
+    </div>
   );
 }
 

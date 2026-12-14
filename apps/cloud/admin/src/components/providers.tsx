@@ -1,29 +1,40 @@
 "use client";
 
+import { type DashboardAdapter, DashboardProvider } from "@openinary/dashboard";
+import { DOCS_SITE_URL } from "@openinary/site";
+import { Toaster } from "@openinary/ui";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
-import { ThemeProvider, useTheme } from "next-themes";
-import { Toaster } from "sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import Link from "next/link";
+import { notFound, usePathname, useRouter } from "next/navigation";
+import { ThemeProvider } from "next-themes";
 import { CACHE_MAX_AGE, persister, queryClient } from "@/utils/orpc";
 
-// sonner draws its own surface rather than using our tokens, so it has to be
-// told which theme is live - and only from inside the ThemeProvider.
-function ThemedToaster() {
-  const { resolvedTheme } = useTheme();
-  return (
-    <Toaster
-      richColors
-      position="bottom-right"
-      theme={resolvedTheme === "dark" ? "dark" : "light"}
-    />
-  );
-}
+/**
+ * The shell and its parts come from @openinary/dashboard, which asks the app
+ * for its router and a few product hooks. The panel only draws the shell, so
+ * the product hooks answer "nothing here": no screen that reads them is used.
+ */
+const adapter: DashboardAdapter = {
+  Link,
+  useRouter,
+  usePathname,
+  useSearchParam: () => [null, () => {}],
+  notFound,
+  useWorkspaceName: () => "Admin",
+  storageNoun: "bucket",
+  docsUrl: DOCS_SITE_URL,
+  useHasApiKey: () => undefined,
+  useCanManageApiKeys: () => false,
+  useOnboardingSignals: () => ({ hasUploaded: undefined, hasDelivered: undefined }),
+  useAiPrompt: () => null,
+  aiPromptSample: "",
+};
 
 export default function Providers({ children }: { children: React.ReactNode }) {
   return (
     // Same settings as the customer app (apps/cloud/web/src/components/providers.tsx):
     // the .dark class carries the palette, and the OS preference decides until
-    // the header's toggle is used.
+    // the account menu's Theme is used.
     <ThemeProvider
       attribute="class"
       defaultTheme="system"
@@ -41,10 +52,8 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         // a procedure's answer gains a field a page relies on.
         persistOptions={{ persister, maxAge: CACHE_MAX_AGE, buster: "2" }}
       >
-        {/* The sidebar's collapsed labels are Tooltips, and this style's
-            SidebarProvider no longer supplies the provider itself. */}
-        <TooltipProvider>{children}</TooltipProvider>
-        <ThemedToaster />
+        <DashboardProvider adapter={adapter}>{children}</DashboardProvider>
+        <Toaster />
       </PersistQueryClientProvider>
     </ThemeProvider>
   );
