@@ -3,7 +3,7 @@
 import { BucketsScreen, providerById, type WsBucket } from "@openinary/dashboard";
 import { invalidateStorage } from "@openinary/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/nav";
 
 import { Logo } from "@/components/logo";
 import { useUpgrade } from "@/components/settings/upgrade";

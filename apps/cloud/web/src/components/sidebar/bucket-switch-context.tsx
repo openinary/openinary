@@ -2,7 +2,7 @@
 
 import { invalidateStorage, useHideThumbnails } from "@openinary/ui";
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/nav";
 import { createContext, useContext, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 

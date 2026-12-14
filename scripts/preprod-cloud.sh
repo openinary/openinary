@@ -159,8 +159,8 @@ deploy() {
     NEXT_PUBLIC_ADMIN_URL=https://preprod-admin.openinary.dev \
     NEXT_PUBLIC_TURNSTILE_SITE_KEY= \
     NEXT_PUBLIC_COSSISTANT_API_KEY= \
-      command npx --no opennextjs-cloudflare build &&
-    command npx --no opennextjs-cloudflare deploy --env preprod)
+      command npx --no vite build &&
+    wrangler . deploy --env preprod)
   echo "== Admin -> openinary-admin-preprod"
   (cd "$ADMIN" &&
     NEXT_PUBLIC_SERVER_URL=https://preprod-cdn.openinary.dev \

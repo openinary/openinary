@@ -5,7 +5,7 @@
 @import "@openinary/dashboard/v31-lots.css";
 /* Tailwind v4 build of the Cossistant widget - it ships no styles of its own
    and inherits the shadcn tokens the theme defines. */
-@import "@cossistant/next/support.css";
+@import "@cossistant/react/support.css";
 
 /* The package's source, not its dist: the dev server does not rescan dist
    when the package is rebuilt, so new classes silently went missing until the
@@ -14,6 +14,13 @@
 @source "../../../../packages/dashboard/src";
 
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* The theme's font tokens read these (next/font used to set them):
+   @fontsource imports in main.tsx ship the faces. */
+:root {
+  --font-inter: "Inter Variable";
+  --font-geist-mono: "Geist Mono";
+}
 
 html,
 body {

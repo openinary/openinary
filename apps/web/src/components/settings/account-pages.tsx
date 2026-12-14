@@ -23,7 +23,7 @@ import {
 } from "@openinary/dashboard";
 import { useOpeninary } from "@openinary/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/nav";
 import { useState } from "react";
 import { ownerIdOf, type Role } from "shared/permissions";
 

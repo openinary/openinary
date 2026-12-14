@@ -94,7 +94,7 @@ const truthy = (v: unknown) => v === true || v === "true" || v === 1 || v === "1
 /**
  * The URL the IdP sends people back to: always the public one. Better Auth
  * builds it from `baseURL`, which is BETTER_AUTH_INTERNAL_URL when set (the
- * full image's http://127.0.0.1:3001), and the IdP would refuse that with
+ * full image's http://127.0.0.1:3002), and the IdP would refuse that with
  * redirect_uri_mismatch. Undefined without BETTER_AUTH_URL: baseURL is then
  * the public URL anyway.
  */

@@ -1,7 +1,7 @@
 "use client";
 
 import { Palette, Shell } from "@openinary/dashboard";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter } from "@/lib/nav";
 import { Suspense, useEffect } from "react";
 
 import { AppSidebar, AppTopBar, UPLOADER_HREF, useSettingsGroups } from "@/components/sidebar/app-sidebar";
@@ -27,8 +27,7 @@ function Frame({ children }: { children: React.ReactNode }) {
   const { data: session, isPending } = useSession();
   const groups = useSettingsGroups();
 
-  // The middleware turns away requests without a session cookie; this
-  // catches one that is there but no longer valid.
+  // No session, or one that is no longer valid: the sign-in page.
   useEffect(() => {
     if (!isPending && !session?.user) router.push("/login");
   }, [session, isPending, router]);

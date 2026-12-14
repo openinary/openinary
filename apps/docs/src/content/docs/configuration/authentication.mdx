@@ -128,7 +128,7 @@ services:
       - AUTH_SSO_ALLOW_SIGNUP=${AUTH_SSO_ALLOW_SIGNUP:-}
 ```
 
-In the `full` image, both the dashboard (which serves `/api/auth`, sign-in and the callbacks) and the API (which checks roles on every request) receive the container's environment, so set each variable once. Running from source, put the same `AUTH_*` values in both `apps/web/.env` and `apps/api/.env`. In development the redirect URI is the web app's: `http://localhost:3001/api/auth/callback/<id>`. On Coolify, Dokploy, Railway and similar platforms, add the variables in the platform's environment settings.
+The API serves `/api/auth` (sign-in and the callbacks) and checks roles on every request: set each variable once in its environment. Running from source, put the `AUTH_*` values in `apps/api/.env`. In development the redirect URI is the API's: `http://localhost:3000/api/auth/callback/<id>`. On Coolify, Dokploy, Railway and similar platforms, add the variables in the platform's environment settings.
 
 ## Limit sign-in to your domains
 
@@ -329,7 +329,7 @@ To bring your team in, either invite them from **Settings → Members** or confi
 
 ## For the agent
 
-- Redirect URI to register at the provider: `${BETTER_AUTH_URL}/api/auth/callback/<id>`. In development: `http://localhost:3001/api/auth/callback/<id>`.
+- Redirect URI to register at the provider: `${BETTER_AUTH_URL}/api/auth/callback/<id>`. In development: `http://localhost:3000/api/auth/callback/<id>`.
 - After a change, check the startup log: `docker compose logs openinary | grep -A8 "Better Auth configuration"` prints the sign-in methods, allowed domains, default role and public URL.
 - `docker compose config` shows which variables reach the container. With the repository's compose file only the ids `google` and `sso` are forwarded, and the advanced options need a `docker-compose.override.yml`. A `create-openinary` project loads the whole `.env`.
 - Booleans accept `true`/`false`, `1`/`0`, `yes`/`no`, `on`/`off`.

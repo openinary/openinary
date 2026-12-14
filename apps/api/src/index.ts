@@ -10,6 +10,7 @@ import health from "./routes/health";
 import buckets from "./routes/buckets";
 import invitations from "./routes/invitations";
 import logDestinations from "./routes/log-destinations";
+import dashboard from "./routes/dashboard";
 import {
   apiKeyAuth,
   type AuthVariables,
@@ -86,6 +87,10 @@ app.route("/api-keys", apiKeys);
 app.route("/buckets", buckets);
 app.route("/invitations", invitations);
 app.route("/log-destinations", logDestinations);
+
+// Better Auth, first-run setup and the version check the dashboard calls.
+app.use("/check-setup", publicRateLimit);
+app.route("/", dashboard);
 
 // Routes about the instance rather than one bucket's media.
 const INSTANCE_ROUTE = /^\/(health|activity|onboarding|api-keys|buckets|invitations|log-destinations)(\/|$)/;

@@ -1,0 +1,16 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@openinary/dashboard/theme.css";
+@import "@openinary/dashboard/v31.css";
+@import "@openinary/dashboard/v31-lots.css";
+
+@source "../../../../packages/ui/src";
+@source "../../../../packages/dashboard/src";
+
+@custom-variant dark (&:is(.dark *));
+
+/* The theme's font tokens read these: @fontsource imports in main.tsx ship the faces. */
+:root {
+  --font-inter: "Inter Variable";
+  --font-geist-mono: "Geist Mono";
+}

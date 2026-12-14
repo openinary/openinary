@@ -3,7 +3,7 @@
 import { I } from "@openinary/dashboard";
 import { UPGRADE_PLAN } from "@openinary/plans";
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
+import { Link } from "@/lib/nav";
 
 import { useAccount } from "@/hooks/use-account";
 import { isMeteredPlan } from "@/lib/usage";

@@ -6,7 +6,7 @@ import {
   SupportProvider,
   useSupportConfig,
   useVisitor,
-} from "@cossistant/next";
+} from "@cossistant/react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 

@@ -11,7 +11,7 @@ import {
 } from "@openinary/dashboard";
 import { useOpeninary } from "@openinary/ui";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/nav";
 import { can } from "shared/permissions";
 
 import { useActiveBucket } from "@/components/active-bucket";

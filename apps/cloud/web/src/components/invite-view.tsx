@@ -3,7 +3,7 @@
 import { AuBig, AuBtn, AuHead, AuLink, AuSplit, AuWs } from "@openinary/dashboard";
 import { SITE_URL } from "@openinary/site";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/nav";
 import { useState } from "react";
 import { Skeleton } from "skullet/react";
 import { toast } from "sonner";

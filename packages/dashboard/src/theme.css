@@ -3,8 +3,7 @@
    both apps (apps/web, apps/cloud/web) after "tailwindcss", so there is one
    copy. Each app keeps its own @source and dark @custom-variant lines.
 
-   Fonts: the app's root layout sets --font-mona-sans and --font-geist-mono
-   (next/font). */
+   Fonts: each app's index.css sets --font-inter and --font-geist-mono. */
 
 @theme inline {
   --font-sans:
