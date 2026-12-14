@@ -17,20 +17,31 @@ const nextConfig: NextConfig = {
   // PostHog reverse proxy — the site's own worker proxies /ingest/* to PostHog EU
   // so ad blockers don't see posthog.com domains
   async rewrites() {
-    return [
-      {
-        source: "/ingest/static/:path*",
-        destination: "https://eu-assets.i.posthog.com/static/:path*",
-      },
-      {
-        source: "/ingest/array/:path*",
-        destination: "https://eu-assets.i.posthog.com/array/:path*",
-      },
-      {
-        source: "/ingest/:path*",
-        destination: "https://eu.i.posthog.com/:path*",
-      },
-    ];
+    return {
+      // Before the pages, or "/" itself would answer first. Winkfold's link
+      // can't change, so their visitors get their landing on the same URL.
+      beforeFiles: [
+        {
+          source: "/",
+          has: [{ type: "query", key: "utm_source", value: "winkfold" }],
+          destination: "/lp/winkfold",
+        },
+      ],
+      afterFiles: [
+        {
+          source: "/ingest/static/:path*",
+          destination: "https://eu-assets.i.posthog.com/static/:path*",
+        },
+        {
+          source: "/ingest/array/:path*",
+          destination: "https://eu-assets.i.posthog.com/array/:path*",
+        },
+        {
+          source: "/ingest/:path*",
+          destination: "https://eu.i.posthog.com/:path*",
+        },
+      ],
+    };
   },
   // public/_headers only reaches static assets; Worker-rendered HTML gets these.
   // ponytail: no Content-Security-Policy, Next's inline scripts would need nonces.
