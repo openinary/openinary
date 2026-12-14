@@ -162,11 +162,12 @@ deploy() {
       command npx --no vite build &&
     wrangler . deploy --env preprod)
   echo "== Admin -> openinary-admin-preprod"
+  # The SPA bakes these in; the gate (worker.ts) reads env.preprod.vars.
   (cd "$ADMIN" &&
     NEXT_PUBLIC_SERVER_URL=https://preprod-cdn.openinary.dev \
     NEXT_PUBLIC_APP_URL=https://preprod-app.openinary.dev \
-      command npx --no opennextjs-cloudflare build &&
-    command npx --no opennextjs-cloudflare deploy --env preprod)
+      command npx --no vite build &&
+    wrangler . deploy --env preprod)
   echo "Preprod: https://preprod-app.openinary.dev (admin: https://preprod-admin.openinary.dev)"
 }
 

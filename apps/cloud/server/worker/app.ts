@@ -141,7 +141,7 @@ app.use(
  */
 async function requireAdmin(c: Ctx, next: Next) {
   const session = await auth.api.getSession({ headers: c.req.raw.headers });
-  // 401 and 403 are told apart on purpose: the admin panel's middleware sends
+  // 401 and 403 are told apart on purpose: the admin panel's gate (worker.ts) sends
   // the first to the dashboard to sign in and hard-refuses the second, so a
   // customer who wanders onto the admin host is never bounced through a
   // sign-in flow that could not possibly help them.

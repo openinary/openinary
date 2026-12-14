@@ -1,44 +1,26 @@
 "use client";
 
-import type * as React from "react";
+import { Btn, I, Modal } from "@openinary/dashboard";
 import { useId, useState } from "react";
 import { toast } from "sonner";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-
-type ButtonVariant = React.ComponentProps<typeof Button>["variant"];
 
 /**
  * Every action in this panel goes through here. Nothing happens on a single
  * click: the dialog first spells out what the action will actually do, because
  * the interesting part is rarely what the button says. "Ban" does not stop the
  * CDN. "Change plan" collects no money. "Suspend" turns three unrelated
- * switches. Reading three lines is cheaper than discovering that on a live
- * account.
+ * switches.
  *
- * `confirmWith` adds retyping for the two actions with no undo. A dialog with
- * an OK button is one misplaced click; naming the thing being destroyed is a
- * deliberate act.
+ * `confirmWith` adds retyping for the actions with no undo: naming the thing
+ * being destroyed is a deliberate act, an OK button is one misplaced click.
  *
- * `field` replaces the window.prompt this started out using - a ban reason and
- * a plan id are part of the decision being confirmed, so they belong in front
- * of the person confirming it, not in a modal that appears before it.
+ * `field` puts a ban reason or a plan id in front of the person confirming,
+ * since it is part of the decision.
  */
 export function ConfirmAction({
   label,
-  triggerVariant = "outline",
+  trigger = "",
+  icon,
   disabled,
   title,
   description,
@@ -50,12 +32,14 @@ export function ConfirmAction({
   onConfirm,
 }: {
   label: string;
-  triggerVariant?: ButtonVariant;
+  /** The trigger's Btn variant: "", "pri", "sm", "danger" … */
+  trigger?: string;
+  icon?: string;
   disabled?: boolean;
   title: string;
   /** One sentence on what this is. */
   description: string;
-  /** What it will actually cause - one line each, plainly. */
+  /** What it will actually cause, one line each, plainly. */
   consequences: string[];
   confirmLabel: string;
   destructive?: boolean;
@@ -70,117 +54,133 @@ export function ConfirmAction({
     /** Renders a select instead of free text. */
     options?: { value: string; label: string }[];
   };
-  onConfirm: (value: string) => void | Promise<void>;
+  onConfirm: (value: string) => unknown;
 }) {
   const fieldId = useId();
   const confirmId = useId();
   const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [typed, setTyped] = useState("");
   const [value, setValue] = useState(field?.defaultValue ?? "");
 
-  const ready =
-    (!confirmWith || typed === confirmWith) &&
-    (!field?.required || value.trim().length > 0);
+  const ready = (!confirmWith || typed === confirmWith) && (!field?.required || value.trim().length > 0);
+
+  // Reset on close so reopening never inherits a half-typed confirmation,
+  // especially the retyped name, which would arrive already satisfied.
+  const setOpenAndReset = (next: boolean) => {
+    setOpen(next);
+    if (!next) {
+      setTyped("");
+      setValue(field?.defaultValue ?? "");
+    }
+  };
+
+  const confirm = async () => {
+    if (!ready) return;
+    setBusy(true);
+    try {
+      await onConfirm(value);
+      setOpenAndReset(false);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Request failed");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
-    <AlertDialog
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        // Reset on close so reopening never inherits a half-typed confirmation
-        // from the last time - especially the retyped name, which would
-        // otherwise arrive already satisfied.
-        if (!next) {
-          setTyped("");
-          setValue(field?.defaultValue ?? "");
-        }
-      }}
-    >
-      <AlertDialogTrigger asChild>
-        <Button variant={triggerVariant} size="sm" disabled={disabled}>
+    <>
+      {/* An "ic" trigger is the icon alone (a row's action); the label names it. */}
+      {/\bic\b/.test(trigger) ? (
+        <Btn v={trigger} disabled={disabled} title={label} aria-label={label} onClick={() => setOpen(true)}>
+          {icon && <I n={icon} s="s" />}
+        </Btn>
+      ) : (
+        <Btn v={trigger} icon={icon} disabled={disabled} onClick={() => setOpen(true)}>
           {label}
-        </Button>
-      </AlertDialogTrigger>
+        </Btn>
+      )}
+      <Modal
+        open={open}
+        onOpenChange={setOpenAndReset}
+        width={460}
+        icon={
+          destructive ? (
+            <span className="okmark" style={{ background: "var(--red-bg)", color: "var(--red)" }}>
+              <I n="trash" s="s" />
+            </span>
+          ) : undefined
+        }
+        title={title}
+        desc={description}
+        foot={
+          <>
+            <Btn onClick={() => setOpenAndReset(false)}>Cancel</Btn>
+            <Btn
+              v={destructive ? "ws-danger-solid" : "pri"}
+              loading={busy}
+              disabled={!ready}
+              onClick={() => void confirm()}
+            >
+              {confirmLabel}
+            </Btn>
+          </>
+        }
+      >
+        <form
+          style={{ display: "flex", flexDirection: "column", gap: 14 }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void confirm();
+          }}
+        >
+          <ul className="q" style={{ margin: 0, paddingLeft: 18, listStyle: "disc", display: "flex", flexDirection: "column", gap: 6, fontSize: 12.5 }}>
+            {consequences.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
 
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
-        </AlertDialogHeader>
+          {field && (
+            <div>
+              <label className="lbl" htmlFor={fieldId}>
+                {field.label}
+              </label>
+              {field.options ? (
+                <select id={fieldId} className="input" value={value} onChange={(e) => setValue(e.target.value)}>
+                  {field.options.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  id={fieldId}
+                  className="input"
+                  value={value}
+                  placeholder={field.placeholder}
+                  onChange={(e) => setValue(e.target.value)}
+                />
+              )}
+            </div>
+          )}
 
-        <ul className="flex flex-col gap-1.5 text-sm">
-          {consequences.map((line) => (
-            <li key={line} className="flex gap-2">
-              <span aria-hidden className="text-muted-foreground">
-                —
-              </span>
-              <span>{line}</span>
-            </li>
-          ))}
-        </ul>
-
-        {field ? (
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor={fieldId} className="text-muted-foreground">
-              {field.label}
-            </Label>
-            {field.options ? (
-              <select
-                id={fieldId}
-                value={value}
-                onChange={(event) => setValue(event.target.value)}
-                className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              >
-                {field.options.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <Input
-                id={fieldId}
-                value={value}
-                placeholder={field.placeholder}
-                onChange={(event) => setValue(event.target.value)}
+          {confirmWith && (
+            <div>
+              <label className="lbl" htmlFor={confirmId}>
+                Type <span className="mono">{confirmWith}</span> to confirm.
+              </label>
+              <input
+                id={confirmId}
+                className="input mono"
+                autoComplete="off"
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
               />
-            )}
-          </div>
-        ) : null}
-
-        {confirmWith ? (
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor={confirmId} className="text-muted-foreground">
-              Type <span className="font-medium font-mono">{confirmWith}</span>{" "}
-              to confirm.
-            </Label>
-            <Input
-              id={confirmId}
-              value={typed}
-              onChange={(event) => setTyped(event.target.value)}
-            />
-          </div>
-        ) : null}
-
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            variant={destructive ? "destructive" : "default"}
-            disabled={!ready}
-            onClick={async () => {
-              try {
-                await onConfirm(value);
-              } catch (error) {
-                toast.error(
-                  error instanceof Error ? error.message : "Request failed",
-                );
-              }
-            }}
-          >
-            {confirmLabel}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+            </div>
+          )}
+        </form>
+      </Modal>
+    </>
   );
 }
