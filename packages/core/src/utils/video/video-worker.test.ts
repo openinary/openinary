@@ -1,6 +1,7 @@
 import { once } from "node:events";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { VideoWorker } from "./video-worker";
@@ -60,11 +61,11 @@ function workerWith(store: VideoJobStore, maxConcurrent: number) {
   const running = new Map<string, () => void>();
   let peak = 0;
   const transcode = (sourcePath: string) =>
-    new Promise<Buffer>((resolve) => {
+    new Promise<{ filePath: string; cleanup: () => Promise<void> }>((resolve) => {
       const id = sourcePath.split("/").pop()!.replace(/\.mp4$/, "");
       running.set(id, () => {
         running.delete(id);
-        resolve(Buffer.from("video"));
+        resolve({ filePath: sourcePath, cleanup: async () => {} });
       });
       peak = Math.max(peak, running.size);
     });
@@ -176,4 +177,42 @@ test("releaseInFlight hands only this worker's running jobs back to pending", as
   updates.length = 0;
   assert.equal(await worker.releaseInFlight(), 1);
   assert.deepEqual(updates, [["job-1", "pending"]]);
+});
+
+test("an encode goes from its file to the cache and the bucket, never through a buffer, and is then removed", async () => {
+  const { store, updates } = fakeStore(1, 0);
+  const dir = await mkdtemp(join(tmpdir(), "worker-encode-"));
+  const encodedPath = join(dir, "encoded.mp4");
+  await writeFile(encodedPath, "encoded video");
+  let cleaned = false;
+  const uploads: { path: string; body: string; contentType: string }[] = [];
+  const storage = {
+    downloadOriginal: async () => Buffer.from("source"),
+    upload: async () => assert.fail("uploaded a buffer"),
+    uploadFile: async (path: string, _params: object, filePath: string, contentType: string) => {
+      uploads.push({ path, body: await readFile(filePath, "utf8"), contentType });
+      return "";
+    },
+  };
+  const worker = new VideoWorker(
+    storage as never,
+    store,
+    paths,
+    detectVideoSettings({ maxConcurrent: 1, pollIntervalMs: 60_000 }),
+    async () => ({
+      filePath: encodedPath,
+      cleanup: async () => {
+        cleaned = true;
+      },
+    }),
+  );
+  const completed = once(worker, "job:completed");
+  await worker.fillAvailableSlots();
+  await completed;
+  await settle();
+
+  assert.deepEqual(uploads, [{ path: "job-0.mp4", body: "encoded video", contentType: "video/mp4" }]);
+  assert.equal(await readFile(join(paths.cache, "worker-test-job-0"), "utf8"), "encoded video");
+  assert.ok(cleaned);
+  assert.deepEqual(updates.at(-1), ["job-0", "completed"]);
 });

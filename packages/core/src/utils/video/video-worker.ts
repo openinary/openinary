@@ -1,6 +1,6 @@
 import { EventEmitter } from "events";
-import { transformVideo } from "./index";
-import { saveToCache } from "../cache";
+import { transformVideoToFile } from "./index";
+import { saveFileToCache } from "../cache";
 import { stageSource, type StagedSource } from "../stage-source";
 import type { CloudStorage } from "../storage/index";
 import logger, { serializeError } from "../logger";
@@ -55,7 +55,7 @@ export class VideoWorker extends EventEmitter {
     private store: VideoJobStore,
     private paths: EnginePaths,
     private video: ReturnType<typeof detectVideoSettings>,
-    private transcode: typeof transformVideo = transformVideo,
+    private transcode: typeof transformVideoToFile = transformVideoToFile,
   ) {
     super();
     this.maxConcurrent = video.settings.maxConcurrent;
@@ -246,6 +246,7 @@ export class VideoWorker extends EventEmitter {
     this.emit("job:started", job);
 
     let source: StagedSource | undefined;
+    let encoded: Awaited<ReturnType<typeof transformVideoToFile>> | undefined;
     // The latest progress write (it never rejects), awaited before the final
     // status so a slow progress write can't land after it and flip it back.
     let progressWrite: Promise<void> = Promise.resolve();
@@ -258,7 +259,7 @@ export class VideoWorker extends EventEmitter {
       let outputSeconds: number | null = null;
       let lastPercent = 0;
       let lastWriteAt = 0;
-      const buffer = await this.transcode(source.path, params, {
+      encoded = await this.transcode(source.path, params, {
         storage: this.storage,
         paths: this.paths,
         settings: this.video.settings,
@@ -294,13 +295,13 @@ export class VideoWorker extends EventEmitter {
       });
 
       await progressWrite;
-      await saveToCache(job.cache_path, buffer);
+      await saveFileToCache(job.cache_path, encoded.filePath);
 
       if (this.storage) {
         const sourceExt = job.file_path.split(".").pop()?.toLowerCase();
         const { format } = determineOutputFormat(sourceExt, params.format);
         const contentType = contentTypeForFormat(format);
-        await this.storage.upload(job.file_path, params, buffer, contentType);
+        await this.storage.uploadFile(job.file_path, params, encoded.filePath, contentType);
       }
 
       await this.store.updateJobStatus(job.id, "completed", 100);
@@ -359,6 +360,7 @@ export class VideoWorker extends EventEmitter {
         );
       }
     } finally {
+      await encoded?.cleanup();
       await source?.cleanup();
     }
   }

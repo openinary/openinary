@@ -191,3 +191,26 @@ test("S3 stats persistence remains the default", async () => {
   await storage.persistStats(sampleStats);
   assert.deepEqual(await storage.loadPersistedStats(), sampleStats);
 });
+
+test("uploadFile streams a derivative from disk with its length", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "upload-file-"));
+  try {
+    const file = join(dir, "encoded.mp4");
+    await writeFile(file, "encoded video");
+    const puts: any[] = [];
+    const storage = storageOn(async (command) => {
+      if (kind(command) === "PutObjectCommand") puts.push(command.input);
+      return {};
+    });
+    await storage.uploadFile("clips/a.mp4", { width: 64 }, file, "video/mp4");
+    assert.equal(puts.length, 1);
+    assert.equal(puts[0].ContentLength, 13);
+    assert.equal(puts[0].ContentType, "video/mp4");
+    assert.ok(!Buffer.isBuffer(puts[0].Body), "body is a stream, not a buffer");
+    let body = "";
+    for await (const chunk of puts[0].Body) body += chunk;
+    assert.equal(body, "encoded video");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

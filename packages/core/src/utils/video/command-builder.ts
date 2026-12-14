@@ -1,5 +1,5 @@
 import ffmpeg, { FfmpegCommand, FilterSpecification } from "fluent-ffmpeg";
-import { readFile, unlink, rmdir } from "fs/promises";
+import { readFile, rm } from "fs/promises";
 import type { VideoContext, TransformFunction } from "./types";
 import type { VideoSettings } from "./config";
 import { expectedOutputSeconds } from "../../eta";
@@ -82,16 +82,26 @@ export class VideoCommandBuilder {
     return this;
   }
 
+  async execute(onProgress?: (progress: EncodeProgress) => void): Promise<Buffer> {
+    const outputPath = await this.executeToFile(onProgress);
+    try {
+      return await readFile(outputPath);
+    } finally {
+      await rm(this.context.tmpDir, { recursive: true, force: true });
+    }
+  }
+
   /**
-   * Execute the ffmpeg command and return the output buffer
-   * Handles cleanup of temporary files
+   * Execute the ffmpeg command and return the path of the encoded file, left
+   * on disk so a large output never has to be read into memory. The caller
+   * removes context.tmpDir once done with it.
    * Includes a 5-minute timeout to handle large videos (4K, 8K)
    *
    * onProgress is measured against the output's own duration rather than
    * fluent-ffmpeg's `percent`, which divides by the *input* duration and so
    * never gets past a fraction of the way on a trimmed video.
    */
-  async execute(onProgress?: (progress: EncodeProgress) => void): Promise<Buffer> {
+  async executeToFile(onProgress?: (progress: EncodeProgress) => void): Promise<string> {
     const TIMEOUT_MS = 300000; // 5 minutes (increased for 8K videos)
 
     if (this.complexFilter.length > 0) {
@@ -141,31 +151,16 @@ export class VideoCommandBuilder {
         .on("end", async () => {
           clearTimeout(timeoutId);
           try {
-            // Read the output file
-            const buffer = await readFile(this.context.outputPath);
-
-            // Cleanup: remove output file and temp directory
-            await unlink(this.context.outputPath);
-            try {
-              await rmdir(this.context.tmpDir);
-            } catch {
-              // Ignore if directory is not empty or already removed
-            }
-
-            resolve(buffer);
+            await this.cleanup();
+            resolve(this.context.outputPath);
           } catch (error) {
             reject(error);
-          } finally {
-            try {
-              this.cleanup();
-            } catch (error) {
-              reject(error);
-            }
           }
         })
         .on("error", (error) => {
           clearTimeout(timeoutId);
-          this.cleanup();
+          void this.cleanup();
+          void rm(this.context.tmpDir, { recursive: true, force: true });
           reject(new Error(`Video processing failed: ${error.message}`));
         })
         .run();

@@ -1,4 +1,4 @@
-import { mkdtemp } from "fs/promises";
+import { mkdtemp, rm } from "fs/promises";
 import { join } from "path";
 import { tmpdir } from "os";
 import { randomUUID } from "crypto";
@@ -56,31 +56,9 @@ async function convertWithSharp(
   }
 }
 
-/**
- * Transform a video with the specified parameters.
- *
- * Supports:
- * - Video transformations (resize, quality, trim)
- * - Thumbnail extraction (single frame as image)
- * - Format conversion (mp4, mov, webm, jpg, png, webp, avif, …)
- * - Auto-downscales to 720p max (unless explicit resize specified)
- * - Default compression quality of 60/100 (CRF 31), optimised for 8K
- * - Ultra-fast encoding preset with baseline profile for minimal CPU usage
- * - Audio copied without re-encoding
- * - 5-minute timeout protection (accommodates 8K videos)
- *
- * Thumbnail pipeline detail:
- *   1. ffmpeg seeks to tt_N and extracts one JPEG frame (universal support).
- *   2. If the requested format needs sharp (webp, avif, png, gif), the JPEG
- *      buffer is post-processed by sharp, this avoids relying on optional
- *      ffmpeg build flags such as libwebp.
- */
-export const transformVideo = async (
-  inputPath: string,
-  params: VideoTransformParams,
-  run: { storage: CloudStorage | null; paths: EnginePaths; settings: VideoSettings },
-  onProgress?: (progress: EncodeProgress) => void,
-): Promise<Buffer> => {
+type VideoRun = { storage: CloudStorage | null; paths: EnginePaths; settings: VideoSettings };
+
+async function prepareEncode(inputPath: string, params: VideoTransformParams, run: VideoRun) {
   const tmpDir = await mkdtemp(join(tmpdir(), "video-"));
 
   const sourceExt = inputPath.split(".").pop()?.toLowerCase();
@@ -123,18 +101,51 @@ export const transformVideo = async (
     }
 
     // Order matters: thumbnail extraction or trimming first, auto-downscale, resize, then quality
-    const builder = new VideoCommandBuilder(context, run.settings);
+    const builder = await new VideoCommandBuilder(context, run.settings).apply(
+      applyThumbnailExtraction,
+      applyTrimming,
+      applyAutoDownscale,
+      applyResize,
+      applyOverlay,
+      applyQuality,
+    );
+    return { builder, tmpDir, overlay, format, needsSharpConversion };
+  } catch (error) {
+    await overlay?.cleanup();
+    await rm(tmpDir, { recursive: true, force: true });
+    throw error;
+  }
+}
 
-    let buffer = await (
-      await builder.apply(
-        applyThumbnailExtraction,
-        applyTrimming,
-        applyAutoDownscale,
-        applyResize,
-        applyOverlay,
-        applyQuality,
-      )
-    ).execute(onProgress);
+/**
+ * Transform a video with the specified parameters.
+ *
+ * Supports:
+ * - Video transformations (resize, quality, trim)
+ * - Thumbnail extraction (single frame as image)
+ * - Format conversion (mp4, mov, webm, jpg, png, webp, avif, …)
+ * - Auto-downscales to 720p max (unless explicit resize specified)
+ * - Default compression quality of 60/100 (CRF 31), optimised for 8K
+ * - Ultra-fast encoding preset with baseline profile for minimal CPU usage
+ * - Audio copied without re-encoding
+ * - 5-minute timeout protection (accommodates 8K videos)
+ *
+ * Thumbnail pipeline detail:
+ *   1. ffmpeg seeks to tt_N and extracts one JPEG frame (universal support).
+ *   2. If the requested format needs sharp (webp, avif, png, gif), the JPEG
+ *      buffer is post-processed by sharp, this avoids relying on optional
+ *      ffmpeg build flags such as libwebp.
+ */
+export const transformVideo = async (
+  inputPath: string,
+  params: VideoTransformParams,
+  run: VideoRun,
+  onProgress?: (progress: EncodeProgress) => void,
+): Promise<Buffer> => {
+  const { builder, overlay, format, needsSharpConversion } = await prepareEncode(inputPath, params, run);
+
+  try {
+    let buffer = await builder.execute(onProgress);
 
     // Post-process with sharp if needed (e.g. JPEG → WebP/AVIF/PNG)
     if (needsSharpConversion) {
@@ -152,6 +163,22 @@ export const transformVideo = async (
     }
 
     return buffer;
+  } finally {
+    await overlay?.cleanup();
+  }
+};
+
+export const transformVideoToFile = async (
+  inputPath: string,
+  params: VideoTransformParams,
+  run: VideoRun,
+  onProgress?: (progress: EncodeProgress) => void,
+): Promise<{ filePath: string; cleanup: () => Promise<void> }> => {
+  const { builder, tmpDir, overlay } = await prepareEncode(inputPath, params, run);
+
+  try {
+    const filePath = await builder.executeToFile(onProgress);
+    return { filePath, cleanup: () => rm(tmpDir, { recursive: true, force: true }) };
   } finally {
     await overlay?.cleanup();
   }
