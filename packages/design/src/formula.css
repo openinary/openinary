@@ -1,0 +1,28 @@
+.oi-formula {
+  & math {
+    font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", math;
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+  &:not([data-block]) math {
+    /* The maths face draws smaller than Inter at the same size. */
+    font-size: 1.1em;
+  }
+  &[data-block] {
+    padding: 20px 16px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    border: 1px solid var(--oi-line);
+    border-radius: var(--oi-radius-lg);
+    background: var(--oi-card);
+    font-size: 18px;
+    line-height: 28px;
+  }
+  /* Centered while it fits; from its start, not its middle, when it scrolls. */
+  &[data-block] math {
+    display: block math;
+    width: max-content;
+    margin-inline: auto;
+  }
+}

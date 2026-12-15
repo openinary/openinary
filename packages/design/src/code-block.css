@@ -1,0 +1,284 @@
+.oi-code.oi-root {
+  --_row: 20px;
+  --_pad: 10px;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--oi-line);
+  border-radius: var(--oi-radius-md);
+  background: var(--oi-page);
+
+  /* No header: the copy button has its own column, never over the code. */
+  &[data-bare] {
+    /* One line of code stays level with the button, larger under a finger. */
+    --_pad: calc((var(--oi-size-small) + 16px - var(--_row)) / 2);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  &[data-bare] > .oi-code-actions {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: start;
+    padding: 8px 7px;
+  }
+  &[data-bare] > .oi-code-more {
+    grid-column: 1 / -1;
+  }
+}
+
+.oi-code-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 4px;
+  padding-inline-start: 12px;
+  border-bottom: 1px solid var(--oi-line);
+  background: var(--oi-sunken-soft);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.oi-code-title {
+  font-family: var(--oi-font-mono);
+  color: var(--oi-ink-soft);
+  letter-spacing: 0;
+}
+
+.oi-code-language {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--oi-ink-weak);
+
+  .oi-code-title + & {
+    margin-inline-start: auto;
+  }
+}
+
+.oi-code-actions {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  margin-inline-start: auto;
+
+  .oi-code-language + & {
+    margin-inline-start: 0;
+  }
+  .oi-code-language:first-child + & {
+    margin-inline-start: auto;
+  }
+}
+
+.oi-code-tabs {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  margin-inline-start: -8px;
+  /* Many languages: the row scrolls, the copy button stays. */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.oi-root > .oi-code-head .oi-code-tab {
+  position: relative;
+  flex: none;
+  height: var(--oi-size-small);
+  padding: 0 8px;
+  border-radius: var(--oi-radius-xs);
+  color: var(--oi-ink-weak);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+  @media (hover: hover) {
+    &:hover {
+      color: var(--oi-ink);
+    }
+  }
+  &[data-active] {
+    background: var(--oi-control);
+    box-shadow: 0 0 0 1px var(--oi-line) inset;
+    color: var(--oi-ink);
+  }
+  @media (forced-colors: active) {
+    &[data-active] {
+      outline: 1px solid;
+      outline-offset: -1px;
+    }
+  }
+}
+
+.oi-code-panel {
+  outline: 0;
+}
+
+.oi-code-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+
+  &:focus-visible {
+    border-radius: var(--oi-radius-sm);
+    outline-offset: -2px;
+  }
+  &[data-folded] {
+    max-height: calc(var(--_pad) + var(--_lines) * var(--_row));
+    overflow-y: hidden;
+    mask-image: linear-gradient(to top, transparent, black calc(var(--_row) * 2));
+  }
+
+  /* The highlighter brings its own <pre>, with its colors inline. */
+  & pre {
+    margin: 0;
+    padding: 0;
+    background: none !important;
+    font-family: var(--oi-font-mono);
+    font-size: 13px;
+    font-weight: 400;
+    line-height: var(--_row);
+    letter-spacing: 0;
+    tab-size: 2;
+    white-space: pre;
+  }
+  & code {
+    display: block;
+    width: max-content;
+    min-width: 100%;
+    box-sizing: border-box;
+    padding: var(--_pad) 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    counter-reset: oi-line;
+  }
+  &[data-wrap] pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  &[data-wrap] code {
+    width: auto;
+  }
+
+  /* The gutter: a number, then + or -, then the code. A wrapped line stays right of it. */
+  --_number: 0px;
+  --_sign: 0px;
+  &[data-numbers] {
+    --_number: calc(var(--_digits) * 1ch + 12px);
+  }
+  &[data-diff] {
+    --_sign: calc(1ch + 8px);
+  }
+  & .line {
+    position: relative;
+    display: inline-block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--_row);
+    padding-inline: calc(12px + var(--_number) + var(--_sign)) 12px;
+    vertical-align: top;
+    counter-increment: oi-line;
+  }
+  &[data-numbers] .line::before {
+    content: counter(oi-line);
+    position: absolute;
+    inset-inline-start: 12px;
+    width: calc(var(--_digits) * 1ch);
+    color: var(--oi-ink-weak);
+    text-align: end;
+    user-select: none;
+  }
+  & .line[data-mark] {
+    background: var(--oi-accent-tint);
+    box-shadow: inset 2px 0 var(--oi-accent);
+  }
+  & .line[data-mark="added"] {
+    background: var(--oi-success-tint);
+    box-shadow: inset 2px 0 var(--oi-success);
+  }
+  & .line[data-mark="removed"] {
+    background: var(--oi-danger-tint);
+    box-shadow: inset 2px 0 var(--oi-danger);
+  }
+  & .line:is([data-mark="added"], [data-mark="removed"])::after {
+    position: absolute;
+    top: 0;
+    inset-inline-start: calc(12px + var(--_number));
+    user-select: none;
+  }
+  & .line[data-mark="added"]::after {
+    content: "+" / "added: ";
+    color: var(--oi-success-ink);
+  }
+  & .line[data-mark="removed"]::after {
+    content: "-" / "removed: ";
+    color: var(--oi-danger-ink);
+  }
+}
+
+.oi-root > .oi-code-more,
+.oi-code-panel > .oi-code-more {
+  --oi-icon: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: max(30px, var(--oi-size-base));
+  border-top: 1px solid var(--oi-line-weak);
+  color: var(--oi-ink-soft);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  cursor: pointer;
+
+  &:focus-visible {
+    border-radius: var(--oi-radius-sm);
+    outline-offset: -2px;
+  }
+  & > svg {
+    color: var(--oi-ink-weak);
+    transition: rotate var(--oi-base) var(--oi-ease-out);
+  }
+  &[aria-expanded="true"] > svg {
+    rotate: 180deg;
+  }
+  @media (hover: hover) {
+    &:hover {
+      background: var(--oi-hover);
+      color: var(--oi-ink);
+    }
+  }
+}
+
+/* Shared by Code block, Docs table and Color palette: the copy icon turns into
+   a check in the same square. */
+.oi-copy-icon {
+  display: inline-grid;
+  flex: none;
+
+  & > svg {
+    grid-area: 1 / 1;
+    transition:
+      opacity var(--oi-base) var(--oi-ease-out),
+      scale var(--oi-base) var(--oi-ease-out);
+  }
+  &:not([data-copied]) > :last-child,
+  &[data-copied] > :first-child {
+    opacity: 0;
+    scale: 0.6;
+  }
+  &[data-copied] > :last-child {
+    color: var(--oi-success-ink);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    & > svg {
+      scale: none !important;
+    }
+  }
+}

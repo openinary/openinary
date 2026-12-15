@@ -1,0 +1,44 @@
+.oi-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.oi-field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.oi-field-label {
+  color: var(--oi-ink-soft);
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 18px;
+
+  &[data-disabled] {
+    color: var(--oi-ink-weak);
+  }
+}
+
+.oi-field-optional,
+.oi-field-description {
+  color: var(--oi-ink-weak);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.oi-field-description,
+.oi-field-error {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.oi-field-error {
+  color: var(--oi-danger-text);
+  font-size: 13px;
+  line-height: 18px;
+  animation: oi-fade var(--oi-base) var(--oi-ease-out);
+}

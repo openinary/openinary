@@ -1,0 +1,136 @@
+.oi-tree.oi-root {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.oi-tree-group {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  /* The guide hangs from the chevron of the open folder. */
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset-block: 0;
+    inset-inline-start: calc(var(--_level) * 16px + 15px);
+    width: 1px;
+    background: var(--oi-line);
+  }
+}
+
+.oi-tree-item {
+  outline: 0;
+
+  &:focus-visible > .oi-tree-row {
+    outline: 2px solid var(--oi-ring);
+    outline-offset: -2px;
+  }
+  &[aria-disabled="true"] > .oi-tree-row {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.oi-tree-row {
+  --oi-icon: 15px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--oi-size-base);
+  padding-inline: calc(var(--_level) * 16px + 4px) 8px;
+  border-radius: var(--oi-radius-sm);
+  color: var(--oi-ink-soft);
+  cursor: pointer;
+  user-select: none;
+
+  @media (hover: hover) {
+    [role="treeitem"]:not([aria-disabled="true"]) > &:hover {
+      background: var(--oi-hover);
+      color: var(--oi-ink);
+    }
+  }
+  [aria-selected="true"] > & {
+    background: var(--oi-pressed);
+    color: var(--oi-ink);
+    font-weight: 500;
+  }
+  @media (forced-colors: active) {
+    [aria-selected="true"] > & {
+      background: SelectedItem;
+      color: SelectedItemText;
+      forced-color-adjust: none;
+    }
+  }
+}
+
+/* The same width for a file: names line up. */
+.oi-tree-chevron {
+  --oi-icon: 13px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: stretch;
+  width: 22px;
+  margin-inline-end: -4px;
+  color: var(--oi-ink-weak);
+
+  & > svg {
+    transition: rotate var(--oi-base) var(--oi-ease-out);
+  }
+  [aria-expanded="true"] > .oi-tree-row > & > svg {
+    rotate: 90deg;
+
+    &:dir(rtl) {
+      rotate: -90deg;
+    }
+  }
+}
+
+.oi-tree-label {
+  flex: 0 1 auto;
+}
+
+.oi-tree-end {
+  flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-inline-start: auto;
+  padding-inline-start: 8px;
+  color: var(--oi-ink-weak);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 450;
+}
+
+.oi-file-icon {
+  color: var(--oi-ink-weak);
+
+  &[data-kind="image"] {
+    color: var(--oi-data-1);
+  }
+  &[data-kind="video"] {
+    color: var(--oi-data-3);
+  }
+  &[data-kind="audio"] {
+    color: var(--oi-data-5);
+  }
+  &[data-kind="code"] {
+    color: var(--oi-data-2);
+  }
+  &[data-kind="folder"] {
+    color: var(--oi-data-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oi-tree-chevron > svg {
+    transition: none;
+  }
+}

@@ -1,0 +1,87 @@
+.oi-collapsible-trigger.oi-root {
+  --oi-icon: 14px;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: 100%;
+  margin: 0;
+  padding: 5px 0;
+  border: 0;
+  border-radius: var(--oi-radius-xs);
+  background: none;
+  color: var(--oi-ink-soft);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  text-align: start;
+  cursor: pointer;
+
+  & > svg {
+    margin-top: 2px;
+    color: var(--oi-ink-weak);
+  }
+  @media (hover: hover) {
+    &:hover:not([data-disabled]) {
+      color: var(--oi-ink);
+    }
+  }
+  &[data-disabled] {
+    opacity: 0.5;
+    cursor: default;
+  }
+  @media (pointer: coarse) {
+    padding-block: 9px;
+  }
+}
+
+.oi-collapsible-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.oi-collapsible-chevron {
+  transition: rotate var(--oi-base) var(--oi-ease-out);
+
+  /* Closed, it points to the end of the line. Open, down, in both directions. */
+  &:dir(rtl) {
+    rotate: 180deg;
+  }
+  [data-panel-open] > & {
+    rotate: 90deg;
+  }
+}
+
+/* The chevron of a Button that opens the content turns too. */
+.oi-button > .lucide-chevron-down {
+  transition: rotate var(--oi-base) var(--oi-ease-out);
+
+  [data-panel-open] > & {
+    rotate: 180deg;
+  }
+}
+
+/* 4px wider than the text on each side: the ring of a field in it is not cut. */
+.oi-collapsible-content.oi-root {
+  height: var(--collapsible-panel-height);
+  margin-inline: -4px;
+  overflow: hidden;
+  transition: height 200ms var(--oi-ease-out);
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    height: 0;
+  }
+}
+
+.oi-collapsible-body {
+  padding: 8px 4px 4px;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oi-collapsible-content.oi-root,
+  .oi-collapsible-chevron,
+  .oi-button > .lucide-chevron-down {
+    transition: none;
+  }
+}

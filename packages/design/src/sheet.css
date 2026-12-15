@@ -1,0 +1,174 @@
+/* What Dialog, Alert dialog and Drawer share: the header, the body that
+   scrolls, the footer that stays, and the sheet they become on a phone. */
+
+.oi-viewport {
+  position: fixed;
+  inset: 0;
+  z-index: var(--oi-z-popup);
+  display: flex;
+  outline: 0;
+}
+
+.oi-panel.oi-root {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 0;
+  background: var(--oi-popover);
+  outline: 0;
+}
+
+/* Holds header, body and footer: a swipe is ignored in it on a desktop. */
+.oi-panel-inner {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.oi-panel-head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  padding: 16px 20px 0;
+
+  /* The corner is for the close button. */
+  .oi-panel-inner:has(> .oi-panel-close) > & {
+    padding-inline-end: calc(var(--oi-size-small) + 28px);
+  }
+}
+
+.oi-panel-close.oi-button.oi-root {
+  position: absolute;
+  top: 16px;
+  inset-inline-end: 16px;
+}
+
+.oi-panel-titles {
+  flex: 1;
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.oi-panel-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.oi-panel-description {
+  margin: 3px 0 0;
+  color: var(--oi-ink-weak);
+  font-size: 13px;
+  line-height: 18px;
+  text-wrap: pretty;
+}
+
+.oi-panel-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 16px 20px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+  &:empty {
+    display: none;
+  }
+}
+
+.oi-panel-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--oi-line-weak);
+  background: var(--oi-page);
+}
+
+.oi-panel-grab {
+  display: none;
+}
+
+/* The page comes back as the sheet is pulled down. */
+.oi-backdrop {
+  opacity: calc(1 - var(--drawer-swipe-progress, 0));
+}
+
+@media (max-width: 640px) {
+  .oi-viewport[data-sheet] {
+    align-items: flex-end;
+    padding: 40px 0 0;
+  }
+  .oi-viewport[data-sheet] > .oi-panel.oi-root {
+    width: 100%;
+    min-width: 100%; /* also with a width in className */
+    max-width: none;
+    height: auto;
+    max-height: 100%;
+    margin: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    border: 0;
+    border-radius: var(--oi-radius-xl) var(--oi-radius-xl) 0 0;
+    overflow: hidden;
+    opacity: 1;
+    scale: none;
+    translate: none;
+    transform: translateY(var(--drawer-swipe-movement-y, 0px));
+    transition: transform var(--oi-slow) var(--oi-ease-drawer);
+
+    &[data-swiping] {
+      transition: none;
+      user-select: none;
+    }
+    &[data-starting-style],
+    &[data-ending-style] {
+      transform: translateY(100%);
+    }
+  }
+  .oi-viewport[data-sheet] .oi-panel-grab {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    padding: 8px 0 4px;
+
+    &::before {
+      content: "";
+      width: 36px;
+      height: 5px;
+      border-radius: 3px;
+      background: var(--oi-line-strong);
+    }
+  }
+  .oi-viewport[data-sheet] .oi-panel-head {
+    padding-top: 4px;
+  }
+  .oi-viewport[data-sheet] .oi-panel-foot > .oi-button {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oi-viewport > .oi-panel.oi-root {
+    &[data-starting-style],
+    &[data-ending-style] {
+      opacity: 0 !important;
+      scale: none;
+      translate: none;
+      transform: none !important;
+    }
+    transition: opacity var(--oi-fast) linear !important;
+  }
+}

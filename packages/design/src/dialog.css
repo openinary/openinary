@@ -1,0 +1,77 @@
+.oi-dialog-viewport {
+  align-items: center;
+  justify-content: center;
+  /* A little above the middle, where the eye lands. */
+  padding: 16px 16px max(16px, 22vh);
+}
+
+.oi-dialog.oi-root {
+  width: 506px;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--oi-line-raised);
+  border-radius: var(--oi-radius-xl);
+  box-shadow: var(--oi-shadow-dialog);
+  transition:
+    opacity 180ms var(--oi-ease-out),
+    scale 220ms var(--oi-ease-out),
+    translate 220ms var(--oi-ease-out);
+
+  &[data-size="small"] {
+    width: 460px;
+  }
+  &[data-size="large"] {
+    width: 680px;
+  }
+  &[data-starting-style] {
+    opacity: 0;
+    scale: 0.97;
+    translate: 0 6px;
+  }
+  &[data-ending-style] {
+    opacity: 0;
+    scale: 0.98;
+    transition-duration: var(--oi-base);
+  }
+}
+
+/* Alert dialog: the small card, with no close button. On a phone it cannot be
+   swiped away, so it has no handle to pull. */
+.oi-viewport[data-sheet] .oi-alert-dialog .oi-panel-grab {
+  display: none;
+}
+.oi-viewport[data-sheet] .oi-alert-dialog .oi-panel-head {
+  padding-top: 16px;
+}
+
+.oi-alert-dialog.oi-root {
+  & .oi-panel-description {
+    margin-top: 4px;
+    color: var(--oi-ink-soft);
+    overflow-wrap: anywhere;
+  }
+  /* Only the empty place of the error: the same space with nothing in it. */
+  & .oi-panel-body:not(:has(> :not(.oi-alert-dialog-error:empty))) {
+    padding: 20px 0 0;
+  }
+}
+
+.oi-alert-dialog-name {
+  color: var(--oi-ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.oi-alert-dialog-error {
+  margin: 0;
+  color: var(--oi-danger-text);
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+
+  &:empty {
+    display: none;
+  }
+}

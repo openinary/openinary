@@ -1,0 +1,280 @@
+.oi-chart.oi-root {
+  container-type: inline-size;
+  width: 100%;
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.oi-chart-frame {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 8px;
+  /* Half a line: the highest number is centered on the top of the plot. */
+  padding-top: 8px;
+}
+
+.oi-chart-y {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 20px;
+  color: var(--oi-ink-weak);
+  text-align: end;
+  white-space: nowrap;
+
+  /* No height of its own, so each number is centered on its line. */
+  & > span {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    height: 0;
+  }
+}
+
+.oi-chart-plot {
+  position: relative;
+  border-radius: 2px;
+  touch-action: pan-y;
+
+  &:focus-visible {
+    outline-offset: 4px;
+  }
+  & > svg {
+    display: block;
+    overflow: visible;
+    transition: opacity var(--oi-base) ease-out;
+  }
+  [aria-busy] & > svg {
+    opacity: 0.4;
+  }
+}
+
+.oi-chart-grid {
+  stroke: var(--oi-line);
+  stroke-dasharray: 3 3;
+  shape-rendering: crispEdges;
+
+  &[data-base] {
+    stroke-dasharray: none;
+  }
+}
+
+.oi-chart-band {
+  fill: color-mix(in oklab, var(--oi-ink) 3.5%, transparent);
+}
+
+.oi-chart-cross {
+  stroke: var(--oi-line-control);
+  shape-rendering: crispEdges;
+}
+
+/* It fills its slot but for the gap, and never gets thinner than the gap itself. */
+.oi-chart-bar {
+  x: min(var(--_gap) / 2, 25%);
+  width: max(100% - var(--_gap), 50%);
+  fill: var(--_series);
+
+  /* Less on thin bars, which would end in a point. */
+  &[data-top] {
+    rx: min(2px, 18%);
+  }
+}
+
+.oi-chart-line {
+  fill: none;
+  stroke: var(--_series);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.oi-chart-area {
+  fill: var(--_series);
+  opacity: 0.1;
+}
+
+/* A ring of the card keeps the dots apart where lines cross. */
+.oi-chart-dot {
+  fill: var(--_series);
+  stroke: var(--oi-card);
+  stroke-width: 2;
+}
+
+.oi-chart-x {
+  position: relative;
+  grid-column: 2;
+  height: 16px;
+  margin-top: 8px;
+  color: var(--oi-ink-weak);
+  white-space: nowrap;
+
+  & > span {
+    position: absolute;
+    left: var(--_x);
+    translate: -50%;
+  }
+  /* Many buckets: the ends line up with the plot. */
+  &[data-many] > [data-end="first"] {
+    left: 0;
+    translate: 0;
+  }
+  &[data-many] > [data-end="last"] {
+    left: 100%;
+    translate: -100%;
+  }
+}
+
+.oi-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--oi-ink-soft);
+  font-size: 13px;
+  line-height: 18px;
+
+  & > li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.oi-chart-key {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  background: var(--_series);
+  forced-color-adjust: none;
+
+  /* A line is keyed by a line. */
+  .oi-chart:not([data-type="bar"]) & {
+    width: 12px;
+    height: 2px;
+  }
+}
+
+.oi-chart-wait,
+.oi-chart-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.oi-chart-wait {
+  align-items: flex-end;
+  gap: var(--_gap);
+
+  & > span {
+    flex: 1;
+    border-radius: 2px 2px 0 0 !important;
+  }
+}
+
+.oi-chart-empty {
+  padding: 0 16px;
+
+  & > .oi-badge {
+    background: var(--oi-card);
+  }
+}
+
+.oi-chart-spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+/* Above the plot, over its bucket. Dark in both themes: it is read in passing. */
+.oi-chart-tip {
+  --_shift: -50%;
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% - 2px);
+  left: var(--_x);
+  max-width: 240px;
+  padding: 6px 9px;
+  border-radius: calc(var(--oi-radius-sm) + 1px);
+  background: #1b1b1a;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.09),
+    0 4px 14px rgb(0 0 0 / 0.14);
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+  translate: var(--_shift);
+  pointer-events: none;
+
+  /* Near an end it grows the other way. */
+  &[data-end="first"] {
+    --_shift: -13px;
+  }
+  &[data-end="last"] {
+    --_shift: calc(13px - 100%);
+  }
+}
+
+.oi-chart-tip-date {
+  opacity: 0.7;
+}
+
+.oi-chart-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  & > b {
+    font-weight: 500;
+  }
+  & > span {
+    min-width: 0;
+    overflow: hidden;
+    opacity: 0.7;
+    text-overflow: ellipsis;
+  }
+}
+
+@container (max-width: 420px) {
+  .oi-chart-x > [data-minor] {
+    display: none;
+  }
+  .oi-chart.oi-root > .oi-chart-frame {
+    --_gap: 3px !important;
+  }
+}
+
+/* No room for more than the two ends. */
+@container (max-width: 260px) {
+  .oi-chart-x > span:not([data-end]):not(:only-child) {
+    display: none;
+  }
+  .oi-chart .oi-chart-x > [data-end="first"] {
+    left: 0;
+    translate: 0;
+  }
+  .oi-chart .oi-chart-x > [data-end="last"] {
+    left: 100%;
+    translate: -100%;
+  }
+}
+
+@media (forced-colors: active) {
+  .oi-chart-bar,
+  .oi-chart-line,
+  .oi-chart-area,
+  .oi-chart-dot {
+    forced-color-adjust: none;
+  }
+}

@@ -1,0 +1,81 @@
+.oi-embed.oi-root {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 560px;
+  min-width: 0;
+  padding: 8px;
+  padding-inline-end: 14px;
+  border: 1px solid var(--oi-line);
+  border-radius: var(--oi-radius-lg);
+  background: var(--oi-card);
+  box-shadow: var(--oi-shadow-control);
+  color: var(--oi-ink);
+  text-decoration: none;
+  transition:
+    background-color var(--oi-base) ease-out,
+    border-color var(--oi-base) ease-out;
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--oi-line-strong);
+      background: var(--oi-hover-control);
+    }
+    &:hover > .oi-embed-go {
+      color: var(--oi-ink);
+    }
+  }
+}
+
+.oi-embed-media {
+  --oi-icon: 18px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: calc(var(--oi-radius-lg) - 6px);
+  background: var(--oi-sunken);
+  color: var(--oi-ink-weak);
+
+  & > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.oi-embed-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  padding-inline-start: 2px;
+
+  .oi-embed-media + & {
+    padding-inline-start: 0;
+  }
+}
+
+.oi-embed-title {
+  /* A file name is read from the left: in a right-to-left page it still starts at the icon. */
+  justify-self: start;
+  max-width: 100%;
+  font-weight: 500;
+}
+
+.oi-embed-description {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  color: var(--oi-ink-weak);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.oi-embed-go {
+  color: var(--oi-ink-weak);
+}

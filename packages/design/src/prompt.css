@@ -1,0 +1,56 @@
+.oi-prompt.oi-root {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--oi-line);
+  border-radius: var(--oi-radius-lg);
+  background: var(--oi-card);
+}
+
+.oi-prompt-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 8px;
+  padding-inline-start: 16px;
+  border-bottom: 1px solid var(--oi-line-weak);
+}
+
+.oi-prompt-title {
+  flex: 1 1 160px;
+  min-width: 0;
+  padding: 2px 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.oi-prompt-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.oi-prompt-text {
+  margin: 12px 16px;
+  color: var(--oi-ink-soft);
+  font-size: 13px;
+  line-height: 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+
+  &[data-clamped] {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--oi-prompt-lines);
+  }
+}
+
+.oi-prompt-foot {
+  margin-top: -6px;
+  padding: 0 8px 8px;
+}

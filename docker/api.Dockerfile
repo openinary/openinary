@@ -23,6 +23,7 @@ COPY packages/shared/ ./packages/shared/
 COPY packages/telemetry-schema/ ./packages/telemetry-schema/
 COPY packages/cli/package.json ./packages/cli/
 COPY packages/dashboard/package.json ./packages/dashboard/
+COPY packages/design/package.json ./packages/design/
 COPY packages/plans/package.json ./packages/plans/
 COPY packages/registry/package.json ./packages/registry/
 COPY packages/site/package.json ./packages/site/

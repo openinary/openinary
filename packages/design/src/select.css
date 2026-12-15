@@ -1,0 +1,68 @@
+/* The trigger: the box of an input, opened by a click. */
+.oi-select.oi-box.oi-root {
+  text-align: start;
+  cursor: pointer;
+  user-select: none;
+
+  &:is([data-disabled], [data-readonly]) {
+    cursor: default;
+  }
+  &[data-disabled] {
+    border-color: var(--oi-line);
+  }
+}
+
+.oi-select-value {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+
+  &[data-placeholder] {
+    color: var(--oi-ink-weak);
+  }
+  & > svg {
+    color: var(--oi-ink-weak);
+  }
+}
+
+.oi-select-chevron {
+  color: var(--oi-ink-weak);
+}
+
+/* The list of a Select and of a Combobox: as wide as the box, or wider. */
+.oi-option-popup.oi-popup.oi-root {
+  min-width: var(--anchor-width);
+  max-width: min(var(--available-width), max(var(--anchor-width), 360px));
+  /* Half a row shows at the cut: the list goes on. */
+  max-height: min(319px, var(--available-height));
+  scroll-padding: 4px;
+}
+
+.oi-option-group + .oi-option-group {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--oi-line-weak);
+}
+
+.oi-option-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.oi-option-description {
+  color: var(--oi-ink-weak);
+  font-size: 13px;
+  line-height: 18px;
+  text-wrap: pretty;
+}
+
+.oi-option-end {
+  flex: none;
+  color: var(--oi-ink-weak);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}

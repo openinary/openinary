@@ -1,0 +1,32 @@
+/* Skullet draws every skeleton: these are its colors. */
+:root,
+.dark,
+[data-mode] {
+  --skullet-base: var(--oi-skeleton);
+  --skullet-highlight: var(--oi-shimmer);
+  --skullet-radius: 4px;
+}
+
+/* As tall as a line at least, so nothing moves when the text arrives. */
+.oi-skeleton-line {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  max-width: 100%;
+  min-height: 1lh;
+  vertical-align: top;
+}
+.oi-skeleton-box {
+  display: inline-block;
+  flex: none;
+}
+
+/* The margin of a first child stays inside the wrappers: the skeleton leaves
+   from where it stood. Skullet's own sheet is in no layer, hence !important.
+   A ghost is inactive once its last shape is drawn instead: that one stays hidden. */
+[skullet-reveal],
+[skullet-reveal] > [skullet-pane],
+[skullet-pane] > [skullet-loading],
+[skullet-loading] > [skullet-ghost]:not([skullet-inactive]) {
+  display: flow-root !important;
+}

@@ -1,0 +1,225 @@
+/* Openinary design tokens: the one place a color, a radius, a shadow or a
+   duration is written. Components and screens read these, never a raw value.
+   test/tokens.test.mjs checks both themes against WCAG contrast.
+
+   Dark follows a class or an attribute on any ancestor, so a page can also
+   hold a part in the other theme: .dark or .light, or data-mode. */
+
+:root,
+.light,
+[data-mode="light"] {
+  color-scheme: light;
+
+  /* Surfaces, from the furthest back to the closest. */
+  --oi-canvas: #f5f5f4; /* behind the app: the sidebar sits on it */
+  --oi-page: #fafaf9; /* where a screen draws */
+  --oi-card: #ffffff; /* cards, table bodies */
+  --oi-control: #ffffff; /* fields and secondary buttons */
+  --oi-popover: #ffffff; /* menus, popovers, dialogs */
+  --oi-sunken: #f3f3f1; /* trays, tracks, wells */
+  --oi-sunken-soft: #f4f4f2; /* a badge, a box with an icon, the head of a block */
+  --oi-sunken-strong: #ececea; /* an empty meter, a pressed well */
+  --oi-inverse: #151515; /* toasts, tooltips */
+  --oi-scrim: rgb(24 24 22 / 0.28); /* behind a dialog or a sheet */
+
+  /* Text. soft and weak both pass 4.5:1; faint does not: never real text. */
+  --oi-ink: #1b1b1a; /* titles, values, what you came to read */
+  --oi-ink-soft: #5d5d58; /* body text, icons in buttons */
+  --oi-ink-weak: #6c6c66; /* help text, dates, units, placeholders */
+  --oi-ink-faint: #b4b4ae; /* separators and decoration: it fails contrast */
+  --oi-on-accent: #ffffff; /* text on the accent */
+  --oi-on-danger: #ffffff; /* text on a red button */
+  --oi-on-inverse: #ffffff; /* text in a toast or a tooltip */
+
+  /* Lines. */
+  --oi-line-weak: #efefec; /* between rows of one box */
+  --oi-line: #e5e5e2; /* around boxes */
+  --oi-line-raised: #e5e5e2; /* around a button, a field, a popup: a step up in dark */
+  --oi-line-strong: #d9d9d5; /* a checkbox, a switch that is off, a dropzone */
+  --oi-line-control: #90908a; /* a line that has to be seen: 3:1 on a card */
+
+  /* Accent: fills, text, tint, hairline. */
+  --oi-accent: #2257c7; /* primary buttons, what is selected */
+  --oi-accent-edge: #1c4bb0; /* the border of an accent fill */
+  --oi-accent-text: #2257c7; /* blue text with no tint behind it: a link */
+  --oi-accent-ink: #1c4bb0; /* blue text on the tint */
+  --oi-accent-tint: #eef3fd; /* behind a selected row */
+  --oi-accent-wash: #f6f8fd; /* a lighter tint: a button with the focus */
+  --oi-accent-line: #cfdcf7; /* the border of a tint */
+
+  /* Status: solid (icons, dots, meters), ink (text), tint, line. */
+  --oi-success: #16a34a; /* dots, icons, meters */
+  --oi-success-ink: #137a39; /* text */
+  --oi-success-tint: #ecf8f0; /* background */
+  --oi-success-line: #cdebd8; /* border */
+  --oi-warning: #d97706; /* dots, icons, meters */
+  --oi-warning-ink: #9a5205; /* text */
+  --oi-warning-tint: #fdf5e8; /* background */
+  --oi-warning-wash: #fffaf2; /* a lighter one, for a wide box */
+  --oi-warning-line: #f3dcb8; /* border */
+  --oi-danger: #dc2626; /* dots, icons, destructive buttons */
+  --oi-danger-text: #dc2626; /* text with no tint behind it: a menu row, an error under a field */
+  --oi-danger-ink: #b91c1c; /* text on the tint */
+  --oi-danger-tint: #fdeeee; /* background */
+  --oi-danger-wash: #fef6f6; /* a lighter one, for a wide box */
+  --oi-danger-line: #f0b4b4; /* border */
+
+  /* Data: series of a chart, in this order. Two neighbors stay apart for a color-blind reader. */
+  --oi-data-1: #2257c7;
+  --oi-data-2: #0d9488;
+  --oi-data-3: #7c3aed;
+  --oi-data-4: #d97706;
+  --oi-data-5: #db2777;
+  --oi-data-6: #8b8b85;
+  --oi-data-quiet: #c9d6f4; /* the past of a single series: today is in data-1 */
+
+  /* The square of a file type, the same in both themes. */
+  --oi-kind-image: #2f5bea;
+  --oi-kind-video: #7c3aed;
+  --oi-kind-file: #8b8b85;
+  --oi-kind-folder: #d9a21b;
+
+  /* Hover: ghost goes over anything, control is a step of a filled one. */
+  --oi-hover: rgb(0 0 0 / 0.05); /* over anything with no background */
+  --oi-hover-control: #f4f4f2; /* a filled control, one step on */
+  --oi-pressed: rgb(0 0 0 / 0.08); /* while the pointer is down */
+
+  /* Focus: one ring for controls, a halo for fields. */
+  --oi-ring: #85858f; /* the outline of a focused control */
+  --oi-field-hover: color-mix(in oklab, var(--oi-ink) 18%, transparent); /* the edge of a field under the pointer */
+  --oi-field-focus: color-mix(in oklab, var(--oi-ink) 55%, transparent); /* the edge of a focused field */
+  --oi-field-halo: color-mix(in oklab, var(--oi-ink) 7%, transparent); /* the 3px around it */
+
+  --oi-shadow-control: 0 1px 1px rgb(0 0 0 / 0.03); /* secondary buttons, a selected segment */
+  --oi-shadow-accent: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(28 75 176 / 0.25); /* primary buttons */
+  --oi-shadow-popover: 0 10px 30px rgb(0 0 0 / 0.08), 0 2px 6px rgb(0 0 0 / 0.04); /* menus, popovers, selects */
+  --oi-shadow-dialog: 0 24px 60px rgb(0 0 0 / 0.18), 0 4px 12px rgb(0 0 0 / 0.06); /* dialogs, sheets, drawers */
+
+  --oi-skeleton: #efefec; /* what is loading */
+  --oi-shimmer: rgb(255 255 255 / 0.7);
+}
+
+.dark,
+[data-mode="dark"] {
+  color-scheme: dark;
+
+  --oi-canvas: #121212;
+  --oi-page: #161616;
+  --oi-card: #191919;
+  --oi-control: #1d1d1d;
+  --oi-popover: #1a1a1a;
+  --oi-sunken: #111111;
+  --oi-sunken-soft: #1d1d1d;
+  --oi-sunken-strong: #292929;
+  --oi-inverse: #eeeeec;
+  --oi-scrim: rgb(0 0 0 / 0.5);
+
+  --oi-ink: #dddddd;
+  --oi-ink-soft: #cccccc;
+  --oi-ink-weak: #999999;
+  --oi-ink-faint: #6b6b6b;
+  --oi-on-inverse: #0a0a0a;
+
+  --oi-line-weak: #232323;
+  --oi-line: #262626;
+  --oi-line-raised: #2e2e2e;
+  --oi-line-strong: #2e2e2e;
+  --oi-line-control: #757575;
+
+  --oi-accent: #3d6fe0;
+  --oi-accent-edge: #3d6fe0;
+  --oi-accent-text: #7ba1f6;
+  --oi-accent-ink: #7ba1f6;
+  --oi-accent-tint: #16213a;
+  --oi-accent-wash: #141b2c;
+  --oi-accent-line: #24396a;
+
+  --oi-success: #22b26a;
+  --oi-success-ink: #35c47d;
+  --oi-success-tint: #11241a;
+  --oi-success-line: #1d4a30;
+  --oi-warning: #e0a12e;
+  --oi-warning-ink: #e9b44c;
+  --oi-warning-tint: #261d0d;
+  --oi-warning-wash: #1d170d;
+  --oi-warning-line: #4a3614;
+  --oi-danger: #d93a3a;
+  --oi-danger-text: #f87171;
+  --oi-danger-ink: #f87171;
+  --oi-danger-tint: #2a1515;
+  --oi-danger-wash: #1f1212;
+  --oi-danger-line: #5a2424;
+
+  --oi-data-1: #5f8ef5;
+  --oi-data-2: #2bb5a6;
+  --oi-data-3: #a470ff;
+  --oi-data-4: #e0a12e;
+  --oi-data-5: #ee5fa0;
+  --oi-data-6: #8a8a8a;
+  --oi-data-quiet: #2c416e;
+
+  --oi-hover: rgb(255 255 255 / 0.06);
+  --oi-hover-control: #292929;
+  --oi-pressed: rgb(255 255 255 / 0.1);
+
+  --oi-shadow-control: none;
+  --oi-shadow-accent: none;
+  --oi-shadow-popover: 0 4px 12px rgb(0 0 0 / 0.25), 0 1px 2px rgb(0 0 0 / 0.2);
+  --oi-shadow-dialog: 0 8px 24px rgb(0 0 0 / 0.3), 0 1px 3px rgb(0 0 0 / 0.2);
+
+  --oi-skeleton: #252525;
+  --oi-shimmer: rgb(255 255 255 / 0.06);
+}
+
+/* What does not change with the theme. */
+:root {
+  /* One input sets every corner. */
+  --oi-radius: 6px; /* the one to change */
+  --oi-radius-xs: calc(var(--oi-radius) * 0.67); /* 4px: kbd, tags, a segment */
+  --oi-radius-sm: var(--oi-radius); /* buttons, fields, menu rows */
+  --oi-radius-md: calc(var(--oi-radius) * 1.33); /* 8px: thumbnails, table bodies */
+  --oi-radius-lg: calc(var(--oi-radius) * 1.67); /* 10px: cards, trays, popovers */
+  --oi-radius-xl: calc(var(--oi-radius) * 2); /* 12px: dialogs, sheets */
+
+  /* The height of a control, and the square of an icon-only one. */
+  --oi-size-base: 28px; /* buttons, fields */
+  --oi-size-small: 25px; /* in the content of a page, in a row */
+
+  --oi-font-sans: var(--font-inter, "Inter Variable"), Inter, ui-sans-serif, system-ui, sans-serif;
+  --oi-font-mono: var(--font-geist-mono, "Geist Mono Variable"), "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Out for what enters or answers a press, drawer for what slides. */
+  --oi-ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* what enters, what answers a press */
+  --oi-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1); /* what slides: sheets, drawers */
+  --oi-fast: 100ms; /* colors, fades, anything that closes */
+  --oi-base: 150ms; /* menus, tooltips, a press */
+  --oi-slow: 260ms; /* dialogs, sheets, drawers */
+
+  /* Popups share one layer: the last one opened is on top. Toasts go above. */
+  --oi-z-popup: 80;
+}
+
+/* A finger needs more room than a pointer. */
+@media (pointer: coarse) {
+  :root {
+    --oi-size-base: 36px;
+    --oi-size-small: 32px;
+  }
+}
+
+/* Asked for in the system settings: the light edges of controls go to 3:1. */
+@media (prefers-contrast: more) {
+  :root,
+  .light,
+  .dark,
+  [data-mode] {
+    --oi-line-raised: var(--oi-line-control);
+    --oi-line-strong: var(--oi-line-control);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --oi-slow: var(--oi-fast);
+  }
+}

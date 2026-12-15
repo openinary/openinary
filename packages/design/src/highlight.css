@@ -1,0 +1,34 @@
+/* The type comes from the sentence: only the colors are ours. */
+.oi-highlight {
+  --_ink: var(--oi-accent-ink);
+  --_tint: var(--oi-accent-tint);
+  padding: 1px 2px;
+  border-radius: var(--oi-radius-xs);
+  background: var(--_tint);
+  color: var(--_ink);
+  overflow-wrap: anywhere;
+  /* Each line of a long passage gets its own ends. */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+
+  &[data-tone="neutral"] {
+    --_ink: var(--oi-ink);
+    --_tint: var(--oi-sunken-strong);
+  }
+  &[data-tone="success"] {
+    --_ink: var(--oi-success-ink);
+    --_tint: var(--oi-success-tint);
+  }
+  &[data-tone="warning"] {
+    --_ink: var(--oi-warning-ink);
+    --_tint: var(--oi-warning-tint);
+  }
+  &[data-tone="danger"] {
+    --_ink: var(--oi-danger-ink);
+    --_tint: var(--oi-danger-tint);
+  }
+  &[data-text] {
+    padding: 0;
+    background: none;
+  }
+}

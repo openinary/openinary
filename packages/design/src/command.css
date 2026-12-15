@@ -1,0 +1,166 @@
+.oi-command-viewport {
+  align-items: flex-start;
+  justify-content: center;
+  /* The field keeps its place while the list under it grows and shrinks. */
+  padding: 33vh 16px 16px;
+}
+
+.oi-command.oi-root {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 448px;
+  max-width: 100%;
+  max-height: 100%;
+  padding: 4px;
+  overflow: hidden;
+  border: 1px solid var(--oi-line-raised);
+  border-radius: calc(var(--oi-radius) * 2.33);
+  background: var(--oi-popover);
+  box-shadow: var(--oi-shadow-dialog);
+  outline: 0;
+  transition:
+    opacity var(--oi-base) var(--oi-ease-out),
+    scale var(--oi-base) var(--oi-ease-out);
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+    scale: 0.98;
+  }
+  &[data-ending-style] {
+    transition-duration: var(--oi-fast);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    scale: none;
+  }
+}
+
+.oi-command-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: max(32px, var(--oi-size-base));
+  margin: 4px 4px 0;
+  padding-inline: 8px;
+  border: 1px solid color-mix(in srgb, var(--oi-line-strong) 30%, transparent);
+  border-radius: var(--oi-radius-lg);
+  background: color-mix(in srgb, var(--oi-line-strong) 30%, transparent);
+}
+
+/* Same square for the glass and the spinner. */
+.oi-command-search-icon {
+  --oi-icon: 16px;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  color: var(--oi-ink-weak);
+}
+
+/* The only field without a ring: it has the focus as long as the
+   palette is open, and the caret shows it. */
+.oi-command-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--oi-ink);
+  font: inherit;
+  letter-spacing: inherit;
+  text-overflow: ellipsis;
+
+  &::placeholder {
+    color: var(--oi-ink-weak);
+    opacity: 1;
+  }
+  /* Safari on a phone zooms into a field under 16px. */
+  @media (pointer: coarse) {
+    font-size: 16px;
+  }
+}
+
+.oi-command-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  max-height: 288px;
+  overscroll-behavior: contain;
+  scroll-padding-block: 4px;
+  scrollbar-width: none;
+}
+
+.oi-command-list {
+  outline: 0;
+
+  &:empty {
+    display: none;
+  }
+  & .oi-row {
+    --oi-icon: 16px;
+    gap: 10px;
+    min-height: max(32px, var(--oi-size-base));
+    border-radius: var(--oi-radius-lg);
+    color: var(--oi-ink);
+    font-size: 13px;
+
+    & + .oi-row {
+      margin-top: 0;
+    }
+    &[data-highlighted] > svg {
+      color: inherit;
+    }
+  }
+  & .oi-group-label {
+    padding: 6px 8px;
+    font-weight: 500;
+  }
+}
+
+.oi-command-group {
+  padding: 4px;
+
+  /* From edge to edge of the palette. */
+  & + & {
+    &::before {
+      content: "";
+      display: block;
+      height: 1px;
+      margin: -4px -8px 4px;
+      background: var(--oi-line);
+    }
+  }
+}
+
+.oi-command-hint {
+  margin-inline-start: 8px;
+  color: var(--oi-ink-weak);
+  font-size: 13px;
+}
+
+.oi-command-empty {
+  padding: 24px 16px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .oi-command-viewport {
+    padding: 8px;
+  }
+  .oi-command.oi-root {
+    /* Above the keyboard of the phone. */
+    max-height: 55dvh;
+  }
+  .oi-command-scroll {
+    max-height: none;
+  }
+  .oi-command-list .oi-row {
+    min-height: 44px;
+  }
+}

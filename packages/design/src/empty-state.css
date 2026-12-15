@@ -1,0 +1,84 @@
+/* No box: it sits in the card or the table that is empty. */
+.oi-empty.oi-root {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 48px 24px;
+  text-align: center;
+
+  &[data-size="small"] {
+    padding: 20px 16px;
+  }
+  /* One line in an empty table. */
+  &[data-size="small"]:has(> .oi-empty-title:only-child) {
+    padding: 13px;
+  }
+}
+
+.oi-empty-icon {
+  --oi-icon: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 12px;
+  border: 1px solid var(--oi-line);
+  border-radius: var(--oi-radius-lg);
+  background: var(--oi-sunken);
+  color: var(--oi-ink-weak);
+
+  [data-size="small"] > & {
+    --oi-icon: 16px;
+    width: auto;
+    height: auto;
+    margin-bottom: 6px;
+    border: 0;
+    background: none;
+  }
+}
+
+.oi-empty-title {
+  max-width: 44ch;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: inherit;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+
+  [data-size="small"] > & {
+    font-size: 13px;
+    line-height: 18px;
+  }
+  [data-size="small"] > &:only-child {
+    color: var(--oi-ink-weak);
+    font-weight: 450;
+  }
+}
+
+.oi-empty-description {
+  max-width: 52ch;
+  margin: 4px 0 0;
+  color: var(--oi-ink-weak);
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.oi-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+  margin-top: 16px;
+
+  [data-size="small"] > & {
+    margin-top: 10px;
+  }
+}

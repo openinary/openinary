@@ -1,0 +1,104 @@
+.oi-steps.oi-root {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: oi-step var(--_start, 0);
+
+  &[data-variant="divided"] {
+    overflow: hidden;
+    border: 1px solid var(--oi-line);
+    border-radius: var(--oi-radius-lg);
+    background: var(--oi-card);
+  }
+}
+
+.oi-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  counter-increment: oi-step;
+
+  [data-variant="timeline"] > &:not(:last-child) {
+    padding-bottom: 24px;
+
+    /* From this number to the next one. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block: 28px 4px;
+      inset-inline-start: 11.5px;
+      width: 1px;
+      background: var(--oi-line-strong);
+    }
+  }
+  [data-variant="divided"] > & {
+    padding: 14px 16px;
+  }
+  [data-variant="divided"] > & + & {
+    border-top: 1px solid var(--oi-line-weak);
+  }
+}
+
+.oi-step-mark {
+  --oi-icon: 14px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  border: 1px solid var(--oi-line);
+  border-radius: var(--oi-radius-sm);
+  background: var(--oi-card);
+  color: var(--oi-ink-soft);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+
+  &:not([data-icon])::before {
+    content: counter(oi-step);
+  }
+}
+
+.oi-step-content {
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.oi-step-title {
+  font-weight: 500;
+  overflow-wrap: break-word;
+
+  /* A heading in the title looks like the title. */
+  & > :is(h2, h3, h4) {
+    margin: 0;
+    font: inherit;
+    letter-spacing: inherit;
+  }
+}
+
+.oi-step-body {
+  margin-top: 2px;
+  color: var(--oi-ink-soft);
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+
+  /* Blocks keep one distance, whatever their own margins. A box needs a
+     little more air under the title than a line of text. */
+  & > :is(p, ul, ol, dl, div, figure, pre, blockquote, details, table, h2, h3, h4) {
+    margin-block: 12px 0;
+  }
+  & > :is(p, ul, ol, dl, div, figure, pre, blockquote, details, table, h2, h3, h4):first-child {
+    margin-top: 0;
+  }
+  & > :is(div, figure, pre):first-child {
+    margin-top: 8px;
+  }
+  & :where(code) {
+    font-family: var(--oi-font-mono);
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+}

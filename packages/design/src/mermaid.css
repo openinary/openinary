@@ -1,0 +1,140 @@
+.oi-mermaid.oi-root {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--oi-line);
+  border-radius: var(--oi-radius-lg);
+  background: var(--oi-card);
+}
+
+.oi-mermaid-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  min-height: 34px;
+  padding: 4px;
+  padding-inline-start: 12px;
+  border-bottom: 1px solid var(--oi-line);
+  background: var(--oi-sunken);
+}
+
+.oi-mermaid-title {
+  flex: 1;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.oi-mermaid-canvas {
+  display: flex;
+  max-height: min(560px, 80dvh);
+  padding: 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  cursor: grab;
+  user-select: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+  &:focus-visible {
+    border-radius: var(--oi-radius-sm);
+    outline-offset: -2px;
+  }
+}
+
+/* Centered by its margins: a drawing wider than the canvas starts at its edge. */
+.oi-mermaid-drawing {
+  flex: 1;
+  max-width: 100%;
+  height: fit-content;
+  margin: auto;
+
+  & > svg {
+    display: block;
+    height: auto;
+    margin-inline: auto;
+  }
+  &[style*="min-width"] {
+    max-width: none;
+  }
+  /* The zoom sets the width of the box; the drawing follows. */
+  &[data-zoomed] {
+    flex: none;
+    max-width: none;
+  }
+  &[data-zoomed] > svg {
+    max-width: none !important;
+  }
+}
+
+.oi-mermaid-full.oi-root {
+  position: fixed;
+  inset: 0;
+  z-index: var(--oi-z-popup);
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  transition: opacity var(--oi-base) var(--oi-ease-out);
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+  }
+  & > .oi-mermaid-head {
+    min-height: 44px;
+    padding: 4px 10px;
+    padding-inline-start: 16px;
+  }
+  & > .oi-mermaid-canvas {
+    flex: 1;
+    max-height: none;
+  }
+}
+
+/* Mermaid writes its colors in the SVG, for one theme. These win over them,
+   so a drawing made once follows light and dark. Flowchart and sequence. */
+.oi-mermaid-drawing svg {
+  & :is(.node, .actor) :is(rect, polygon, circle, ellipse, path),
+  & rect.actor {
+    fill: var(--oi-page) !important;
+    stroke: var(--oi-line-control) !important;
+    stroke-width: 1px !important;
+  }
+  & .cluster rect,
+  & .labelBox,
+  & .loopLine {
+    fill: var(--oi-sunken) !important;
+    stroke: var(--oi-line-strong) !important;
+  }
+  & rect.note,
+  & .note rect {
+    fill: var(--oi-warning-tint) !important;
+    stroke: var(--oi-warning-line) !important;
+  }
+  & :is(text, tspan, .nodeLabel, .edgeLabel, .cluster-label, .label) {
+    fill: var(--oi-ink) !important;
+    color: var(--oi-ink) !important;
+  }
+  & :is(.messageText, .messageText tspan, .edgeLabel, .edgeLabel *) {
+    fill: var(--oi-ink-soft) !important;
+    color: var(--oi-ink-soft) !important;
+  }
+  & .edgeLabel :is(rect, p),
+  & .edgeLabel .labelBkg,
+  & span.edgeLabel {
+    fill: var(--oi-card) !important;
+    background: var(--oi-card) !important;
+  }
+  & :is(.flowchart-link, .messageLine0, .messageLine1, .actor-line) {
+    stroke: var(--oi-line-control) !important;
+    stroke-width: 1.25px !important;
+  }
+  & marker :is(path, circle, polygon) {
+    fill: var(--oi-line-control) !important;
+    stroke: var(--oi-line-control) !important;
+  }
+}

@@ -1,0 +1,48 @@
+.oi-middle {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: bottom;
+  white-space: pre;
+}
+
+.oi-middle-text {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: transparent;
+
+  /* The browser gives selected text a color of its own. */
+  &::selection {
+    color: transparent;
+  }
+}
+
+/* The text is drawn from an attribute: it is not in the page twice. The first
+   part gives way, the last one only when nothing is left of the first. */
+.oi-middle-part {
+  min-width: 2.6em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+
+  &::before {
+    content: attr(data-text);
+  }
+  /* A short text has one part. */
+  .oi-middle-text + &:last-child {
+    min-width: 0;
+  }
+  & + & {
+    flex: none;
+    min-width: 0;
+    max-width: calc(100% - 2.6em);
+  }
+}
+
+@media (forced-colors: active) {
+  .oi-middle-text {
+    opacity: 0;
+  }
+}

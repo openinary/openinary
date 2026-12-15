@@ -1,0 +1,78 @@
+.oi-switch.oi-root {
+  --_height: 18px;
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  width: calc(var(--_height) * 2 - 4px);
+  height: var(--_height);
+  border-radius: calc(var(--_height) / 2);
+  background: var(--oi-line-strong);
+  cursor: pointer;
+  transition: background-color var(--oi-base) ease-out;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+  &[data-checked] {
+    background: var(--oi-accent);
+  }
+  &[data-invalid] {
+    outline: 1px solid var(--oi-danger);
+    outline-offset: 1px;
+  }
+  &:is([data-disabled], [data-readonly]) {
+    cursor: default;
+  }
+  &[data-disabled] {
+    opacity: 0.45;
+  }
+
+  @media (pointer: coarse) {
+    --_height: 24px;
+    &::after {
+      inset: -10px;
+    }
+  }
+  @media (forced-colors: active) {
+    border: 1px solid;
+  }
+}
+
+.oi-switch-thumb {
+  --_gap: 2px;
+  display: block;
+  width: calc(var(--_height) - var(--_gap) * 2);
+  height: calc(var(--_height) - var(--_gap) * 2);
+  margin-inline-start: var(--_gap);
+  border-radius: 50%;
+  background: var(--oi-card);
+  box-shadow: var(--oi-shadow-control);
+  transition: translate var(--oi-base) var(--oi-ease-out);
+
+  &[data-checked] {
+    translate: calc(var(--_height) - 4px);
+  }
+  &[data-checked]:dir(rtl) {
+    translate: calc(4px - var(--_height));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+  @media (forced-colors: active) {
+    background: CanvasText;
+  }
+}
+
+/* The row: the text first, the switch at the end. */
+.oi-choice:has(> .oi-switch) {
+  flex-direction: row-reverse;
+  gap: 16px;
+  width: 100%;
+
+  /* Alone on its line the switch is centered on it; with a description, on both. */
+  align-items: center;
+}

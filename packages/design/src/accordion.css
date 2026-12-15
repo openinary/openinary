@@ -1,0 +1,104 @@
+.oi-accordion.oi-root {
+  width: 100%;
+
+  &[data-variant="card"] {
+    --_x: 14px;
+    border: 1px solid var(--oi-line);
+    border-radius: var(--oi-radius-lg);
+    background: var(--oi-card);
+  }
+}
+
+.oi-accordion-item + .oi-accordion-item {
+  border-top: 1px solid var(--oi-line-weak);
+}
+
+.oi-accordion-heading {
+  margin: 0;
+  font: inherit;
+}
+
+.oi-accordion-trigger.oi-accordion-trigger {
+  --oi-icon: 15px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 10px var(--_x, 0px);
+  border-radius: var(--oi-radius-sm);
+  font-weight: 500;
+  cursor: pointer;
+
+  /* An icon sits on the first line when the title wraps. */
+  & > svg {
+    margin-top: 2.5px;
+    color: var(--oi-ink-weak);
+  }
+  &[data-disabled] {
+    opacity: 0.5;
+    cursor: default;
+  }
+  /* The ring follows the box, inside it. */
+  [data-variant="card"] &:focus-visible {
+    border-radius: calc(var(--oi-radius-lg) - 1px);
+    outline-offset: -2px;
+  }
+  @media (hover: hover) {
+    &:hover:not([data-disabled]) > .oi-accordion-chevron {
+      color: var(--oi-ink);
+    }
+  }
+  @media (pointer: coarse) {
+    min-height: 44px;
+    padding-block: 12px;
+  }
+}
+
+.oi-accordion-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.oi-accordion-meta {
+  flex: none;
+  max-width: 50%;
+  color: var(--oi-ink-weak);
+  font-size: 13px;
+  font-weight: 450;
+}
+
+.oi-accordion-chevron {
+  transition:
+    rotate var(--oi-base) var(--oi-ease-out),
+    color var(--oi-fast) ease-out;
+
+  [data-panel-open] > & {
+    rotate: 180deg;
+  }
+}
+
+.oi-accordion-panel {
+  height: var(--accordion-panel-height);
+  overflow: hidden;
+  transition: height 200ms var(--oi-ease-out);
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    height: 0;
+  }
+}
+
+.oi-accordion-body {
+  padding: 0 var(--_x, 0px) 14px;
+  color: var(--oi-ink-soft);
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oi-accordion-panel,
+  .oi-accordion-chevron {
+    transition: none;
+  }
+}

@@ -1,0 +1,65 @@
+/* The circle itself is in checkbox.css, with the square. */
+.oi-radio.oi-root {
+  border-radius: 50%;
+}
+
+.oi-radio-mark {
+  width: calc(var(--_size) * 0.375);
+  height: calc(var(--_size) * 0.375);
+  border-radius: 50%;
+  background: currentColor;
+  transition:
+    opacity var(--oi-fast) ease-out,
+    scale var(--oi-base) var(--oi-ease-out);
+
+  &:not([data-checked]) {
+    opacity: 0;
+    scale: 0.6;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+  @media (forced-colors: active) {
+    background: CanvasText;
+  }
+}
+
+.oi-choice-group[data-variant="card"] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 8px;
+
+  & > .oi-choice {
+    width: auto;
+    padding: 12px 14px;
+    border: 1px solid var(--oi-line);
+    border-radius: var(--oi-radius-lg);
+    background: var(--oi-card);
+    transition:
+      background-color var(--oi-fast) ease-out,
+      border-color var(--oi-fast) ease-out;
+
+    @media (hover: hover) {
+      &:hover:not(:has(> [data-disabled])) {
+        border-color: var(--oi-field-hover);
+      }
+    }
+    &:has(> [data-checked]):is(&, :hover) {
+      border-color: var(--oi-accent);
+      background: var(--oi-accent-tint);
+    }
+    &:has(> [data-disabled]) {
+      background: var(--oi-sunken);
+    }
+    &:has(> [data-disabled][data-checked]) {
+      border-color: var(--oi-line-strong);
+    }
+    /* Forced colors: the tint is gone, the thicker edge says it. */
+    @media (forced-colors: active) {
+      &:has(> [data-checked]) {
+        outline: 2px solid Highlight;
+      }
+    }
+  }
+}

@@ -1,0 +1,197 @@
+/* Date picker, Date range picker, and the month they open. */
+
+.oi-date-field.oi-root {
+  text-align: start;
+  cursor: pointer;
+  user-select: none;
+
+  & > svg {
+    color: var(--oi-ink-weak);
+  }
+  &[data-placeholder] {
+    color: var(--oi-ink-weak);
+  }
+  @media (pointer: coarse) {
+    font-size: 16px;
+  }
+}
+
+/* The month sets the width, so nothing here needs to scroll on a desktop. */
+.oi-date-popup.oi-root {
+  max-height: var(--available-height, 100dvh);
+}
+
+.oi-calendar {
+  --_day: 32px;
+  flex: none;
+  padding: 12px;
+}
+
+.oi-calendar-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 6px;
+}
+
+.oi-calendar-title {
+  flex: 1;
+  min-width: 0;
+  padding-inline-start: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.oi-calendar-grid {
+  width: calc(var(--_day) * 7);
+  margin: 0;
+  border-collapse: separate;
+  border-spacing: 0 2px;
+  table-layout: fixed;
+
+  & th {
+    height: 24px;
+    padding: 0;
+    overflow: hidden;
+    color: var(--oi-ink-weak);
+    font-size: 11px;
+    font-weight: 450;
+    text-align: center;
+  }
+  & td {
+    height: calc(var(--_day) - 2px);
+    padding: 0;
+  }
+  /* The band of a range is the cell: the days touch, it has no gap. */
+  & td[data-band] {
+    background: var(--oi-accent-tint);
+  }
+  & td:is([data-band="start"], [data-band="middle"]:first-child) {
+    border-start-start-radius: var(--oi-radius-sm);
+    border-end-start-radius: var(--oi-radius-sm);
+  }
+  & td:is([data-band="end"], [data-band="middle"]:last-child) {
+    border-start-end-radius: var(--oi-radius-sm);
+    border-end-end-radius: var(--oi-radius-sm);
+  }
+}
+
+.oi-calendar .oi-calendar-day {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--oi-radius-sm);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  cursor: pointer;
+
+  &[data-outside] {
+    color: var(--oi-ink-weak);
+  }
+  @media (hover: hover) {
+    &:hover:not(:disabled, [data-selected]) {
+      background: var(--oi-hover);
+    }
+  }
+  &[data-selected] {
+    background: var(--oi-accent);
+    color: var(--oi-on-accent);
+    font-weight: 500;
+  }
+  &:disabled {
+    color: var(--oi-ink-faint);
+    cursor: default;
+  }
+  /* Today: a dot, so it can also be selected, or inside a range. */
+  &[aria-current]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 3px;
+    width: 4px;
+    height: 4px;
+    margin-inline: auto;
+    border-radius: 50%;
+    background: var(--oi-accent);
+  }
+  &[aria-current][data-selected]::after {
+    background: currentColor;
+  }
+  &[aria-current]:disabled::after {
+    background: var(--oi-ink-faint);
+  }
+  &:focus-visible {
+    z-index: 1;
+  }
+  @media (forced-colors: active) {
+    &[data-selected] {
+      outline: 2px solid;
+      outline-offset: -2px;
+    }
+  }
+}
+
+.oi-date-range {
+  display: flex;
+}
+
+.oi-date-presets {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 1px;
+  max-width: 180px;
+  padding: 8px;
+  border-inline-end: 1px solid var(--oi-line-weak);
+
+  & > .oi-row {
+    font-size: 13px;
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--oi-hover);
+        color: var(--oi-ink);
+      }
+    }
+    &[aria-pressed="true"] {
+      color: var(--oi-ink);
+    }
+  }
+}
+
+.oi-date-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 12px;
+  border-top: 1px solid var(--oi-line-weak);
+}
+
+@media (max-width: 640px) {
+  .oi-calendar {
+    --_day: 44px;
+    padding: 12px 16px;
+  }
+  .oi-calendar-grid {
+    width: 100%;
+
+    & th {
+      font-size: 12px;
+    }
+  }
+  .oi-calendar-title,
+  .oi-calendar .oi-calendar-day {
+    font-size: 15px;
+  }
+  .oi-date-range {
+    flex-direction: column;
+  }
+  .oi-date-presets {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    max-width: none;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--oi-line-weak);
+  }
+}

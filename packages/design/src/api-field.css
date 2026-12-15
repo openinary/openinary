@@ -1,0 +1,157 @@
+.oi-api-fields.oi-root {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--oi-line);
+  border-radius: var(--oi-radius-lg);
+  background: var(--oi-card);
+  list-style: none;
+}
+
+.oi-api-field {
+  padding: 12px 14px;
+  scroll-margin-top: 80px;
+
+  & + & {
+    border-top: 1px solid var(--oi-line-weak);
+  }
+  /* The field a link points to. */
+  &:target {
+    background: var(--oi-accent-tint);
+  }
+}
+
+.oi-api-field-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-height: 20px;
+}
+
+.oi-api-field-name,
+.oi-api-field-type,
+.oi-api-field-peek,
+.oi-api-field-text code {
+  font-family: var(--oi-font-mono);
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.oi-api-field-name {
+  min-width: 0;
+  color: var(--oi-ink);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+
+  &[data-deprecated] {
+    color: var(--oi-ink-weak);
+    text-decoration: line-through;
+  }
+}
+
+.oi-api-field-type {
+  min-width: 0;
+  color: var(--oi-ink-weak);
+  overflow-wrap: anywhere;
+}
+
+.oi-api-field-flag {
+  color: var(--oi-danger-ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+
+  &[data-tone="warning"] {
+    color: var(--oi-warning-ink);
+  }
+}
+
+.oi-api-field-end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  margin-inline-start: auto;
+}
+
+.oi-api-field-text {
+  margin-top: 4px;
+  color: var(--oi-ink-soft);
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+
+  & > :first-child {
+    margin-top: 0;
+  }
+  & > :last-child {
+    margin-bottom: 0;
+  }
+  & code {
+    padding: 1px 5px;
+    border: 1px solid var(--oi-line);
+    border-radius: var(--oi-radius-xs);
+    background: var(--oi-sunken);
+    font-size: 12px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+}
+
+.oi-api-field-more {
+  margin-top: 8px;
+
+  & > summary {
+    --oi-icon: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    max-width: 100%;
+    min-height: var(--oi-size-small);
+    margin-inline-start: -4px;
+    padding: 0 8px 0 4px;
+    border-radius: var(--oi-radius-sm);
+    color: var(--oi-ink-soft);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 18px;
+    list-style: none;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    user-select: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+    & > svg {
+      color: var(--oi-ink-weak);
+      transition: rotate var(--oi-base) var(--oi-ease-out);
+    }
+    @media (hover: hover) {
+      &:hover {
+        background: var(--oi-hover);
+        color: var(--oi-ink);
+      }
+    }
+  }
+  &[open] > summary > svg {
+    rotate: 90deg;
+  }
+  &[open] > summary > svg:dir(rtl) {
+    rotate: -90deg;
+  }
+  &[open] > summary > .oi-api-field-peek {
+    display: none;
+  }
+  & > .oi-api-fields.oi-root {
+    margin-top: 6px;
+    border-radius: var(--oi-radius-md);
+  }
+}
+
+.oi-api-field-peek {
+  color: var(--oi-ink-weak);
+  font-size: 12px;
+  font-weight: 450;
+}

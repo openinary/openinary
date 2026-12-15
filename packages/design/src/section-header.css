@@ -1,0 +1,41 @@
+/* As tall as a control, with or without one: the content under it lines up. */
+.oi-section-header.oi-root {
+  --oi-icon: 15px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  width: 100%;
+  min-height: var(--oi-size-base);
+
+  & > svg {
+    color: var(--oi-ink-weak);
+  }
+}
+
+.oi-section-header-title {
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: inherit;
+  overflow-wrap: anywhere;
+}
+
+.oi-section-header-meta {
+  color: var(--oi-ink-weak);
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.oi-section-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  margin-inline-start: auto;
+  font-size: 13px;
+}

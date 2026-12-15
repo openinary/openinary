@@ -1,0 +1,114 @@
+/* Also the segmented look of Tabs. The chosen segment is an anchor, and the
+   pill is positioned on it: it slides with no script, and before React loads. */
+.oi-segments.oi-root {
+  position: relative;
+  display: inline-flex;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  /* The segments, 2px of track and the edge. */
+  height: calc(var(--oi-size-base) + 2px);
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--oi-line);
+  border-radius: var(--oi-radius-md);
+  background: var(--oi-sunken);
+  overflow-x: auto;
+  scrollbar-width: none;
+  anchor-scope: --oi-segment;
+
+  &[data-size="small"] {
+    height: var(--oi-size-small);
+  }
+  &[data-disabled] {
+    opacity: 0.5;
+  }
+
+  &:has(> .oi-segment:is([data-checked], [data-active]))::before {
+    content: "";
+    position: absolute;
+    position-anchor: --oi-segment;
+    inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+    border: 1px solid var(--oi-line);
+    border-radius: calc(var(--oi-radius-md) - 3px);
+    background: var(--oi-card);
+    box-shadow: 0 1px 1px rgb(0 0 0 / 0.04);
+    transition: inset 250ms var(--oi-ease-drawer);
+  }
+}
+
+.oi-segment.oi-segment {
+  --oi-icon: 14px;
+  /* Over the pill. */
+  z-index: 1;
+  display: inline-flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 0 9px;
+  border-radius: calc(var(--oi-radius-md) - 3px);
+  color: var(--oi-ink-weak);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: color var(--oi-base) ease-out;
+
+  & > svg {
+    color: var(--oi-ink-weak);
+  }
+  &:is([data-checked], [data-active]) > svg {
+    color: var(--oi-ink-soft);
+  }
+  &[data-icon-only] {
+    padding: 0 6px;
+  }
+  @media (hover: hover) {
+    &:hover:not([data-disabled]) {
+      color: var(--oi-ink);
+    }
+  }
+  &:is([data-checked], [data-active]) {
+    color: var(--oi-ink);
+    anchor-name: --oi-segment;
+  }
+  &[data-disabled] {
+    cursor: default;
+  }
+  .oi-segments:not([data-disabled]) > &[data-disabled] {
+    opacity: 0.5;
+  }
+  /* The track scrolls, so it cuts what goes past its padding. */
+  &:focus-visible {
+    outline-offset: 0;
+  }
+}
+
+/* No anchor positioning: the pill does not slide. */
+@supports not (anchor-scope: --oi-segment) {
+  .oi-segments.oi-root::before {
+    display: none;
+  }
+  .oi-segment.oi-segment:is([data-checked], [data-active]) {
+    background: var(--oi-card);
+    box-shadow:
+      0 0 0 1px var(--oi-line),
+      0 1px 1px rgb(0 0 0 / 0.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oi-segments.oi-root::before {
+    transition: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .oi-segment.oi-segment:is([data-checked], [data-active]) {
+    color: Highlight;
+  }
+}

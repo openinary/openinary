@@ -1,0 +1,82 @@
+/* Shared by every part: the type they inherit, the focus ring, the icon size. */
+
+:where([class^="oi-"], [class*=" oi-"]) {
+  box-sizing: border-box;
+}
+
+/* Roots set the type, so a component looks the same on a page with another
+   body font. Parts inside inherit it. */
+:where(.oi-root) {
+  font-family: var(--oi-font-sans);
+  font-size: 14px;
+  font-weight: 450;
+  line-height: 20px;
+  letter-spacing: -0.003em;
+  color: var(--oi-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+.oi-root,
+.oi-root :where(button, input, textarea, select) {
+  font-family: var(--oi-font-sans);
+}
+
+.oi-root :where(button) {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+}
+
+/* Icons: 16px, 1.75 stroke, never squeezed. A part can set --oi-icon. */
+:where(.oi-root) svg:where([class*="lucide"]),
+.oi-icon {
+  flex: none;
+  width: var(--oi-icon, 16px);
+  height: var(--oi-icon, 16px);
+  stroke-width: 1.75;
+}
+
+/* One ring for everything the keyboard reaches. */
+.oi-focus:focus-visible {
+  outline: 2px solid var(--oi-ring);
+  outline-offset: 1px;
+}
+
+.oi-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.oi-truncate {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes oi-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes oi-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* An icon that points somewhere points the other way right to left. */
+.oi-flip:dir(rtl) {
+  scale: -1 1;
+}

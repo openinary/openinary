@@ -1,0 +1,197 @@
+/* What every popup shares: the surface, the way in and out, the rows, and the
+   bottom sheet it becomes on a phone. Menu, Context menu, Select, Combobox,
+   Command and Popover are built from it. */
+
+.oi-positioner {
+  z-index: var(--oi-z-popup);
+  outline: 0;
+}
+
+.oi-popup.oi-root {
+  box-sizing: border-box;
+  max-width: var(--available-width, calc(100vw - 16px));
+  max-height: min(480px, var(--available-height, 100dvh));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--oi-line-raised);
+  border-radius: var(--oi-radius-lg);
+  background: var(--oi-popover);
+  box-shadow: var(--oi-shadow-popover);
+  transform-origin: var(--transform-origin);
+  outline: 0;
+  transition:
+    opacity var(--oi-base) var(--oi-ease-out),
+    scale var(--oi-base) var(--oi-ease-out);
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+    scale: 0.96;
+  }
+  &[data-ending-style] {
+    scale: 0.98;
+    transition-duration: var(--oi-fast);
+  }
+  /* The keyboard, or the next menu of a bar: no animation. */
+  &[data-instant] {
+    transition: none;
+  }
+}
+
+.oi-list {
+  padding: 4px;
+}
+
+.oi-row {
+  --oi-icon: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: max(30px, var(--oi-size-base));
+  padding: 4px 8px;
+  font-size: 13px;
+  border-radius: var(--oi-radius-sm);
+  color: var(--oi-ink-soft);
+  line-height: 20px;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  outline: 0;
+
+  & > svg {
+    color: var(--oi-ink-weak);
+  }
+  /* An active row and the one under the pointer never merge into one block. */
+  & + & {
+    margin-top: 2px;
+  }
+  &:is([data-highlighted], [data-popup-open], [data-checked], [data-selected]) {
+    background: var(--oi-hover);
+    color: var(--oi-ink);
+  }
+  &[data-disabled] {
+    opacity: 0.5;
+    cursor: default;
+  }
+  &[data-danger] {
+    color: var(--oi-danger-text);
+    & > svg {
+      color: inherit;
+    }
+  }
+  /* Plain text at the end of the row: a box on every line would be noise. */
+  & > .oi-kbd {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    color: var(--oi-ink-faint);
+    font-family: var(--oi-font-mono);
+  }
+}
+
+.oi-row-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The check of a selected row keeps its place in the others. */
+.oi-row-check {
+  display: inline-flex;
+  flex: none;
+  width: 14px;
+  margin-inline-start: auto;
+  color: var(--oi-ink);
+  --oi-icon: 14px;
+}
+
+.oi-group-label {
+  padding: 6px 8px 4px;
+  color: var(--oi-ink-weak);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.oi-rule {
+  height: 1px;
+  margin: 5px 2px;
+  border: 0;
+  background: var(--oi-line-weak);
+}
+
+.oi-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--oi-z-popup);
+  background: var(--oi-scrim);
+  transition: opacity var(--oi-slow) var(--oi-ease-out);
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+  }
+}
+
+/* A menu's own backdrop only shows behind the sheet. */
+.oi-sheet-backdrop {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .oi-sheet-backdrop {
+    display: block;
+  }
+
+  /* Base UI places the popup with inline styles: the sheet overrides them. */
+  .oi-positioner[data-sheet] {
+    position: fixed !important;
+    inset: auto 0 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    transform: none !important;
+  }
+  .oi-positioner[data-sheet] > .oi-popup.oi-root {
+    width: 100%;
+    min-width: 100% !important; /* also with a width in className */
+    max-width: none;
+    max-height: calc(100dvh - 80px);
+    padding-bottom: env(safe-area-inset-bottom);
+    border-width: 1px 0 0;
+    border-radius: var(--oi-radius-xl) var(--oi-radius-xl) 0 0;
+    transition: translate var(--oi-slow) var(--oi-ease-drawer);
+
+    &[data-starting-style],
+    &[data-ending-style] {
+      opacity: 1;
+      scale: none;
+      translate: 0 100%;
+    }
+  }
+  .oi-positioner[data-sheet] .oi-row {
+    min-height: 44px;
+    padding: 0 12px;
+    gap: 12px;
+    font-size: 15px;
+    --oi-icon: 18px;
+  }
+  .oi-positioner[data-sheet] .oi-list {
+    padding: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oi-popup.oi-root,
+  .oi-positioner[data-sheet] > .oi-popup.oi-root {
+    &[data-starting-style],
+    &[data-ending-style] {
+      opacity: 0;
+      scale: none;
+      translate: none;
+    }
+    transition: opacity var(--oi-fast) linear;
+  }
+}

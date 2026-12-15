@@ -1,0 +1,118 @@
+/* A notch that hangs from the top edge, in the inverse of the page: dark on
+   light, light on dark. Sonner's own sheet is not in a layer: it places, stacks
+   and moves the toasts, and only !important goes over it. */
+
+/* Sonner's container is a fixed column: a wider toast would leave it. */
+[data-sonner-toaster].oi-toaster {
+  right: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  transform: none !important;
+}
+
+.oi-toast.oi-root {
+  right: 0 !important;
+  left: 0 !important;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content !important;
+  max-width: min(560px, calc(100vw - 48px));
+  margin-inline: auto;
+  padding: 10px 20px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: var(--oi-inverse);
+  box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.35);
+  color: var(--oi-on-inverse);
+
+  /* Only the last one hangs from the edge. The ones under it float. */
+  &[data-index="0"] {
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+}
+
+.oi-toast-icon {
+  position: relative; /* sonner centers its loader in it */
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: 16px;
+  height: 16px;
+
+  & > svg {
+    flex: none;
+    margin-inline-start: -1px;
+  }
+}
+
+.oi-toast-loader {
+  display: flex;
+}
+
+.oi-toast-content {
+  display: grid;
+  flex: 0 1 auto;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* One line each: a file name can be any length. */
+:is(.oi-toast-title, .oi-toast-description) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oi-toast-title {
+  font-weight: 500;
+}
+
+.oi-toast-description {
+  font-size: 12.5px;
+  line-height: 18px;
+  opacity: 0.7;
+}
+
+.oi-root > .oi-toast-button {
+  flex: none;
+  height: 28px;
+  margin-inline-start: 4px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--oi-on-inverse) 15%, transparent);
+  color: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--oi-base) ease-out;
+
+  &[data-cancel] {
+    background: color-mix(in srgb, var(--oi-on-inverse) 10%, transparent);
+  }
+  @media (hover: hover) {
+    &:hover {
+      background: color-mix(in srgb, var(--oi-on-inverse) 25%, transparent);
+    }
+  }
+}
+
+.oi-root > .oi-toast-close {
+  --oi-icon: 12px;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid color-mix(in srgb, var(--oi-on-inverse) 15%, var(--oi-inverse));
+  border-radius: 50%;
+  background: var(--oi-inverse);
+  color: inherit;
+  cursor: pointer;
+  translate: 33% 33%;
+}

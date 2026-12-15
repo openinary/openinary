@@ -1,0 +1,53 @@
+.oi-details.oi-root {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+.oi-details-item {
+  display: grid;
+  grid-template-columns: var(--oi-details-label) minmax(0, 1fr);
+  column-gap: 12px;
+
+  & > dt {
+    color: var(--oi-ink-soft);
+    font-weight: inherit;
+    overflow-wrap: anywhere;
+  }
+  & > dd {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  & > [data-mono] {
+    font-family: var(--oi-font-mono);
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+}
+
+.oi-details-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Taller than a line: it does not push the row. */
+.oi-details-copy.oi-button.oi-root {
+  margin-block: calc((20px - var(--oi-size-small)) / 2);
+}
+
+/* Too narrow for two columns. */
+@container (max-width: 260px) {
+  .oi-details-item {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2px;
+  }
+}

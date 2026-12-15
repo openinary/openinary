@@ -1,0 +1,80 @@
+.oi-color-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.oi-color-swatch,
+.oi-color-picker .oi-color-preset {
+  position: relative;
+  flex: none;
+  border-radius: var(--oi-radius-xs);
+  background: var(--_color);
+  /* A hairline over the color: white stays visible on white. */
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--oi-ink) 15%, transparent);
+  forced-color-adjust: none;
+}
+
+.oi-color-swatch {
+  display: block;
+  width: 16px;
+  height: 16px;
+
+  /* No color: a red line across, as on every color chart. */
+  &[data-empty] {
+    background: linear-gradient(to top right, transparent 46%, var(--oi-danger) 46% 54%, transparent 54%);
+  }
+  /* The native input takes the press, over the whole start of the box. */
+  & > input {
+    position: absolute;
+    inset: -6px;
+    width: calc(100% + 12px);
+    height: calc(100% + 12px);
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+    cursor: pointer;
+
+    &:disabled {
+      cursor: default;
+    }
+  }
+  &:has(:focus-visible) {
+    outline: 2px solid var(--oi-ring);
+    outline-offset: 1px;
+  }
+  @media (pointer: coarse) {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.oi-color-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  & > :disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.oi-color-picker .oi-color-preset {
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+
+  &[aria-pressed="true"] {
+    outline: 2px solid var(--oi-ink);
+    outline-offset: 2px;
+  }
+  &[aria-pressed="true"]:focus-visible {
+    outline-color: var(--oi-ring);
+  }
+  @media (pointer: coarse) {
+    width: 32px;
+    height: 32px;
+  }
+}

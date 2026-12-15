@@ -1,0 +1,225 @@
+/* The tray: the header sits on it, the rows in a white card with a radius one
+   step down. */
+.oi-table.oi-root {
+  container-type: inline-size;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--oi-line);
+  border-radius: var(--oi-radius-lg);
+  background: var(--oi-sunken);
+  line-height: 20px;
+
+  &:has(> .oi-table-scroll:focus-visible) {
+    outline: 2px solid var(--oi-ring);
+    outline-offset: 2px;
+  }
+}
+
+.oi-table-scroll {
+  overflow: auto;
+  padding: 0 4px 4px;
+  overscroll-behavior-x: contain;
+
+  /* Drawn on the tray: the header that stays would cover it here. */
+  &:focus-visible {
+    outline: 0;
+  }
+
+  /* The widths come from the header, so rows that load or change move nothing. */
+  & > table {
+    width: 100%;
+    margin: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    font: inherit;
+  }
+  & th {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    height: 30px;
+    padding: 0 9px;
+    overflow: hidden;
+    background: var(--oi-sunken);
+    color: var(--oi-ink-weak);
+    font-size: 13px;
+    font-weight: 450;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  & td {
+    box-sizing: border-box;
+    height: 44px;
+    padding: 5px 9px;
+    overflow: hidden;
+    border: 0 solid var(--oi-line-weak);
+    background: var(--oi-card);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+  & :is(th, td):first-child {
+    padding-inline-start: 15px;
+  }
+  & :is(th, td):last-child {
+    padding-inline-end: 15px;
+  }
+  & tr + tr > td {
+    border-top-width: 1px;
+  }
+  & [data-align="end"] {
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
+  /* A table body takes no border: the card is cut out, and its edge drawn over. */
+  & tbody {
+    position: relative;
+    clip-path: inset(0 round var(--oi-radius-md));
+    transition: opacity var(--oi-base) ease-out;
+
+    &::after {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      border: 1px solid var(--oi-line);
+      border-radius: var(--oi-radius-md);
+      pointer-events: none;
+    }
+    &:empty {
+      display: none;
+    }
+  }
+  & [aria-busy] > tbody:not(:has(.oi-skeleton-line)) {
+    opacity: 0.5;
+  }
+
+  & tbody > tr {
+    position: relative;
+
+    &[data-selected] > td {
+      background: linear-gradient(var(--oi-hover), var(--oi-hover)) var(--oi-card);
+    }
+    @media (hover: hover) {
+      &:has(.oi-table-link):hover > td {
+        background: linear-gradient(var(--oi-hover), var(--oi-hover)) var(--oi-card);
+      }
+    }
+  }
+}
+
+.oi-table .oi-table-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  height: 22px;
+  margin: 0 -6px;
+  padding: 0 6px;
+  border-radius: var(--oi-radius-xs);
+  cursor: pointer;
+  --oi-icon: 12px;
+
+  & > svg {
+    opacity: 0.6;
+  }
+  [aria-sort] > & {
+    color: var(--oi-ink);
+
+    & > svg {
+      opacity: 1;
+    }
+  }
+  @media (hover: hover) {
+    &:hover {
+      background: var(--oi-hover);
+      color: var(--oi-ink);
+    }
+  }
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+  @media (pointer: coarse) {
+    height: 30px;
+  }
+}
+
+/* The link covers its row: the whole row is the target, with one link in it. */
+.oi-table .oi-table-link {
+  max-width: 100%;
+  overflow: hidden;
+  color: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: 0;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  &:focus-visible::after {
+    z-index: 1;
+    border-radius: var(--oi-radius-sm);
+    outline: 2px solid var(--oi-ring);
+    outline-offset: -3px;
+  }
+}
+
+/* What can be pressed in the row stays above its link. */
+.oi-table-scroll td :is(button, a, input, [role="checkbox"], [role="switch"]):not(.oi-table-link) {
+  position: relative;
+  z-index: 1;
+}
+
+.oi-table-scroll .oi-table-select {
+  width: 40px;
+  padding-inline-end: 0;
+
+  & > .oi-checkbox {
+    z-index: 1;
+    vertical-align: middle;
+
+    /* The whole corner of the row checks it, not only the 16px box. */
+    &::after {
+      inset: -14px;
+    }
+  }
+}
+
+.oi-table-message:has(> :not(.oi-sr-only)) {
+  margin: 0 4px 4px;
+  border: 1px solid var(--oi-line);
+  border-radius: var(--oi-radius-md);
+  background: var(--oi-card);
+}
+.oi-table-scroll:has(+ .oi-table-message > :not(.oi-sr-only)) {
+  padding-bottom: 0;
+}
+
+.oi-table-foot {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 9px 8px;
+  padding-inline-start: 19px;
+  color: var(--oi-ink-weak);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+@container (max-width: 559.98px) {
+  .oi-table-scroll [data-secondary] {
+    display: none;
+  }
+  .oi-table-scroll :is(th, td):nth-last-child(1 of :not([data-secondary])) {
+    padding-inline-end: 15px;
+  }
+}

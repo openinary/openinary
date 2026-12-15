@@ -1,0 +1,59 @@
+/* A dashed tray: it belongs to the page, but not for everybody. */
+.oi-conditional.oi-root {
+  min-width: 0;
+  padding: 0 4px 4px;
+  border: 1px dashed var(--oi-line-control);
+  border-radius: var(--oi-radius-lg);
+  background: var(--oi-sunken);
+}
+
+.oi-conditional-head {
+  --oi-icon: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  min-height: 32px;
+  padding: 7px 10px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.oi-conditional-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+
+  & > svg {
+    color: var(--oi-ink-weak);
+  }
+}
+
+.oi-conditional-note {
+  min-width: 0;
+  color: var(--oi-ink-weak);
+  overflow-wrap: anywhere;
+}
+
+.oi-conditional-body {
+  padding: 12px 14px;
+  border: 1px solid var(--oi-line);
+  border-radius: calc(var(--oi-radius-lg) - 4px);
+  background: var(--oi-card);
+  overflow-wrap: anywhere;
+
+  & > :is(p, ul, ol, dl, div, figure, pre, blockquote, details, table, h2, h3, h4) {
+    margin-block: 12px 0;
+  }
+  & > :is(p, ul, ol, dl, div, figure, pre, blockquote, details, table, h2, h3, h4):first-child {
+    margin-top: 0;
+  }
+  & :where(code) {
+    font-family: var(--oi-font-mono);
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+}

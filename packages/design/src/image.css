@@ -1,0 +1,78 @@
+/* One picture per theme: the closest ancestor that sets one decides. */
+img[data-only="dark"],
+:is(.dark, [data-mode="dark"]) img[data-only="light"] {
+  display: none !important;
+}
+:is(.dark, [data-mode="dark"]) img[data-only="dark"] {
+  display: block !important;
+}
+
+.oi-root .oi-image-zoom {
+  display: block;
+  width: 100%;
+  border-radius: inherit;
+  cursor: zoom-in;
+
+  & > img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+  }
+  /* The box clips what goes over its edge: the ring goes inside. */
+  &:focus-visible {
+    outline-offset: -3px;
+  }
+}
+.oi-figure-content:has(> .oi-image-zoom) {
+  isolation: isolate;
+}
+
+.oi-image-backdrop.oi-backdrop {
+  background: color-mix(in oklab, var(--oi-page) 92%, transparent);
+}
+
+/* As large as the window, less a margin. A click anywhere closes it. */
+.oi-image-viewer.oi-root {
+  position: fixed;
+  inset: 0;
+  z-index: var(--oi-z-popup);
+  display: grid;
+  place-items: center;
+  padding: 48px 24px;
+  outline: 0;
+  cursor: zoom-out;
+  transition:
+    opacity var(--oi-base) var(--oi-ease-out),
+    scale var(--oi-slow) var(--oi-ease-out);
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+    scale: 0.97;
+  }
+  & > img {
+    display: block;
+    max-width: 100%;
+    max-height: calc(100dvh - 96px);
+    border-radius: var(--oi-radius-md);
+    box-shadow:
+      0 0 0 1px var(--oi-line),
+      var(--oi-shadow-dialog);
+    object-fit: contain;
+  }
+  & > .oi-button {
+    position: absolute;
+    top: 10px;
+    inset-inline-end: 10px;
+  }
+  @media (max-width: 640px) {
+    padding: 56px 8px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &[data-starting-style],
+    &[data-ending-style] {
+      scale: none;
+    }
+  }
+}

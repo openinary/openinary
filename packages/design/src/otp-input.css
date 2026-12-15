@@ -1,0 +1,73 @@
+.oi-otp-input.oi-root {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: max-content;
+  min-width: 0;
+}
+
+/* A box of input.css, square and centered. They shrink together in a narrow place. */
+.oi-otp-input-slot {
+  flex: 0 1 48px;
+  box-sizing: border-box;
+  width: 48px;
+  min-width: 0;
+  height: 38px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--oi-line-raised);
+  border-radius: var(--oi-radius-sm);
+  background: var(--oi-control);
+  color: var(--oi-ink);
+  font-size: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  outline: 0;
+  transition:
+    border-color var(--oi-fast) ease-out,
+    box-shadow var(--oi-fast) ease-out;
+
+  @media (hover: hover) {
+    &:hover:not(:disabled, [data-invalid], :focus) {
+      border-color: var(--oi-field-hover);
+    }
+  }
+  &:focus {
+    border-color: var(--oi-field-focus);
+    box-shadow: 0 0 0 3px var(--oi-field-halo);
+  }
+  &[data-invalid] {
+    border-color: var(--oi-danger-line);
+    color: var(--oi-danger-text);
+  }
+  &[data-invalid]:focus {
+    box-shadow: 0 0 0 3px var(--oi-danger-tint);
+  }
+  &:disabled {
+    background: var(--oi-sunken);
+    color: var(--oi-ink-weak);
+  }
+
+  @media (pointer: coarse) {
+    height: 48px;
+    font-size: 20px;
+  }
+  @media (forced-colors: active) {
+    &:focus {
+      outline: 2px solid;
+    }
+  }
+}
+
+.oi-otp-input-dash {
+  flex: none;
+  width: 8px;
+  height: 1px;
+  background: var(--oi-line-control);
+
+  @media (forced-colors: active) {
+    background: CanvasText;
+  }
+}

@@ -1,0 +1,13 @@
+.oi-number-input.oi-box.oi-root {
+  & > .oi-box-input {
+    font-variant-numeric: tabular-nums;
+  }
+  &[data-size="small"] > .oi-box-slot > .oi-button.oi-root {
+    width: calc(var(--oi-size-small) - 4px);
+    height: calc(var(--oi-size-small) - 4px);
+  }
+}
+
+.oi-number-input-steppers > .oi-button.oi-root {
+  touch-action: manipulation;
+}
