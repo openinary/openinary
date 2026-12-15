@@ -5,7 +5,8 @@ const END_MARGIN_SECONDS = 0.5;
 
 async function clampToDuration(inputPath: string, time: number): Promise<number> {
   const duration = await getVideoInfo(inputPath).then((info) => info.duration, () => 0);
-  if (duration <= 0) return time;
+  // ffprobe gives "N/A" when the file has no duration (browser recordings), and "N/A" <= 0 is false.
+  if (!(duration > 0)) return time;
   return Math.max(0, Math.min(time, duration - END_MARGIN_SECONDS));
 }
 
