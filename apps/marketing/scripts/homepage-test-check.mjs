@@ -1,7 +1,7 @@
 // The homepage test's draw: who gets one, who keeps theirs, who isn't counted.
 import assert from "node:assert/strict";
 
-import { draw, drawnVersion, homeCookie, homeRewrites, previewCookie } from "../lib/homepage-test.ts";
+import { draw, drawnVersion, heatmapUrl, homeCookie, homeRewrites, previewCookie } from "../lib/homepage-test.ts";
 
 const page = (cookie) => new Headers({ "sec-fetch-dest": "document", ...(cookie ? { cookie } : {}) });
 
@@ -22,6 +22,10 @@ assert.match(previewCookie(at("/?home=developpeur"), "openinary_home=precedente"
 assert.equal(previewCookie(at("/"), ""), null);
 assert.match(previewCookie(at("/home-2"), ""), /^openinary_home=marketing\.preview;/);
 assert.equal(previewCookie(at("/home-2"), "openinary_home=developpeur"), null, "a drawn visitor stays counted");
+
+assert.equal(heatmapUrl("https://openinary.dev/?ref=x#plans", "marketing"), "https://openinary.dev/?home=marketing");
+assert.equal(heatmapUrl("https://openinary.dev/?utm_source=winkfold&utm_medium=sponsor", "precedente"), "https://openinary.dev/?home=precedente&utm_source=winkfold");
+assert.equal(heatmapUrl("https://openinary.dev/pricing?a=1", "marketing"), "https://openinary.dev/pricing?a=1");
 
 assert.match(homeCookie("precedente", "www.openinary.dev"), /Domain=openinary\.dev; Secure$/);
 assert.doesNotMatch(homeCookie("precedente", "localhost"), /Domain|Secure/);

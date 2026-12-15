@@ -60,6 +60,18 @@ export function previewCookie(url: URL, cookies: string): string | null {
 }
 
 /**
+ * PostHog files clicks on a page by its address, and the three versions share
+ * one: each gets its preview's, which is also the page PostHog then shows
+ * under the clicks. Other pages keep theirs.
+ */
+export function heatmapUrl(href: string, version: HomeVersion): string {
+  const url = new URL(href);
+  if (url.pathname !== "/") return href;
+  const sponsored = url.searchParams.get("utm_source") === "winkfold";
+  return `${url.origin}/?home=${version}${sponsored ? "&utm_source=winkfold" : ""}`;
+}
+
+/**
  * next.config's rewrites of "/". The asked version first, then the drawn one.
  * Winkfold's visitors keep their own opener, above the version's sections;
  * their link can't change, so it is told by its utm_source.

@@ -64,6 +64,11 @@ the draw and the addresses, PostHog experiment 128077 only measures. Look at one
 counted with `/?home=marketing`. Winkfold's visitors (`/?utm_source=winkfold`) keep their own opener
 and get the version's sections under it. The same file says how to end the test.
 
+How people use the pages: `page_clicked` (label, section, to) for every link, button and field,
+`demo_clicked` (screen) for every press inside the dashboard demo, both from this site's code, since
+PostHog's autocapture is off. Scroll depth and time come with `$pageleave`. Heatmaps are filed under
+`/?home=<version>`, as the versions share one address. Don't put visitors' file names in an event.
+
 ### Deployment file overview
 
 - `wrangler.jsonc`: Worker config (bindings, compatibility flags, env vars)
