@@ -841,6 +841,9 @@ importers:
       '@openinary/core':
         specifier: workspace:*
         version: link:../core
+      '@openinary/design':
+        specifier: workspace:*
+        version: link:../design
       '@openinary/site':
         specifier: workspace:*
         version: link:../site

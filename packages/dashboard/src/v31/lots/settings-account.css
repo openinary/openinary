@@ -15,7 +15,7 @@
 .sa-note{font-family:inherit;font-size:12px;flex:none}
 .sa-select{cursor:pointer;text-align:left;font:inherit;font-size:12px;color:var(--ink)}
 .sa-select:disabled{cursor:progress;opacity:.7}
-.sa-link{color:var(--acc);font-size:12px;font-weight:450;cursor:pointer;white-space:nowrap}
+.sa-link{color:var(--acc-text);font-size:12px;font-weight:450;cursor:pointer;white-space:nowrap}
 .sa-link:hover{color:var(--acc2)}
 .help.sa-err{color:var(--red)}
 .sa-toggle{border:0;padding:0}

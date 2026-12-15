@@ -1,6 +1,6 @@
 /* Lot styles: playgrounds. Additions to v31.css for this lot only. */
 
-.pg-acc{color:var(--acc)}
+.pg-acc{color:var(--acc-text)}
 .pg-good{color:var(--green)}
 .pg-bad{color:var(--red)}
 .pg-off{opacity:.45;pointer-events:none}
@@ -63,7 +63,7 @@ button.badge{cursor:pointer;font:inherit;font-size:12px}
 .pg-q .range input{position:absolute;inset:-8px 0;width:100%;height:20px;margin:0;opacity:0;cursor:pointer}
 .pg-q .range:has(input:focus-visible) b{box-shadow:0 0 0 3px var(--acc-bg)}
 .pg-qv{min-width:30px;text-align:right}
-.pg-link{margin-left:auto;font-size:12px;font-weight:450;color:var(--acc)}
+.pg-link{margin-left:auto;font-size:12px;font-weight:450;color:var(--acc-text)}
 .pg-tg{display:flex;align-items:center;height:26px;cursor:pointer}
 .pg-tg .toggle{margin-left:auto;border:0;padding:0}
 
@@ -101,7 +101,7 @@ button.badge{cursor:pointer;font:inherit;font-size:12px}
 .pg-drop{border:1.5px dashed var(--acc);border-radius:10px;padding:36px 20px;text-align:center;background:color-mix(in srgb,var(--acc) 4%,var(--card));width:min(520px,100%);cursor:pointer;color:var(--ink);transition:background-color .15s var(--v31-out,ease),border-color .15s var(--v31-out,ease)}
 .pg-drop:hover,.pg-drop.over{background:color-mix(in srgb,var(--acc) 9%,var(--card))}
 .pg-drop:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
-.pg-drop > .i{color:var(--acc)}
+.pg-drop > .i{color:var(--acc-text)}
 .pg-dt{margin-top:8px;font-weight:450}
 .pg-ds{font-size:12px;margin-top:2px}
 .pg-files{border-top:1px solid var(--line2)}
@@ -163,4 +163,4 @@ button.badge{cursor:pointer;font:inherit;font-size:12px}
 @media (prefers-reduced-motion:reduce){
   .pg-busy,.pg-drop{transition:none}
 }
-.dark .pg-t0{background:#16213a;color:var(--acc)}.dark .pg-t1{background:#261d0d;color:#e9b44c}.dark .pg-t2{background:#0f2522;color:#4fd1bf}.dark .pg-t3{background:#221a33;color:#b98cff}.dark .pg-t4{background:#2b1622;color:#f07aa8}
+.dark .pg-t0{background:#16213a;color:var(--acc-text)}.dark .pg-t1{background:#261d0d;color:#e9b44c}.dark .pg-t2{background:#0f2522;color:#4fd1bf}.dark .pg-t3{background:#221a33;color:#b98cff}.dark .pg-t4{background:#2b1622;color:#f07aa8}

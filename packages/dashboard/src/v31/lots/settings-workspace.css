@@ -37,7 +37,7 @@
 .ws-form{display:flex;flex-direction:column;gap:14px}
 .ws-endpoint{display:flex;align-items:center;gap:8px}
 .ws-endpoint .input{flex:1}
-.ws-link{color:var(--acc);font-size:inherit;white-space:nowrap}
+.ws-link{color:var(--acc-text);font-size:inherit;white-space:nowrap}
 .ws-link:hover{color:var(--acc2)}
 .ws-provlist{max-height:280px;overflow-y:auto}
 .callout.ws-bad{border-color:var(--red-line);background:var(--red-soft);margin:0;align-items:center}
