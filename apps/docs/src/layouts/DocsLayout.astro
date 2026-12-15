@@ -79,8 +79,8 @@ if (!effectiveSearchable || versionStatus?.isHidden) {
   }
 }
 
-// Below xl the On this page bar's own borders separate the header from the
-// content, so the header rule only draws where that bar is hidden.
+// Below xl the On this page menu separates the header from the content, so
+// the header rule only draws where that menu is hidden.
 const hasMobileToc = headings !== false && headings.length > 0;
 const hasHeader = Astro.slots.has("header");
 const hasSidebar = Astro.slots.has("sidebar");
@@ -248,7 +248,7 @@ const showToc = headings !== false && (hasToc || headings.length > 0);
                     <PageActions markdownUrl={markdownUrl} lastUpdated={lastUpdated} review={review} class={description ? undefined : "mt-3"} />
                     </div>
                     {hasMobileToc && (
-                      <div class="border-border bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky top-(--nb-header-height) z-20 -mx-4 mt-3 mb-6 border-y px-4 py-2 backdrop-blur md:-mx-6 md:px-6 xl:hidden">
+                      <div class="bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky top-(--nb-header-height) z-20 -mx-4 mt-3 mb-6 px-4 py-2 backdrop-blur md:-mx-6 md:px-6 xl:hidden">
                         <MobileTOC headings={headings} />
                       </div>
                     )}

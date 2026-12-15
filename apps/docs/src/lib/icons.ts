@@ -1,7 +1,8 @@
 /**
  * The pages name their icons in Font Awesome, as Mintlify did. They render
- * in Solar Bold Duotone, the set the marketing site and the dashboard use
- * (CC BY 4.0, 480 Design; credited on openinary.dev/legal).
+ * in Solar Bold Duotone, the set the marketing site uses (CC BY 4.0, 480
+ * Design; credited on openinary.dev/legal). The sidebar is in Lucide, as the
+ * dashboard: scripts/sidebar-icons.mjs.
  */
 const SOLAR: Record<string, string> = {
   bolt: "bolt",
