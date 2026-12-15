@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
+import { homeRewrites } from "./lib/homepage-test";
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Workspace package shipped as TypeScript source, no build step.
@@ -18,15 +20,8 @@ const nextConfig: NextConfig = {
   // so ad blockers don't see posthog.com domains
   async rewrites() {
     return {
-      // Before the pages, or "/" itself would answer first. Winkfold's link
-      // can't change, so their visitors get their landing on the same URL.
-      beforeFiles: [
-        {
-          source: "/",
-          has: [{ type: "query", key: "utm_source", value: "winkfold" }],
-          destination: "/lp/winkfold",
-        },
-      ],
+      // Before the pages, or "/" itself would answer first.
+      beforeFiles: homeRewrites,
       afterFiles: [
         {
           source: "/ingest/static/:path*",
@@ -63,6 +58,8 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // The live dashboard (cloud-web's demo build) is an iframe of this site.
+      { source: "/demo/:path*", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
     ];
   },
   // PostHog API calls use trailing slashes; without this Next redirects them

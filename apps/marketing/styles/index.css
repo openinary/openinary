@@ -603,6 +603,37 @@
     background: var(--seg-on-bg);
     box-shadow: var(--seg-on-shadow);
   }
+  /* One thumb that slides to the choice (hooks/use-slide.ts), timed like the dashboard's tabs. */
+  .seg:has(> .seg-ind) {
+    position: relative;
+  }
+  .seg > button {
+    position: relative;
+  }
+  .seg > .seg-ind {
+    position: absolute;
+    inset-block: 2px;
+    left: 0;
+    border-radius: 7px;
+    background: var(--seg-on-bg);
+    box-shadow: var(--seg-on-shadow);
+    pointer-events: none;
+    transition:
+      translate 250ms cubic-bezier(0.32, 0.72, 0, 1),
+      width 250ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .seg:not([data-slide]) > .seg-ind {
+    display: none;
+  }
+  .seg[data-slide] > button {
+    background: none;
+    box-shadow: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .seg > .seg-ind {
+      transition: none;
+    }
+  }
 }
 
 /*

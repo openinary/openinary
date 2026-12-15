@@ -92,7 +92,8 @@ export default function PrivacyPage() {
               Our Cloud app uses <strong>strictly necessary cookies</strong> to keep you signed in -
               these are required for the service to work. Our website uses PostHog, which sets
               <strong> first-party analytics cookies</strong> and local storage to measure usage and
-              record sessions.
+              record sessions. It may also set a cookie that remembers which version of our homepage
+              you were shown, so you keep seeing the same one.
             </P>
             <P>We do not use advertising or third-party marketing cookies, and we do not sell your data.</P>
           </Section>
