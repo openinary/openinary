@@ -1,0 +1,36 @@
+---
+title: Hover
+description: One step darker, in both themes, and only where there is a pointer.
+---
+
+## Two kinds
+
+**On something with no background**, such as a ghost button, a row of a menu or an icon: `--oi-hover`, a transparent veil. It works on any surface.
+
+**On something filled**, such as a secondary button or a card that is a link: the next solid step. White becomes `--oi-hover-control`, and the accent takes 10% of black.
+
+<Tokens match="hover.*|pressed" />
+
+Never change the opacity of the whole element: its text fades with it.
+
+## Guard every hover
+
+On a touch screen, a hover style stays stuck after the tap. Wrap it. Tailwind 4 already does this for `hover:`.
+
+```css
+@media (hover: hover) {
+  .row:hover {
+    background: var(--oi-hover);
+  }
+}
+```
+
+And never hide an action behind a hover. If a row shows its menu only under the pointer, a finger and a keyboard cannot find it.
+
+## Timing
+
+Hover answers at once and fades over 150ms on buttons. Rows of a list do not fade: when the pointer runs down a table, a trail of fading rows looks slow.
+
+## Open and selected
+
+A button keeps its hover look while the menu it opened is there. The row the keyboard is on looks like the row under the pointer. There is only one "you are here".

@@ -1,0 +1,93 @@
+---
+title: Number input
+description: A number that is typed or stepped, with its unit, its limits and the format of the reader's language.
+---
+
+Use a number input for a quantity: a width, a quality, a spend limit.
+
+Do not use it for digits that are not a quantity, such as a port, a postcode or an identifier ([Input](/design/components/input)), for a one-time code ([OTP input](/design/components/otp-input)), or when the exact number does not matter ([Slider](/design/components/slider)).
+
+## Examples
+
+### With a unit
+
+`end` holds the unit. It is not part of the value.
+
+<Example id="number-input/basic" align="stretch" />
+
+### Compact
+
+In a dense row, use `size="small"` and turn the buttons off. The arrow keys still step.
+
+<Example id="number-input/compact" />
+
+### Currency and percent
+
+`format` takes the options of `Intl.NumberFormat`. A percentage is stored as a fraction: 0.6 shows as 60%.
+
+<Example id="number-input/format" align="stretch" />
+
+### States
+
+A button turns off at the limit. The error and the disabled state come from the field.
+
+<Example id="number-input/states" align="stretch" />
+
+## Import
+
+```tsx
+import { NumberInput } from "@openinary/design/number-input";
+```
+
+## Anatomy
+
+```tsx
+<Field label="Maximum width">
+  <NumberInput defaultValue={2400} min={16} max={8192} step={100} end="px" />
+</Field>
+```
+
+## Props
+
+<Props of="NumberInput" />
+
+## Accessibility
+
+- The up and down arrows change the number by one `step`, and by ten with `Shift`. `Home` and `End` go to `min` and `max`.
+- The two buttons are left out of the `Tab` order: the arrow keys do the same thing. Hold one to keep going.
+- On a phone, it opens the number keyboard.
+- The field gives it its name, its description and its error. Elsewhere it needs an `aria-label`.
+- The unit in `end` is not read with the number. When it is not obvious, put it in the label or the description.
+
+## className
+
+For width, margin and position, on the box. It fills its parent by default.
+
+## Styling hooks
+
+On the `.oi-number-input` element.
+
+| Attribute | When |
+| --- | --- |
+| `data-size` | Always |
+| `data-disabled`, `data-readonly` | It cannot change |
+| `data-invalid` | The field around it has an error |
+
+## Gotchas
+
+- **The value is `null` when it is empty,** never `0` or `NaN`. Decide what empty means, and say it in the placeholder.
+- **A number out of the limits is brought back** when the focus leaves. Write the limits in the description if people are likely to hit them.
+- **The wheel does nothing.** Scrolling the page over a focused field does not change it.
+- **`onValueChange` runs on every key.** Use `onValueCommitted` to save.
+
+## Patterns
+
+Keep the unit out of the label and in the box.
+
+```tsx
+// Wrong
+<Field label="Maximum width (px)"><NumberInput /></Field>
+
+// Right
+<Field label="Maximum width"><NumberInput end="px" /></Field>
+```

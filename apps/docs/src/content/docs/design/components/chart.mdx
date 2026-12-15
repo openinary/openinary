@@ -1,0 +1,118 @@
+---
+title: Chart
+description: Bars, lines and areas over days, months or hours. SVG with no chart library, a tooltip for the mouse and the keyboard, and a table for screen readers.
+---
+
+Use a chart to show how an amount moves over time: deliveries per day, storage per month, spend since the start of a period.
+
+Do not use it for one number ([Stat](/design/components/stat)), for a quota ([Meter](/design/components/meter)), or to compare exact values ([Table](/design/components/table)). It has no categories on its horizontal axis: it is always time.
+
+## Examples
+
+### Bars
+
+The default, for an amount in each bucket. One series has no legend: the title says what it is. Its last bucket is in the accent and the past is lighter, since what people look for is today. Name that bucket with `label: "Today"`. Give the series a `color` to paint them all the same.
+
+<Example id="chart/bars" align="stretch" />
+
+### Stacked bars
+
+Several series that add up. The order of `series` goes from the bottom to the top. A series that means an error takes a status color.
+
+<Example id="chart/stacked" align="stretch" />
+
+### Lines
+
+For a level, or for series that do not add up. A bucket can be a month.
+
+<Example id="chart/lines" align="stretch" />
+
+### Area
+
+One level that grows. `format` takes the options of `Intl.NumberFormat`: the axis is shortened, the tooltip is exact.
+
+<Example id="chart/area" align="stretch" />
+
+### Loading and empty
+
+The first load is a skeleton. When there is already something to show, it stays, dimmed, under a spinner.
+
+<Example id="chart/states" align="stretch" />
+
+## Import
+
+```tsx
+import { Chart } from "@openinary/design/chart";
+```
+
+## Anatomy
+
+```tsx
+<Chart
+  label="Deliveries per day"
+  data={[
+    { date: "2026-12-14", values: { images: 5210, videos: 480 } },
+    { date: "2026-12-15", values: { images: 5480, videos: 510 } },
+  ]}
+  series={[
+    { key: "images", label: "Images" },
+    { key: "videos", label: "Videos" },
+  ]}
+/>
+```
+
+It draws the plot, its axes and its legend. The card and the title are yours.
+
+## Props
+
+<Props of="Chart" />
+
+| `ChartSeries` | | |
+| --- | --- | --- |
+| `key` | `string` | Its name in `values` |
+| `label` | `string` | Its name in the legend and the tooltip |
+| `color` | `1` to `6`, `success`, `warning`, `danger` | Optional. A data token, or a status |
+
+## Accessibility
+
+- `label` names the chart. A hidden table gives every value to screen readers.
+- `Tab` reaches the plot. Left and right move by one bucket, `Home` and `End` go to the ends, `Escape` hides the tooltip. Each value is announced.
+- On a touch screen, tap a bucket or drag along the plot.
+- Colors are given in an order that keeps two neighbors apart for color-blind readers, with a gap between the parts of a stack. The legend, the tooltip and the table name each series.
+
+## className
+
+For width, margin and position. It fills its container, so in a flex or grid cell the cell needs `min-w-0`. The plot is as tall as `height`.
+
+## Styling hooks
+
+| Attribute | When |
+| --- | --- |
+| `data-type` | Always: `bar`, `line` or `area` |
+| `aria-busy` | `loading` is set |
+
+## Gotchas
+
+- **It does not fill holes.** A day that is missing from `data` is missing from the axis, and the days around it touch. Send it with no values.
+- **It does not group.** Add up per day on the server, in the zone of the reader. A `date` is written as it was sent.
+- **Areas are not stacked.** With more than one series, use lines, or bars when they add up.
+- **Negative values are drawn as 0.**
+- **The last bucket is often not over.** Say "so far" in the title, or leave it out.
+- **Time goes left to right**, also on a page that reads right to left.
+
+## Patterns
+
+Keep the color of a series when others are hidden.
+
+```tsx
+// Wrong: videos turn blue when images are hidden.
+series={all.filter((s) => visible.has(s.key))}
+
+// Right: each series has its own color, always.
+const all = [
+  { key: "images", label: "Images", color: 1 },
+  { key: "videos", label: "Videos", color: 3 },
+];
+```
+
+More than six series cannot be told apart. Keep the five largest, and add up the rest in "Other".

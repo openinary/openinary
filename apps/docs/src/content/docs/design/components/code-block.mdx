@@ -1,0 +1,122 @@
+---
+title: Code block
+description: Code to read and copy, with a title, line numbers, marked lines and tabs. It shows the colors of your highlighter and ships none.
+---
+
+Use it for any code longer than a word: a command, a request, a file.
+
+Do not use it for a name in a sentence (a plain `<code>`), or for one value to copy in a list of settings ([Detail list](/design/components/detail-list)).
+
+## Examples
+
+### Highlighted on the server
+
+Pass the plain text in `code` and the colored HTML in `html`. Copy always uses `code`. `lines` marks what the text talks about.
+
+<Example id="code-block/highlighted" align="stretch" />
+
+### Plain
+
+Without a title or a language there is no header, and the copy button sits beside the code. With `wrap="toggle"` the reader chooses between scrolling and wrapping.
+
+<Example id="code-block/plain" align="stretch" />
+
+### A change
+
+`added` and `removed` draw a diff, with a sign and not only a color.
+
+<Example id="code-block/diff" align="stretch" />
+
+### Several languages
+
+One tab each. Copy takes the open one.
+
+<Example id="code-block/group" align="stretch" />
+
+### A long file
+
+`collapseAfter` shows the first lines, then a button for the rest.
+
+<Example id="code-block/collapsed" align="stretch" />
+
+## Import
+
+```tsx
+import { CodeBlock, CodeBlockGroup } from "@openinary/design/code-block";
+```
+
+## Anatomy
+
+```tsx
+<CodeBlock title="openinary.ts" language="TypeScript" code={code} html={html} lineNumbers />
+
+<CodeBlockGroup label="Package manager" items={[{ label: "npm", code: "npm install sharp" }, { label: "pnpm", code: "pnpm add sharp" }]} />
+```
+
+## Highlighting
+
+The component colors nothing. Run the highlighter where you build or render the page, so the browser downloads colored HTML and no grammar. With [Shiki](https://shiki.style):
+
+```ts
+import { codeToHtml } from "shiki";
+
+const html = await codeToHtml(code, {
+  lang: "ts",
+  themes: { light: "github-light-default", dark: "github-dark-default" },
+  // Follows the theme of the page without a second copy of the colors.
+  defaultColor: "light-dark()",
+});
+```
+
+Any highlighter works if it wraps each line in `<span class="line">`: line numbers and marks read that. One that returns React elements goes in `children`.
+
+## Props
+
+<Props of="CodeBlock" />
+
+<Props of="CodeBlockGroup" />
+
+## Accessibility
+
+| Key | Action |
+| --- | --- |
+| <kbd>Tab</kbd> | Reaches the code, so the arrows can scroll it |
+| <kbd>←</kbd> <kbd>→</kbd> on a tab | Opens the tab before or after |
+| <kbd>Home</kbd> <kbd>End</kbd> on a tab | Opens the first or the last one |
+
+- The code is named by its title, then its language.
+- Copy says "Copied" to screen readers. If the browser refuses, the icon does not change.
+- Line numbers and diff signs are not selected with the code.
+
+## className
+
+For width, margin and position. The height comes from the code: use `collapseAfter` for a long file.
+
+## Styling hooks
+
+| Attribute | When |
+| --- | --- |
+| `data-bare` | There is no title and no language |
+| `data-mark` on a line | `marked`, `added` or `removed` |
+| `data-wrap`, `data-numbers`, `data-diff`, `data-folded` on `.oi-code-scroll` | The option is on |
+
+## Gotchas
+
+- **`html` is inserted as is.** Only pass what your highlighter returned for code you trust it with. Never build it from what a user typed without a highlighter that escapes it.
+- **`lines` does not reach `children`.** With React elements, set `data-mark` on your `.line`.
+- **No `$` in front of commands.** It would be copied too.
+- **`language` is a label.** It does not choose a grammar.
+- **A file is not folded for two lines.** The button shows up from three hidden lines.
+- **To switch every group of a page at once**, keep the label of the tab in your state and pass it to each `value`. A group without that tab shows its first one.
+
+## Patterns
+
+Say where the code goes.
+
+```tsx
+// Wrong: the reader has to guess the file.
+<CodeBlock language="YAML" code={code} />
+
+// Right
+<CodeBlock title="docker-compose.yml" language="YAML" code={code} />
+```

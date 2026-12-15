@@ -1,0 +1,72 @@
+---
+title: Divider
+description: A hairline between two blocks, horizontal or vertical, with an optional word in the middle.
+---
+
+Use a divider when space alone does not separate two blocks: two ways to sign in, two sets of tools in a toolbar.
+
+Do not use it between the rows of a menu (`MenuSeparator`, in [Menu](/design/components/menu)), around the footer of a [Card](/design/components/card), which has its own line, or to fix two blocks that are too close. Add space first.
+
+## Examples
+
+### Horizontal
+
+The label is for a word or two between two options.
+
+<Example id="divider/horizontal" align="stretch" />
+
+### Vertical
+
+In a flex row. It is as tall as the row.
+
+<Example id="divider/vertical" />
+
+## Import
+
+```tsx
+import { Divider } from "@openinary/design/divider";
+```
+
+## Anatomy
+
+```tsx
+<Divider />
+<Divider label="or" />
+<Divider orientation="vertical" />
+```
+
+## Props
+
+<Props of="Divider" />
+
+## Accessibility
+
+- Without a label it is an `<hr>`, which screen readers announce as a separator. Pass `aria-hidden` when it only decorates.
+- With a label it is plain text, because the content of a separator is not read.
+
+## className
+
+For width, margin and position. The space around it comes from the `gap` of the layout, so it has no margin of its own.
+
+## Gotchas
+
+- **A vertical divider needs a flex row.** Elsewhere it has no height to take.
+- **A label is horizontal only.** It is ignored with `orientation="vertical"`.
+
+## Patterns
+
+Let the layout hold the space.
+
+```tsx
+// Wrong: margins that have to be kept in step.
+<Button>Continue with GitHub</Button>
+<Divider label="or" className="my-4" />
+<Button className="mt-2">Continue with email</Button>
+
+// Right
+<div className="flex flex-col gap-4">
+  <Button>Continue with GitHub</Button>
+  <Divider label="or" />
+  <Button>Continue with email</Button>
+</div>
+```

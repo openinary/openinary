@@ -1,0 +1,93 @@
+---
+title: Accordion
+description: Sections stacked under their titles. A click on a title opens its content, one section at a time or several.
+---
+
+Use an accordion for several sections that a reader picks from: a list of questions, or the groups of settings in a panel.
+
+Do not use it for one section alone ([Collapsible](/design/components/collapsible)), for views where one is always open ([Tabs](/design/components/tabs)), or to hide something everybody needs.
+
+## Examples
+
+### In a card
+
+The default. One box holds every item, and opening one closes the other.
+
+<Example id="accordion/card" align="stretch" />
+
+### Plain, with an icon and a value
+
+`plain` has no box: use it inside a card, a drawer or a side panel. `meta` shows the current value, so a closed item still says something. `multiple` lets several stay open.
+
+<Example id="accordion/plain" align="stretch" />
+
+### Controlled
+
+`value` is always an array, even when one item can be open.
+
+<Example id="accordion/controlled" align="stretch" />
+
+## Import
+
+```tsx
+import { Accordion, AccordionItem } from "@openinary/design/accordion";
+```
+
+## Anatomy
+
+```tsx
+<Accordion defaultValue={["size"]}>
+  <AccordionItem value="size" title="Size and crop" icon={<Crop />} meta="800 x 450">
+    Content
+  </AccordionItem>
+</Accordion>
+```
+
+## Props
+
+<Props of="Accordion" />
+
+<Props of="AccordionItem" />
+
+## Accessibility
+
+| Key | Action |
+| --- | --- |
+| `Tab` | Goes to the next title, or into the open content |
+| `Enter`, `Space` | Opens or closes the section |
+
+- Each title is a button inside a heading. Set `level` so it fits the outline: an accordion under an `h2` keeps the default, 3.
+- The button says whether its section is open, and the content is a region named by the title.
+- `meta` is part of the name of the button. Keep it to a word or a value.
+
+## className
+
+On `Accordion` only, for width, margin and position: `max-w-lg`, `mx-auto`. An item always fills the accordion.
+
+## Styling hooks
+
+| Attribute | Where | When |
+| --- | --- | --- |
+| `data-variant` | `Accordion` | Always |
+| `data-open`, `data-closed` | Item, content | By state |
+| `data-panel-open` | Title button | The section is open |
+| `data-disabled` | Item, title button | `disabled` is set |
+
+## Gotchas
+
+- **Closed content is not in the page.** What was typed in it is lost when it closes. Pass `keepMounted` for a form, or `hiddenUntilFound` so the browser's search can open it.
+- **Give every item a `value`.** Without one, `defaultValue` and `value` have nothing to match.
+- **No link or button in `title` or `meta`.** They are inside a button.
+- **The content is cut while it moves.** Put a wide table in its own box that scrolls.
+
+## Patterns
+
+Write the title so it can be read alone.
+
+```tsx
+// Wrong: every item has to be opened to know what it is about.
+<AccordionItem value="more" title="More information">
+
+// Right
+<AccordionItem value="originals" title="Are my originals changed?">
+```

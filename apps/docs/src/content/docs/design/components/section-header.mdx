@@ -1,0 +1,64 @@
+---
+title: Section header
+description: The title row above a table, a card or a chart, with a count or a period next to it and actions at the end.
+---
+
+Use a section header to name a part of a screen and hold the controls that act on it.
+
+Do not use it for the title of the page, which is an `h1` in [the type scale](/design/foundations/typography), for the title of a box ([Card](/design/components/card)), or above a single field ([Field](/design/components/field)).
+
+## Examples
+
+### Title, count, action
+
+<Example id="section-header/basic" align="stretch" />
+
+### With a control
+
+A control in the actions changes the section below. `meta` repeats its value in words.
+
+<Example id="section-header/period" align="stretch" />
+
+## Import
+
+```tsx
+import { SectionHeader } from "@openinary/design/section-header";
+```
+
+## Anatomy
+
+```tsx
+<SectionHeader title="API keys" meta="3" actions={<Button>New key</Button>} />
+```
+
+## Props
+
+<Props of="SectionHeader" />
+
+Every other prop goes to the `<div>`.
+
+## Accessibility
+
+- The title is an `h2`. Set `level` when the section is inside another one. The look does not change.
+- `meta` is outside the heading, so a list of the headings of the page stays short.
+
+## className
+
+For width, margin and position. It has no margin: the space under it is 8px, from the layout.
+
+## Gotchas
+
+- **It is as tall as a button, with or without one.** Two sections side by side line up even when one has no action.
+- **The actions go to the next line when they do not fit.** Keep them to two.
+
+## Patterns
+
+Put the action next to what it changes.
+
+```tsx
+// Wrong: a button at the top of the page, for the third section.
+<PageHeader actions={<Button>New key</Button>} />
+
+// Right
+<SectionHeader title="API keys" actions={<Button>New key</Button>} />
+```

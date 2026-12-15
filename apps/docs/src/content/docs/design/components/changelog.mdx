@@ -1,0 +1,71 @@
+---
+title: Changelog
+description: A timeline of releases. The date follows on one side while the notes scroll on the other.
+---
+
+Use it for release notes: one entry per version, the latest first.
+
+Do not use it for a procedure ([Steps](/design/components/steps)) or for the activity of a workspace, which is a [Table](/design/components/table) to filter.
+
+## Examples
+
+### Releases
+
+An entry has a date, a title, and the notes as children. The version, the tags and the link are optional. The first dot takes the accent color: it is the latest release.
+
+<Example id="changelog/releases" align="stretch" />
+
+## Import
+
+```tsx
+import { Changelog, ChangelogEntry } from "@openinary/design/changelog";
+```
+
+## Anatomy
+
+```tsx
+<Changelog>
+  <ChangelogEntry id="v0-12-0" href="#v0-12-0" date="2026-12-14" version="v0.12.0" title="A faster dashboard" tags={<Badge>New</Badge>}>
+    <p>What changed, for who uses it.</p>
+  </ChangelogEntry>
+</Changelog>
+```
+
+## Props
+
+<Props of="Changelog" />
+
+<Props of="ChangelogEntry" />
+
+## Accessibility
+
+- Each entry is an `<article>` with a real heading. Set `level` so the headings of the page stay in order.
+- The title comes before the date in the page, so a screen reader hears what the release is, then when.
+- The date is a `<time>` with the day in `dateTime`, whatever `dateLabel` shows.
+
+## className
+
+`Changelog` takes width, margin and position. `ChangelogEntry` takes none.
+
+## Styling hooks
+
+Set `--oi-sticky-top` on the changelog or above it when the page has a sticky header: the dates stop under it, and so does a link to an entry.
+
+## Gotchas
+
+- **Dates are read in UTC.** `2026-12-14` is the 14th everywhere, on the server and in the browser.
+- **The date is written in English.** For another language, format it and pass `dateLabel`.
+- **Under 520px of its own width, the date moves above the title** and stops following.
+- **Blocks in the notes are 12px apart.** Their own margins are set to zero. Text that sits next to a block goes in its own `<p>`.
+
+## Patterns
+
+Write for who uses the product, not for who wrote the code.
+
+```tsx
+// Wrong
+<ChangelogEntry date="2026-12-14" title="Refactor asset-view, bump deps" />
+
+// Right
+<ChangelogEntry date="2026-12-14" title="Folders keep their scroll position" />
+```

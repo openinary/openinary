@@ -1,0 +1,73 @@
+---
+title: Meter
+description: How much of a known quantity is used. It turns amber from 90% and red past the limit.
+---
+
+Use a meter for a quantity that has a limit: storage, members, the budget of a month.
+
+Do not use it for a task that advances, such as an upload: it is another role for screen readers. Do not use it for a figure without a limit ([Stat](/design/components/stat)), or to pick a value ([Slider](/design/components/slider)).
+
+## Examples
+
+### Limits
+
+The color follows the value. `valueText` is what people read.
+
+<Example id="meter/levels" align="stretch" />
+
+### Shares
+
+`kind="share"` compares parts of a whole. It keeps one color, as 95% is not a problem there.
+
+<Example id="meter/share" align="stretch" />
+
+## Import
+
+```tsx
+import { Meter } from "@openinary/design/meter";
+```
+
+## Anatomy
+
+```tsx
+<Meter label="Storage" value={48.2} max={100} valueText="48.2 GB of 100 GB" />
+```
+
+## Props
+
+<Props of="Meter" />
+
+## Accessibility
+
+- It has the role `meter`, named by `label`, and screen readers hear `valueText`.
+- Past the limit they also hear "over the limit". The bar stops at 100%.
+- With `hideLabel`, the label and the value are still there for screen readers. Show them somewhere near.
+
+## className
+
+For width, margin and position. It fills its container.
+
+## Styling hooks
+
+| Attribute | When |
+| --- | --- |
+| `data-level` | Always: `ok`, `near`, `over`, or `share` |
+
+## Gotchas
+
+- **`value` and `max` are in the same unit.** Bytes with bytes.
+- **A value above zero always shows.** The first bytes draw a 4px bar.
+- **Exactly at the limit is amber.** Red is for past it.
+- **A `max` of 0 is full** as soon as something is used.
+
+## Patterns
+
+Give the real figures. A percentage alone does not say how much is left.
+
+```tsx
+// Wrong
+<Meter label="Storage" value={92} />
+
+// Right
+<Meter label="Storage" value={92.4} max={100} valueText="92.4 GB of 100 GB" />
+```

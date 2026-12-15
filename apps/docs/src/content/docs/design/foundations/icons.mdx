@@ -1,0 +1,46 @@
+---
+title: Icons
+description: Lucide, with a thinner stroke. Components size and color them.
+---
+
+## The set
+
+[Lucide](https://lucide.dev/icons), from `lucide-react`, with a stroke of 1.75. One set: an icon from another one is easy to spot. Logos of other companies are the exception.
+
+```tsx
+import { Upload } from "lucide-react";
+
+<Button icon={<Upload />}>Upload</Button>;
+```
+
+## Size
+
+Pass the icon alone. The part that receives it sets its size.
+
+| In | Size |
+| --- | --- |
+| A button, a field | 14px |
+| A row of a menu | 15px, 18px in a sheet |
+| Next to text, anywhere else | 16px |
+
+On your own element, set `--oi-icon` on the parent, or add `oi-icon` to an icon that is not from Lucide.
+
+## Color
+
+An icon takes the color of its part: softer than the label next to it, the same as the label on a filled button. Color it yourself only for a [status](/design/foundations/color#status).
+
+## Meaning
+
+An icon next to its label is decoration, and Lucide hides it from screen readers. An icon alone needs a name on the button that holds it: `aria-label="Copy URL"`.
+
+One action keeps one icon across the product:
+
+| Action | Icon |
+| --- | --- |
+| Upload | `Upload` |
+| Copy | `Copy`, then `Check` |
+| Delete | `Trash2` |
+| More actions | `Ellipsis` |
+| Open elsewhere | `ArrowUpRight` |
+| Open a menu | `ChevronDown` |
+| Close | `X` |

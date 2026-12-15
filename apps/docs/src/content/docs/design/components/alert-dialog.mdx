@@ -1,0 +1,111 @@
+---
+title: Alert dialog
+description: A question that waits for an answer. One action, one way out, a wait and an error handled in place.
+---
+
+Use an alert dialog before something that cannot be taken back: delete a file, revoke a key, leave a form that is not saved.
+
+Do not use it for a form or for something to read ([Dialog](/design/components/dialog)), to say that something worked ([Toast](/design/components/toast)), or for what can be undone: do it, then offer Undo in a toast.
+
+## Examples
+
+### Delete
+
+Return the promise of the request from `onAction`. The button loads, Escape and Cancel stop working, and the dialog closes when the promise resolves.
+
+<Example id="alert-dialog/delete" />
+
+### Type to confirm
+
+`confirmText` asks for a name before the button works. Keep it for what takes many things with it, such as a bucket.
+
+<Example id="alert-dialog/type-to-confirm" />
+
+### When it fails
+
+If the promise rejects, the dialog stays open, shows the message of the error, and the button works again.
+
+<Example id="alert-dialog/failure" />
+
+### Opened by your own code
+
+Without a trigger, pass `open` and `onOpenChange`. `variant="primary"` is for a question where nothing important is lost.
+
+<Example id="alert-dialog/controlled" />
+
+## Import
+
+```tsx
+import { AlertDialog, AlertDialogContent, AlertDialogTrigger } from "@openinary/design/alert-dialog";
+```
+
+## Anatomy
+
+```tsx
+<AlertDialog>
+  <AlertDialogTrigger render={<Button variant="danger-secondary">Delete</Button>} />
+  <AlertDialogContent title="…" description="…" action="Delete file" onAction={deleteFile}>
+    {/* Optional: what is about to go */}
+  </AlertDialogContent>
+</AlertDialog>
+```
+
+The two buttons are drawn for you.
+
+## Props
+
+<Props of="AlertDialog" />
+
+<Props of="AlertDialogTrigger" />
+
+<Props of="AlertDialogContent" />
+
+## Accessibility
+
+- The popup has `role="alertdialog"`. Its name is the title, its description is the line under it.
+- The first focus goes to Cancel, or to the field when there is `confirmText`. Enter never deletes by accident.
+- Escape cancels. A click outside does nothing.
+- Focus is kept inside, then goes back to the button that opened the dialog.
+- The error is read out when it appears.
+- At 640px and under it is a bottom sheet with full-width buttons. It has no handle: it cannot be swiped away.
+
+## className
+
+On the content, for width only: `w-[440px]`.
+
+## Styling hooks
+
+| Attribute | On | When |
+| --- | --- | --- |
+| `data-open`, `data-closed` | The popup | Its state |
+| `data-starting-style`, `data-ending-style` | The popup, the backdrop | It comes in or goes out |
+| `data-popup-open` | The trigger | The dialog is open |
+
+## Gotchas
+
+- **`onAction` has to return the promise.** `() => { deleteFile(); }` returns nothing, so the dialog closes before the request ends. Write `() => deleteFile()`.
+- **The message of the error is shown as it is.** Throw one that a person can read.
+- **Keep the title while it closes.** With `open={file !== null}` and `title={file?.name}`, the title empties during the way out. Keep the file in state and hold `open` apart.
+- **From a menu, put the dialog next to the menu.** Inside `MenuContent` it goes away with the menu.
+
+## Patterns
+
+Name the thing in the title and repeat the verb on the button.
+
+```tsx
+// Wrong: yes to what?
+<AlertDialogContent title="Are you sure?" action="Yes" onAction={remove} />
+
+// Right
+<AlertDialogContent title="Delete hero-banner.jpg?" action="Delete file" onAction={remove} />
+```
+
+Do not ask about what can be undone.
+
+```tsx
+// Wrong: a question for each move.
+<AlertDialogContent title="Move 3 files?" action="Move" onAction={move} />
+
+// Right
+toast.success("3 files moved", { action: { label: "Undo", onClick: undo } });
+```

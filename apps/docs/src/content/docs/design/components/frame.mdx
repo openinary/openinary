@@ -1,0 +1,73 @@
+---
+title: Frame
+description: A sunken box around a screenshot or a live example, with an optional caption.
+---
+
+Use it to set a picture of the product, or a live part of it, apart from the text.
+
+Do not use it for a section of a screen ([Card](/design/components/card)) or for a message ([Alert](/design/components/alert)). For a picture that opens larger, use [Image](/design/components/image) with `frame`: it draws the same box.
+
+## Examples
+
+### A screenshot
+
+The picture fills the frame and keeps its ratio. The caption is inside.
+
+<Example id="frame/screenshot" align="stretch" />
+
+### A live example
+
+`padded` leaves room around anything that is not a picture.
+
+<Example id="frame/padded" align="stretch" />
+
+## Import
+
+```tsx
+import { Frame } from "@openinary/design/frame";
+```
+
+## Anatomy
+
+```tsx
+<Frame caption="What to look at.">
+  <img src="/screens/buckets.webp" width={1280} height={800} alt="The list of buckets" />
+</Frame>
+```
+
+## Props
+
+<Props of="Frame" />
+
+## Accessibility
+
+It is a `<figure>` with its `<figcaption>`. The caption adds to the `alt` of the picture and does not replace it: `alt` says what is shown, the caption says why.
+
+## className
+
+For width, margin and position.
+
+## Styling hooks
+
+| Attribute | When |
+| --- | --- |
+| `data-frame` on the figure | Always. An [Image](/design/components/image) or a [Video](/design/components/video) has it with `frame` |
+| `data-padded` on the content | `padded` is set |
+
+## Gotchas
+
+- **The picture must be a direct child** to fill the frame: an `<img>`, a `<picture>`, a `<video>` or an `<iframe>`. Inside a wrapper, size it yourself.
+- **Set `width` and `height` on the picture.** Without them the page jumps when it loads.
+- **It clips.** A menu that opens inside is safe, because menus render at the end of the page.
+
+## Patterns
+
+A caption says what the picture cannot.
+
+```tsx
+// Wrong: the reader sees that.
+<Frame caption="Screenshot of the buckets page.">
+
+// Right
+<Frame caption="The gray bucket is paused: its URLs still answer, uploads are refused.">
+```

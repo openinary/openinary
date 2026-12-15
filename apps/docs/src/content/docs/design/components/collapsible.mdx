@@ -1,0 +1,81 @@
+---
+title: Collapsible
+description: One piece of content that a button shows and hides. The content slides, and the page under it follows.
+---
+
+Use a collapsible for details that few people need: advanced settings in a form, the raw response of a request.
+
+Do not use it for a list of sections ([Accordion](/design/components/accordion)), or for something short that floats over the page ([Popover](/design/components/popover)).
+
+## Examples
+
+### In a form
+
+The trigger is a chevron and a label. It takes the size of its text.
+
+<Example id="collapsible/basic" align="stretch" />
+
+### With a button
+
+Pass a [Button](/design/components/button) to `render`. A `ChevronDown` in it turns when the content opens.
+
+<Example id="collapsible/button" align="stretch" />
+
+## Import
+
+```tsx
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@openinary/design/collapsible";
+```
+
+## Anatomy
+
+```tsx
+<Collapsible>
+  <CollapsibleTrigger>Advanced settings</CollapsibleTrigger>
+  <CollapsibleContent>Content</CollapsibleContent>
+</Collapsible>
+```
+
+## Props
+
+<Props of="Collapsible" />
+
+<Props of="CollapsibleTrigger" />
+
+<Props of="CollapsibleContent" />
+
+## Accessibility
+
+- The trigger is a button. `Enter` and `Space` open and close the content.
+- It carries `aria-expanded`, and `aria-controls` points at the content while it is open.
+- The label stays the same in both states: the chevron and `aria-expanded` already say which one it is.
+
+## className
+
+For width, margin and position, on each part. The space above the content is built in.
+
+## Styling hooks
+
+| Attribute | Where | When |
+| --- | --- | --- |
+| `data-panel-open` | Trigger | The content is open |
+| `data-open`, `data-closed` | Root, content | By state |
+| `data-disabled` | Root, trigger | `disabled` is set |
+
+## Gotchas
+
+- **Fields in closed content are not submitted.** The content leaves the page when it closes. Pass `keepMounted` to `CollapsibleContent` to keep its values.
+- **Open it when it holds an error.** A field that fails out of sight blocks the form without a reason. Control `open` and set it to true.
+- **`render` replaces the whole trigger.** Put the label in the button, as `children` of `CollapsibleTrigger` are then ignored.
+
+## Patterns
+
+Name what is inside.
+
+```tsx
+// Wrong
+<CollapsibleTrigger>Show more</CollapsibleTrigger>
+
+// Right
+<CollapsibleTrigger>Advanced settings</CollapsibleTrigger>
+```

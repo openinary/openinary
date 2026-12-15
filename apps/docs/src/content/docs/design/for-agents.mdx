@@ -1,0 +1,42 @@
+---
+title: For agents
+description: Give a coding agent that works on Openinary the rules, the list of components and a way to check its own work.
+---
+
+This page is for who writes Openinary's own screens, in the Openinary repository.
+
+## Step 1. Point it to the skill
+
+`skills/openinary-design` holds the rules and a table that sends the agent to the right page. The pages hold the API, so a fix in the documentation reaches the agent at once. There is nothing to install.
+
+## Step 2. Add one line to AGENTS.md
+
+```md title="AGENTS.md"
+Interface work uses @openinary/design. Read skills/openinary-design/SKILL.md before writing or changing a screen.
+```
+
+## Step 3. Run the check
+
+Each error names what is wrong and what to use, so the agent can fix its own code.
+
+```bash
+pnpm exec openinary-design-check <the folder it wrote>
+```
+
+## When a class is refused
+
+The agent goes down this list. It never copies a component to change it, and never silences the check to pass.
+
+1. **Look for a prop**: `variant`, `size`, `tone`, `active`.
+2. **Use a wrapper**: your own element, with the class on it, drawn with tokens.
+3. **Report the gap**: say which prop is missing. It is added to the system, not to the screen.
+
+## These pages as Markdown
+
+Every page has a Markdown version, with the code of its examples and its props as a table.
+
+| Address | What it returns |
+| --- | --- |
+| `<page>/index.md` | That page |
+| [/docs/design/llms.txt](https://openinary.dev/docs/design/llms.txt) | The index of the design system |
+| [/docs/design/components/llms.txt](https://openinary.dev/docs/design/components/llms.txt) | One line per component |

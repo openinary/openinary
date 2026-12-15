@@ -1,0 +1,103 @@
+---
+title: Tabs
+description: Several views of the same thing, one on screen at a time. Underlined or segmented, and they scroll when there are too many.
+---
+
+Use tabs to split one page or one panel into views: the files, the usage and the settings of a bucket.
+
+Do not use them for a choice that changes a value ([Segmented control](/design/components/segmented-control)), for steps in an order, or for sections that people read together ([Accordion](/design/components/accordion)).
+
+## Examples
+
+### Underline
+
+The default, at the top of a page or a panel. `count` says how much there is behind a tab.
+
+<Example id="tabs/underline" align="stretch" />
+
+### Segmented
+
+A compact track for a card or a side panel.
+
+<Example id="tabs/segmented" align="stretch" />
+
+### Too many to fit
+
+The row scrolls and fades at the edge that hides something. It opens on the active tab.
+
+<Example id="tabs/many" align="stretch" />
+
+## Import
+
+```tsx
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@openinary/design/tabs";
+```
+
+## Anatomy
+
+```tsx
+<Tabs defaultValue="files">
+  <TabsList aria-label="Marketing assets">
+    <TabsTab value="files">Files</TabsTab>
+    <TabsTab value="usage">Usage</TabsTab>
+  </TabsList>
+  <TabsPanel value="files">Content</TabsPanel>
+  <TabsPanel value="usage">Content</TabsPanel>
+</Tabs>
+```
+
+## Props
+
+<Props of="Tabs" />
+
+<Props of="TabsList" />
+
+<Props of="TabsTab" />
+
+<Props of="TabsPanel" />
+
+## Accessibility
+
+| Key | Action |
+| --- | --- |
+| Left and right arrows | Move between the tabs, around the ends |
+| `Home`, `End` | Go to the first or the last tab |
+| `Enter`, `Space` | Open the focused tab |
+| `Tab` | Goes from the tabs to the panel |
+
+- The arrows only move the focus, so a view that loads data does not load on the way. Pass `activateOnFocus` to the list when every view is already there.
+- `aria-label` on the list says what the tabs are about.
+
+## className
+
+For width, margin and position on `Tabs` and `TabsList`. `TabsPanel` has no look of its own and takes any class made of tokens. It starts 16px under the row.
+
+## Styling hooks
+
+| Attribute | Where | When |
+| --- | --- | --- |
+| `data-variant` | List | Always |
+| `data-active` | Tab | It is open |
+| `data-disabled` | Tab | `disabled` is set |
+| `data-hidden` | Panel | It is closed and `keepMounted` |
+
+## Gotchas
+
+- **Always pass `defaultValue` or `value`.** Without one, Base UI opens the tab whose value is `0`, and text values match nothing.
+- **A closed panel leaves the page.** What was typed in it is lost. Pass `keepMounted` to a panel that holds a form.
+- **A view with its own address belongs in the URL.** Read `value` from the route and write the route in `onValueChange`, so the back button works.
+- **In a right to left page, wrap the app in the `DirectionProvider` of Base UI.** The arrow keys follow it.
+
+## Patterns
+
+Name a tab with a noun. The order and the number do not change from one item to the next.
+
+```tsx
+// Wrong: a tab that comes and goes.
+{videos.length > 0 && <TabsTab value="videos">See videos</TabsTab>}
+
+// Right
+<TabsTab value="videos" count={videos.length}>
+  Videos
+</TabsTab>
+```

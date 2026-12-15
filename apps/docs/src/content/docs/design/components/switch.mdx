@@ -1,0 +1,88 @@
+---
+title: Switch
+description: A setting that applies as soon as it is flipped. With a label it is a settings row, the text first and the switch at the end.
+---
+
+Use a switch for a setting that is on or off and takes effect at once, without a Save button.
+
+Do not use it in a form that is submitted ([Checkbox](/design/components/checkbox)), or when off does not say what happens instead ([Radio](/design/components/radio), with both answers written).
+
+## Examples
+
+### Settings
+
+With a label, the switch fills the width of its parent. Stack them in a list and the switches line up.
+
+<Example id="switch/settings" align="stretch" />
+
+### Saving
+
+Flip it at once and send the request behind it. If it fails, flip it back and say so next to it. This one always fails.
+
+<Example id="switch/save" align="stretch" />
+
+### Without a label
+
+In a table, the row and the column are the label. Say both in `aria-label`.
+
+<Example id="switch/bare" />
+
+## Import
+
+```tsx
+import { Switch } from "@openinary/design/switch";
+```
+
+## Anatomy
+
+```tsx
+<Switch label="Signed URLs" description="A link without a valid signature answers 403." />
+```
+
+## Props
+
+<Props of="Switch" />
+
+## Accessibility
+
+- It has the `switch` role, announced as on or off.
+- `Space` and `Enter` flip it.
+- The name is the label alone. The description is read after it.
+- The whole row is the hit area, the space between the text and the switch included.
+- On a touch screen it grows from 18px to 24px tall.
+- The slide stops when the system asks for reduced motion.
+
+## className
+
+For width, margin and position, on the row. Without a label it goes on the switch itself.
+
+## Styling hooks
+
+On the `.oi-switch` element.
+
+| Attribute | When |
+| --- | --- |
+| `data-checked`, `data-unchecked` | Its state |
+| `data-disabled`, `data-readonly` | It cannot change |
+| `data-invalid` | The field around it has an error |
+
+## Gotchas
+
+- **The label does not change with the state.** "Signed URLs" reads right on and off. "Enable" and "Disable" do not.
+- **The row takes all the width.** In a narrow place, set the width on it or on its parent.
+
+## Patterns
+
+One way to save per screen.
+
+```tsx
+// Wrong: is it on now, or after Save?
+<Switch label="Public bucket" />
+<Button variant="primary">Save</Button>
+
+// Right: a form
+<Checkbox label="Public bucket" />
+<Button variant="primary">Save</Button>
+```
+
+Ask before you flip something that is hard to undo. Open an [Alert dialog](/design/components/alert-dialog) from `onCheckedChange` and change `checked` when it is confirmed.

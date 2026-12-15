@@ -1,0 +1,28 @@
+---
+title: Radius
+description: One value sets every corner. Pick the step by the role of the part.
+---
+
+## Scale
+
+<Tokens match="radius.*" as="radius" />
+
+With Tailwind, `--oi-radius-lg` is `rounded-oi-lg`.
+
+## Nesting
+
+Two corners look parallel when the inner radius is the outer one minus the space between them. A menu is 10px with 4px of padding, so its rows are 6px. A tray is 10px with 4px around its table, so the table is 8px at most.
+
+When the space is larger than the outer radius, the inner corner is free: use the step of its role.
+
+## Change it
+
+Every step is computed from `--oi-radius`.
+
+```css
+:root {
+  --oi-radius: 4px;
+}
+```
+
+Circles do not follow it: avatars of people, radios and switches stay round.

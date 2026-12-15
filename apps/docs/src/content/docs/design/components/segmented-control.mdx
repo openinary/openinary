@@ -1,0 +1,90 @@
+---
+title: Segmented control
+description: One choice among two to five, all visible, with an effect right away.
+---
+
+Use a segmented control for a short setting that changes what is on screen: a period, a layout, the way an image is cropped.
+
+Do not use it to switch between views ([Tabs](/design/components/tabs)), for more than five options or long labels ([Select](/design/components/select)), for options that need an explanation each ([Radio](/design/components/radio)), or for on and off ([Switch](/design/components/switch)).
+
+## Examples
+
+### Labels, icons, small
+
+An icon without a label needs an `aria-label`, and TypeScript asks for it.
+
+<Example id="segmented-control/basic" />
+
+### In a field
+
+[Field](/design/components/field) gives it the name, the description and the error. With `w-full`, the segments share the width.
+
+<Example id="segmented-control/field" align="stretch" />
+
+## Import
+
+```tsx
+import { SegmentedControl, SegmentedControlItem } from "@openinary/design/segmented-control";
+```
+
+## Anatomy
+
+```tsx
+<SegmentedControl aria-label="Layout" value={layout} onValueChange={setLayout}>
+  <SegmentedControlItem value="grid" icon={<LayoutGrid />}>
+    Grid
+  </SegmentedControlItem>
+  <SegmentedControlItem value="list" icon={<List />} aria-label="List" />
+</SegmentedControl>
+```
+
+## Props
+
+<Props of="SegmentedControl" />
+
+<Props of="SegmentedControlItem" />
+
+## Accessibility
+
+| Key | Action |
+| --- | --- |
+| `Tab` | Enters on the chosen segment, then leaves the group |
+| Arrow keys | Choose the next or the previous segment, around the ends |
+| `Space` | Chooses the focused segment |
+
+- It is a radio group. Name it with `aria-label`, or with the label of a `Field`.
+- An arrow key changes the value at once. Keep it for choices that are cheap to try.
+- On a touch screen it grows with the buttons.
+
+## className
+
+For width, margin and position, on the group. A segment takes none.
+
+## Styling hooks
+
+| Attribute | Where | When |
+| --- | --- | --- |
+| `data-size` | Group | Always |
+| `data-checked`, `data-unchecked` | Segment | By state |
+| `data-disabled` | Group, segment | `disabled` is set |
+
+## Gotchas
+
+- **Always give a value.** Set `defaultValue` or `value`. A group with nothing chosen shows no pill.
+- **The segments are direct children.** The pill looks for the chosen one there.
+- **The pill slides with CSS anchor positioning.** In a browser that does not have it, the pill moves without sliding.
+- **Too many segments scroll sideways.** It is a safety net for a narrow phone. Use a `Select` before you need it.
+
+## Patterns
+
+One or two words per segment, of the same kind.
+
+```tsx
+// Wrong: a setting and an action in the same group.
+<SegmentedControlItem value="grid">Grid</SegmentedControlItem>
+<SegmentedControlItem value="export">Export</SegmentedControlItem>
+
+// Right
+<SegmentedControlItem value="grid">Grid</SegmentedControlItem>
+<SegmentedControlItem value="list">List</SegmentedControlItem>
+```

@@ -1,0 +1,84 @@
+---
+title: Date range picker
+description: A field that opens a month to pick a first and a last day, with presets for the usual periods.
+---
+
+Use a date range picker to choose the period a chart, a table or an export covers.
+
+Do not use it for one day ([Date picker](/design/components/date-picker)). When people only need three or four fixed periods, a [Segmented control](/design/components/segmented-control) is faster.
+
+## Examples
+
+### Presets
+
+A preset is one click. In the month, the first click sets a day and the second one closes the range, in either order. When the range equals a preset, the field shows its name.
+
+<Example id="date-range-picker/presets" />
+
+### Your own presets
+
+A preset is a label and a function of today's day. Presets are cut to `min` and `max`, and one with nothing left is not shown.
+
+<Example id="date-range-picker/own-presets" />
+
+### Without presets
+
+Pass an empty list to keep the month only.
+
+<Example id="date-range-picker/calendar-only" />
+
+## Import
+
+```tsx
+import { DateRangePicker, dateRangePresets, type DateRange } from "@openinary/design/date-range-picker";
+```
+
+## Anatomy
+
+```tsx
+<DateRangePicker aria-label="Period" value={{ start: "2026-12-01", end: "2026-12-15" }} onValueChange={setPeriod} />
+```
+
+## Props
+
+<Props of="DateRangePicker" />
+
+A `DateRangePreset` is `{ label, range }`, where `range` takes today as `YYYY-MM-DD` and returns `{ start, end }`.
+
+## Accessibility
+
+- The keys are the ones of the [Date picker](/design/components/date-picker#accessibility). `Tab` goes from the presets to the month.
+- `Escape` drops a first day that waits for its second one. A second `Escape` closes.
+- Presets are buttons. The current one has `aria-pressed` and a check.
+- On a phone the popup is a bottom sheet, with the presets above the month.
+
+## className
+
+For the width, the margin and the position of the field. Give it room for the longest range: `w-56` holds "Nov 24, 2026 - Jan 12, 2027".
+
+## Styling hooks
+
+The field has the attributes of the [Date picker](/design/components/date-picker#styling-hooks).
+
+## Gotchas
+
+- **`end` is included.** To ask a database for the period, the limit is the start of the day after `end`.
+- **"Last 7 days" is today and the six days before.** Today is not over: its total is still growing.
+- **A saved range does not move.** To keep "Last 7 days" current in a URL, store the label of the preset, the second argument of `onValueChange`, and compute the range again when the page loads.
+- **The server shows dates, then the browser shows the preset.** The server does not know the reader's day.
+- **`name` sends `start/end`** in a hidden input, empty when there is no range.
+
+## Patterns
+
+One period for the whole page.
+
+```tsx
+// Wrong: two charts that cannot be compared.
+<Card><DateRangePicker /> <Chart /></Card>
+<Card><DateRangePicker /> <Chart /></Card>
+
+// Right: one picker above what it filters.
+<DateRangePicker value={period} onValueChange={setPeriod} />
+<Card><Chart /></Card>
+<Card><Chart /></Card>
+```

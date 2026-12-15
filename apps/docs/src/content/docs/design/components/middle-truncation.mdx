@@ -1,0 +1,67 @@
+---
+title: Middle truncation
+description: One line of text that loses its middle when it is too long, so the start and the end stay readable.
+---
+
+Use it where the end matters as much as the start: file names, paths, URLs, keys.
+
+Do not use it for a sentence or a title, which read better cut at the end.
+
+## Examples
+
+### File names
+
+The extension and what tells two versions apart stay in view. In a flex row it takes the room that is left.
+
+<Example id="middle-truncation/files" />
+
+### How much of the end
+
+`end` is the number of characters that stay. Four are enough for a key, a path needs the file name.
+
+<Example id="middle-truncation/end" />
+
+## Import
+
+```tsx
+import { MiddleTruncation } from "@openinary/design/middle-truncation";
+```
+
+## Anatomy
+
+```tsx
+<MiddleTruncation end={12}>summer-campaign-hero-banner.jpg</MiddleTruncation>
+```
+
+## Props
+
+<Props of="MiddleTruncation" />
+
+## Accessibility
+
+- Screen readers, copy, and find in page get the whole text, once.
+- The `title` shows the whole text on hover. It says nothing new to a screen reader and does not open on touch: when the full name matters, show it on the next screen.
+
+## className
+
+For width, margin and position. The font, the size and the color come from the text around it.
+
+## Gotchas
+
+- **It needs a limit.** In a block or a flex row it stops at the edge. In a table cell, set a width on the column.
+- **The text is one string.** No elements inside: wrap it to make it bold.
+- **The end never grows.** On a wide screen the text shows whole; on a narrow one the start gives way first, and the end only when almost nothing is left.
+- **The gap after the dots varies by up to one letter.** The browser only cuts between letters.
+- **No script.** It is cut in CSS, so it is right on the first paint and on every resize.
+
+## Patterns
+
+Cut the name, not the row.
+
+```tsx
+// Wrong: every version looks the same.
+<span className="truncate">{file.name}</span>
+
+// Right
+<MiddleTruncation>{file.name}</MiddleTruncation>
+```

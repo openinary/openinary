@@ -1,0 +1,101 @@
+---
+title: Date picker
+description: A field that opens a month to pick one day. Its value is a plain YYYY-MM-DD string, so a time zone cannot move it.
+---
+
+Use a date picker for one day: the expiry of an API key, the day a log starts.
+
+Do not use it for a period ([Date range picker](/design/components/date-range-picker)), or for a fixed list of durations such as "in 30 days" ([Select](/design/components/select)). It has no time of day.
+
+## Examples
+
+### In a field
+
+`Field` gives it the label, the description and the error. `clearable` adds a button that sets the value back to `null`.
+
+<Example id="date-picker/field" />
+
+### Limits
+
+Days outside `min` and `max` cannot be picked, and the arrows stop at the first and the last one.
+
+<Example id="date-picker/limits" />
+
+### States
+
+An error, a disabled field, and the small size for a toolbar, which has an `aria-label` in place of a `Field`.
+
+<Example id="date-picker/states" />
+
+### Other languages
+
+`locale` sets the words, the digits, and the day a week starts on. In a language that reads right to left, the month and its arrow keys are mirrored.
+
+<Example id="date-picker/locale" />
+
+## Import
+
+```tsx
+import { DatePicker } from "@openinary/design/date-picker";
+```
+
+## Anatomy
+
+```tsx
+<Field label="Expires on">
+  <DatePicker value={expires} onValueChange={setExpires} min="2026-12-16" clearable />
+</Field>
+```
+
+## Props
+
+<Props of="DatePicker" />
+
+## Accessibility
+
+The field says its label, then the date. The popup is a dialog that holds a grid of days. It opens on the selected day, or on today.
+
+| Key | Action |
+| --- | --- |
+| `Enter`, `Space` | Opens the month, then picks the day |
+| Left, Right | One day |
+| Up, Down | One week |
+| `Home`, `End` | First or last day of the week |
+| `Page Up`, `Page Down` | One month |
+| `Shift` + `Page Up`, `Page Down` | One year |
+| `Escape` | Closes without a change, and goes back to the field |
+
+- Each day is read in full: "Tuesday, December 15, 2026". Today has `aria-current="date"`, and a dot.
+- On a phone the month is a bottom sheet with 44px days.
+
+## className
+
+For the width, the margin and the position of the field: `w-56`, `mt-4`. It fills its container by default. The popup sets its own width.
+
+## Styling hooks
+
+| Attribute | When |
+| --- | --- |
+| `data-size` | Always |
+| `data-placeholder` | There is no value |
+| `data-popup-open` | The month is open |
+| `data-invalid`, `data-disabled` | The field is invalid or disabled |
+
+## Gotchas
+
+- **Never read the value with `new Date(value)`.** That is midnight in London, so it is the day before in New York. Send the string as it is, or write `new Date(value + "T00:00")` for midnight where the reader is.
+- **`new Date().toISOString().slice(0, 10)` is not today.** It is the day in UTC. For a `min` of today, take the day from your server in the zone of the account.
+- **The locale does not come from the browser.** The server would write another date than the browser. Pass the `locale` of the page.
+- **`name` sends the day** in a hidden input, as `YYYY-MM-DD`, empty when there is none.
+
+## Patterns
+
+Say what no date means.
+
+```tsx
+// Wrong: is it required, or does it never expire?
+<DatePicker value={null} />
+
+// Right
+<DatePicker value={null} placeholder="No expiry" clearable />
+```

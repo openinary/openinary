@@ -1,0 +1,40 @@
+---
+title: Focus
+description: One ring for everything the keyboard reaches, and a halo for what is being typed in.
+---
+
+## The ring
+
+A 2px `--oi-ring` outline, 1px away from the control. It has a contrast of 3 on every surface, in both themes. It is gray on purpose: blue already means "selected".
+
+<Example id="focus/ring" />
+
+In your own focusable element, add the class `oi-focus`:
+
+```tsx
+<a href="/files/hero-banner.jpg" className="oi-focus rounded-oi-sm">
+  hero-banner.jpg
+</a>
+```
+
+## Fields
+
+A field darkens its edge and gets a 3px halo, with a mouse too: it says where the next letter goes.
+
+<Tokens match="ring|field-.*" />
+
+## When it shows
+
+On `:focus-visible`: with the keyboard, not after a click. Never remove it without putting something in its place.
+
+## Where focus goes
+
+- **A dialog opens**: to its first field, or to the dialog itself.
+- **It closes**: back to what opened it.
+- **A row is deleted**: to the next row, or to the title of an empty list. Otherwise it falls back to the top of the page.
+
+Components do the first two. The third is yours.
+
+## Forced colors
+
+It is a real `outline`, so Windows' high contrast mode redraws it. A ring made of a shadow would vanish there.

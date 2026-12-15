@@ -1,0 +1,135 @@
+---
+/**
+ * Example: a component of @openinary/design running in the page, with its
+ * source under it, folded behind "View Code". The file is the example: nothing
+ * is typed twice.
+ *
+ *   <Example id="button/variants" />
+ *   <Example id="table/basic" align="stretch" />
+ */
+import "@fontsource-variable/inter";
+import { Button } from "@openinary/design/button";
+import "@openinary/design/styles.css";
+import { Code } from "@/components/ui/code";
+import { exampleSource } from "@/lib/design";
+import Demo from "./Demo";
+
+interface Props {
+  /** Path under src/examples, without `.tsx`. */
+  id: string;
+  /** `stretch` for what fills its container: tables, cards, charts. */
+  align?: "center" | "stretch";
+}
+
+const { id, align = "center" } = Astro.props;
+const codeId = `code-${id.replaceAll("/", "-")}`;
+---
+
+<figure class="design-example" data-pagefind-ignore>
+  <div class="design-example-stage oi-root" data-nb-zoom="off" data-design-demo data-align={align}>
+    <Demo client:visible={{ rootMargin: "300px" }} id={id} />
+  </div>
+  <div class="design-example-code">
+    {/* The first lines show through while it is folded: nothing to reach in them. */}
+    <div class="design-example-source" id={codeId} inert>
+      <Code code={exampleSource(id)} lang="tsx" />
+    </div>
+    <div class="design-example-toggle">
+      <Button aria-expanded={false} aria-controls={codeId} data-design-code-toggle="">View Code</Button>
+    </div>
+  </div>
+</figure>
+
+<script>
+  document.addEventListener("click", (event) => {
+    const button = (event.target as Element).closest<HTMLElement>("[data-design-code-toggle]");
+    const source = button && document.getElementById(button.getAttribute("aria-controls")!);
+    if (!source) return;
+    const open = source.inert;
+    source.inert = !open;
+    button.setAttribute("aria-expanded", String(open));
+    button.firstElementChild!.textContent = open ? "Hide Code" : "View Code";
+    if (open) return;
+    source.querySelector("pre")?.scrollTo(0, 0);
+    // The example stays on screen when its code folds above the button.
+    source.closest(".design-example")!.scrollIntoView({ block: "nearest" });
+  });
+</script>
+
+<style is:global>
+  .design-example {
+    margin: 1rem 0 2rem;
+    overflow: hidden;
+    border: 1px solid var(--oi-line);
+    border-radius: 12px;
+    background: var(--oi-page);
+  }
+  .design-example-stage {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 128px;
+    padding: 32px 20px;
+  }
+  .design-example-stage[data-align="stretch"] {
+    display: block;
+    padding: 24px;
+  }
+  .design-example-code {
+    position: relative;
+    border-top: 1px solid var(--oi-line);
+    background: var(--oi-card);
+  }
+  .design-example-source {
+    max-height: 340px;
+    overflow: hidden;
+    transition: max-height 200ms var(--oi-ease-out);
+  }
+  .design-example-source[inert] {
+    max-height: 108px;
+    mask-image: linear-gradient(black 20%, transparent);
+  }
+  .design-example-source[inert] .nb-code-copy {
+    display: none;
+  }
+  .design-example-toggle {
+    display: flex;
+    justify-content: center;
+    padding: 10px;
+    border-top: 1px solid var(--oi-line);
+  }
+  .design-example-source[inert] + .design-example-toggle {
+    position: absolute;
+    inset: 0;
+    align-items: center;
+    border: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .design-example-source {
+      transition: none;
+    }
+  }
+  .docs-content .design-example .nb-code-figure {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--oi-card);
+  }
+  .docs-content .design-example .nb-code-figure > pre.astro-code {
+    max-height: 340px;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+  }
+
+  /* The docs' own prose rules sit outside any cascade layer, so they would
+     beat the design system's, which are in one. Roll back to the layers. */
+  .docs-content [data-design-demo] * {
+    all: revert-layer;
+  }
+</style>

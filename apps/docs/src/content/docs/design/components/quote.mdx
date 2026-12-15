@@ -1,0 +1,72 @@
+---
+title: Quote
+description: Someone else's words, with who said them. A line in a text, or a card.
+---
+
+Use it for words that are not yours: a standard, a customer, another page.
+
+Do not use it for a tip or a warning ([Alert](/design/components/alert)), or to make a sentence of your own stand out ([Highlight](/design/components/highlight)).
+
+## Examples
+
+### In a text
+
+The default. With `cite`, the author links to the source.
+
+<Example id="quote/rule" />
+
+### As a card
+
+For a note from a colleague or a testimonial, alone or in a row. Cards of one row line up their authors at the bottom.
+
+<Example id="quote/card" />
+
+## Import
+
+```tsx
+import { Quote } from "@openinary/design/quote";
+```
+
+## Anatomy
+
+```tsx
+<Quote variant="card" author="Alex" role="workspace owner" avatar={<Avatar name="Alex" decorative />}>
+  The words, without quotation marks.
+</Quote>
+```
+
+## Props
+
+<Props of="Quote" />
+
+## Accessibility
+
+A `<figure>` holds a `<blockquote>` and its `<figcaption>`: the author is outside the words, as HTML asks. Make the avatar `decorative`, since the name is written next to it.
+
+## className
+
+For width, margin and position.
+
+## Styling hooks
+
+`data-variant` is `rule` or `card`.
+
+## Gotchas
+
+- **No quotation marks in the text.** The line or the card already says it is a quote, and marks change with the language.
+- **`role` is the job of the person**, not the ARIA attribute.
+- **Several paragraphs need their `<p>`.** They are 8px apart.
+
+## Patterns
+
+Quote what was said, and say by whom.
+
+```tsx
+// Wrong
+<Quote>The best tool ever!</Quote>
+
+// Right
+<Quote author="Alex" role="workspace owner">
+  Keep the spring campaign online until the end of the month.
+</Quote>
+```

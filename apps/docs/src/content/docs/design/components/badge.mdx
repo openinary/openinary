@@ -1,0 +1,82 @@
+---
+title: Badge
+description: A small static label for a status, a type or a format. Five tones, two sizes, an icon, a dot or a colored square.
+---
+
+Use a badge for one or two words about the thing next to it: "Connected", "JPEG", "Owner".
+
+Do not use it for a sentence ([Alert](/design/components/alert)), for a shortcut ([Kbd](/design/components/kbd)), or for anything that reacts to a click ([Button](/design/components/button)).
+
+## Examples
+
+### Tones and sizes
+
+The base size has an edge and stands alone. `small` has none, for a table row or next to a title.
+
+<Example id="badge/tones" />
+
+### Square, dot and icon
+
+A `square` holds a white icon on a color: the type of a file, or something that is done. A dot with its own tone is for a state that can change. Both keep the label neutral, so a column of them stays calm. `mono` is for formats, hashes and transformations.
+
+<Example id="badge/icons" />
+
+### Next to a title
+
+The badge keeps its width with `flex-none`, and the title is the one that gets cut.
+
+<Example id="badge/in-a-title" />
+
+## Import
+
+```tsx
+import { Badge } from "@openinary/design/badge";
+```
+
+## Anatomy
+
+```tsx
+<Badge square="success">Connected</Badge>
+```
+
+## Props
+
+<Props of="Badge" />
+
+Every other prop goes to the `<span>`: `title`, `id`, `aria-*`.
+
+## Accessibility
+
+- It is plain text for a screen reader. The word has to say the status: the color, the dot and the icon are extra.
+- When the word needs its context, add it inside: `<span className="oi-sr-only">Status: </span>`.
+- It cannot take the focus. A tooltip on it is out of reach for a keyboard.
+
+## className
+
+For margin and position: `ms-2`, `flex-none`, `absolute`. The color is the `tone`, the height is the `size`. [The check](/design/how-it-works#the-check) fails on anything else.
+
+## Styling hooks
+
+| Attribute | When |
+| --- | --- |
+| `data-tone`, `data-size` | Always |
+| `data-mono` | `mono` is set |
+
+## Gotchas
+
+- **It is cut when its container is too narrow.** Pass `title` when the full text matters.
+- **`dot` with a tone is not `tone`.** `dot="success"` colors the dot, `tone="success" dot` colors everything.
+- **`square` holds the `icon`.** Without one it is a check, or an exclamation mark for `warning` and `danger`.
+
+## Patterns
+
+Keep the colors for what needs a look.
+
+```tsx
+// Wrong: every row is green, so nothing stands out.
+<Badge tone="success">Active</Badge>
+
+// Right: quiet when all is well, colored when it is not.
+<Badge dot="success">Active</Badge>
+<Badge tone="danger">Unreachable</Badge>
+```

@@ -1,0 +1,35 @@
+---
+title: Accessibility
+description: What the components do for you, what the tests verify, and what is left to each screen.
+---
+
+The target is WCAG 2.2, level AA.
+
+## Built in
+
+- **Keyboard.** Every control works without a mouse, with the keys people expect from it. Each page lists them.
+- **Focus.** It is visible, trapped in dialogs, and returned when they close.
+- **Names and states.** Roles, `aria-expanded`, `aria-invalid` and the link between a field, its description and its error.
+- **Contrast.** 4.5 for text, 3 for the edges of controls.
+- **Touch.** Controls grow under a finger. The smallest target is 24px with a mouse.
+- **Preferences.** Reduced motion, forced colors, 200% zoom.
+
+## Tests
+
+| What | How |
+| --- | --- |
+| Contrast of the tokens, both themes | `packages/design/test/tokens.test.mjs` |
+| Dates, pagination, scales, colors | The tests next to it |
+| Classes, colors and native controls in examples | `openinary-design-check` |
+| An icon-only button without a name | TypeScript refuses it |
+
+They do not replace using the screen. Before shipping one, go through it with the keyboard only, then once at 320px wide.
+
+## Left to you
+
+- **Titles.** One `h1` per screen, then no level skipped. [Section header](/design/components/section-header) takes a `level`.
+- **Names that stand alone.** "Delete hero-banner.jpg", not four buttons called "Delete".
+- **Errors.** Say what to do: "Use 3 characters or more", not "Invalid name". Pass it to the [Field](/design/components/field), which reads it out.
+- **Alternative text.** What the picture shows, or `alt=""` when the text next to it already says it. A thumbnail next to its file name is decoration.
+- **Changes on screen.** What appears away from the focus is announced with a [Toast](/design/components/toast) or a `role="status"`.
+- **Color.** A status has a word or an icon. So does a series in a chart.

@@ -1,0 +1,76 @@
+---
+title: Stat
+description: One figure with its name, its change and its period. Several sit side by side in a group.
+---
+
+Use a stat for a figure that answers a question at a glance: requests this month, storage used.
+
+Do not use it for a figure whose history matters ([Chart](/design/components/chart)), or for facts that are not measured ([Detail list](/design/components/detail-list)).
+
+## Examples
+
+### A group
+
+The change is a ratio. It is gray until `better` says which direction is good news.
+
+<Example id="stat/group" align="stretch" />
+
+### With a limit
+
+A [Meter](/design/components/meter) goes in `hint`. Its label is hidden, as the stat already shows it.
+
+<Example id="stat/limit" align="stretch" />
+
+## Import
+
+```tsx
+import { Stat, StatGroup } from "@openinary/design/stat";
+```
+
+## Anatomy
+
+```tsx
+<StatGroup>
+  <Stat label="Errors" value="0.4%" delta={0.22} better="down" hint="Last 30 days" />
+</StatGroup>
+```
+
+## Props
+
+<Props of="Stat" />
+
+<Props of="StatGroup" />
+
+## Accessibility
+
+- It is read in order: the name, the figure, the change, the hint.
+- The change has a sign. The color only repeats it.
+
+## className
+
+For width, margin and position, on both.
+
+## Styling hooks
+
+| Attribute | Where | When |
+| --- | --- | --- |
+| `data-good` | Change | `better` is set: `true` or `false` |
+
+## Gotchas
+
+- **`delta` is a ratio.** `0.12` is +12%, and `12` is +1,200%.
+- **From zero, there is no percentage.** `delta` can be `Infinity` or `NaN` after a division by zero: nothing shows.
+- **Format the figure yourself.** `value` is shown as it is. Digits all have the same width, so a figure that updates does not shake.
+- **The columns follow the width.** Each one is at least 150px wide, then the group wraps.
+
+## Patterns
+
+Round to what people can use.
+
+```tsx
+// Wrong
+<Stat label="Storage" value="51754123264" unit="bytes" />
+
+// Right
+<Stat label="Storage" value="48.2" unit="GB" />
+```

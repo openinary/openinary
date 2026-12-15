@@ -1,0 +1,90 @@
+---
+/**
+ * Tokens: rows of tokens.css, with what they draw in each theme.
+ *
+ *   <Tokens match="success.*" />
+ *   <Tokens match="radius.*" as="radius" />
+ */
+import "@openinary/design/styles.css";
+import { tokens } from "@/lib/design";
+
+interface Props {
+  /** A pattern on the names, without `--oi-`. */
+  match: string;
+  /** What the sample draws. */
+  as?: "color" | "radius" | "shadow" | "none";
+}
+
+const { match, as = "color" } = Astro.props;
+const rows = tokens(match);
+const themed = rows.some((t) => t.dark);
+const noted = rows.some((t) => t.note);
+const sample = (name: string) =>
+  as === "radius" ? `border-radius:var(${name})` : as === "shadow" ? `box-shadow:var(${name})` : `background:var(${name})`;
+---
+
+<div class="nb-table-scroll" tabindex="0" role="region" aria-label="Tokens">
+  <table>
+    <thead>
+      <tr>
+        <th>Token</th>
+        <th>{themed ? "Light" : "Value"}</th>
+        {themed && <th>Dark</th>}
+        {noted && <th>Use</th>}
+      </tr>
+    </thead>
+    <tbody>
+      {
+        rows.map((t) => (
+          <tr>
+            <td><code>{t.name}</code></td>
+            <td>
+              <span class="design-token">
+                {as !== "none" && <span class="light design-token-sample" data-as={as} style={sample(t.name)} />}
+                {as !== "shadow" && <code>{t.light}</code>}
+              </span>
+            </td>
+            {themed && (
+              <td>
+                <span class="design-token">
+                  {as !== "none" && <span class="dark design-token-sample" data-as={as} style={sample(t.name)} />}
+                  {as !== "shadow" && <code>{t.dark ?? t.light}</code>}
+                </span>
+              </td>
+            )}
+            {noted && <td>{t.note}</td>}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .design-token {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .design-token-sample {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    box-shadow: inset 0 0 0 1px rgb(127 127 127 / 0.25);
+  }
+  .design-token-sample[data-as="radius"] {
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--oi-line-control);
+    box-shadow: none;
+  }
+  .design-token-sample[data-as="shadow"] {
+    width: 64px;
+    height: 40px;
+    margin: 12px;
+    border: 1px solid var(--oi-line);
+    border-radius: var(--oi-radius-sm);
+    background: var(--oi-card);
+  }
+</style>

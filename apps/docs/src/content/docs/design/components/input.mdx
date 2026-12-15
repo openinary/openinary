@@ -1,0 +1,96 @@
+---
+title: Input
+description: One line of text, with a slot on each side for an icon, a unit or a small button.
+---
+
+Use an input for one line of free text: a name, a URL, a key, a search.
+
+Do not use it for several lines ([Textarea](/design/components/textarea)), for a quantity ([Number input](/design/components/number-input)), for a one-time code ([OTP input](/design/components/otp-input)), or when the answers are known ([Select](/design/components/select) or [Combobox](/design/components/combobox)).
+
+## Examples
+
+### Prefix and unit
+
+`start` and `end` sit inside the box. They are drawn next to the text and are not part of the value.
+
+<Example id="input/affixes" align="stretch" />
+
+### Search
+
+The shortcut hint gives its place to a clear button as soon as there is text. The hint is drawn, not wired.
+
+<Example id="input/search" />
+
+### Secret
+
+A ghost button in `end` shows and hides the text. `mono` helps to compare two keys.
+
+<Example id="input/secret" align="stretch" />
+
+### Sizes
+
+28px by default, 25px in the content of a page or in a row.
+
+<Example id="input/sizes" />
+
+### States
+
+The error and the disabled state come from the field. `readOnly` keeps the text easy to read, select and copy.
+
+<Example id="input/states" align="stretch" />
+
+## Import
+
+```tsx
+import { Input } from "@openinary/design/input";
+```
+
+## Anatomy
+
+```tsx
+<Field label="Custom domain">
+  <Input start="https://" placeholder="media.example.com" end={<Button variant="ghost" icon={<Copy />} aria-label="Copy" />} />
+</Field>
+```
+
+## Props
+
+<Props of="Input" />
+
+Every other prop goes to the `<input>`: `type`, `name`, `placeholder`, `autoComplete`, `inputMode`, `maxLength`, `ref`.
+
+## Accessibility
+
+- It is a native `<input>`. The field gives it its name, its description and its error. Elsewhere it needs an `aria-label`.
+- Text in `start` and `end` is not part of the name. If it changes the meaning, say it in the label or the description.
+- Set `autoComplete` and `inputMode`: the first lets the browser fill it, the second picks the keyboard of a phone.
+- On a touch screen the text is 16px, so iOS does not zoom in.
+
+## className
+
+For width, margin and position, on the box. It fills its parent by default.
+
+## Styling hooks
+
+| Attribute | When |
+| --- | --- |
+| `data-size` | Always, on the box |
+| `data-mono` | `mono` is set, on the box |
+| `data-invalid`, `data-disabled`, `data-filled`, `data-focused` | On the `<input>` |
+
+## Gotchas
+
+- **`size` is the height of the box,** not the number of characters of the HTML attribute.
+- **`onValueChange` gives the text.** `onChange` still gives the event.
+
+## Patterns
+
+Keep what never changes out of the value.
+
+```tsx
+// Wrong: people delete it, or paste it twice.
+<Input defaultValue="https://" />
+
+// Right
+<Input start="https://" />
+```

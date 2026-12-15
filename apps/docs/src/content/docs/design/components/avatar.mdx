@@ -1,0 +1,88 @@
+---
+title: Avatar
+description: The photo of a person or the logo of a workspace, with a drawing or initials when there is none, and a group that counts the rest.
+---
+
+Use an avatar where a face or a logo helps to find a row: members, comments, the workspace switcher.
+
+Do not use it for a file or a folder ([Thumbnail](/design/components/thumbnail)), or for an icon that stands for a feature.
+
+## Examples
+
+### Images and fallbacks
+
+A person is round, a workspace is a rounded square. Without an image, the fallback is a drawing, or the initials.
+
+<Example id="avatar/fallbacks" />
+
+### Next to a name
+
+Pass `decorative` when the name is written beside it, so screen readers do not hear it twice.
+
+<Example id="avatar/row" />
+
+### Group
+
+`AvatarGroup` sets the size, shows the first ones and counts the others. Their names are in the tooltip of the count.
+
+<Example id="avatar/group" />
+
+## Import
+
+```tsx
+import { Avatar, AvatarGroup } from "@openinary/design/avatar";
+```
+
+## Anatomy
+
+```tsx
+<AvatarGroup aria-label="Members of Marketing" max={4}>
+  <Avatar name="Alex" src={photo} />
+</AvatarGroup>
+```
+
+## Props
+
+<Props of="Avatar" />
+
+<Props of="AvatarGroup" />
+
+## Accessibility
+
+- An avatar is an image named by `name`. With `decorative`, screen readers skip it.
+- A group is named by its `aria-label`. The count reads "3 more" and the names it stands for, 20 at most.
+- It is not a button. To open a profile, put it in a [Button](/design/components/button) or a link that has its own name.
+
+## className
+
+For margin and position. The side comes from `size`.
+
+## Styling hooks
+
+| Attribute | When |
+| --- | --- |
+| `data-kind` | Always: `person` or `workspace` |
+
+## Gotchas
+
+- **The image appears once it has loaded.** The fallback holds its place, so nothing moves, and it stays if the image fails.
+- **Initials are the first letters of the first and the last word.** An email gives one letter, and a name with no letter falls back to the drawing.
+- **A group shows one more than `max` rather than "+1".** The count would take the same room as the face.
+- **Groups are for people.** The cut between two avatars is round.
+- **A `size` on an avatar in a group breaks the overlap.** Set it on the group.
+
+## Patterns
+
+In a group, use initials. The same drawing five times says nothing.
+
+```tsx
+// Wrong
+<AvatarGroup aria-label="Members">
+  {members.map((m) => <Avatar key={m.id} name={m.name} />)}
+</AvatarGroup>
+
+// Right
+<AvatarGroup aria-label="Members">
+  {members.map((m) => <Avatar key={m.id} name={m.name} src={m.photo} fallback="initials" />)}
+</AvatarGroup>
+```

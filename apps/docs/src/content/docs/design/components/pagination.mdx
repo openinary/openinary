@@ -1,0 +1,81 @@
+---
+title: Pagination
+description: Which rows are on screen, how many there are, and the way to the other pages.
+---
+
+Use pagination under a list or a table that is too long for one page, when the total is known.
+
+Do not use it when the total is unknown, as with a cursor: a "Load more" [Button](/design/components/button) says less and stays true. Do not use it for the steps of a form.
+
+## Examples
+
+### In a page
+
+Pass the page, the size of a page and the total. The component works out the rest.
+
+<Example id="pagination/basic" align="stretch" />
+
+### With addresses
+
+With `href`, the arrows are links: they open in a new tab and can be copied. Add `onPageChange` to move without a reload.
+
+<Example id="pagination/links" align="stretch" />
+
+## Import
+
+```tsx
+import { Pagination } from "@openinary/design/pagination";
+```
+
+## Anatomy
+
+```tsx
+<Pagination page={page} pageSize={50} total={1240} unit="files" onPageChange={setPage} />
+```
+
+## Props
+
+<Props of="Pagination" />
+
+Every other prop goes to the `<nav>`.
+
+## Accessibility
+
+- It is a navigation landmark. With two in a page, give each its own `aria-label`.
+- The arrows are named "Previous page" and "Next page", and what is between them reads "Page 2 / 25".
+- The count is a live region: after a change, screen readers hear "Showing 51 to 100 of 1,240 files".
+- On the first page, "Previous page" stays in the `Tab` order and is announced as unavailable. The focus is not lost when the last click reaches the end.
+
+## className
+
+For width, margin and position. It fills its container: the count at the start, the arrows at the end.
+
+## Styling hooks
+
+| Attribute | Where | When |
+| --- | --- | --- |
+| `aria-disabled` | Previous, next | There is no page that way |
+
+## Gotchas
+
+- **The first page is 1.** If your API counts from 0, convert at the edge.
+- **A `page` past the end shows the last one.** It happens when a filter shortens the list. Set the page back to 1 when the filters change.
+- **It has no page numbers.** Nobody looks for page 14. Past a few pages, people need a search or a filter: give them one above the list.
+- **In a narrow container, the arrows go under the count.** It follows the width of the container, whatever the window.
+- **It also shows for one page.** Hide it yourself when the total fits: `total > pageSize && <Pagination />`.
+
+## Patterns
+
+After a change, bring the top of the list back.
+
+```tsx
+<Pagination
+  page={page}
+  pageSize={50}
+  total={total}
+  onPageChange={(next) => {
+    setPage(next);
+    list.current?.scrollIntoView({ block: "start" });
+  }}
+/>
+```

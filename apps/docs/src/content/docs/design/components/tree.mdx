@@ -1,0 +1,89 @@
+---
+title: Tree
+description: Folders that open in place, and files. One stop for Tab, then the arrows, as in a file manager.
+---
+
+Use it for what is nested and needs to show its depth: the folders of a bucket, the files of a project.
+
+Do not use it for one passage to fold ([Collapsible](/design/components/collapsible)), for a flat list of files ([Table](/design/components/table)), or for the menu of an app, which is a list of links.
+
+## Examples
+
+### Files of a bucket
+
+A file gets the icon of its extension. `end` takes a count or a size. An empty folder has an empty list of children.
+
+<Example id="tree/files" align="stretch" />
+
+### Choose a folder
+
+Hold `selected` yourself to show the folder somewhere else. A `disabled` item is seen and reached, and does nothing.
+
+<Example id="tree/buckets" align="stretch" />
+
+## Import
+
+```tsx
+import { FileIcon, Tree, TreeItem } from "@openinary/design/tree";
+```
+
+## Anatomy
+
+```tsx
+<Tree aria-label="Files of Marketing assets" defaultExpanded={["campaigns"]}>
+  <TreeItem value="campaigns" label="campaigns" end="12">
+    <TreeItem value="campaigns/hero-banner.jpg" label="hero-banner.jpg" />
+  </TreeItem>
+</Tree>
+```
+
+## Props
+
+<Props of="Tree" />
+
+<Props of="TreeItem" />
+
+<Props of="FileIcon" />
+
+## Accessibility
+
+| Key | Action |
+| --- | --- |
+| <kbd>Tab</kbd> | Enters on the selected item, or on the last one used. Again, it leaves |
+| <kbd>↓</kbd> <kbd>↑</kbd> | The next or the previous item in view |
+| <kbd>→</kbd> | Opens a folder, then goes to its first item |
+| <kbd>←</kbd> | Closes a folder, or goes to its parent |
+| <kbd>Enter</kbd> <kbd>Space</kbd> | Same as a click |
+| <kbd>Home</kbd> <kbd>End</kbd> | The first or the last item |
+| <kbd>*</kbd> | Opens every folder of the same level |
+| Letters | The next item that starts with them |
+
+Right to left, <kbd>→</kbd> and <kbd>←</kbd> swap. A folder that closes around the focus takes it.
+
+## className
+
+`Tree` takes width, margin and position. `TreeItem` takes none. For a tree taller than its place, put it in a [Scroll area](/design/components/scroll-area).
+
+## Styling hooks
+
+The state is in the ARIA attributes of the item: `aria-selected`, `aria-expanded`, `aria-disabled`. `data-kind` on an icon is `image`, `video`, `audio`, `code`, `file` or `folder`.
+
+## Gotchas
+
+- **`value` must be unique in the tree.** Use the path: two folders can hold a `hero.jpg`.
+- **The first click on an open folder selects it, the next one closes it.** The chevron opens and closes without selecting.
+- **A closed folder does not render its children.** To load them when it opens, read `onExpandedChange` and pass a disabled item, "Loading", until they are there.
+- **Nothing in a row can be clicked on its own.** Put the actions of a file on its page, or in a [Context menu](/design/components/context-menu) around the tree.
+- **Every item in view is in the page.** Past about a thousand, page the folder.
+
+## Patterns
+
+Show the count when a folder can be empty.
+
+```tsx
+// Wrong: the reader opens it to find nothing.
+<TreeItem value="winter" label="winter">{[]}</TreeItem>
+
+// Right
+<TreeItem value="winter" label="winter" end="0">{[]}</TreeItem>
+```

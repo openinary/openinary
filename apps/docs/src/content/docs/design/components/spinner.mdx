@@ -1,0 +1,69 @@
+---
+title: Spinner
+description: A wait with no known end and no shape to show.
+---
+
+Use a spinner when something runs and you cannot say how long or what it will look like: an image that is being made, a connection that is being tested.
+
+Do not use it for content whose shape is known ([Skeleton](/design/components/skeleton)), or in a button, which has `loading` ([Button](/design/components/button)).
+
+## Examples
+
+### Sizes
+
+16px by default. It takes the color of the text.
+
+<Example id="spinner/sizes" />
+
+### With text
+
+The text already says what runs. Pass `label={null}` and let the text be the status.
+
+<Example id="spinner/with-text" />
+
+## Import
+
+```tsx
+import { Spinner } from "@openinary/design/spinner";
+```
+
+## Anatomy
+
+```tsx
+<Spinner label="Loading files" />
+```
+
+## Props
+
+<Props of="Spinner" />
+
+Every other prop goes to the `<span>`.
+
+## Accessibility
+
+- With a label it has the role `status`. Name what loads: "Loading files".
+- With `label={null}` it is hidden from screen readers.
+- With reduced motion it turns slowly. It does not stop, because a still ring looks broken.
+
+## className
+
+For margin and position. It is drawn in the color of the text around it, and its side comes from `size`.
+
+## Gotchas
+
+- **One per region.** Ten rows with a spinner each are ten announcements. Use one, or skeletons.
+- **Wait before you show it.** Under about 300ms it only flashes.
+
+## Patterns
+
+Say what is taking time when it lasts more than a moment.
+
+```tsx
+// Wrong: ten seconds of a ring.
+<Spinner />
+
+// Right
+<div role="status" className="flex items-center gap-2">
+  <Spinner label={null} /> Making hero-banner.webp
+</div>
+```

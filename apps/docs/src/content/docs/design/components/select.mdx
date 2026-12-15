@@ -1,0 +1,123 @@
+---
+title: Select
+description: One value, or several, from a short list. Groups, icons and a line of help per option. A bottom sheet on a phone.
+---
+
+Use a select when there are five to about fifteen options and their names are enough to choose.
+
+Do not use it for two to five options worth reading side by side ([Radio](/design/components/radio)), for a list long enough to search ([Combobox](/design/components/combobox)), or for a list of actions ([Menu](/design/components/menu)).
+
+## Examples
+
+### In a field
+
+An option can carry a description. The box shows the label alone.
+
+<Example id="select/basic" align="stretch" />
+
+### Groups, icons and counts
+
+Pass groups in place of options. `icon` goes before the label and follows it in the box. `end` goes at the end of the row. A disabled option stays readable and cannot be picked.
+
+<Example id="select/groups" align="stretch" />
+
+### Several values
+
+With `multiple`, the value is an array and the list stays open between picks. The box lists the labels and cuts what does not fit.
+
+<Example id="select/multiple" align="stretch" />
+
+### In a toolbar
+
+Without a field, name it with `aria-label`. Give it a width, so that it does not move when the value changes.
+
+<Example id="select/toolbar" />
+
+### States
+
+The error and the disabled state come from the field.
+
+<Example id="select/states" align="stretch" />
+
+## Import
+
+```tsx
+import { Select, type Option, type OptionGroup } from "@openinary/design/select";
+```
+
+## Anatomy
+
+```tsx
+const formats = [
+  { value: "avif", label: "AVIF" },
+  { value: "webp", label: "WebP" },
+];
+
+<Field label="Output format">
+  <Select items={formats} defaultValue="webp" />
+</Field>;
+```
+
+## Props
+
+<Props of="Select" />
+
+### Option
+
+| Key | Type | What it is |
+| --- | --- | --- |
+| `value` | `string` or `number` | What `onValueChange` gives back |
+| `label` | `string` | The name, in the row and in the box |
+| `icon` | `ReactNode` | Before the label |
+| `description` | `ReactNode` | One line under the label, in the list only |
+| `end` | `ReactNode` | A count or a hint at the end of the row |
+| `disabled` | `boolean` | Shown, but it cannot be picked |
+
+A group is `{ label, items }`, where `items` is an array of options.
+
+## Accessibility
+
+- `Enter`, `Space` and the arrow keys open the list. The arrow keys move in it, `Enter` picks and `Escape` closes.
+- Typing a letter goes to the option that starts with it, with the list open or closed.
+- The field gives it its name, its description and its error. Elsewhere it needs an `aria-label`.
+- At 640px and under, the list is a bottom sheet with taller rows.
+- Nothing is picked until you pass a `defaultValue`. The placeholder is not an option.
+
+## className
+
+For width, margin and position, on the box. It fills its parent by default. The list is at least as wide as the box, and wider when an option needs it.
+
+## Styling hooks
+
+On the `.oi-select` element.
+
+| Attribute | When |
+| --- | --- |
+| `data-size` | Always |
+| `data-popup-open` | The list is open |
+| `data-disabled`, `data-readonly` | It cannot change |
+| `data-invalid` | The field around it has an error |
+
+## Gotchas
+
+- **Values are strings or numbers.** Keep the object in your own map and look it up with the value.
+- **`onValueChange` gives an array with `multiple`,** and one value without.
+- **A value that is not in `items` is shown as it is.** An option that was deleted does not turn into an empty box.
+
+## Patterns
+
+Say what is missing in the placeholder, not in a first option.
+
+```tsx
+// Wrong: "Choose a region" can be picked.
+<Select items={[{ value: "", label: "Choose a region" }, ...regions]} defaultValue="" />
+
+// Right
+<Select items={regions} placeholder="Choose a region" />
+```
+
+When "all" is an answer, make it an option.
+
+```tsx
+<Select aria-label="Type" items={[{ value: "all", label: "All types" }, ...types]} defaultValue="all" />
+```

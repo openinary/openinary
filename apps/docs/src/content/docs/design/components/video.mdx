@@ -1,0 +1,87 @@
+---
+title: Video
+description: A video file with the browser's controls, a silent loop in place of a GIF, and a player of another site that loads on click.
+---
+
+Use `Video` for something to watch, `VideoLoop` for a gesture of a few seconds, `VideoEmbed` for a video on YouTube, Vimeo or another host.
+
+Do not use it for a still ([Image](/design/components/image)), or for a video to download ([Embed](/design/components/embed)).
+
+## Examples
+
+### A file
+
+The browser draws the controls. With a `poster`, nothing loads before Play.
+
+<Example id="video/file" align="stretch" />
+
+### A loop
+
+Silent, it plays when half of it is in view and stops when it leaves. The button pauses it for good. It does not start for who asked for less motion.
+
+<Example id="video/loop" align="stretch" />
+
+### On another site
+
+A poster and a button. The player of the host, and its cookies, load on the click.
+
+<Example id="video/embed" align="stretch" />
+
+## Import
+
+```tsx
+import { Video, VideoEmbed, VideoLoop } from "@openinary/design/video";
+```
+
+## Anatomy
+
+```tsx
+<Video src="/tour.mp4" poster="/tour.jpg" width={1280} height={720} aria-label="A tour of the dashboard" frame caption="One minute.">
+  <track kind="captions" src="/tour.en.vtt" srcLang="en" label="English" default />
+</Video>
+```
+
+## Props
+
+<Props of="Video" />
+
+<Props of="VideoLoop" />
+
+<Props of="VideoEmbed" />
+
+Every other prop of `Video` and `VideoLoop` goes to the `<video>`: `preload`, `crossOrigin`, `onEnded`.
+
+## Accessibility
+
+- `aria-label` is required: it says what the video shows.
+- Add a `<track kind="captions">` when someone speaks.
+- A loop always has its pause button, and the keyboard reaches it.
+- When an embed starts, the focus goes to the player.
+
+## className
+
+For width, margin and position of the whole figure. The video fills it and keeps its ratio.
+
+## Styling hooks
+
+`data-frame` on the figure when `frame` is set.
+
+## Gotchas
+
+- **The controls look different in each browser.** That is the price of full screen, captions, casting and the keys people know.
+- **`src` of an embed is the address of the player**, such as `https://player.vimeo.com/video/...` or `https://www.youtube-nocookie.com/embed/...`, not of the page of the video.
+- **`autoplay=1` is added to that address**, so that one click is enough. On an iPhone, some hosts still ask for a second one.
+- **The poster of an embed comes from your site.** The thumbnail of the host would tell them who read the page.
+- **Pass `width` and `height`** to `Video` and `VideoLoop`. They hold the place before the file loads.
+
+## Patterns
+
+A loop is a small MP4 or WebM, not a GIF.
+
+```tsx
+// Wrong: 12 MB, and nobody can stop it.
+<img src="/resize.gif" alt="Resizing an image" />
+
+// Right
+<VideoLoop src="/t/w_960/resize.mp4" poster="/t/w_960/resize.jpg" width={960} height={540} aria-label="Resizing an image" />
+```

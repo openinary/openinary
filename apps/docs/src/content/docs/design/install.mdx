@@ -1,0 +1,86 @@
+---
+title: Set up an app
+description: Add the package, the stylesheet and the fonts to an app of the Openinary repository.
+---
+
+<Note>
+  These steps are for the apps of the [Openinary repository](https://github.com/openinary/openinary). The package is not published to npm and is not meant for other projects for now.
+</Note>
+
+`@openinary/design` lives in `packages/design`. An app of the monorepo takes it from the workspace, and compiles it with its own code.
+
+## Step 1. Add the package
+
+```bash
+pnpm --filter <your-app> add @openinary/design --workspace
+```
+
+It needs React 19.
+
+A new app also goes into the manifest list of the Dockerfiles. `node scripts/check-docker-manifests.mjs` tells you which lines are missing.
+
+## Step 2. Add the CSS
+
+With Tailwind CSS 4, the stylesheet goes after Tailwind's, and `tailwind.css` turns the tokens into classes such as `bg-oi-card` and `text-oi-ink-weak`.
+
+```css title="src/index.css"
+@import "tailwindcss";
+@import "@openinary/design/tailwind.css";
+@import "@openinary/design/styles.css";
+```
+
+Without Tailwind, the second line goes away. Components style themselves with plain CSS.
+
+## Step 3. Load the fonts
+
+Inter for the interface, Geist Mono for code. Any way of loading them works, as long as the families have these names.
+
+```ts title="src/main.tsx"
+import "@fontsource-variable/inter";
+import "@fontsource-variable/geist-mono";
+```
+
+With `next/font`, set `--font-inter` and `--font-geist-mono` on `<html>` instead.
+
+## Step 4. Set the theme
+
+Light is the default. Dark follows a class or an attribute, on `<html>` or on any part of a page.
+
+```html
+<html class="dark"></html>
+<section data-mode="dark"></section>
+```
+
+`next-themes` with `attribute="class"` needs nothing else.
+
+## Step 5. Mount the toaster
+
+Once, at the root, if the app shows [toasts](/design/components/toast).
+
+```tsx title="src/app.tsx"
+import { Toaster } from "@openinary/design/toast";
+
+export function App() {
+  return (
+    <>
+      <Screens />
+      <Toaster />
+    </>
+  );
+}
+```
+
+## Import
+
+One path per component, so a page only ships the ones it uses.
+
+```tsx
+import { Button } from "@openinary/design/button";
+import { Dialog, DialogContent, DialogTrigger } from "@openinary/design/dialog";
+```
+
+## Pitfalls
+
+- **A component has no style.** Something in the app sits outside any cascade layer and targets bare elements, such as `button { padding: 0 }`. Put it in `@layer base`.
+- **`w-full` does nothing.** `styles.css` was imported before `tailwindcss` in a file that declares its own layer order. The order must end with `components, utilities`.
+- **A dark popup on a light page.** Popups render in `<body>`. If only a section of the page is dark, its popups follow the page, not the section.

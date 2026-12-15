@@ -1,15 +1,15 @@
 import type { Breadcrumb, SidebarItem } from "@cloudflare/nimbus-docs/types";
 import { stripBase } from "@cloudflare/nimbus-docs/runtime";
 
-/** The sidebar's two top-level groups, which the header's Docs menu opens. */
-const SECTIONS: Record<string, string> = { Documentation: "/", "API Reference": "/api-reference/" };
+/** The sidebar's top-level groups: one rail each. */
+const SECTIONS: Record<string, string> = { Documentation: "/", "API Reference": "/api-reference/", "Design system": "/design/" };
 
 const holdsCurrent = (item: SidebarItem): boolean =>
   item.type === "link" ? Boolean(item.isCurrent) : item.type === "group" && item.children.some(holdsCurrent);
 
 /**
- * The rail: the whole section the page is in (Documentation or the API
- * reference), every group of it, without the section's own heading, which
+ * The rail: the whole section the page is in (Documentation, the API
+ * reference or the design system), every group of it, without the section's own heading, which
  * the header's Docs menu already names. Pass it the full tree.
  */
 export function sectionRail(tree: SidebarItem[]): SidebarItem[] {
@@ -45,12 +45,14 @@ function findGroup(items: SidebarItem[], label: string): SidebarItem | undefined
  * a group to its first page. "Home" goes: the section names the same place.
  */
 export function linkedCrumbs(crumbs: Breadcrumb[], tree: SidebarItem[]): Breadcrumb[] {
+  // Two sections can have a group of the same name: look in the page's own.
+  const rail = sectionRail(tree);
   return crumbs
     .filter((_, i) => !(i === 0 && crumbs[1]?.label in SECTIONS))
     .map((crumb) => {
       if (crumb.href) return crumb;
       if (crumb.label in SECTIONS) return { ...crumb, href: SECTIONS[crumb.label] };
-      const group = findGroup(tree, crumb.label);
+      const group = findGroup(rail, crumb.label);
       const href = group?.type === "group" ? firstPage(group.children) : undefined;
       return href ? { ...crumb, href } : crumb;
     });

@@ -1,0 +1,89 @@
+---
+title: Thumbnail
+description: The preview of one file, from a 26px square in a table row to a grid tile. It has a look for loading, for a broken preview and for a file with none.
+---
+
+Use a thumbnail wherever a file is listed: a table of assets, a grid, the files of an upload.
+
+Do not use it for a picture that is the content of the page ([Image](/design/components/image)), for a person ([Avatar](/design/components/avatar)), or to play a video ([Video](/design/components/video)).
+
+## Examples
+
+### Kinds
+
+The kind picks the icon that shows when there is no preview. A video is given the picture of one of its frames, and a `tile` gets a play mark.
+
+<Example id="thumbnail/kinds" />
+
+### Grid
+
+`tile` takes the width of its container, as a square. `duration` is in seconds.
+
+<Example id="thumbnail/grid" align="stretch" />
+
+### Sizes
+
+26px, 40px, and the tile.
+
+<Example id="thumbnail/sizes" />
+
+### Fit
+
+`cover` fills the box, `contain` shows the whole picture. Where a picture is transparent, a checkerboard shows through.
+
+<Example id="thumbnail/fit" align="stretch" />
+
+### Broken preview
+
+The box keeps its size. A new `src` is tried again.
+
+<Example id="thumbnail/states" />
+
+## Import
+
+```tsx
+import { Thumbnail } from "@openinary/design/thumbnail";
+```
+
+## Anatomy
+
+```tsx
+<Thumbnail size="tile" kind="video" src="/t/so_2,w_400,f_webp/waves.mp4" duration={12} />
+```
+
+## Props
+
+<Props of="Thumbnail" />
+
+## Accessibility
+
+- With the name of the file beside it, leave `alt` out: the picture is decoration, and screen readers skip it. Alone, in a link for instance, it needs an `alt`.
+- While loading or broken, the icon carries the same `alt`.
+- It cannot be focused and does nothing on click. Put it in the link or the button that does.
+
+## className
+
+For width, margin and position: `mb-2`, `w-40`. To size a `tile`, set the width of its container.
+
+## Styling hooks
+
+| Attribute | When |
+| --- | --- |
+| `data-size`, `data-kind`, `data-fit` | Always |
+| `data-state` | `none` without a `src`, then `loading`, `loaded` or `broken` |
+
+## Gotchas
+
+- **Ask for a small picture.** A thumbnail shows what it is given: with the original, a grid downloads every full file. Put `w_400,f_webp` in the URL.
+- **It tries once.** A preview that is still being made gives a broken one. Change `src`, with a version in the query for example, to ask again.
+- **`src` is never a video file.** It is drawn with an `<img>`.
+
+## Patterns
+
+```tsx
+// Wrong: screen readers hear the name twice.
+<Thumbnail src={file.preview} alt={file.name} /> {file.name}
+
+// Right
+<Thumbnail src={file.preview} /> {file.name}
+```

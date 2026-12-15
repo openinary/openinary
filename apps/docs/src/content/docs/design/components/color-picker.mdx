@@ -1,0 +1,86 @@
+---
+title: Color picker
+description: A hex field with a swatch that opens the browser's own color picker, and optional presets.
+---
+
+Use a color picker when any color is possible: the background of a transformation, the text of a watermark.
+
+Do not use it to show the colors of a brand ([Color palette](/design/components/color-palette)), or to choose among two or three named options ([Segmented control](/design/components/segmented-control)).
+
+## Examples
+
+### In a field
+
+Click the swatch, or type. `#fff`, `fff` and `#ffffff80` are all understood, and become `#RRGGBB` when you leave the field.
+
+<Example id="color-picker/field" />
+
+### Presets
+
+The colors people come back to, in one click.
+
+<Example id="color-picker/presets" />
+
+### States
+
+Empty, with an error, disabled, and small.
+
+<Example id="color-picker/states" />
+
+## Import
+
+```tsx
+import { ColorPicker } from "@openinary/design/color-picker";
+```
+
+## Anatomy
+
+```tsx
+<Field label="Background">
+  <ColorPicker value={background} onValueChange={setBackground} presets={["#FFFFFF", "#2257C7"]} />
+</Field>
+```
+
+## Props
+
+<Props of="ColorPicker" />
+
+It also takes the props of an [Input](/design/components/input): `end`, `size`, `name`, `readOnly`.
+
+## Accessibility
+
+- The label of the `Field` names the text. The swatch is a second stop, named "Open the color picker".
+- `Enter` reads what was typed. `Escape` puts the last color back.
+- Presets are buttons named by their hex, with `aria-pressed` on the current one.
+
+## className
+
+For width, margin and position: `w-64`, `mt-4`.
+
+## Styling hooks
+
+| Attribute | When |
+| --- | --- |
+| `data-empty` | On the swatch, when there is no color |
+| `aria-pressed` | On the preset that is the current color |
+
+## Gotchas
+
+- **Text that is not a color is dropped.** The field goes back to the last color, so `onValueChange` only ever gives `#RRGGBB` or `""`.
+- **There is no opacity.** The native picker has none. Two extra digits are accepted and dropped. Put a [Slider](/design/components/slider) next to it.
+- **It is called many times while a pointer moves in the picker.** Wait a moment before a request, or the preview asks for every color on the way.
+- **The picker looks different in each browser.** It is theirs, with the eyedropper some of them have.
+
+## Patterns
+
+An empty color needs a meaning.
+
+```tsx
+// Wrong: what does no color do?
+<ColorPicker value="" />
+
+// Right
+<Field label="Background" optional description="Empty keeps it transparent.">
+  <ColorPicker value="" placeholder="None" />
+</Field>
+```

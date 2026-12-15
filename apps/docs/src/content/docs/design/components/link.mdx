@@ -1,0 +1,76 @@
+---
+title: Link
+description: A link in a sentence. It takes the size of the text around it, and says when it opens another site.
+---
+
+Use a link to go somewhere from a sentence, a table cell or a list of facts.
+
+Do not use it to do something, even when it should look light ([Button](/design/components/button) with `variant="ghost"`), or for a link that stands alone as the next step (a [Button](/design/components/button) rendered as an `<a>`).
+
+## Examples
+
+### In text
+
+`external` opens a new tab and adds the arrow. `quiet` keeps the color of the text, for small print and footers.
+
+<Example id="link/in-text" />
+
+### In an alert
+
+On a tint, use `quiet`: the blue would compete with the tone.
+
+<Example id="link/in-an-alert" align="stretch" />
+
+## Import
+
+```tsx
+import { Link } from "@openinary/design/link";
+```
+
+## Anatomy
+
+```tsx
+<Link href="/buckets">Buckets</Link>
+<Link render={<RouterLink to="/buckets" />}>Buckets</Link>
+```
+
+## Props
+
+<Props of="Link" />
+
+Every other prop goes to the `<a>`: `href`, `target`, `download`, `aria-*`.
+
+## Accessibility
+
+- The blue is what shows it, and the underline comes under the pointer. For someone who asks their system for more contrast, the underline is always there.
+- With `quiet` the underline is always there: nothing else shows the link.
+- An `external` link ends with "(opens in a new tab)" for screen readers.
+- The text says where it goes. A list of the links of a page has to make sense alone.
+
+## className
+
+For margin, position and text size. It has the size, the weight and the line height of the text around it.
+
+## Styling hooks
+
+| Attribute | When |
+| --- | --- |
+| `data-tone` | Always |
+
+## Gotchas
+
+- **`render` gets the props of the link.** What you write on the element you pass wins: `render={<RouterLink to="/buckets" />}` keeps its `to`.
+- **`external` sets `rel="noreferrer"`.** The other site does not learn which page the visitor came from.
+- **A long URL breaks anywhere** so it stays in its column.
+
+## Patterns
+
+Put the link on the words that name the destination.
+
+```tsx
+// Wrong
+To learn more, <Link href="/docs/quickstart">click here</Link>.
+
+// Right
+Read the <Link href="/docs/quickstart">quickstart</Link>.
+```

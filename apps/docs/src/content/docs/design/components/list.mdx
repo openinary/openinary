@@ -1,0 +1,85 @@
+---
+title: List
+description: Bullets, numbers or checks in a text, with nested levels.
+---
+
+Use it for a few items in a page of text, each a line or two long.
+
+Do not use it for a procedure with titles ([Steps](/design/components/steps)), for files or buckets ([Table](/design/components/table)), or for choices to tick ([Checkbox](/design/components/checkbox)).
+
+## Examples
+
+### Bulleted
+
+A `List` inside a `ListItem` is the next level.
+
+<Example id="list/bulleted" />
+
+### Numbered
+
+For an order, or when the text refers to an item by its number. `start` continues a list that was cut.
+
+<Example id="list/numbered" />
+
+### Checked
+
+`checked` replaces the marker. It shows what is done and cannot be clicked.
+
+<Example id="list/checked" />
+
+## Import
+
+```tsx
+import { List, ListItem } from "@openinary/design/list";
+```
+
+## Anatomy
+
+```tsx
+<List numbered start={4}>
+  <ListItem>
+    Text, links, code
+    <List>
+      <ListItem>The next level</ListItem>
+    </List>
+  </ListItem>
+</List>
+```
+
+## Props
+
+<Props of="List" />
+
+<Props of="ListItem" />
+
+## Accessibility
+
+- It is a native `<ul>` or `<ol>`, and Safari still says so.
+- A checked item starts with "Done:" or "To do:" for screen readers.
+
+## className
+
+`List` takes width, margin and position. The size and the line height come from the text around, so a list in a paragraph of 16px is in 16px.
+
+## Styling hooks
+
+`data-checked` on an item is `true` or `false` when `checked` is set. The class is `oi-bullets`: `oi-list` is the inside of a menu.
+
+## Gotchas
+
+- **Numbers have room for two digits.** From 100, they go past the start of the text. Add a margin there.
+- **In a numbered list, a checked item keeps its place in the count** and does not show its number.
+
+## Patterns
+
+Items of one list have the same shape.
+
+```tsx
+// Wrong
+<ListItem>Resizing</ListItem>
+<ListItem>You can also crop an image.</ListItem>
+
+// Right
+<ListItem>Resize an image</ListItem>
+<ListItem>Crop an image</ListItem>
+```

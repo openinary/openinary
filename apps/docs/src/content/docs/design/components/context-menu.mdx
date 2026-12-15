@@ -1,0 +1,90 @@
+---
+title: Context menu
+description: The menu of a right click or a long press, with the same rows as Menu.
+---
+
+Use a context menu as a shortcut on something people work with many times: a file card, a row, the empty space of a folder.
+
+Do not make it the only way to an action: nothing on screen says it exists. Put the same actions in a [Menu](/design/components/menu) behind a visible button.
+
+## Examples
+
+### On a file
+
+The trigger is the card itself. On Windows and Linux, Shift+F10 or the menu key opens it too when the card has the focus.
+
+<Example id="context-menu/file" />
+
+### With settings and a submenu
+
+Every row of Menu works here: checkbox, radio, group, submenu.
+
+<Example id="context-menu/view" align="stretch" />
+
+## Import
+
+```tsx
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@openinary/design/context-menu";
+import { MenuItem, MenuSeparator } from "@openinary/design/menu";
+```
+
+## Anatomy
+
+```tsx
+<ContextMenu>
+  <ContextMenuTrigger>{/* The area */}</ContextMenuTrigger>
+  <ContextMenuContent>
+    <MenuItem>Copy URL</MenuItem>
+    <MenuSeparator />
+    <MenuItem danger>Delete</MenuItem>
+  </ContextMenuContent>
+</ContextMenu>
+```
+
+The rows are the ones of [Menu](/design/components/menu#props).
+
+## Props
+
+<Props of="ContextMenu" />
+
+<Props of="ContextMenuTrigger" />
+
+<Props of="ContextMenuContent" />
+
+## Accessibility
+
+- The popup is a `menu`: arrow keys move, Enter runs, a letter jumps to a row, Escape closes.
+- A keyboard can only open it on something that takes focus. Make the trigger a button or a link, or put one inside it.
+- A long press of half a second opens it on a touch screen. At 640px and under it is a bottom sheet.
+- The focus goes back to where it was.
+
+## className
+
+On the trigger, anything: it is your element. On the content, width only.
+
+## Styling hooks
+
+| Attribute | On | When |
+| --- | --- | --- |
+| `data-popup-open` | The trigger | The menu is open: keep the card highlighted |
+| `data-highlighted` | A row | The pointer or the keyboard is on it |
+| `data-disabled` | A row | `disabled` is set |
+
+## Gotchas
+
+- **It replaces the menu of the browser** in the whole trigger, "Copy image" and "Open in new tab" included. Keep the area small, and leave text and links people copy from out of it.
+- **The trigger is a `<div>`.** In a table or a list, pass `render={<tr />}` or `render={<li />}`.
+- **One per row is fine for a page of rows.** For thousands, put one around the list and find the row in `onContextMenu`.
+
+## Patterns
+
+Give the same actions a button.
+
+```tsx
+// Wrong: only who guesses finds Delete.
+<ContextMenuContent>{actions}</ContextMenuContent>
+
+// Right: one list, two ways in.
+<ContextMenuContent>{actions}</ContextMenuContent>
+<MenuContent>{actions}</MenuContent>
+```

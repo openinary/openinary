@@ -1,0 +1,104 @@
+---
+title: Field
+description: A label, one control, and the line under it that explains or says what is wrong. It wires the three together for screen readers.
+---
+
+Put every form control in a field: [Input](/design/components/input), [Textarea](/design/components/textarea), [Select](/design/components/select), [Combobox](/design/components/combobox), [Number input](/design/components/number-input), [OTP input](/design/components/otp-input), [Slider](/design/components/slider), and the groups of [Checkbox](/design/components/checkbox) and [Radio](/design/components/radio).
+
+A single checkbox or a [Switch](/design/components/switch) does not need one. Each has its own label and description.
+
+## Examples
+
+### Label and description
+
+The description stays on the screen while people type, which a placeholder does not. `optional` is for the few fields that can stay empty.
+
+<Example id="field/basic" align="stretch" />
+
+### Error
+
+Pass `error` and the control turns red, is announced as invalid, and the message takes the place of the description. Change the name to clear it.
+
+<Example id="field/error" align="stretch" />
+
+### Validation
+
+`validate` returns the message, or nothing. Without an `error` of your own, the field shows what it returned. Here it runs when the focus leaves.
+
+<Example id="field/validation" align="stretch" />
+
+### With every control
+
+The label and the spacing are the same whatever is inside.
+
+<Example id="field/controls" align="stretch" />
+
+## Import
+
+```tsx
+import { Field } from "@openinary/design/field";
+```
+
+## Anatomy
+
+```tsx
+<Field label="Bucket name" description="Part of every URL." error={taken && "This name is taken."}>
+  <Input value={name} onValueChange={setName} />
+</Field>
+```
+
+## Props
+
+<Props of="Field" />
+
+## Accessibility
+
+- The control is named by the label and described by the description or the error. You write no `id` and no `htmlFor`.
+- A click on the label puts the focus in the control. On a select, it opens the list.
+- With `hideLabel`, the label is still read. Use it only when the place already names the field, such as a search above a list.
+- `disabled` goes down to the control, and fades the label.
+
+## className
+
+For width, margin and position: `w-80`, `col-span-2`. The space between the label, the control and the message belongs to the field.
+
+## Styling hooks
+
+On the `.oi-field` element.
+
+| Attribute | When |
+| --- | --- |
+| `data-disabled` | `disabled` is set |
+| `data-invalid`, `data-valid` | It was validated, or it has an `error` |
+| `data-dirty`, `data-touched` | The value changed, or the focus left |
+| `data-filled`, `data-focused` | The control has a value, or the focus |
+
+## Gotchas
+
+- **One control per field.** Two inputs side by side are two fields, the second one with `hideLabel` if needed.
+- **`error` takes anything, and shows when it is truthy.** `error={invalid && "..."}` is fine. `error={true}` turns the control red and says nothing.
+- **The error replaces the description.** If the rule is in the description, say it again in the error.
+
+## Patterns
+
+Say what is wrong and how to fix it.
+
+```tsx
+// Wrong
+<Field label="Bucket name" error="Invalid value">
+
+// Right
+<Field label="Bucket name" error="Use lowercase letters, digits and dashes.">
+```
+
+A placeholder is an example, not a label.
+
+```tsx
+// Wrong: the question is gone at the first letter.
+<Input placeholder="Bucket name" />
+
+// Right
+<Field label="Bucket name">
+  <Input placeholder="marketing-assets" />
+</Field>
+```

@@ -1,0 +1,103 @@
+---
+title: Drawer
+description: A panel at the side of the window that keeps the page in view. A bottom sheet on a phone.
+---
+
+Use a drawer for the details of a row or a file, and for a form with more than a few fields, when the page behind still matters.
+
+Do not use it for a short task ([Dialog](/design/components/dialog)), for a yes or no ([Alert dialog](/design/components/alert-dialog)), or for a few settings next to a button ([Popover](/design/components/popover)).
+
+## Examples
+
+### File details
+
+The footer stays in view. The body scrolls when it is longer than the window.
+
+<Example id="drawer/file-details" />
+
+### Form
+
+Give the form an `id`, and point the button in the footer at it with `form`. Enter in a field then submits it.
+
+<Example id="drawer/form" />
+
+### With other layers
+
+A menu and an alert dialog open over the drawer. Escape closes the last one first, and each gives the focus back to what opened it.
+
+<Example id="drawer/nested" />
+
+## Import
+
+```tsx
+import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from "@openinary/design/drawer";
+```
+
+## Anatomy
+
+```tsx
+<Drawer>
+  <DrawerTrigger render={<Button>Details</Button>} />
+  <DrawerContent
+    title="hero-banner.jpg"
+    description="Marketing assets"
+    footer={<DrawerClose render={<Button>Done</Button>} />}
+  >
+    {/* The body */}
+  </DrawerContent>
+</Drawer>
+```
+
+## Props
+
+<Props of="Drawer" />
+
+<Props of="DrawerTrigger" />
+
+<Props of="DrawerContent" />
+
+<Props of="DrawerClose" />
+
+## Accessibility
+
+- It is a modal dialog, named by its title. The page behind does not scroll and cannot be reached.
+- Focus goes to the first field or button when it opens, and back to the trigger when it closes. The close button comes last in the Tab order.
+- Escape, the close button and a click outside close it.
+- It opens from the end side of the text: the left one when the page reads right to left.
+- At 640px and under it is a bottom sheet that a swipe down closes. The close button stays for who cannot swipe.
+
+## className
+
+On the content, for width only: `w-[520px]`. Try `size` first.
+
+## Styling hooks
+
+| Attribute | On | When |
+| --- | --- | --- |
+| `data-size` | The panel | Always |
+| `data-open`, `data-closed` | The panel | Its state |
+| `data-starting-style`, `data-ending-style` | The panel, the backdrop | It comes in or goes out |
+| `data-swiping` | The panel | A finger moves the sheet |
+
+## Gotchas
+
+- **A drawer is modal.** A panel that stays open while the list is used is part of the page layout, so build it there.
+- **Something that drags sideways or down in the body fights the swipe.** Put `data-base-ui-swipe-ignore` on a slider or a map.
+- **What was typed is lost when it closes.** The content leaves the page. Keep the values in a parent if they must survive.
+
+## Patterns
+
+Put the actions in `footer`.
+
+```tsx
+// Wrong: the button is under the fold.
+<DrawerContent title="Connect a bucket">
+  <Fields />
+  <Button variant="primary">Connect</Button>
+</DrawerContent>
+
+// Right
+<DrawerContent title="Connect a bucket" footer={<Button variant="primary">Connect</Button>}>
+  <Fields />
+</DrawerContent>
+```
