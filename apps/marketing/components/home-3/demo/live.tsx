@@ -68,17 +68,28 @@ export function LiveDashboard({ start = "/", className }: { start?: string; clas
 
   useEffect(() => {
     const el = box.current!;
+    const shown = frame.current;
+    let screen = start;
+    // Presses inside the frame don't reach the site's own count. The screen is all that is said:
+    // a button there can carry the name of a photo the visitor added.
+    const pressed = (e: Event) => e.isTrusted && posthog.capture("demo_clicked", { screen });
+    const up = () => {
+      setReady(true);
+      // A reset loads a new document; adding the same listener twice does nothing.
+      frame.current?.contentDocument?.addEventListener("click", pressed, true);
+    };
     const fit = new ResizeObserver(() => {
       const w = Math.max(matchMedia("(min-width: 1024px)").matches ? DESKTOP : PHONE, el.clientWidth);
       const k = el.clientWidth / w;
       setSize({ w, h: el.clientHeight / k, k });
       // The frame may have loaded before this page woke up.
-      if ((frame.current?.contentWindow as DemoWindow | null)?.openinaryDemo) setReady(true);
+      if ((frame.current?.contentWindow as DemoWindow | null)?.openinaryDemo) up();
     });
     fit.observe(el);
-    const up = (e: MessageEvent) => {
-      if (e.data === "openinary-demo:ready" && e.source === frame.current?.contentWindow) setReady(true);
+    const told = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow) return;
+      if (e.data === "openinary-demo:ready") up();
+      if (e.data?.type === "openinary-demo:path") screen = e.data.path;
       // The demo's sign-up popup (cloud-web's src/demo/signup.tsx).
       if (e.data?.type === "openinary-demo:signup-shown") {
         posthog.capture("demo_signup_shown", { action: e.data.call });
@@ -87,7 +98,7 @@ export function LiveDashboard({ start = "/", className }: { start?: string; clas
       }
       if (e.data?.type === "openinary-demo:signup-clicked") posthog.capture("cloud_cta_clicked", { location: "demo_popup", action: e.data.call });
     };
-    addEventListener("message", up);
+    addEventListener("message", told);
     // A click in the frame never reaches this page, the focus it takes does.
     const took = () => {
       if (demo && document.activeElement === frame.current) demo.taken.current = true;
@@ -95,10 +106,11 @@ export function LiveDashboard({ start = "/", className }: { start?: string; clas
     addEventListener("blur", took);
     return () => {
       fit.disconnect();
-      removeEventListener("message", up);
+      shown?.contentDocument?.removeEventListener("click", pressed, true);
+      removeEventListener("message", told);
       removeEventListener("blur", took);
     };
-  }, [demo, frame]);
+  }, [demo, frame, start]);
 
   return (
     <div ref={box} className={cn("relative overflow-hidden rounded-[14px] bg-page shadow-[0_24px_60px_-28px_rgb(0_0_0/0.45)]", className)}>
