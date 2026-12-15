@@ -90,3 +90,21 @@ for (const extension of ["mp4", "mov"]) {
       stream.codec_type === "audio" && stream.codec_name === "aac"));
   });
 }
+
+test("a thumbnail time past the end of the video gives a frame near the end", options, async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "thumbnail-test-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const source = join(dir, "source.mp4");
+  execFileSync("ffmpeg", [
+    "-v", "error", "-f", "lavfi", "-i", "color=c=red:s=160x90:r=10:d=1",
+    "-f", "lavfi", "-i", "color=c=blue:s=160x90:r=10:d=1",
+    "-filter_complex", "[0][1]concat=n=2:v=1", "-c:v", "libx264", "-pix_fmt", "yuv420p", source,
+  ]);
+  const run = { storage: null, paths: enginePathsIn(dir), settings };
+
+  for (const params of [{ thumbnailTime: 2 }, { thumbnailTime: 60 }, { startOffset: 60 }]) {
+    const buffer = await transformVideo(source, { format: "jpg", ...params }, run);
+    const { data } = await sharp(buffer).raw().toBuffer({ resolveWithObject: true });
+    assert.ok(data[2]! > 200 && data[0]! < 60, `${JSON.stringify(params)} shows the last, blue second`);
+  }
+});

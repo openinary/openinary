@@ -1,10 +1,19 @@
 import type { TransformFunction } from "./types";
+import { getVideoInfo } from "./video-info";
+
+const END_MARGIN_SECONDS = 0.5;
+
+async function clampToDuration(inputPath: string, time: number): Promise<number> {
+  const duration = await getVideoInfo(inputPath).then((info) => info.duration, () => 0);
+  if (duration <= 0) return time;
+  return Math.max(0, Math.min(time, duration - END_MARGIN_SECONDS));
+}
 
 /**
  * Apply thumbnail extraction transformation
  * Extracts a single frame from the video at the specified time
  */
-export const applyThumbnailExtraction: TransformFunction = (
+export const applyThumbnailExtraction: TransformFunction = async (
   command,
   outputVideoStream,
   context,
@@ -15,7 +24,8 @@ export const applyThumbnailExtraction: TransformFunction = (
 
   // Determine the time to extract the thumbnail from
   // Priority: thumbnailTime > startOffset > 0
-  const time = context.params.thumbnailTime ?? context.params.startOffset ?? 0;
+  const requested = context.params.thumbnailTime ?? context.params.startOffset ?? 0;
+  const time = requested > 0 ? await clampToDuration(context.inputPath, requested) : 0;
 
   // Seek to the specified time and extract a single frame.
   // Do NOT force "-f image2" here: ffmpeg infers the correct muxer from the
