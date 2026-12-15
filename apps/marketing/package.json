@@ -6,13 +6,14 @@
     "predev": "node --import tsx scripts/inline-sources.mjs",
     "dev": "next dev --turbopack --port 3200",
     "lint": "eslint .",
-    "prebuild": "node --import tsx scripts/inline-sources.mjs && pnpm --filter @openinary/plans build && pnpm --filter registry run registry:build",
+    "prebuild": "node --import tsx scripts/inline-sources.mjs && pnpm --filter @openinary/plans build && pnpm --filter registry run registry:build && pnpm demo:build",
+    "demo:build": "pnpm --filter cloud-web build:demo",
     "build": "next build --webpack",
     "start": "next start",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
-    "test": "node --import tsx scripts/pricing-check.mjs && node --import tsx scripts/github-check.mjs && node --import tsx scripts/status-check.mjs"
+    "test": "node --import tsx scripts/pricing-check.mjs && node --import tsx scripts/github-check.mjs && node --import tsx scripts/status-check.mjs && node --import tsx scripts/cloudinary-url-check.mjs && node --import tsx scripts/home-3-check.mjs && node --import tsx scripts/homepage-test-check.mjs"
   },
   "dependencies": {
     "@openinary/plans": "workspace:*",

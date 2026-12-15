@@ -5,8 +5,10 @@ import { SiteShell } from "@/components/site/shell";
 import { LetterHero } from "@/components/winkfold/letter-hero";
 
 /**
- * What visitors from Winkfold see. Served at /?utm_source=winkfold through a
- * rewrite in next.config.ts, so the link on their site stays as it is; the
+ * What visitors from Winkfold see when the homepage test (lib/homepage-test.ts)
+ * gives them the current homepage; the other two versions put the same opener
+ * over their own sections (app/home-2/winkfold, app/home-3/winkfold). Served
+ * at /?utm_source=winkfold through a rewrite, so the link on their site stays as it is; the
  * address bar keeps "/" and so does PostHog's $pathname.
  */
 export const metadata: Metadata = {

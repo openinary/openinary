@@ -53,3 +53,6 @@ next-env.d.ts
 
 # scripts/inline-sources.mjs
 lib/generated/
+
+# cloud-web's demo build (pnpm demo:build)
+public/demo/

@@ -1,6 +1,10 @@
 /_next/static/*
   Cache-Control: public,max-age=31536000,immutable
 
+# The live dashboard's hashed files (cloud-web's demo build).
+/demo/assets/*
+  Cache-Control: public,max-age=31536000,immutable
+
 # The shadcn registry, copied from /r at build time (prebuild). Short TTL, not
 # immutable: the block's source changes and consumers re-fetch by the same URL.
 /r/*

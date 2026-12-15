@@ -15,6 +15,9 @@ pnpm test       # pricing-check: the homepage cost comparison maths
 `prebuild` builds `@openinary/plans` (the Cloud plan catalog the pricing copy
 and calculator read) and the shadcn registry served from /r, so a plain
 `pnpm deploy` from this folder never ships a stale catalog.
+It also bundles the Cloud dashboard's demo (`/demo`) from `cloud-web`, which
+needs `@openinary/core` and `@openinary/ui` built first: from the repo root,
+`pnpm deploy:marketing` does it.
 
 ### Known issues (resolved)
 
@@ -52,6 +55,14 @@ by strangers. A local `curl` passes because the Mac has its own IP: test the Wor
 laptop. This is why the header's GitHub star count is fetched from the visitor's browser
 (`hooks/use-github-stars.ts`) rather than server-side: with no incremental cache configured, a
 server fetch would run on every render.
+
+### The homepage test
+
+`/` shows one of three pages, drawn once per browser in `worker.mjs`: `precedente` (the page from
+before the test), `marketing` (`/home-2`) or `developpeur` (`/home-3`). `lib/homepage-test.ts` holds
+the draw and the addresses, PostHog experiment 128077 only measures. Look at one without being
+counted with `/?home=marketing`. Winkfold's visitors (`/?utm_source=winkfold`) keep their own opener
+and get the version's sections under it. The same file says how to end the test.
 
 ### Deployment file overview
 
