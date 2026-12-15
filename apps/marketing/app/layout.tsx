@@ -7,6 +7,7 @@ import "../styles/index.css";
 import { ThemeProvider } from "next-themes";
 import Script from "next/script";
 import { SITE_URL, THEME_STORAGE_KEY } from "@openinary/site";
+import { reloadOnStaleFiles } from "@/lib/stale-files";
 
 const monaSans = Mona_Sans({
   variable: "--font-mona",
@@ -53,6 +54,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        <script dangerouslySetInnerHTML={{ __html: reloadOnStaleFiles }} />
         <link
           rel="preconnect"
           href="https://api.github.com"
