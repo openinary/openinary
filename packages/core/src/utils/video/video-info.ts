@@ -7,9 +7,16 @@ export interface VideoInfo {
   width: number;
   height: number;
   duration: number;
+  /** Length of the images alone: the sound can run longer. 0 when unknown. */
+  videoDuration: number;
   bitrate: number;
   codec: string;
   size: number;
+}
+
+/** Matroska and WebM keep a track's length in a tag, as "00:00:02.000000000". */
+function parseDurationTag(tag: string | undefined): number {
+  return (tag ?? "").split(":").reduce((total, part) => total * 60 + Number(part), 0);
 }
 
 /**
@@ -34,6 +41,11 @@ export async function getVideoInfo(filePath: string): Promise<VideoInfo> {
         width: videoStream.width || 0,
         height: videoStream.height || 0,
         duration: metadata.format.duration || 0,
+        // Number(): ffprobe gives "N/A" for a missing duration.
+        videoDuration: Number(videoStream.duration)
+          || parseDurationTag(videoStream.tags?.DURATION)
+          || Number(metadata.format.duration)
+          || 0,
         bitrate: metadata.format.bit_rate 
           ? (typeof metadata.format.bit_rate === 'string' 
               ? parseInt(metadata.format.bit_rate) 
