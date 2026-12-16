@@ -1,7 +1,7 @@
 /* Lot styles: playgrounds. Additions to v31.css for this lot only. */
 
 .pg-acc{color:var(--acc-text)}
-.pg-good{color:var(--green)}
+.pg-good{color:var(--green-ink)}
 .pg-bad{color:var(--red)}
 .pg-off{opacity:.45;pointer-events:none}
 .pg-hide{display:none}

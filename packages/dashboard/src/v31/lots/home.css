@@ -5,7 +5,7 @@
 .hm-rows .tr > span{display:flex;align-items:center;gap:10px;min-width:0}
 .hm-rows .tr > span.r{justify-content:flex-end}
 .hm-when{font-size:12px;white-space:nowrap}
-.hm-done{background:var(--green-bg,var(--green-bg));border-color:var(--green-line);color:var(--green)}
+.hm-done{background:var(--green-bg,var(--green-bg));border-color:var(--green-line);color:var(--green-ink)}
 .hm-link{font:inherit;color:var(--acc-text);cursor:pointer}
 .hm-link:hover{color:var(--acc2)}
 .hm-err{color:var(--ink3)}
