@@ -5,7 +5,7 @@ import { FaqBlock, PageHero, SiteShell, SplitHeading } from "@/components/site/s
 import { SponsorForm } from "@/components/site/sponsor-form";
 import { SponsorLink } from "@/components/site/sponsor-logos";
 import { ButtonLink, Container, H2, InfoTile } from "@/components/site/ui";
-import { canCheckout, getSponsors, MAX_LOGO_BYTES, SPONSOR_PLACES, SPONSOR_PRICE } from "@/lib/sponsors";
+import { AGENTS_PRICE, canCheckout, getSponsors, MAX_LOGO_BYTES, openTopics, SPONSOR_PLACES, SPONSOR_PRICE } from "@/lib/sponsors";
 import { getTransparency } from "@/lib/transparency";
 
 export const metadata: Metadata = {
@@ -24,6 +24,11 @@ const included = [
   { title: "Every page of openinary.dev", body: "Your logo in the footer, with a link to your site." },
   { title: "The GitHub README", body: "Your logo on the repository. The image links to this page." },
   { title: "This page", body: "Your logo, your tagline and your link, at the top." },
+  {
+    title: "AI agents, if you add it",
+    badge: `+$${AGENTS_PRICE}`,
+    body: "For hosts and S3 storage. Once I've tested Openinary on your service, AI agents read about you in llms.txt and through the Openinary skill when someone still needs a server or a bucket. One sponsor for servers, one for storage.",
+  },
 ];
 
 const faqs = [
@@ -43,6 +48,11 @@ const faqs = [
   {
     question: "Do sponsors influence the product or the guides?",
     answer: "No. Sponsored places are labelled, and guides stay ordered by what helps the reader.",
+  },
+  {
+    question: "How does the AI agents option work?",
+    answer:
+      "I run Openinary on your service first. Once it works, agents read your name, tagline and link, with a note to say you are a sponsor and to name other options too. An agent may still suggest something else. If my test fails, I refund the option and your logo stays.",
   },
   {
     question: "Can I see the clicks?",
@@ -109,7 +119,7 @@ export default async function SponsorsPage({ searchParams }: { searchParams: Pro
         <SplitHeading title="What you get." />
         <div className="mt-8 grid gap-3 md:grid-cols-2">
           {included.map((item) => (
-            <InfoTile key={item.title} {...item} />
+            <InfoTile key={item.title} {...item} className="last:md:col-span-2" />
           ))}
         </div>
       </Container>
@@ -124,7 +134,7 @@ export default async function SponsorsPage({ searchParams }: { searchParams: Pro
               </p>
             </div>
             {canCheckout() ? (
-              <SponsorForm price={SPONSOR_PRICE} maxLogoBytes={MAX_LOGO_BYTES} />
+              <SponsorForm price={SPONSOR_PRICE} agentsPrice={AGENTS_PRICE} openTopics={openTopics(sponsors)} maxLogoBytes={MAX_LOGO_BYTES} />
             ) : (
               <div className="rounded-lg bg-tile p-5 md:p-7">
                 <p className="mb-4 text-[14px] leading-5 text-ink-11">Send me your name, link and logo, and I&apos;ll set it up.</p>

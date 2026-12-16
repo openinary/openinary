@@ -14,7 +14,7 @@ export async function bookSponsor(form: FormData): Promise<{ error: string } | {
 
   try {
     return await startCheckout(
-      { name: text("name"), url: text("url"), tagline: text("tagline"), logo: logo instanceof File ? logo : new File([], "") },
+      { name: text("name"), url: text("url"), tagline: text("tagline"), agents: text("agents"), logo: logo instanceof File ? logo : new File([], "") },
       origin,
     );
   } catch (error) {
