@@ -15,7 +15,7 @@ import { StorageStrip } from "@/components/site/storage-strip";
 import { Body, Container, H3, TextLink } from "@/components/site/ui";
 import { DOCS_URL } from "@openinary/site";
 
-// From /transparency on December 15, 2026.
+// From /sponsors on December 15, 2026.
 // ponytail: a snapshot for the length of the homepage test, read getTransparency() in the version that stays.
 const proof = [
   ["1,094", "servers installed"],

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { Figures } from "@/components/site/figures";
 import { FaqBlock, PageHero, SiteShell, SplitHeading } from "@/components/site/shell";
 import { SponsorForm } from "@/components/site/sponsor-form";
 import { SponsorLink } from "@/components/site/sponsor-logos";
@@ -13,12 +14,10 @@ export const metadata: Metadata = {
   alternates: { canonical: "/sponsors" },
 };
 
-// Who sponsors, how many places are left, and the figures from /transparency.
+// Who sponsors, how many places are left, and every figure we publish (lib/transparency.ts).
 export const dynamic = "force-dynamic";
 
 const CONTACT_URL = `mailto:hello@openinary.dev?subject=${encodeURIComponent("Sponsoring Openinary")}`;
-
-const number = new Intl.NumberFormat("en-US");
 
 const included = [
   { title: "Every page of the docs", body: "Your logo and name next to the guides, where people set up their server and their storage." },
@@ -56,14 +55,8 @@ const faqs = [
 ];
 
 export default async function SponsorsPage({ searchParams }: { searchParams: Promise<{ paid?: string }> }) {
-  const [{ github, selfHosted }, sponsors, { paid }] = await Promise.all([getTransparency(), getSponsors(), searchParams]);
+  const [figures, sponsors, { paid }] = await Promise.all([getTransparency(), getSponsors(), searchParams]);
   const open = Math.max(0, SPONSOR_PLACES - sponsors.length);
-  const stats = [
-    { label: "Servers running, last 30 days", value: selfHosted?.active30d },
-    { label: "Running for over 90 days", value: selfHosted?.longRunning },
-    { label: "Servers installed", value: selfHosted?.installs },
-    { label: "GitHub stars", value: github?.stars },
-  ];
 
   return (
     <SiteShell>
@@ -75,9 +68,7 @@ export default async function SponsorsPage({ searchParams }: { searchParams: Pro
         actions={
           <div className="flex flex-wrap gap-2">
             {open > 0 ? <ButtonLink href="#book">Become a sponsor</ButtonLink> : null}
-            <ButtonLink href={CONTACT_URL} variant="secondary" data-track-event="email_clicked" data-track-prop-location="sponsors_hero">
-              Ask a question
-            </ButtonLink>
+            <ButtonLink href="#figures" variant="secondary">See the numbers</ButtonLink>
           </div>
         }
       />
@@ -109,19 +100,10 @@ export default async function SponsorsPage({ searchParams }: { searchParams: Pro
         </ul>
       </Container>
 
-      <Container className="pt-[120px]">
-        <SplitHeading title="Who you reach." aside="Live figures. Servers with telemetry off aren't counted, so the real number is higher." />
-        <dl className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {stats.map(({ label, value }) => (
-            <div key={label} className="flex flex-col-reverse justify-end rounded-lg bg-tile p-4 md:p-5">
-              <dt className="mt-2 text-[12px] text-ink-10">{label}</dt>
-              <dd className="text-[28px] leading-8 tracking-[-0.04em] text-ink-12 tabular-nums md:text-[32px] md:leading-9">
-                {value === undefined ? "n/a" : number.format(value)}
-              </dd>
-            </div>
-          ))}
-        </dl>
+      <Container id="figures" className="scroll-mt-20 pt-[120px]">
+        <SplitHeading title="Who you reach." aside="Every number I have, live from the source." />
       </Container>
+      <Figures {...figures} />
 
       <Container className="pt-[120px]">
         <SplitHeading title="What you get." />

@@ -1,59 +1,30 @@
-import type { Metadata } from "next";
-
-import { GitHubMark } from "@/components/site/header";
-import { FinalCta, PageHero, SiteShell } from "@/components/site/shell";
-import { ButtonLink, Container, H2, TextLink } from "@/components/site/ui";
-import { APP_URL, REPO_URL } from "@openinary/site";
+import { Container, H3 } from "@/components/site/ui";
+import type { Month, Transparency } from "@/lib/transparency";
 import { cn } from "@/lib/utils";
-import { getTransparency, type Month } from "@/lib/transparency";
-import { StartLabel } from "@/components/site/signed-in";
-
-export const metadata: Metadata = {
-  title: "Transparency | Openinary",
-  description:
-    "Openinary's numbers in the open: GitHub activity, self-hosted servers, visitors, sign-ups, customers and revenue, refreshed every hour.",
-  alternates: { canonical: "/transparency" },
-};
-
-// Rendered on request: the figures come from GitHub, PostHog and Autumn, each
-// cached for an hour at the edge (lib/transparency.ts).
-export const dynamic = "force-dynamic";
-
-const SPONSORS_URL = "https://github.com/sponsors/openinary";
 
 const number = new Intl.NumberFormat("en-US");
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const monthName = (m: string) =>
   new Date(`${m}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "short", timeZone: "UTC" });
 
-export default async function TransparencyPage() {
-  const { github, usage, selfHosted, business, railway } = await getTransparency();
-  const noRevenue = business?.revenueByMonth.every((m) => m.value === 0) ?? false;
-
+/** Every figure we publish, on /sponsors: who reads and runs Openinary first, the business last. */
+export function Figures({ github, usage, selfHosted, business, railway }: Transparency) {
   return (
-    <SiteShell>
-      <PageHero
-        title="Our numbers, in the open."
-        lede="Growth, usage and revenue, live from the source."
-        location="transparency_hero"
-        actions={
-          <div className="flex flex-wrap gap-2">
-            <ButtonLink href={REPO_URL} variant="secondary" data-track-event="github_star_clicked" data-track-prop-location="transparency_hero">
-              <GitHubMark /> Star on GitHub
-            </ButtonLink>
-          </div>
-        }
-      />
-
-      <Section title="Community" source="GitHub">
+    <>
+      <Section title="Traffic" source="PostHog and Railway" note="Known bots and crawlers are left out.">
         <Tiles>
-          <Stat label="Stars" value={github && number.format(github.stars)} />
-          <Stat label="Contributors" value={github && number.format(github.contributors)} />
-          <Stat label="Merged pull requests" value={github && number.format(github.mergedPrs)} />
-          <Stat label="Releases" value={github && number.format(github.releases)} />
-          <Stat label="Forks" value={github && number.format(github.forks)} />
-          <Stat label="Open issues" value={github && number.format(github.openIssues)} />
+          <Stat label="Visitors, last 30 days" value={usage && number.format(usage.visitors30d)} />
+          <Stat label="Cloud sign-ups, last 30 days" value={usage && number.format(usage.signups30d)} />
+          <Stat label="Active Cloud users, last 30 days" value={usage && number.format(usage.activeUsers30d)} />
+          <Stat
+            label="Railway deploys running"
+            value={railway && `${number.format(railway.activeDeploys)} of ${number.format(railway.deploys)}`}
+          />
         </Tiles>
+        <div className="mt-3 grid gap-3 lg:grid-cols-2">
+          <Chart title="Visitors" note="Per month" data={usage?.visitorsByMonth} format={number.format} />
+          <Chart title="Cloud sign-ups" note="Per month" data={usage?.signupsByMonth} format={number.format} />
+        </div>
       </Section>
 
       <Section
@@ -73,20 +44,15 @@ export default async function TransparencyPage() {
         </div>
       </Section>
 
-      <Section title="Usage" source="PostHog and Railway">
+      <Section title="Community" source="GitHub">
         <Tiles>
-          <Stat label="Visitors, last 30 days" value={usage && number.format(usage.visitors30d)} />
-          <Stat label="Cloud sign-ups, last 30 days" value={usage && number.format(usage.signups30d)} />
-          <Stat label="Active Cloud users, last 30 days" value={usage && number.format(usage.activeUsers30d)} />
-          <Stat
-            label="Railway deploys running"
-            value={railway && `${number.format(railway.activeDeploys)} of ${number.format(railway.deploys)}`}
-          />
+          <Stat label="Stars" value={github && number.format(github.stars)} />
+          <Stat label="Contributors" value={github && number.format(github.contributors)} />
+          <Stat label="Merged pull requests" value={github && number.format(github.mergedPrs)} />
+          <Stat label="Releases" value={github && number.format(github.releases)} />
+          <Stat label="Forks" value={github && number.format(github.forks)} />
+          <Stat label="Open issues" value={github && number.format(github.openIssues)} />
         </Tiles>
-        <div className="mt-3 grid gap-3 lg:grid-cols-2">
-          <Chart title="Visitors" note="Per month" data={usage?.visitorsByMonth} format={number.format} />
-          <Chart title="Cloud sign-ups" note="Per month" data={usage?.signupsByMonth} format={number.format} />
-        </div>
       </Section>
 
       <Section
@@ -101,9 +67,7 @@ export default async function TransparencyPage() {
           <Stat label="Railway template kickbacks" value={railway && usd.format(railway.earned)} />
         </Tiles>
         <div className="mt-3 grid gap-3 lg:grid-cols-2">
-          {noRevenue ? (
-            <NoRevenueYet />
-          ) : (
+          {business?.revenueByMonth.every((m) => m.value === 0) ? null : (
             <Chart title="Revenue" note="Collected per month, USD" data={business?.revenueByMonth} format={usd.format} />
           )}
           <Chart title="Cloud customers" note="Running total" data={business?.customersByMonth} format={number.format} />
@@ -113,39 +77,7 @@ export default async function TransparencyPage() {
       <Container className="pt-10 text-[12px] text-ink-10">
         Figures are refreshed every hour. A source that can&apos;t be reached shows n/a until it answers again.
       </Container>
-
-      <FinalCta location="transparency_cta" />
-    </SiteShell>
-  );
-}
-
-/**
- * Twelve months at $0 read as a broken chart. Say it plainly instead and
- * point to Cloud; sponsoring stays a quiet text link.
- */
-function NoRevenueYet() {
-  return (
-    <div className="mt-3 flex flex-col justify-between rounded-[14px] bg-tile p-4 md:p-5">
-      <div className="flex items-baseline justify-between gap-4">
-        <span className="text-[13px] font-medium text-ink-12">Revenue</span>
-        <span className="text-[12px] text-ink-10">Collected per month, USD</span>
-      </div>
-      <div className="mt-5 flex min-h-40 flex-col items-start justify-center">
-        <p className="text-[20px] leading-7 tracking-[-0.02em] text-ink-12">No Cloud revenue yet.</p>
-        <p className="mt-2 max-w-[400px] text-[13px] leading-5 text-ink-11">
-          This chart fills in with the first invoices.
-        </p>
-        <ButtonLink href={APP_URL} className="mt-5" data-track-event="cloud_cta_clicked" data-track-prop-location="transparency_revenue">
-          <StartLabel />
-        </ButtonLink>
-        <p className="mt-4 text-[13px] text-ink-10">
-          Rather back the open source project?{" "}
-          <TextLink href={SPONSORS_URL} data-track-event="sponsor_clicked" data-track-prop-location="transparency_revenue">
-            Sponsor it on GitHub
-          </TextLink>
-        </p>
-      </div>
-    </div>
+    </>
   );
 }
 
@@ -162,12 +94,12 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <Container className="pt-[120px]">
+    <Container className="pt-16">
       <div className="flex items-baseline justify-between gap-4">
-        <H2>{title}</H2>
+        <H3>{title}</H3>
         <span className="text-[12px] text-ink-10">From {source}</span>
       </div>
-      <div className="mt-8">{children}</div>
+      <div className="mt-5">{children}</div>
       {note ? <p className="mt-3 max-w-[640px] text-[12px] leading-[18px] text-ink-10">{note}</p> : null}
     </Container>
   );

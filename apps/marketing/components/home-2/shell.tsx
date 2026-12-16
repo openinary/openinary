@@ -25,7 +25,11 @@ function Brand() {
   );
 }
 
-function Header({ menu, location }: Nav & { location: string }) {
+/** In the header of every version, whatever its menu. The footer has its own link. */
+const sponsors = { href: "/sponsors", label: "Sponsors" };
+
+function Header({ menu: pages, location }: Nav & { location: string }) {
+  const menu = [...pages, sponsors];
   return (
     <header className="sticky top-0 z-30 border-b-[0.5px] border-hair bg-page/80 backdrop-blur-md">
       <nav aria-label="Main" className="shell flex h-16 items-center justify-between gap-4">
@@ -88,7 +92,7 @@ const columns = (menu: Nav["menu"]) => [
     items: [
       { href: REPO_URL, label: "GitHub" },
       { href: "/open-source", label: "Open source" },
-      { href: "/transparency", label: "Transparency" },
+      sponsors,
       { href: "/status", label: "Status" },
       { href: "mailto:hello@openinary.dev", label: "Contact" },
     ],

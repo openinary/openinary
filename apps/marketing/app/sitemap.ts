@@ -13,7 +13,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/changelog",
     "/security",
     "/open-source",
-    "/transparency",
     "/sponsors",
     "/status",
     "/compare",

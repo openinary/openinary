@@ -1,5 +1,5 @@
 /**
- * The figures on /transparency, from the three places they live: GitHub (the
+ * The figures on /sponsors, from the three places they live: GitHub (the
  * code and community), PostHog (visits, Cloud usage and self-hosted telemetry), Autumn (customers and
  * revenue) and Railway (the self-host template's deploys and kickbacks). Each source fails on its own: a missing key or a slow API leaves
  * its section without numbers, never the page down.
@@ -210,6 +210,9 @@ async function hogql(query: string): Promise<unknown[][]> {
 
 const monthly = (rows: unknown[][]) => new Map(rows.map(([m, n]) => [monthOf(String(m)), Number(n)]));
 
+/** A page opened on the site, by anyone PostHog doesn't know as a bot. Same categories as the project's own filter. */
+const VISIT = "event = '$pageview' AND properties.$host = 'openinary.dev' AND properties.$virt_traffic_category IN ('regular', 'no_user_agent')";
+
 async function usage(): Promise<Transparency["usage"]> {
   const months = lastMonths(12);
   const [visitors, signups, active] = await Promise.all([
@@ -217,7 +220,7 @@ async function usage(): Promise<Transparency["usage"]> {
     hogql(`
       SELECT toStartOfMonth(timestamp) AS m, count(DISTINCT person_id)
       FROM events
-      WHERE event = '$pageview' AND properties.$host = 'openinary.dev'
+      WHERE ${VISIT}
         AND timestamp >= toStartOfMonth(now() - INTERVAL 11 MONTH)
       GROUP BY m ORDER BY m`),
     // Cloud accounts created (the server sends it at sign-up).
@@ -231,7 +234,7 @@ async function usage(): Promise<Transparency["usage"]> {
     // the Cloud dashboard.
     hogql(`
       SELECT
-        count(DISTINCT if(event = '$pageview' AND properties.$host = 'openinary.dev', person_id, NULL)),
+        count(DISTINCT if(${VISIT}, person_id, NULL)),
         countIf(event = 'cloud_account_created'),
         count(DISTINCT if(properties.$host = 'app.openinary.dev', person_id, NULL))
       FROM events
@@ -394,7 +397,7 @@ async function railway(): Promise<Transparency["railway"]> {
 export async function getTransparency(): Promise<Transparency> {
   const [gitHub, usageData, selfHostedData, businessData, railwayData] = await Promise.all([
     cached("github-v1", HOUR, () => settle("github", github)),
-    cached("usage-v2", HOUR, () => settle("posthog", usage)),
+    cached("usage-v3", HOUR, () => settle("posthog", usage)),
     cached("selfhosted-v2", HOUR, () => settle("posthog self-hosted", selfHosted)),
     cached("business-v2", HOUR, () => settle("autumn", business)),
     cached("railway-v1", HOUR, () => settle("railway", railway)),
@@ -409,7 +412,7 @@ export async function getTransparency(): Promise<Transparency> {
   };
 }
 
-/** The three figures the homepage shows as proof, from the same hourly cache as /transparency. */
+/** The three figures the homepage shows as proof, from the same hourly cache as /sponsors. */
 export async function getProof() {
   const [gitHub, selfHostedData] = await Promise.all([
     cached("github-v1", HOUR, () => settle("github", github)),

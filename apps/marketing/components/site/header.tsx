@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowRight, ChevronDown, Eye, Menu, Star, Tag, X } from "lucide-react";
+import { ArrowRight, ChevronDown, Heart, Menu, Star, Tag, X } from "lucide-react";
 
 import { Mark } from "@/components/site/mark";
 import {
@@ -315,7 +315,7 @@ export function SiteHeader() {
               {...(signedIn ? {} : { target: "_blank", rel: "noopener noreferrer" })}
               data-track-event={signedIn ? "log_out_clicked" : "sign_in_clicked"}
               data-track-prop-location="header"
-              // Log out reads like a quiet nav link (Pricing, Transparency); Sign in stays bright.
+              // Log out reads like a quiet nav link (Pricing, Sponsors); Sign in stays bright.
               className={cn(
                 "hidden text-[13px] leading-5 font-medium tracking-[-0.01em] whitespace-nowrap lg:block",
                 signedIn ? "text-ink-11 transition-colors duration-150 hover:text-ink-12" : "text-ink-12",
@@ -472,7 +472,7 @@ function MobileMenu({
           <ul className="grid grid-cols-3 gap-2">
             {[
               { href: "/pricing", label: "Pricing", icon: <Tag className="size-4" /> },
-              { href: "/transparency", label: "Transparency", icon: <Eye className="size-4" /> },
+              { href: "/sponsors", label: "Sponsors", icon: <Heart className="size-4" /> },
               { href: REPO_URL, label: "Open source", icon: <GitHubMark className="size-4" /> },
             ].map((l) => (
               <li key={l.href}>

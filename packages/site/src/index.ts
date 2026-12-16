@@ -78,7 +78,7 @@ export const resourcesMenu: NavItem[] = [
 /** The header's plain links, after the three menus. */
 export const headerLinks: NavLink[] = [
   { href: "/pricing", label: "Pricing" },
-  { href: "/transparency", label: "Transparency" },
+  { href: "/sponsors", label: "Sponsors" },
 ];
 
 export const footerColumns: { title: string; links: NavLink[] }[] = [
