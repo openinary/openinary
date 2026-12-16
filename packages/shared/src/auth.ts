@@ -320,6 +320,19 @@ export function createAuth(db: Database, secret: string, policy: AuthPolicy = re
             }
           }
         }
+
+        // A new password signs every other device out, whatever the caller
+        // asked: whoever took over a session loses it once the owner reacts.
+        if (ctx.path === "/change-password") {
+          return { context: { body: { ...(ctx.body as object), revokeOtherSessions: true } } };
+        }
+      }),
+      // A password an admin sets ends every session the member had, as a
+      // change of their own would.
+      after: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/admin/set-user-password" || ctx.context.returned instanceof APIError) return;
+        const userId = (ctx.body as { userId?: unknown } | undefined)?.userId;
+        if (typeof userId === "string") await ctx.context.internalAdapter.deleteUserSessions(userId);
       }),
     },
     databaseHooks: {

@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { createReadStream, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { stat } from "node:fs/promises";
+import type { Readable } from "node:stream";
 import { dirname } from "node:path";
 import { StorageConfig, StorageClientOptions } from "../../types";
 import { StorageCache } from "./cache";
@@ -28,6 +30,37 @@ import {
 // Lives at the bucket root, outside the media prefix and cache/, so it never
 // shows up in media listings or cache stats
 const STATS_OBJECT_KEY = `${INTERNAL_PREFIX}stats.json`;
+
+/** Attempts and first backoff of a streamed derivative upload (see uploadFile). */
+export const UPLOAD_RETRY = { attempts: 3, baseDelayMs: 500 };
+
+const TRANSIENT_NETWORK_CODES = new Set([
+  "ECONNRESET",
+  "ECONNREFUSED",
+  "ECONNABORTED",
+  "EPIPE",
+  "ETIMEDOUT",
+  "EAI_AGAIN",
+  "ENOTFOUND",
+  "ENETUNREACH",
+  "EHOSTUNREACH",
+]);
+
+/** 5xx, throttling, timeouts and dropped connections; never a 4xx. */
+export function isTransientUploadError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const e = error as {
+    name?: string;
+    code?: string;
+    $retryable?: unknown;
+    $metadata?: { httpStatusCode?: number };
+  };
+  const status = e.$metadata?.httpStatusCode;
+  if (status !== undefined) return status >= 500 || status === 429;
+  if (e.$retryable) return true;
+  if (e.code && TRANSIENT_NETWORK_CODES.has(e.code)) return true;
+  return e.name === "TimeoutError" || e.name === "RequestTimeout" || e.name === "SlowDown";
+}
 
 function isAggregateStats(value: unknown): value is AggregateStats {
   return (
@@ -317,6 +350,43 @@ export class CloudStorage implements StatsBackend {
     buffer: Buffer,
     contentType: string,
   ): Promise<string> {
+    return this.putDerivative(originalPath, params, buffer, buffer.length, contentType);
+  }
+
+  async uploadFile(
+    originalPath: string,
+    params: object,
+    filePath: string,
+    contentType: string,
+  ): Promise<string> {
+    const { size } = await stat(filePath);
+    // A stream cannot be replayed once the SDK has consumed it, so its own
+    // retries cannot resend the body: each attempt here opens a fresh one,
+    // and a transient failure no longer costs the whole re-encode.
+    for (let attempt = 1; ; attempt++) {
+      const body = createReadStream(filePath);
+      try {
+        return await this.putDerivative(originalPath, params, body, size, contentType);
+      } catch (error) {
+        body.destroy();
+        if (attempt >= UPLOAD_RETRY.attempts || !isTransientUploadError(error)) throw error;
+        const delayMs = UPLOAD_RETRY.baseDelayMs * 2 ** (attempt - 1);
+        logger.warn(
+          { error: serializeError(error), originalPath, attempt, delayMs },
+          "Streamed derivative upload failed, retrying",
+        );
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
+    }
+  }
+
+  private async putDerivative(
+    originalPath: string,
+    params: object,
+    body: Buffer | Readable,
+    size: number,
+    contentType: string,
+  ): Promise<string> {
     const key = this.keyFor(originalPath, params);
 
     // Encoded because x-amz-meta-* header values must be ASCII-safe;
@@ -325,9 +395,9 @@ export class CloudStorage implements StatsBackend {
       [ORIGINAL_PATH_METADATA]: encodeURIComponent(originalPath),
     };
 
-    await this.s3Client.uploadObject(key, buffer, contentType, metadata);
+    await this.s3Client.uploadObject(key, body, contentType, metadata, size);
 
-    adjustBucketStats(this, "cache", { size: buffer.length, fileCount: 1 });
+    adjustBucketStats(this, "cache", { size, fileCount: 1 });
 
     this.cache.set(this.derivativeEntry(originalPath, key), {
       exists: true,

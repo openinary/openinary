@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CloudStorage } from "./cloud-storage";
+import { CloudStorage, UPLOAD_RETRY } from "./cloud-storage";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -190,4 +190,84 @@ test("S3 stats persistence remains the default", async () => {
   assert.equal(await storage.loadPersistedStats(), null);
   await storage.persistStats(sampleStats);
   assert.deepEqual(await storage.loadPersistedStats(), sampleStats);
+});
+
+test("uploadFile streams a derivative from disk with its length", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "upload-file-"));
+  try {
+    const file = join(dir, "encoded.mp4");
+    await writeFile(file, "encoded video");
+    const puts: any[] = [];
+    const storage = storageOn(async (command) => {
+      if (kind(command) === "PutObjectCommand") puts.push(command.input);
+      return {};
+    });
+    await storage.uploadFile("clips/a.mp4", { width: 64 }, file, "video/mp4");
+    assert.equal(puts.length, 1);
+    assert.equal(puts[0].ContentLength, 13);
+    assert.equal(puts[0].ContentType, "video/mp4");
+    assert.ok(!Buffer.isBuffer(puts[0].Body), "body is a stream, not a buffer");
+    let body = "";
+    for await (const chunk of puts[0].Body) body += chunk;
+    assert.equal(body, "encoded video");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+// A consumed stream cannot be resent by the SDK, so uploadFile retries a
+// transient failure itself, with a fresh stream read from the start.
+test("uploadFile retries a transient failure with a fresh stream", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "upload-file-"));
+  const saved = { ...UPLOAD_RETRY };
+  UPLOAD_RETRY.baseDelayMs = 1;
+  t.after(async () => {
+    Object.assign(UPLOAD_RETRY, saved);
+    await rm(dir, { recursive: true, force: true });
+  });
+  const file = join(dir, "encoded.mp4");
+  await writeFile(file, "encoded video");
+  const bodies: string[] = [];
+  const storage = storageOn(async (command) => {
+    if (kind(command) !== "PutObjectCommand") return {};
+    let body = "";
+    for await (const chunk of command.input.Body) body += chunk;
+    bodies.push(body);
+    if (bodies.length === 1) throw Object.assign(new Error("socket hang up"), { code: "ECONNRESET" });
+    if (bodies.length === 2) {
+      throw Object.assign(new Error("InternalError"), { $metadata: { httpStatusCode: 503 } });
+    }
+    return {};
+  });
+  await storage.uploadFile("clips/a.mp4", { width: 64 }, file, "video/mp4");
+  assert.deepEqual(bodies, ["encoded video", "encoded video", "encoded video"]);
+});
+
+test("uploadFile gives up after its attempts, and at once on a client error", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "upload-file-"));
+  const saved = { ...UPLOAD_RETRY };
+  UPLOAD_RETRY.baseDelayMs = 1;
+  t.after(async () => {
+    Object.assign(UPLOAD_RETRY, saved);
+    await rm(dir, { recursive: true, force: true });
+  });
+  const file = join(dir, "encoded.mp4");
+  await writeFile(file, "encoded video");
+
+  let puts = 0;
+  const failing = (error: Error) => storageOn(async (command) => {
+    if (kind(command) === "PutObjectCommand") {
+      puts++;
+      throw error;
+    }
+    return {};
+  });
+  const unavailable = Object.assign(new Error("ServiceUnavailable"), { $metadata: { httpStatusCode: 503 } });
+  await assert.rejects(failing(unavailable).uploadFile("clips/a.mp4", {}, file, "video/mp4"), unavailable);
+  assert.equal(puts, UPLOAD_RETRY.attempts);
+
+  puts = 0;
+  const denied = Object.assign(new Error("AccessDenied"), { $metadata: { httpStatusCode: 403 } });
+  await assert.rejects(failing(denied).uploadFile("clips/a.mp4", {}, file, "video/mp4"), denied);
+  assert.equal(puts, 1);
 });
