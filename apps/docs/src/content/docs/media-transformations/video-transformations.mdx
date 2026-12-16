@@ -58,7 +58,7 @@ Offsets in whole seconds. `eo` is exclusive, so this is a 7 second clip.
 GET /t/t_true,tt_5,f_webp,w_500/clip.mp4
 ```
 
-`t_true` with an image format (`f_jpg`, `f_webp`...) returns a single frame right away instead of a `202`, and `tt` picks which second. The frame isn't cached unless you [prewarm it at upload](/media-transformations/upload-and-prewarm), where thumbnails are queued ahead of other video work. Sources over 200 MB are refused.
+`t_true` with an image format (`f_jpg`, `f_webp`...) returns a single frame right away instead of a `202`, and `tt` picks which second. A `tt` past the end of the video gives a frame from its last half second instead of an error. The frame isn't cached unless you [prewarm it at upload](/media-transformations/upload-and-prewarm), where thumbnails are queued ahead of other video work. Sources over 200 MB are refused.
 
 **A smaller file**
 

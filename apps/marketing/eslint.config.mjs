@@ -31,6 +31,7 @@ const eslintConfig = [
       ".wrangler/**",
       "next-env.d.ts",
       "public/r/**",
+      "public/demo/**",
       "film/**",
     ],
   },

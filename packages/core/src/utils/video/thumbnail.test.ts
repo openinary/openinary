@@ -128,3 +128,58 @@ test("a failed encode leaves no temp directory behind", options, async (t) => {
   await new Promise((resolve) => setTimeout(resolve, 100));
   assert.deepEqual(await readdir(scratch), []);
 });
+test("a thumbnail time past the end of the video gives a frame near the end", options, async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "thumbnail-test-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const source = join(dir, "source.mp4");
+  execFileSync("ffmpeg", [
+    "-v", "error", "-f", "lavfi", "-i", "color=c=red:s=160x90:r=10:d=1",
+    "-f", "lavfi", "-i", "color=c=blue:s=160x90:r=10:d=1",
+    "-filter_complex", "[0][1]concat=n=2:v=1", "-c:v", "libx264", "-pix_fmt", "yuv420p", source,
+  ]);
+  const run = { storage: null, paths: enginePathsIn(dir), settings };
+
+  for (const params of [{ thumbnailTime: 2 }, { thumbnailTime: 60 }, { startOffset: 60 }]) {
+    const buffer = await transformVideo(source, { format: "jpg", ...params }, run);
+    const { data } = await sharp(buffer).raw().toBuffer({ resolveWithObject: true });
+    assert.ok(data[2]! > 200 && data[0]! < 60, `${JSON.stringify(params)} shows the last, blue second`);
+  }
+});
+
+test("a video with no duration in the file gives the frame at the time asked", options, async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "thumbnail-test-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const source = join(dir, "source.webm");
+  // Written to a pipe, ffmpeg cannot go back to fill in the duration, like a browser recording.
+  await writeFile(source, execFileSync("ffmpeg", [
+    "-v", "error", "-f", "lavfi", "-i",
+    "color=c=red:s=160x90:r=10:d=1[a];color=c=blue:s=160x90:r=10:d=1[b];[a][b]concat",
+    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-f", "matroska", "pipe:1",
+  ]));
+  const buffer = await transformVideo(source, { format: "jpg", thumbnailTime: 1.5 }, {
+    storage: null, paths: enginePathsIn(dir), settings,
+  });
+  const { data } = await sharp(buffer).raw().toBuffer({ resolveWithObject: true });
+  assert.ok(data[2]! > 200 && data[0]! < 60, "shows the second, blue second");
+});
+
+for (const [extension, muxer] of [["mp4", "mp4"], ["webm", "matroska"]] as const) {
+  test(`a time past the last image gives a frame when the sound is longer, ${extension}`, options, async (t) => {
+    const dir = await mkdtemp(join(tmpdir(), "thumbnail-test-"));
+    t.after(() => rm(dir, { recursive: true, force: true }));
+    const source = join(dir, `source.${extension}`);
+    execFileSync("ffmpeg", [
+      "-v", "error", "-f", "lavfi", "-i",
+      "color=c=red:s=160x90:r=10:d=1[a];color=c=blue:s=160x90:r=10:d=1[b];[a][b]concat",
+      "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=44100:d=6",
+      "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-f", muxer, source,
+    ]);
+    const run = { storage: null, paths: enginePathsIn(dir), settings };
+
+    for (const thumbnailTime of [2, 60]) {
+      const buffer = await transformVideo(source, { format: "jpg", thumbnailTime }, run);
+      const { data } = await sharp(buffer).raw().toBuffer({ resolveWithObject: true });
+      assert.ok(data[2]! > 200 && data[0]! < 60, `tt ${thumbnailTime} shows the last, blue second`);
+    }
+  });
+}

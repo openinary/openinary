@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:demo": "vite build -c vite.demo.config.ts",
     "start": "vite preview --port=3101",
     "type-check": "tsc --noEmit",
     "preview": "vite build && wrangler dev",

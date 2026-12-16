@@ -1040,7 +1040,12 @@ body:not(:has([data-mobile-sidebar])) [data-menu-btn] {
 		transition: background-color 150ms, color 150ms;
 	}
 	.docs-section-link > svg {
+		/* The rows' glyphs: 15px in an 18px box, 1.75 stroke. */
+		padding: 1.5px;
 		color: var(--ink-9);
+	}
+	.docs-section-link > svg * {
+		stroke-width: 1.75;
 	}
 	.docs-section-link:hover,
 	[data-nb-sidebar] li > a:hover {

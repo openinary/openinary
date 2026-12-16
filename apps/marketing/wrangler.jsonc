@@ -1,7 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "marketing",
-  "main": ".open-next/worker.js",
+  // OpenNext's worker, behind the homepage test's draw.
+  "main": "worker.mjs",
   "compatibility_date": "2025-05-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {

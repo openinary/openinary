@@ -3,6 +3,12 @@ title: "Changelog"
 description: "New features, improvements, and fixes shipped in Openinary"
 ---
 
+<Update label="December 15, 2026" description="v0.12.1" tags={["Fix"]}>
+  ## Bug fixes
+
+**Video thumbnails past the end of the video**: a `tt` beyond the last image, like `/t/t_true,tt_60,f_jpg/clip.mp4` on a 10 second clip, now gives a frame from the last half second instead of an error. It also works when the sound runs longer than the images. Thanks to @flement for the fix. See [video transformations](/media-transformations/video-transformations).
+</Update>
+
 <Update label="December 14, 2026" description="v0.12.0" tags={["Improvement"]}>
   ## Improvements
 

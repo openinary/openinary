@@ -1,0 +1,31 @@
+{
+  "checkedOn": "2026-12-15",
+  "note": "Public self-serve prices, USD a month at the yearly rate where a provider sells one. Read off each source on checkedOn. Re-check all four before shipping a change.",
+  "imagekit": {
+    "source": "https://imagekit.io/plans/",
+    "free": { "bandwidthGb": 20, "storageGb": 3 },
+    "plans": [
+      { "name": "Lite", "usd": 9, "bandwidthGb": 40, "storageGb": 10, "extraBandwidthUsd": 0.5, "extraStorageUsd": 0.1 },
+      { "name": "Pro", "usd": 89, "bandwidthGb": 225, "storageGb": 225, "extraBandwidthUsd": 0.45, "extraStorageUsd": 0.09 }
+    ]
+  },
+  "uploadcare": {
+    "source": "https://uploadcare.com/pricing/",
+    "plans": [
+      { "name": "Pro", "usd": 66, "bandwidthGb": 25, "storageGb": 10, "extraBandwidthUsd": 0.35, "extraStorageUsd": 0.35 },
+      { "name": "Business", "usd": 166, "bandwidthGb": 125, "storageGb": 50, "extraBandwidthUsd": 0.25, "extraStorageUsd": 0.25 }
+    ]
+  },
+  "imgix": {
+    "source": "https://www.imgix.com/pricing",
+    "creditsPerStorageGb": 2,
+    "creditsPerBandwidthGb": 1,
+    "plans": [
+      { "name": "Starter", "yearlyUsd": 250, "credits": 100 },
+      { "name": "Basic", "yearlyUsd": 750, "credits": 375 },
+      { "name": "Midrange", "yearlyUsd": 1500, "credits": 830 },
+      { "name": "Growth", "yearlyUsd": 3000, "credits": 1875 },
+      { "name": "Growth Plus", "yearlyUsd": 5000, "credits": 3570 }
+    ]
+  }
+}

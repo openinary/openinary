@@ -1,96 +1,103 @@
-// Writes src/styles/sidebar-icons.css: one Solar (bold) glyph per sidebar row,
+// Writes src/styles/sidebar-icons.css: one Lucide glyph per sidebar row (the dashboard's
+// set, at its 1.75 stroke),
 // matched on the row's href, drawn by the rail's existing ::before mask.
 // Run after adding or moving a page: node scripts/sidebar-icons.mjs
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const solar = JSON.parse(readFileSync(require.resolve("@iconify-json/solar/icons.json"), "utf8"));
+const lucide = JSON.parse(readFileSync(require.resolve("@iconify-json/lucide/icons.json"), "utf8"));
 
-// Path under /docs/ (no trailing slash) -> Solar icon, without the "-bold" suffix.
+// Path under /docs/ (no trailing slash) -> Lucide icon, or `local:` for a brand logo in src/icons.
 const icons = {
-  "": "home-2",
-  "agent-setup": "magic-stick-3",
-  quickstart: "play-circle",
-  "migrate-from-cloudinary": "transfer-horizontal",
-  "media-transformations/overview": "tuning-2",
-  "media-transformations/image-transformations": "gallery",
-  "media-transformations/video-transformations": "videocamera-record",
+  "": "house",
+  "agent-setup": "sparkles",
+  evaluate: "clipboard-check",
+  quickstart: "circle-play",
+  "migrate-from-cloudinary": "arrow-right-left",
+  "media-transformations/overview": "sliders-horizontal",
+  "media-transformations/image-transformations": "image",
+  "media-transformations/video-transformations": "clapperboard",
   "media-transformations/overlays": "layers",
-  "media-transformations/intelligent-compression": "bolt",
-  "media-transformations/upload-and-prewarm": "fire",
-  "media-transformations/signed-urls": "lock-keyhole",
-  "guides/file-uploader": "upload-square",
+  "media-transformations/intelligent-compression": "zap",
+  "media-transformations/upload-and-prewarm": "flame",
+  "media-transformations/signed-urls": "lock",
+  "guides/file-uploader": "upload",
   "cloud/file-uploader": "cloud-upload",
-  "guides/integrate/nextjs": "code-square",
+  "guides/integrate/nextjs": "code",
   "guides/integrate/react": "atom",
   "cloud/overview": "cloud",
-  "cloud/agent-setup": "plug-circle",
+  "cloud/agent-setup": "plug",
   "cloud/buckets": "database",
-  "cloud/teams": "users-group-rounded",
-  "cloud/api": "programming",
+  "cloud/teams": "users-round",
+  "cloud/api": "square-terminal",
   "configuration/server": "server",
   "configuration/authentication": "shield-user",
-  "configuration/storage": "folder-with-files",
-  "configuration/video-processing": "clapperboard-play",
+  "configuration/storage": "hard-drive",
+  "configuration/database": "database",
+  "configuration/video-processing": "film",
   "configuration/docker-resources": "cpu",
-  "configuration/telemetry": "chart-2",
-  "configuration/opentelemetry": "graph-up",
-  "guides/coolify-deployment": "server-square",
-  "guides/dokploy-deployment": "box",
-  "guides/railway-deployment": "tram",
+  "configuration/telemetry": "activity",
+  "configuration/opentelemetry": "chart-line",
+  "guides/coolify-deployment": "local:coolify",
+  "guides/dokploy-deployment": "local:dokploy",
+  "guides/railway-deployment": "local:railway",
   "local-development": "monitor",
   security: "shield-check",
   "cloudinary-comparison": "scale",
-  "project-structure": "folder-2",
-  "api-reference": "document-text",
-  "api-reference/media/transform": "magic-stick-3",
-  "api-reference/media/authenticated-transform": "lock-keyhole",
+  "project-structure": "folder-tree",
+  "api-reference": "file-text",
+  "api-reference/media/transform": "wand-sparkles",
+  "api-reference/media/authenticated-transform": "lock",
   "api-reference/files/upload": "upload",
-  "api-reference/files/upload-sign": "pen-new-square",
+  "api-reference/files/upload-sign": "shield-check",
   "api-reference/files/download": "download",
-  "api-reference/files/download-folder": "folder-open",
-  "api-reference/files/download-zip": "zip-file",
-  "api-reference/files/create-folder": "add-folder",
+  "api-reference/files/download-folder": "folder-down",
+  "api-reference/files/download-zip": "file-archive",
+  "api-reference/files/create-folder": "folder-plus",
   "api-reference/storage/list": "list",
   "api-reference/storage/folders": "folder",
-  "api-reference/storage/metadata": "info-circle",
-  "api-reference/storage/rename": "pen",
-  "api-reference/storage/move": "move-to-folder",
+  "api-reference/storage/metadata": "info",
+  "api-reference/storage/rename": "pencil",
+  "api-reference/storage/move": "folder-input",
   "api-reference/storage/copy": "copy",
-  "api-reference/storage/delete": "trash-bin-trash",
-  "api-reference/storage/stats": "pie-chart-2",
-  "api-reference/cache/invalidate": "refresh",
-  "api-reference/video/status": "videocamera",
-  "api-reference/queue/stats": "chart",
-  "api-reference/queue/jobs": "checklist",
+  "api-reference/storage/delete": "trash",
+  "api-reference/storage/stats": "chart-pie",
+  "api-reference/cache/invalidate": "refresh-cw",
+  "api-reference/video/status": "clapperboard",
+  "api-reference/queue/stats": "chart-column",
+  "api-reference/queue/jobs": "list-checks",
   "api-reference/queue/events": "bell",
-  "api-reference/queue/worker-stats": "cpu-bolt",
-  "api-reference/api-keys/list": "key",
-  "api-reference/api-keys/create": "key-minimalistic-square",
-  "api-reference/api-keys/update": "key-minimalistic-2",
-  "api-reference/api-keys/delete": "key-minimalistic",
+  "api-reference/queue/worker-stats": "cpu",
+  "api-reference/api-keys/list": "key-round",
+  "api-reference/api-keys/create": "circle-plus",
+  "api-reference/api-keys/update": "settings-2",
+  "api-reference/api-keys/delete": "trash",
   "api-reference/health": "heart-pulse",
 };
 
-const { width = 24, height = 24 } = solar;
+const { width = 24, height = 24 } = lucide;
 const svg = (body) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}">${body.replaceAll("currentColor", "#000")}</svg>`;
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}">${body.replaceAll("currentColor", "#000").replaceAll('stroke-width="2"', 'stroke-width="1.75"')}</svg>`;
 const uri = (s) => `url("data:image/svg+xml,${encodeURIComponent(s).replaceAll("'", "%27")}")`;
+
+const local = (name) =>
+  readFileSync(new URL(`../src/icons/${name}.svg`, import.meta.url), "utf8").trim().replace(/\s+/g, " ").replaceAll("currentColor", "#000");
 
 const missing = [];
 let css = `/* Generated by scripts/sidebar-icons.mjs: one glyph per sidebar row. Do not edit by hand. */\n`;
 for (const [path, name] of Object.entries(icons)) {
-  const icon = solar.icons[`${name}-bold`];
-  if (!icon) {
+  const logo = name.startsWith("local:") && local(name.slice("local:".length));
+  const icon = lucide.icons[name];
+  if (!logo && !icon) {
     missing.push(name);
     continue;
   }
   const href = path ? `/docs/${path}` : "/docs";
-  css += `[data-nb-sidebar] li > a:is([href="${href}"], [href="${href}/"])::before { mask-image: ${uri(svg(icon.body))}; }\n`;
+  css += `[data-nb-sidebar] li > a:is([href="${href}"], [href="${href}/"])::before { mask-image: ${uri(logo || svg(icon.body))}; }\n`;
 }
 if (missing.length) {
-  console.error("Not in Solar:", missing.join(", "));
+  console.error("Not in Lucide:", missing.join(", "));
   process.exit(1);
 }
 writeFileSync(new URL("../src/styles/sidebar-icons.css", import.meta.url), css);

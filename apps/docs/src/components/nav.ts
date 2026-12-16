@@ -17,5 +17,7 @@ export const resourcesMenu = local(shared.resourcesMenu);
 export const headerLinks = shared.headerLinks.map((link) => ({ ...link, href: href(link.href) }));
 export const legalLinks = shared.legalLinks.map((link) => ({ ...link, href: href(link.href) }));
 
-/** The docs' two parts, in the Resources menu: the phone row under the bar lists them too. */
-export const docsMenu: NavItem[] = resourcesMenu.filter((item) => item.href.startsWith(docs("/")));
+/** The docs' two parts, at the top of the sidebar: in Lucide, as the rows under them and the dashboard. */
+export const docsMenu: NavItem[] = resourcesMenu
+  .filter((item) => item.href.startsWith(docs("/")))
+  .map((item) => ({ ...item, icon: item.href === docs("/api-reference") ? "lucide:code" : "lucide:book-open" }));

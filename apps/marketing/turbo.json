@@ -1,0 +1,14 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    // prebuild bundles cloud-web's demo, which reads core's and ui's dist/.
+    // Building them from prebuild instead would empty ui's dist/ under the
+    // tests running next to it.
+    "build": {
+      "dependsOn": ["^build", "cloud-web#build"]
+    },
+    "deploy": {
+      "dependsOn": ["^build", "cloud-web#build"]
+    }
+  }
+}
