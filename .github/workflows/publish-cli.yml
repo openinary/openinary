@@ -23,7 +23,8 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # npm trusted publishing needs npm 11.5+, which Node 24 ships.
+          node-version: 24
           registry-url: https://registry.npmjs.org
 
       - name: Install dependencies
@@ -35,7 +36,7 @@ jobs:
       - name: Test
         run: pnpm --filter create-openinary test
 
+      # No token: npmjs.com trusts this workflow file by name (trusted publisher
+      # in the package settings), so renaming it breaks the publish.
       - name: Publish to npm
-        run: pnpm --filter create-openinary publish --no-git-checks --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: pnpm --filter create-openinary publish --no-git-checks --access public
