@@ -13,7 +13,7 @@
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
-    "test": "node --import tsx scripts/pricing-check.mjs && node --import tsx scripts/github-check.mjs && node --import tsx scripts/status-check.mjs && node --import tsx scripts/cloudinary-url-check.mjs && node --import tsx scripts/home-3-check.mjs && node --import tsx scripts/homepage-test-check.mjs && node --import tsx scripts/stale-files-check.mjs"
+    "test": "node --import tsx scripts/pricing-check.mjs && node --import tsx scripts/github-check.mjs && node --import tsx scripts/status-check.mjs && node --import tsx scripts/cloudinary-url-check.mjs && node --import tsx scripts/home-3-check.mjs && node --import tsx scripts/homepage-test-check.mjs && node --import tsx scripts/stale-files-check.mjs && node --import tsx scripts/sponsors-check.mjs"
   },
   "dependencies": {
     "@openinary/plans": "workspace:*",

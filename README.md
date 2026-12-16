@@ -131,7 +131,9 @@ STORAGE_PUBLIC_URL=https://your-cdn-domain.com
 
 ## Sponsors
 
-Three founding sponsor places are open for hosting and storage companies. See [what is included](https://openinary.dev/sponsors).
+[![Openinary sponsors](https://openinary.dev/api/sponsors/readme)](https://openinary.dev/sponsors)
+
+Sponsors pay for the time I spend maintaining Openinary. [Put your logo here](https://openinary.dev/sponsors).
 
 ## Repository layout
 

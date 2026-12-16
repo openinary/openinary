@@ -6,6 +6,7 @@ import { WindBackdrop } from "@/components/site/wind";
 
 import { Brand, GitHubMark, SiteHeader } from "@/components/site/header";
 import { footerColumns, legalLinks } from "@/components/site/nav";
+import { SponsorLogos } from "@/components/site/sponsor-logos";
 import { StatusPill } from "@/components/site/status-pill";
 import { ThemeSwitch } from "@/components/site/theme-switch";
 import { Container, H1, H2, Sky, StartButtons, focusRing, type SkyTone } from "@/components/site/ui";
@@ -303,6 +304,7 @@ export function SiteFooter() {
             ))}
           </div>
         </div>
+        <SponsorLogos className="mt-16" />
         <div className="mt-16 flex flex-col gap-4 border-t-[0.5px] border-hair pt-6 text-[12px] leading-4 text-ink-9 sm:flex-row sm:items-center sm:justify-between">
           <span>© {new Date().getFullYear()} Openinary. Open source under AGPL-3.0.</span>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

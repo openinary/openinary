@@ -3,6 +3,7 @@ import { Menu } from "lucide-react";
 
 import { GitHubMark } from "@/components/site/header";
 import { Mark } from "@/components/site/mark";
+import { SponsorLogos } from "@/components/site/sponsor-logos";
 import { ThemeSwitch } from "@/components/site/theme-switch";
 import { Container, focusRing } from "@/components/site/ui";
 import { WindBackdrop } from "@/components/site/wind";
@@ -120,6 +121,9 @@ function Footer({ menu }: Nav) {
             </nav>
           ))}
         </div>
+      </Container>
+      <Container>
+        <SponsorLogos className="pb-12" />
       </Container>
       <Container className="flex flex-wrap items-center justify-between gap-4 border-t-[0.5px] border-hair py-6 text-[12px] text-ink-10">
         <span>© {new Date().getFullYear()} Openinary. Open source under AGPL-3.0.</span>

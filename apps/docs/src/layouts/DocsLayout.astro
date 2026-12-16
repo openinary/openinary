@@ -8,6 +8,7 @@
 import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
 import BaseLayout from "./BaseLayout.astro";
 import Header from "@/components/Header.astro";
+import Sponsors from "@/components/Sponsors.astro";
 import SiteFooter from "@/components/SiteFooter.astro";
 import Logo from "@/components/Logo.astro";
 import MobileSiteNav from "@/components/MobileSiteNav.astro";
@@ -291,6 +292,8 @@ const showToc = headings !== false && (hasToc || headings.length > 0);
                 )}
               </div>
               {hasPagination ? <slot name="pagination" /> : <Pagination prevNext={prevNext} />}
+              {/* Under xl there is no right rail. */}
+              <Sponsors class="mt-12 xl:hidden" />
               <SiteFooter />
             </div>
           </main>
@@ -299,6 +302,7 @@ const showToc = headings !== false && (hasToc || headings.length > 0);
             <aside aria-label="On this page" data-nb-toc-scroll-host class="hidden xl:block w-(--nb-toc-width) shrink-0 sticky top-(--nb-header-height) h-[calc(100vh-var(--nb-header-height))] overflow-y-auto">
               <div class="pt-[52px] pb-8 pe-4">
                 {hasToc ? <slot name="toc" /> : <TOC headings={headings} />}
+                <Sponsors class="mt-8" />
               </div>
             </aside>
           )}
