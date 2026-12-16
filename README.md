@@ -129,6 +129,10 @@ STORAGE_PUBLIC_URL=https://your-cdn-domain.com
 
 [Full Documentation](https://openinary.dev/docs) | [Issues](https://github.com/openinary/openinary/issues) | [Contact](https://x.com/initflorian)
 
+## Sponsors
+
+Three founding sponsor places are open for hosting and storage companies. See [what is included](https://openinary.dev/sponsors).
+
 ## Repository layout
 
 This repository holds the self-hosted product and the managed Cloud service side

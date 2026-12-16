@@ -109,6 +109,7 @@ export const footerColumns: { title: string; links: NavLink[] }[] = [
     title: "Company",
     links: [
       { href: REPO_URL, label: "GitHub" },
+      { href: "/sponsors", label: "Sponsors" },
       { href: "mailto:hello@openinary.dev", label: "Contact" },
       { href: "/legal", label: "Legal notice" },
       { href: "https://openalternative.co/openinary", label: "Open Alternative" },
