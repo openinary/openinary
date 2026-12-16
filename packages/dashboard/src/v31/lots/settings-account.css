@@ -57,7 +57,7 @@
 /* General › Danger zone and its confirmation. */
 .sa-danger{border-color:var(--red-line)}
 .okmark.sa-dangermark{background:var(--red-bg);color:var(--red)}
-.btn.sa-danger-fill{background:var(--red);border-color:var(--red-ink);color:#fff}
+.btn.sa-danger-fill{background:var(--oi-danger);border-color:var(--oi-danger);color:#fff}
 .btn.sa-danger-fill .i{color:#fff}
 .btn.sa-danger-fill:disabled{opacity:.45;cursor:not-allowed}
 .btn.sa-danger-fill:not(:disabled):hover{background:#c81e1e}
