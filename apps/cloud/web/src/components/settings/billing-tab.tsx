@@ -16,7 +16,7 @@ import { toast } from "sonner";
 
 import { useUpgrade } from "@/components/settings/upgrade";
 import { useAccount } from "@/hooks/use-account";
-import { FEATURES, isMeteredPlan, overageUsd, overUnits, planMonthly } from "@/lib/usage";
+import { FEATURES, isMeteredPlan, LIMIT_EFFECT, overageUsd, overUnits, planMonthly } from "@/lib/usage";
 import { orpc } from "@/utils/orpc";
 
 type FeatureId = (typeof FEATURES)[number]["id"];
@@ -246,7 +246,9 @@ export function BillingTab() {
                 : `${pausedLabels[0]} stopped${features.find((f) => f.id === exhausted[0].feature.id)?.pausedSince ? ` on ${features.find((f) => f.id === exhausted[0].feature.id)?.pausedSince}` : ""}`,
             text: exhausted.some((r) => r.feature.id === "cdn_requests")
               ? `Your images and videos return an error to visitors. They load again on ${resetDate}, or right away with pay as you go.`
-              : `Originals are still served. ${exhausted.length > 1 ? "They resume" : "It resumes"} on ${resetDate}, or right away with pay as you go.`,
+              : `${exhausted.map((r) => LIMIT_EFFECT[r.feature.id]).join(". ")}. ${
+                  exhausted.some((r) => r.resets) ? `The monthly allowance resets on ${resetDate}` : "Delete files to make room"
+                }, or lift the limit right away with pay as you go.`,
             action: enable,
           }
         : runningOut?.pausesAt

@@ -5,6 +5,7 @@ import {
   FEATURES as CATALOG,
   type Credits,
   DAYS_PER_MONTH,
+  type FeatureId,
   formatAmount,
   formatGrant,
   formatPrice,
@@ -39,6 +40,39 @@ export const FEATURES = CATALOG.map((feature) => ({
 /** Whether usage past what is included is billed rather than blocked. */
 export const isMeteredPlan = (planId: string | null | undefined) =>
   planOf(planId).metered;
+
+/** Share of an allowance from which the dashboard warns that it is running out. */
+export const NEAR_LIMIT = 0.9;
+
+/** What stops once a Free allowance is used up (worker/cdn/serve.ts, routes/upload.ts). */
+export const LIMIT_EFFECT: Record<FeatureId, string> = {
+  storage_mb: "New uploads are refused",
+  image_transformations: "New image variants return an error",
+  video_processing_seconds: "New video variants return an error",
+  cdn_requests: "Your files return an error to visitors",
+};
+
+/**
+ * The one limit worth a bar above the app: CDN requests used up first (the
+ * customer's site is down), then whatever else is used up, then the closest
+ * to running out. Null on a metered plan, where nothing stops.
+ */
+export function tightestLimit(
+  usage: { planId: string | null; features: Partial<Record<string, Balance & { resetsAt: number | null }>> } | undefined,
+) {
+  if (!usage || isMeteredPlan(usage.planId)) return null;
+  const near = FEATURES.flatMap((feature) => {
+    const b = usage.features[feature.id];
+    if (!b || b.unlimited || b.granted <= 0) return [];
+    const ratio = b.used / b.granted;
+    return ratio < NEAR_LIMIT ? [] : [{ feature, ratio, resetsAt: b.resetsAt }];
+  });
+  const down = near.find((l) => l.feature.id === "cdn_requests" && l.ratio >= 1);
+  return down ?? near.sort((a, b) => b.ratio - a.ratio)[0] ?? null;
+}
+
+/** "94%", held under 100 until the allowance is really used up. */
+export const limitPercent = (ratio: number) => `${ratio >= 1 ? 100 : Math.min(99, Math.round(ratio * 100))}%`;
 
 /** Base subscription price per month, from the catalog. */
 export const planMonthly = (planId: string | null | undefined) =>
