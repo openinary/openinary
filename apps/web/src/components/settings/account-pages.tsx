@@ -113,7 +113,11 @@ export function ProfileSettings() {
         submitLabel="Change password"
         onSubmit={async (newPassword, currentPassword) => {
           await ok(
-            authClient.changePassword({ newPassword, currentPassword: currentPassword ?? "" }),
+            authClient.changePassword({
+              newPassword,
+              currentPassword: currentPassword ?? "",
+              revokeOtherSessions: true,
+            }),
             "Couldn't change your password",
           );
         }}
