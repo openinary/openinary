@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { request } from "node:http";
 import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { enginePathsIn } from "@openinary/core";
 import { Hono } from "hono";
 import { serve } from "@hono/node-server";
 
@@ -69,6 +71,25 @@ test("a client that disconnects before the response starts cancels the stream", 
       req.destroy();
       dropped();
     }, 100);
+    assert.ok(await within(wasCancelled), "stream was never cancelled");
+  });
+});
+
+test("HEAD on an original cancels the stream it never sends", async () => {
+  const { createMediaApp } = await import("./media-app");
+  const { stream, wasCancelled } = streamThatTracksCancel();
+  const app = createMediaApp({
+    storage: {
+      existsOriginal: async () => true,
+      downloadOriginalStream: async () => ({ stream, contentLength: 1234 }),
+    },
+    queue: {},
+    paths: enginePathsIn(tmpdir()),
+  } as any);
+  await withServer(app, async (port) => {
+    const res = await fetch(`http://127.0.0.1:${port}/t/clip.mp4`, { method: "HEAD" });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("content-length"), "1234");
     assert.ok(await within(wasCancelled), "stream was never cancelled");
   });
 });
