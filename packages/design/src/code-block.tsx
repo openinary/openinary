@@ -48,6 +48,8 @@ function Code({ code, html, children, lineNumbers, lines, wrapped, collapseAfter
         style={{ "--_digits": String(rows.length).length, "--_lines": collapseAfter } as React.CSSProperties}
       >
         {html != null ? (
+          // The highlighter's own output, made on our server: see the `html` prop.
+          // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml
           <div dangerouslySetInnerHTML={{ __html: markHtml(html, lines) }} />
         ) : (
           <pre>

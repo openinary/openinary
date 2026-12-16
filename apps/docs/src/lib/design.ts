@@ -54,6 +54,8 @@ export function tokens(match: string): Token[] {
   const parse = (text: string) =>
     [...text.matchAll(/^ {2}--oi-([\w-]+):\s*([^;]+);(?:[ \t]*\/\*\s*(.*?)\s*\*\/)?/gm)].map(([, name, value, note]) => ({ name, value, note }));
   const dark = new Map(parse(block('[data-mode="dark"]')).map((t) => [t.name, t.value]));
+  // `match` is written in our own pages, and read at build time.
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
   const found = [...parse(block('[data-mode="light"]')), ...parse(block("\n:root"))].filter((t) => new RegExp(`^(?:${match})$`).test(t.name));
   if (!found.length) throw new Error(`<Tokens match="${match}" />: no token of @openinary/design matches`);
   return found.map(({ name, value, note }) => ({ name: `--oi-${name}`, light: value, dark: dark.get(name), note }));

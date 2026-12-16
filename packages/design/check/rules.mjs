@@ -58,6 +58,8 @@ export function check(code, file = "screen.tsx") {
   const report = (node, rule, message) => {
     const { line } = source.getLineAndCharacterOfPosition(node.getStart());
     // {/* design-check-ignore no-raw-color: a brand logo keeps its color */}
+    // `rule` is one of the fixed names below.
+    // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
     const ignored = new RegExp(`design-check-ignore\\s+${rule}:\\s*\\S`);
     if (!ignored.test(lines[line]) && !ignored.test(lines[line - 1] ?? "")) found.push({ line: line + 1, rule, message });
   };

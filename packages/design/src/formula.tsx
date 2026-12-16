@@ -24,6 +24,8 @@ export function Formula({ block, html, children, label, className, ...props }: F
       {...(props as React.HTMLAttributes<HTMLElement>)}
       className={cx("oi-formula", block && "oi-root oi-focus", className)}
       data-block={block ? "" : undefined}
+      // MathML written in our code or made by our build: see the `html` prop.
+      // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml
       {...(html != null ? { dangerouslySetInnerHTML: { __html: html } } : { children })}
     />
   );
