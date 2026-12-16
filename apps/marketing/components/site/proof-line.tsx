@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-type Proof = { stars: number | null; contributors: number | null; servers: number | null };
+type Proof = { stars: number | null; contributors: number | null };
 
 const n = new Intl.NumberFormat("en-US");
 

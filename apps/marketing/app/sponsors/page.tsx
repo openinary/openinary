@@ -101,7 +101,7 @@ export default async function SponsorsPage({ searchParams }: { searchParams: Pro
       </Container>
 
       <Container id="figures" className="scroll-mt-20 pt-[120px]">
-        <SplitHeading title="Who you reach." aside="Every number I have, live from the source." />
+        <SplitHeading title="Who you reach." aside="Live from the source, over the last 90 days." />
       </Container>
       <Figures {...figures} />
 

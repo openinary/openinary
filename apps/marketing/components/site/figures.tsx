@@ -3,23 +3,19 @@ import type { Month, Transparency } from "@/lib/transparency";
 import { cn } from "@/lib/utils";
 
 const number = new Intl.NumberFormat("en-US");
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const monthName = (m: string) =>
   new Date(`${m}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "short", timeZone: "UTC" });
 
-/** Every figure we publish, on /sponsors: who reads and runs Openinary first, the business last. */
-export function Figures({ github, usage, selfHosted, business, railway }: Transparency) {
+/** Every figure we publish, on /sponsors: the audience first, then who runs it and the community. */
+export function Figures({ github, usage, selfHosted, cloud, railway }: Transparency) {
   return (
     <>
       <Section title="Traffic" source="PostHog and Railway" note="Known bots and crawlers are left out.">
         <Tiles>
-          <Stat label="Visitors, last 30 days" value={usage && number.format(usage.visitors30d)} />
-          <Stat label="Cloud sign-ups, last 30 days" value={usage && number.format(usage.signups30d)} />
-          <Stat label="Active Cloud users, last 30 days" value={usage && number.format(usage.activeUsers30d)} />
-          <Stat
-            label="Railway deploys running"
-            value={railway && `${number.format(railway.activeDeploys)} of ${number.format(railway.deploys)}`}
-          />
+          <Stat label="Visitors, 90 days" value={usage && number.format(usage.visitors)} />
+          <Stat label="Page views, 90 days" value={usage && number.format(usage.views)} />
+          <Stat label="Sign-ups, 90 days" value={usage && number.format(usage.signups)} />
+          <Stat label="Railway deploys" value={railway && number.format(railway.deploys)} />
         </Tiles>
         <div className="mt-3 grid gap-3 lg:grid-cols-2">
           <Chart title="Visitors" note="Per month" data={usage?.visitorsByMonth} format={number.format} />
@@ -28,19 +24,31 @@ export function Figures({ github, usage, selfHosted, business, railway }: Transp
       </Section>
 
       <Section
-        title="Self-hosted"
+        title="Self-hosted servers"
         source="Telemetry"
-        note="One anonymous heartbeat per server per day: version and storage type, no content, no IPs. Servers with OPENINARY_TELEMETRY=false aren't counted, so these are floors."
+        note="Installed counts new servers. Active means at least one anonymous heartbeat in the period: version and storage type, no content, no IPs. Servers with OPENINARY_TELEMETRY=false aren't counted, so these are floors."
       >
         <Tiles>
-          <Stat label="Servers installed" value={selfHosted && number.format(selfHosted.installs)} />
-          <Stat label="Running, last 30 days" value={selfHosted && number.format(selfHosted.active30d)} />
-          <Stat label="Running, last 7 days" value={selfHosted && number.format(selfHosted.active7d)} />
-          <Stat label="Running for over 90 days" value={selfHosted && number.format(selfHosted.longRunning)} />
+          <Stat label="Installed, all time" value={selfHosted && number.format(selfHosted.installs)} />
+          <Stat label="Installed, 90 days" value={selfHosted && number.format(selfHosted.installs90d)} />
+          <Stat label="Active, 90 days" value={selfHosted && number.format(selfHosted.active90d)} />
+          <Stat label="Up for over 90 days" value={selfHosted && number.format(selfHosted.longRunning)} />
         </Tiles>
         <div className="mt-3 grid gap-3 lg:grid-cols-2">
-          <Chart title="Servers running" note="Per month" data={selfHosted?.activeByMonth} format={number.format} />
+          <Chart title="Servers active" note="Per month" data={selfHosted?.activeByMonth} format={number.format} />
           <Chart title="New installs" note="Per month" data={selfHosted?.installsByMonth} format={number.format} />
+        </div>
+      </Section>
+
+      <Section title="Cloud" source="Autumn and PostHog" note="Uploads and deliveries count files: an image served by the CDN is one delivery.">
+        <Tiles>
+          <Stat label="Users" value={cloud && number.format(cloud.users)} />
+          <Stat label="Active users, 90 days" value={usage && number.format(usage.activeUsers)} />
+          <Stat label="Uploads, 90 days" value={usage && number.format(usage.uploads)} />
+          <Stat label="Deliveries, 90 days" value={cloud?.deliveries == null ? null : number.format(cloud.deliveries)} />
+        </Tiles>
+        <div className="mt-3 grid">
+          <Chart title="Cloud users" note="Running total" data={cloud?.usersByMonth} format={number.format} />
         </div>
       </Section>
 
@@ -53,25 +61,6 @@ export function Figures({ github, usage, selfHosted, business, railway }: Transp
           <Stat label="Forks" value={github && number.format(github.forks)} />
           <Stat label="Open issues" value={github && number.format(github.openIssues)} />
         </Tiles>
-      </Section>
-
-      <Section
-        title="Business"
-        source="Autumn and Railway"
-        note="Revenue is what was collected each month, net of refunds. Railway kickbacks are its share of what our template's deploys spend there."
-      >
-        <Tiles>
-          <Stat label="Cloud customers" value={business && number.format(business.customers)} />
-          <Stat label="Pay as you go customers" value={business && number.format(business.payingCustomers)} />
-          <Stat label="Cloud revenue, last 30 days" value={business && usd.format(business.revenue30d)} />
-          <Stat label="Railway template kickbacks" value={railway && usd.format(railway.earned)} />
-        </Tiles>
-        <div className="mt-3 grid gap-3 lg:grid-cols-2">
-          {business?.revenueByMonth.every((m) => m.value === 0) ? null : (
-            <Chart title="Revenue" note="Collected per month, USD" data={business?.revenueByMonth} format={usd.format} />
-          )}
-          <Chart title="Cloud customers" note="Running total" data={business?.customersByMonth} format={number.format} />
-        </div>
       </Section>
 
       <Container className="pt-10 text-[12px] text-ink-10">
