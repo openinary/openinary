@@ -126,7 +126,6 @@ test("a failed encode leaves no temp directory behind", options, async (t) => {
   const run = { storage: null, paths: enginePathsIn(dir), settings };
   await assert.rejects(transformVideo(source, { format: "mp4", width: 64 }, run));
   await assert.rejects(transformVideoToFile(source, { format: "mp4", width: 64 }, run));
-  await new Promise((resolve) => setTimeout(resolve, 100));
   assert.deepEqual(await readdir(scratch), []);
 });
 test("a thumbnail time past the end of the video gives a frame near the end", options, async (t) => {

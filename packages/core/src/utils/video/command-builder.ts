@@ -83,9 +83,8 @@ export class VideoCommandBuilder {
   }
 
   async execute(onProgress?: (progress: EncodeProgress) => void): Promise<Buffer> {
-    const outputPath = await this.executeToFile(onProgress);
     try {
-      return await readFile(outputPath);
+      return await readFile(await this.executeToFile(onProgress));
     } finally {
       await rm(this.context.tmpDir, { recursive: true, force: true });
     }
@@ -115,9 +114,25 @@ export class VideoCommandBuilder {
     }
 
     return new Promise((resolve, reject) => {
+      let settled = false;
+      // Settles only once the overlay cleanups have run and tmpDir is gone,
+      // so a caller (or a test) never sees a failed encode's files linger.
+      const fail = async (error: Error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeoutId);
+        try {
+          await this.cleanup();
+        } catch {
+          // The encode's own error is the one worth reporting
+        }
+        await rm(this.context.tmpDir, { recursive: true, force: true }).catch(() => {});
+        reject(error);
+      };
+
       const timeoutId = setTimeout(() => {
         this.command.kill("SIGKILL");
-        reject(
+        void fail(
           new Error(
             "Video processing timeout: exceeded 5 minutes. Try reducing video resolution or duration.",
           ),
@@ -149,6 +164,8 @@ export class VideoCommandBuilder {
 
       this.command
         .on("end", async () => {
+          if (settled) return;
+          settled = true;
           clearTimeout(timeoutId);
           try {
             await this.cleanup();
@@ -158,10 +175,7 @@ export class VideoCommandBuilder {
           }
         })
         .on("error", (error) => {
-          clearTimeout(timeoutId);
-          void this.cleanup();
-          void rm(this.context.tmpDir, { recursive: true, force: true });
-          reject(new Error(`Video processing failed: ${error.message}`));
+          void fail(new Error(`Video processing failed: ${error.message}`));
         })
         .run();
     });

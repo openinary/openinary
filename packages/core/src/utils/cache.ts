@@ -71,7 +71,15 @@ export async function saveFileToCache(cachePath: string, sourcePath: string): Pr
   try {
     await fs.mkdir(dirname(cachePath), { recursive: true });
     const tmpPath = `${cachePath}.tmp-${process.pid}-${Date.now()}`;
-    await fs.copyFile(sourcePath, tmpPath);
+    // A hard link shares the encode's bytes instead of writing them a second
+    // time; the caller removing its own copy afterwards leaves this one
+    // intact. Across filesystems (EXDEV), or where links are not supported,
+    // it falls back to a copy.
+    try {
+      await fs.link(sourcePath, tmpPath);
+    } catch {
+      await fs.copyFile(sourcePath, tmpPath);
+    }
     await fs.rename(tmpPath, cachePath);
     logger.debug({ cachePath }, "Saved to cache");
   } catch (error) {
