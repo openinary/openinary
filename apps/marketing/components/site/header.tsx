@@ -18,7 +18,6 @@ import { APP_URL, GITHUB_MARK_PATH, REPO, REPO_URL } from "@openinary/site";
 import { lenis } from "@/components/site/smooth-scroll";
 import { useGitHubStars } from "@/hooks/use-github-stars";
 import { SIGN_OUT_URL, useSignedIn } from "@/components/site/signed-in";
-import { paidPlan } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 
 type MenuSection = { label: string; items: NavItem[] };
@@ -55,21 +54,23 @@ const noSubscribe = () => () => {};
 
 /** One dismissible line above the nav. Hidden on the server, so it never flashes away. */
 function Announcement() {
-  const dismissed = useSyncExternalStore(noSubscribe, () => localStorage.getItem("announce:payg") === "1", () => true);
+  const dismissed = useSyncExternalStore(noSubscribe, () => localStorage.getItem("announce:sponsors") === "1", () => true);
   const [closed, setClosed] = useState(false);
   if (dismissed || closed) return null;
   return (
     <div className="relative z-30 text-ink-12">
       <Link
-        href="/pricing"
+        href="/sponsors"
+        data-track-event="sponsors_clicked"
+        data-track-prop-location="announcement"
         className="group flex min-h-10 items-center justify-center gap-x-3 px-14 py-2 text-[14px] leading-5 tracking-[-0.01em] transition-colors duration-150 hover:bg-ink-4"
       >
         <span className="text-center text-pretty text-ink-11">
-          <strong className="font-semibold text-ink-12">Pay as you go is here.</strong>{" "}
-          <span className="max-md:hidden">${paidPlan.monthlyUsd} minimum usage, then every resource at its own price.</span>
+          <strong className="font-semibold text-ink-12">Openinary is now open to sponsors.</strong>{" "}
+          <span className="max-md:hidden">All the figures are public, so you can see who you would reach.</span>
         </span>
         <span className="flex shrink-0 items-center gap-1 font-medium max-sm:hidden">
-          See pricing
+          Learn more
           <ArrowRight aria-hidden className="size-3.5 transition-transform duration-200 group-hover:translate-x-1" />
         </span>
       </Link>
@@ -77,7 +78,7 @@ function Announcement() {
         type="button"
         aria-label="Dismiss"
         onClick={() => {
-          localStorage.setItem("announce:payg", "1");
+          localStorage.setItem("announce:sponsors", "1");
           setClosed(true);
         }}
         className="absolute top-1/2 right-3 grid size-7 -translate-y-1/2 place-items-center rounded-md text-ink-10 transition-colors duration-150 hover:bg-ink-4 hover:text-ink-12 sm:right-5"
