@@ -3,6 +3,20 @@ title: "Changelog"
 description: "New features, improvements, and fixes shipped in Openinary"
 ---
 
+<Update label="December 16, 2026" description="v0.12.2" tags={["Fix", "Improvement"]}>
+  ## Improvements
+
+**Less memory for videos**: a finished video is now streamed from disk to the cache and your bucket, instead of being loaded whole into the API's memory first. Thanks to @flement for this change.
+
+  ## Bug fixes
+
+**Dashboard notifications and ⌘K are back**: since v0.12.0, the dashboard's notifications never appeared and the ⌘K command palette opened below the visible part of the window. Some styles were missing from the build.
+
+**A new password signs out other devices**: changing your password now ends every other session on your account, and the device you made the change from stays signed in. When an admin sets a member's password, all of that member's sessions end. Before, those sessions stayed open.
+
+**Failed video encodes no longer fill the disk**: a video that failed or timed out left its temporary files behind. They are now removed. Thanks to @flement for the fix.
+</Update>
+
 <Update label="December 15, 2026" description="v0.12.1" tags={["Fix"]}>
   ## Bug fixes
 
