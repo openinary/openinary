@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef } from "react";
 
-import { GitHubMark, useBurger } from "@/components/site/header";
+import { Announcement, GitHubMark, useBurger } from "@/components/site/header";
 import { Mark } from "@/components/site/mark";
 import { resourcesMenu, withIcons, type NavData } from "@/components/site/nav";
 import { focusRing } from "@/components/site/ui";
@@ -32,6 +32,7 @@ export function Header({ menu: pages, location }: Nav & { location: string }) {
   const burger = useBurger(nav, [{ label: "Product", items: withIcons(rows) }, { label: "Resources", items: resourcesMenu }], pricing);
   return (
     <>
+      <Announcement />
       <header className="sticky top-0 z-30 border-b-[0.5px] border-hair bg-page/80 backdrop-blur-md">
         <nav ref={nav} aria-label="Main" className="shell flex h-16 items-center justify-between gap-4">
           <div className="flex items-center gap-9">

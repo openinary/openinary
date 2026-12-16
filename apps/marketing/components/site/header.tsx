@@ -53,7 +53,7 @@ export function Brand({ className }: { className?: string }) {
 const noSubscribe = () => () => {};
 
 /** One dismissible line above the nav. Hidden on the server, so it never flashes away. */
-function Announcement() {
+export function Announcement() {
   const dismissed = useSyncExternalStore(noSubscribe, () => localStorage.getItem("announce:sponsors") === "1", () => true);
   const [closed, setClosed] = useState(false);
   if (dismissed || closed) return null;
