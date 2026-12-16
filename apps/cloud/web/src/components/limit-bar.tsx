@@ -1,12 +1,11 @@
 "use client";
 
 import { I } from "@openinary/dashboard";
-import { UPGRADE_PLAN } from "@openinary/plans";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@/lib/nav";
+import { Link, usePathname } from "@/lib/nav";
 
 import { useAccount } from "@/hooks/use-account";
-import { isMeteredPlan } from "@/lib/usage";
+import { LIMIT_EFFECT, limitPercent, tightestLimit } from "@/lib/usage";
 import { orpc } from "@/utils/orpc";
 
 const DAY_MS = 86_400_000;
@@ -18,9 +17,8 @@ const DAY_MS = 86_400_000;
  */
 export function useCdnBlock() {
   const usage = useQuery(orpc.usage.get.queryOptions());
-  const b = usage.data?.features.cdn_requests;
-  const blocked =
-    !!usage.data && !isMeteredPlan(usage.data.planId) && !!b && !b.unlimited && b.granted > 0 && b.used >= b.granted;
+  const limit = tightestLimit(usage.data);
+  const blocked = limit?.feature.id === "cdn_requests" && limit.ratio >= 1;
   const refused = useQuery({
     ...orpc.usage.refused.queryOptions(),
     enabled: blocked,
@@ -34,7 +32,7 @@ export function useCdnBlock() {
     since,
     /** Requests refused since the block began (the UTC day it began, to be exact). */
     refused: from === null ? null : (refused.data?.days ?? []).filter((d) => d.day >= from).reduce((a, d) => a + d.n, 0),
-    resetsAt: b?.resetsAt ?? null,
+    resetsAt: limit.resetsAt,
   };
 }
 
@@ -50,42 +48,38 @@ function elapsed(ms: number) {
 
 const shortDay = (t: number) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
-/** The app-wide red bar above the sidebar and the page. */
-export function CdnLimitBar() {
+/**
+ * The app-wide bar above the sidebar and the page: red when files stop loading,
+ * amber for any other limit. One centred sentence; phones keep its first half.
+ */
+export function LimitBar() {
   const block = useCdnBlock();
+  const limit = tightestLimit(useQuery(orpc.usage.get.queryOptions()).data);
   const canBill = useAccount().can("billing");
-  if (!block) return null;
+  const onUsagePage = usePathname() === "/settings/billing";
+  if (!limit) return null;
+  const { feature, ratio, resetsAt } = limit;
+  const until = resetsAt ? ` until ${shortDay(resetsAt)}` : "";
+  const [lead, rest] = block
+    ? [
+        `Files not loading${block.since === null ? "" : ` for ${elapsed(Date.now() - block.since)}`}.`,
+        `Visitors get an error${until}${block.refused ? ` (${block.refused.toLocaleString("en-US")} requests so far)` : ""}.`,
+      ]
+    : ratio >= 1
+      ? [`${feature.label} used up.`, `${LIMIT_EFFECT[feature.id]}${until}.`]
+      : [
+          `${feature.label} at ${limitPercent(ratio)}.`,
+          `At 100%, ${LIMIT_EFFECT[feature.id].charAt(0).toLowerCase()}${LIMIT_EFFECT[feature.id].slice(1)}${until}.`,
+        ];
   return (
-    <div className="cd" role="alert">
-      <I n="alert" s="s" />
+    <div className={block ? "cd" : "cd warn"} role={block ? "alert" : "status"}>
+      <I n={block ? "alert" : "gauge"} s="s" />
       <span>
-        <b>Files not loading</b>
-        {block.since !== null && (
-          <>
-            {" "}
-            <span className="op">for</span> <span className="live">{elapsed(Date.now() - block.since)}</span>
-          </>
-        )}
+        <b>{lead}</b> <span className="hide-n">{rest}</span>
       </span>
-      {!!block.refused && (
-        <>
-          <span className="sep2 hide-n" />
-          <span className="hide-n">
-            <span className="live">{block.refused.toLocaleString("en-US")}</span>{" "}
-            <span className="op">requests refused</span>
-          </span>
-        </>
-      )}
-      {block.resetsAt && (
-        <>
-          <span className="sep2 hide-n" />
-          <span className="hide-n op">Free plan resets {shortDay(block.resetsAt)}</span>
-        </>
-      )}
-      {canBill && (
-        <Link className="btn sm" href="/settings/billing?upgrade=cdn_bar">
-          <I n="zap" />
-          {UPGRADE_PLAN.cta}
+      {canBill && !onUsagePage && (
+        <Link className="btn sm" href="/settings/billing">
+          View usage
         </Link>
       )}
     </div>

@@ -32,7 +32,7 @@ import { Skeleton } from "skullet/react";
 
 import { useBucketSwitch } from "@/components/sidebar/bucket-switch-context";
 import { ReleaseNotice } from "./release-notice";
-import { CdnLimitCount } from "@/components/cdn-limit";
+import { CdnLimitCount } from "@/components/limit-bar";
 import { UpgradeCard } from "@/components/sidebar/upgrade-card";
 import { openSupport } from "@/components/support";
 import { useAccount } from "@/hooks/use-account";

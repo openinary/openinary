@@ -65,6 +65,8 @@ export function useOnboarding(): {
   completed: number;
   total: number;
   isComplete: boolean;
+  /** One path is done, whatever the account steps (invite, pay as you go) say. */
+  isSetUp: boolean;
   /** False until every source has answered - don't render a 0/3 flash. */
   isReady: boolean;
 } {
@@ -185,6 +187,8 @@ export function useOnboarding(): {
   const completed = steps.filter((step) => step.done).length;
   const allDone = (list: OnboardingStep[]) => list.every((step) => step.done);
 
+  const isSetUp = allDone(codePath) || (hasAgentPath && allDone(agentPath));
+
   return {
     steps,
     pathLength: pathSteps.length,
@@ -192,8 +196,8 @@ export function useOnboarding(): {
     setPath: hasAgentPath ? storePath : null,
     completed,
     total: steps.length,
-    isComplete:
-      allDone(shared) && (allDone(codePath) || (hasAgentPath && allDone(agentPath))),
+    isComplete: allDone(shared) && isSetUp,
+    isSetUp,
     isReady:
       hasKey !== undefined &&
       hasUploaded !== undefined &&

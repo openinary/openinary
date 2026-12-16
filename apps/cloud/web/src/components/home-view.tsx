@@ -4,9 +4,9 @@ import { type HomeAlert, HomePage } from "@openinary/dashboard";
 import { UPGRADE_PLAN } from "@openinary/plans";
 import { useQuery } from "@tanstack/react-query";
 
-import { useCdnBlock } from "@/components/cdn-limit";
+import { useCdnBlock } from "@/components/limit-bar";
 import { useActiveBucket } from "@/hooks/use-active-bucket";
-import { FEATURES } from "@/lib/usage";
+import { FEATURES, isMeteredPlan, LIMIT_EFFECT, limitPercent, NEAR_LIMIT } from "@/lib/usage";
 import { orpc } from "@/utils/orpc";
 
 const MB = 1024 * 1024;
@@ -58,7 +58,7 @@ export function HomeView() {
   }
   for (const f of FEATURES) {
     const b = usage.data?.features[f.id as keyof typeof usage.data.features];
-    if (!b || b.unlimited || b.granted <= 0 || b.used / b.granted < 0.9) continue;
+    if (!b || b.unlimited || b.granted <= 0 || b.used / b.granted < NEAR_LIMIT) continue;
     const resets = f.resets && b.resetsAt ? `Resets ${new Date(b.resetsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : undefined;
     // Not a limit near but the customer's files returning errors: first, and red.
     if (f.id === "cdn_requests" && block) {
@@ -72,12 +72,14 @@ export function HomeView() {
       });
       continue;
     }
-    const pct = Math.min(100, Math.round((b.used / b.granted) * 100));
+    const usedUp = b.used >= b.granted && !isMeteredPlan(usage.data?.planId);
     alerts.push({
       key: `limit-${f.id}`,
       tone: "amber",
       icon: "gauge",
-      text: `${f.label} at ${pct}% of your plan`,
+      text: usedUp
+        ? `${f.label} used up: ${LIMIT_EFFECT[f.id].toLowerCase()}`
+        : `${f.label} at ${limitPercent(b.used / b.granted)} of your plan`,
       when: resets,
       action: { label: "Review", href: "/settings/billing" },
     });
