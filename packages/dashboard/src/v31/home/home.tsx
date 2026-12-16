@@ -112,7 +112,7 @@ function useRecent() {
 
 const TONES = {
   red: { background: "var(--red-bg)", borderColor: "var(--red-line)", color: "var(--red)" },
-  amber: { background: "var(--amber-bg)", borderColor: "var(--amber-line)", color: "var(--amber)" },
+  amber: { background: "var(--amber-bg)", borderColor: "var(--amber-line)", color: "var(--amber-ink)" },
 };
 
 function Retry({ what, onRetry }: { what: string; onRetry: () => unknown }) {
@@ -440,7 +440,7 @@ export function HomePage({
             {!fileCount ? (
               <div className="s">No uploads yet</div>
             ) : recent.data?.week ? (
-              <div className="s" style={{ color: "var(--green)" }}>
+              <div className="s" style={{ color: "var(--green-ink)" }}>
                 +{recent.data.week.toLocaleString("en-US")} this week
               </div>
             ) : (
@@ -529,7 +529,7 @@ export function HomePage({
                       {fmtCount(sr.total)}
                     </span>
                     {pct && (
-                      <span className="num" style={{ color: pct.startsWith("-") ? "var(--red)" : "var(--green)" }}>
+                      <span className="num" style={{ color: pct.startsWith("-") ? "var(--red)" : "var(--green-ink)" }}>
                         {pct}
                       </span>
                     )}

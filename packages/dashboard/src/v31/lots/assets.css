@@ -71,7 +71,7 @@ button.ft.newf{font:inherit;text-align:left;width:100%}
 .as-red{color:var(--red)}
 
 /* Dialogs. */
-.btn.as-danger{background:var(--red);border-color:var(--red-ink);color:#fff}
+.btn.as-danger{background:var(--oi-danger);border-color:var(--oi-danger);color:#fff}
 .btn.as-danger:hover{background:#c81e1e}
 .btn.as-danger .i{color:#fff}
 .input.as-field input{font-size:12px}

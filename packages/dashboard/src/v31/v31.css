@@ -7,24 +7,31 @@
    Tokens read off the Autumn references: flat warm-grey shell, framed content,
    "tray" tables (grey header strip around a white body), small bordered
    buttons and badges, regular-weight titles with a grey icon. */
+@import "@openinary/design/styles.css";
 :root{
-  --bg:#f5f5f4; --frame:#fafaf9; --card:#fff; --tray:#f3f3f1; --hover:#f7f7f6; --active:#efefed;
-  --line:#e5e5e2; --line2:#efefec; --line3:#d9d9d5;
-  --ink:#1b1b1a; --ink2:#5d5d58; --ink3:#8b8b85; --ink4:#b4b4ae;
-  --acc:#2257c7; --acc2:#1c4bb0; --acc-hover:color-mix(in oklab,var(--acc) 90%,var(--card)); --on-acc:#fff; --acc-bg:#eef3fd; --acc-line:#cfdcf7;
-  --green:#16a34a; --green-bg:#ecf8f0; --amber:#d97706; --amber-bg:#fdf5e8; --red:#dc2626; --red-bg:#fdeeee;
-  --teal:#0d9488; --violet:#7c3aed;
-  --soft:#f4f4f2; --soft2:#ececea; --bar:#c9d6f4; --acc-soft:#f6f8fd;
-  --red-line:#f0b4b4; --red-ink:#b91c1c; --amber-ink:#9a5205; --amber-soft:#fffaf2; --red-soft:#fef6f6; --amber-line:#f3dcb8; --green-line:#cdebd8; --violet-bg:#f3effe; --pink-bg:#fdeef6; --cyan-bg:#e8f9fc;
-  --mono:var(--font-geist-mono,'Geist Mono'),ui-monospace,SFMono-Regular,Menlo,monospace;
-  --r:6px; --r2:8px; --r3:10px; --secgap:44px;
-  /* Hover fills (after Autumn): translucent on ghost controls, so they read on any surface; a faint accent tint on cards and rows. */
-  --hov-ghost:rgb(0 0 0 / .05); --hov-nav:rgb(0 0 0 / .03); --hov-tint:color-mix(in oklab,var(--acc) 2.5%,var(--card));
-  --hov-btn:var(--soft); /* secondary buttons: one neutral step, as in dark */
-  /* Focus (after Autumn): fields go neutral, a darker border and a soft 3px halo of the text colour; other controls get a grey ring. */
-  --in-bd-hover:color-mix(in oklab,var(--ink) 18%,transparent); --in-bd-focus:color-mix(in oklab,var(--ink) 28%,transparent);
-  --in-ring:0 0 0 3px color-mix(in oklab,var(--ink) 7%,transparent); --ring:#a1a1aa;
+  /* Every value comes from the design system (packages/design/src/tokens.css): change it there.
+     What is still written here has no token yet, because only these screens use it. */
+  --bg:var(--oi-canvas); --frame:var(--oi-page); --card:var(--oi-card); --tray:var(--oi-sunken); --hover:#f7f7f6; --active:#efefed;
+  --line:var(--oi-line); --line2:var(--oi-line-weak); --line3:var(--oi-line-strong);
+  --ink:var(--oi-ink); --ink2:var(--oi-ink-soft); --ink3:var(--oi-ink-weak); --ink4:var(--oi-ink-faint);
+  --acc:var(--oi-accent); --acc2:var(--oi-accent-ink); --acc-text:var(--oi-accent); --acc-hover:color-mix(in oklab,var(--acc) 90%,var(--card)); --on-acc:var(--oi-on-accent); --acc-bg:var(--oi-accent-tint); --acc-line:var(--oi-accent-line);
+  --green:var(--oi-success); --green-bg:var(--oi-success-tint); --green-line:var(--oi-success-line); --green-ink:var(--oi-success-ink);
+  --amber:var(--oi-warning); --amber-bg:var(--oi-warning-tint); --amber-ink:var(--oi-warning-ink); --amber-line:var(--oi-warning-line); --amber-soft:#fffaf2;
+  --red:var(--oi-danger); --red-bg:var(--oi-danger-tint); --red-ink:var(--oi-danger-ink); --red-line:var(--oi-danger-line); --red-soft:#fef6f6;
+  --teal:var(--oi-data-2); --violet:var(--oi-data-3);
+  --soft:var(--oi-hover-control); --soft2:var(--oi-sunken-strong); --bar:#c9d6f4; --acc-soft:#f6f8fd;
+  --violet-bg:#f3effe; --pink-bg:#fdeef6; --cyan-bg:#e8f9fc;
+  --mono:var(--oi-font-mono);
+  --r:var(--oi-radius-sm); --r2:var(--oi-radius-md); --r3:var(--oi-radius-lg); --secgap:44px;
+  /* Hover fills: translucent on ghost controls, so they read on any surface; a faint accent tint on cards and rows. */
+  --hov-ghost:var(--oi-hover); --hov-nav:rgb(0 0 0 / .03); --hov-tint:color-mix(in oklab,var(--acc) 2.5%,var(--card));
+  --hov-btn:var(--oi-hover-control);
+  /* Focus: fields go neutral, a darker border and a soft 3px halo of the text color; other controls get a gray ring. */
+  --in-bd-hover:var(--oi-field-hover); --in-bd-focus:var(--oi-field-focus);
+  --in-ring:0 0 0 3px var(--oi-field-halo); --ring:var(--oi-ring);
 }
+/* These screens draw at 1.1 (zoom). A design system component is already at its real size: undo it there. */
+:is(.page,.detail,.modal,.ob-wrap,.logsb) :is(.oi-root,.oi-kbd,.oi-spinner):not(.oi-root *){zoom:calc(1 / 1.1)}
 /* Element resets live in the base layer, so Tailwind utilities on screens not yet rebuilt still win. */
 @layer base{
 *{box-sizing:border-box;min-width:0}
@@ -141,7 +148,7 @@ a{color:inherit;text-decoration:none}
 .btn.pri .i{color:var(--on-acc)}
 .btn.pri:hover{background:var(--acc-hover)}
 .btn.soft{background:var(--acc-bg);border-color:var(--acc-line);color:var(--acc2)}
-.btn.soft .i{color:var(--acc)}
+.btn.soft .i{color:var(--acc-text)}
 .btn.danger{color:var(--red)} .btn.danger .i{color:var(--red)}
 .btn.ghost{background:transparent;border-color:transparent;box-shadow:none;color:var(--ink2)}
 .btn.ghost:hover{background:var(--hov-ghost);color:var(--ink)}
@@ -191,7 +198,7 @@ a{color:inherit;text-decoration:none}
 .badge .dt{width:6px;height:6px;border-radius:50%;flex:none}
 .badge.mono{font-family:var(--mono);font-size:11px}
 .tag{display:inline-flex;align-items:center;height:17px;padding:0 5px;border-radius:4px;font-size:11px;font-weight:500;white-space:nowrap}
-.tag.blue{background:var(--acc-bg);color:var(--acc2)} .tag.amber{background:var(--amber-bg);color:var(--amber-ink)} .tag.grey{background:var(--line2);color:var(--ink2)} .tag.green{background:var(--green-bg);color:#15803d}
+.tag.blue{background:var(--acc-bg);color:var(--acc2)} .tag.amber{background:var(--amber-bg);color:var(--amber-ink)} .tag.grey{background:var(--line2);color:var(--ink2)} .tag.green{background:var(--green-bg);color:var(--green-ink)}
 .tag.out{border:1px solid var(--line);background:var(--card);color:var(--ink3);font-size:10.5px;letter-spacing:.04em}
 
 /* ---------- tray tables ---------- */
@@ -326,7 +333,7 @@ a{color:inherit;text-decoration:none}
 .input.bad{border-color:var(--red-line);box-shadow:0 0 0 3px var(--red-bg)}
 .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;padding:30px 12px;border:1px dashed var(--line3);border-radius:var(--r3);background:var(--frame);text-align:center;color:var(--ink3);cursor:pointer}
 .drop:hover{border-color:var(--acc);background:var(--acc-bg)}
-.drop b{display:block;font-weight:500;color:var(--ink)} .drop b u{color:var(--acc);text-decoration:none}
+.drop b{display:block;font-weight:500;color:var(--ink)} .drop b u{color:var(--acc-text);text-decoration:none}
 .drop span .f{font-size:12px}
 .drop.small{flex-direction:row;padding:9px 12px;gap:8px} .drop.small b{font-weight:450;color:var(--ink2)}
 .hint{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--r2);background:var(--tray);border:1px solid var(--line2);font-size:12px;color:var(--ink2)}
@@ -339,7 +346,7 @@ a{color:inherit;text-decoration:none}
 @keyframes sp{to{transform:rotate(1turn)}}
 .perks{display:flex;flex-direction:column;gap:10px}
 .perks > div{display:flex;gap:10px;align-items:flex-start;font-size:12px}
-.perks > div > .i{margin-top:1px;color:var(--acc);flex:none}
+.perks > div > .i{margin-top:1px;color:var(--acc-text);flex:none}
 .perks b{display:block;font-weight:500;font-size:13px;color:var(--ink)}
 .price{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r3)}
 .minibars{display:flex;align-items:flex-end;gap:3px;height:92px;margin:10px 0 6px}
@@ -477,7 +484,7 @@ button.chip{cursor:pointer}
 .consent h1{margin:0;font-size:26px;line-height:1.3;font-weight:600;letter-spacing:-.015em}
 .consent h1 span{font-weight:500;color:var(--ink3)}
 .consent .lead{margin:12px 0 0;color:var(--ink3);font-size:13px;line-height:1.55;text-wrap:pretty}
-.consent .ok{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:12px;font-weight:500;color:var(--green)}
+.consent .ok{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:12px;font-weight:500;color:var(--green-ink)}
 .consent .pulse{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgb(21 128 61/.15)}
 .consent .fine{display:flex;align-items:center;gap:6px;margin:28px 0 0;font-size:12px;color:var(--ink4)}
 .clabel{margin:28px 0 8px;font-size:12px;color:var(--ink3)}
@@ -759,9 +766,9 @@ html[data-tl-drag=resize] *{cursor:ew-resize!important}
 .au-ic .i{width:15px;height:15px;color:var(--ink2)}
 .au-rel{position:relative}
 .au-last{position:absolute;top:0;right:12px;transform:translateY(-50%);height:17px;line-height:15px;padding:0 6px;border-radius:9px;background:var(--card);border:1px solid var(--line);font-size:10.5px;font-weight:500;color:var(--ink2)}
-.au-or{display:flex;align-items:center;gap:12px;margin:20px 0;color:var(--ink4);font-size:12px}
+.au-or{display:flex;align-items:center;gap:12px;margin:20px 0;color:var(--ink3);font-size:12px}
 .au-or::before,.au-or::after{content:"";flex:1;height:1px;background:var(--line)}
-.au-a{color:var(--acc);font-size:12.5px;font-weight:500}
+.au-a{color:var(--acc-text);font-size:12.5px;font-weight:500}
 .au-a:hover{color:var(--acc2)}
 .au-otps{display:flex;gap:8px;justify-content:space-between}
 .au-otp{flex:1;height:46px;display:flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--line3);border-radius:8px;font-size:18px;font-weight:500;font-variant-numeric:tabular-nums}
@@ -795,13 +802,13 @@ html[data-tl-drag=resize] *{cursor:ew-resize!important}
 .ob-chip{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:7px;background:var(--card);border:1px solid var(--line3);font-size:12.5px;font-weight:450;color:var(--ink2)}
 .ob-chip:hover{background:var(--hov-ghost);color:var(--ink)}
 .ob-chip.on{background:var(--acc-bg);border-color:var(--acc-line);color:var(--acc2)}
-.ob-chip .i{color:var(--acc)}
+.ob-chip .i{color:var(--acc-text)}
 .ob-whos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ob-who{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:14px;text-align:left;background:var(--card);border:1px solid var(--line3);border-radius:10px}
 .ob-who:hover{background:var(--hov-tint)}
 .ob-who.on{border-color:var(--acc);box-shadow:0 0 0 3px rgb(34 87 199 / .12)}
 .ob-whoi{display:inline-flex;width:30px;height:30px;align-items:center;justify-content:center;border-radius:8px;background:var(--tray);border:1px solid var(--line);color:var(--ink2);flex:none}
-.ob-who.on .ob-whoi{background:var(--acc-bg);border-color:var(--acc-line);color:var(--acc)}
+.ob-who.on .ob-whoi{background:var(--acc-bg);border-color:var(--acc-line);color:var(--acc-text)}
 .ob-whot{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
 .ob-whot b{display:flex;align-items:center;gap:8px;font-weight:500;font-size:13px}
 .ob-whot span{font-size:12px;color:var(--ink3)}
@@ -825,8 +832,8 @@ html[data-tl-drag=resize] *{cursor:ew-resize!important}
 .ob-role{justify-content:space-between;cursor:pointer}
 .ob-role .i{color:var(--ink3)}
 .ob-inv .btn.ic{width:30px;height:30px}
-.ob-add{align-self:flex-start;color:var(--acc);margin-top:2px}
-.ob-add .i{color:var(--acc)}
+.ob-add{align-self:flex-start;color:var(--acc-text);margin-top:2px}
+.ob-add .i{color:var(--acc-text)}
 .ob-seats{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:8px;background:var(--tray);border:1px solid var(--line);font-size:12.5px;color:var(--ink2)}
 .ob-pips{display:flex;gap:3px}
 .ob-pips i{width:14px;height:6px;border-radius:2px;background:var(--line3)}
@@ -1317,7 +1324,7 @@ a.mi{color:inherit}
 .input.bad:focus-within,.input.bad:focus,.sa-chips.bad:focus-within,.au-in.err:focus-within,.au-in.err.focus,.au-otp.err.focus{border-color:var(--red-line);box-shadow:0 0 0 3px var(--red-bg)}
 
 /* Keyboard focus: a grey ring; secondary buttons take the accent border and tint instead. */
-:where(button,a,[role=tab],[role=radio],[tabindex]):focus-visible{outline:2px solid var(--ring);outline-offset:1px}
+:where(button,a,[role=tab],[role=radio],[tabindex]):where(:not([class*="oi-"])):focus-visible{outline:2px solid var(--ring);outline-offset:1px}
 .btn:not(.pri):not(.ghost):focus-visible{outline:none;border-color:var(--acc);background:var(--acc-soft)}
 
 /* A trigger whose menu is open keeps its hover look while the menu is up. */
@@ -1353,29 +1360,22 @@ a.mi{color:inherit}
 }
 
 /* ---------- Dark: Autumn's dark dashboard (app.useautumn.com), Openinary's blue accent ---------- */
+/* The tokens turn dark on their own. These are the ones that mean something else here in dark,
+   and the few values that have no token. */
 .dark{
-  color-scheme:dark;
-  --bg:#121212; --frame:#161616; --card:#191919; --tray:#111; --hover:#1e1e1e; --active:#232323;
-  --hov-ghost:rgb(255 255 255 / .06); --hov-nav:rgb(255 255 255 / .04); --hov-tint:rgb(255 255 255 / .04); --hov-btn:var(--soft2);
-  --in-bd-hover:color-mix(in oklab,var(--ink) 18%,transparent); --in-bd-focus:color-mix(in oklab,var(--ink) 28%,transparent);
-  --in-ring:0 0 0 3px color-mix(in oklab,var(--ink) 6%,transparent); --ring:#52525b;
-  --line:#222; --line2:#232323; --line3:#2a2a2a;
-  --ink:#ddd; --ink2:#ccc; --ink3:#999; --ink4:#6b6b6b;
-  --acc:#4b7ff0; --acc2:#6f99f4; --acc-hover:color-mix(in oklab,var(--acc) 90%,var(--card)); --on-acc:#fff; --acc-bg:#16213a; --acc-line:#24396a; --acc-soft:#141b2c;
-  --green:#22b26a; --green-bg:#11241a; --green-line:#1d4a30;
-  --amber:#e0a12e; --amber-bg:#261d0d; --amber-line:#4a3614; --amber-soft:#1d170d;
-  --red:#f05252; --red-ink:#f87171; --amber-ink:#e9b44c; --red-bg:#2a1515; --red-line:#5a2424; --red-soft:#1f1212;
-  --teal:#2bb5a6; --violet:#9c5aff;
-  --soft:#1d1d1d; --soft2:#292929; --bar:#2c416e;
+  --acc-text:var(--oi-accent-ink); --red:var(--oi-danger-ink);
+  --hover:#1e1e1e; --active:#232323; --hov-nav:rgb(255 255 255 / .04); --hov-tint:rgb(255 255 255 / .04);
+  --soft:var(--oi-control); --acc-soft:#141b2c; --amber-soft:#1d170d; --red-soft:#1f1212; --bar:#2c416e;
   --violet-bg:#221a33; --pink-bg:#2b1622; --cyan-bg:#102629;
 }
-.dark .input{background:#1d1d1d;border-color:var(--line3)}
-.dark .btn{background:#1d1d1d;border-color:var(--line3);box-shadow:none}
+.dark .input{background:var(--oi-control);border-color:var(--line3)}
+.dark .btn{background:var(--oi-control);border-color:var(--line3);box-shadow:none}
+.dark .au-btn.pri{border-color:var(--oi-accent-edge)}
 .dark .btn:hover{background:var(--hov-btn)}
 .dark .btn.ghost{background:transparent;border-color:transparent}
 .dark .btn.ghost:hover{background:var(--hov-ghost)}
 .dark .btn.soft{background:var(--acc-bg);border-color:var(--acc-line)}
-.dark .menu,.dark .v31-pop{background:#1a1a1a;border-color:var(--line3);box-shadow:0 4px 12px #00000040,0 1px 2px #0003}
+.dark .menu,.dark .v31-pop{background:var(--oi-popover);border-color:var(--line3);box-shadow:var(--oi-shadow-popover)}
 .dark .modal{background:#171717;border-color:var(--line3);box-shadow:0 8px 24px #0000004d,0 1px 3px #0003}
 .dark .modal .mf{background:#141414}
 .dark .overlay{background:rgb(0 0 0 / .5)}
@@ -1391,7 +1391,7 @@ a.mi{color:inherit}
 .v31-bannered .v31-sidewrap{height:auto;min-height:0}
 .v31-bannered > .app.nar > .frame{height:calc(100% - 24px)}
 /* Cloud: files not loading at a plan limit. */
-.cd{flex:none;display:flex;align-items:center;gap:14px;height:40px;padding:0 8px 0 18px;background:var(--red);color:#fff;font-size:12.5px;animation:cd-drop .26s var(--v31-out) both;overflow:hidden}
+.cd{flex:none;display:flex;align-items:center;gap:14px;height:40px;padding:0 8px 0 18px;background:var(--oi-danger);color:#fff;font-size:12.5px;animation:cd-drop .26s var(--v31-out) both;overflow:hidden}
 .cd .i{color:#fff}
 .cd b{font-weight:550}
 .cd .sep2{width:1px;height:16px;background:rgb(255 255 255 / .3);flex:none}
@@ -1404,4 +1404,4 @@ a.mi{color:inherit}
 @keyframes cd-drop{from{opacity:0;transform:translateY(-100%)}}
 @media (max-width:1100px){.cd .hide-n{display:none}}
 @media (prefers-reduced-motion:reduce){.cd{animation:none}}
-.nav .count{margin-left:auto;font-size:11px;font-weight:550;color:#fff;background:var(--red);border-radius:999px;padding:0 6px;height:17px;display:inline-flex;align-items:center;font-variant-numeric:tabular-nums}
+.nav .count{margin-left:auto;font-size:11px;font-weight:550;color:#fff;background:var(--oi-danger);border-radius:999px;padding:0 6px;height:17px;display:inline-flex;align-items:center;font-variant-numeric:tabular-nums}

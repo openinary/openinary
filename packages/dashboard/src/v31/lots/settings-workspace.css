@@ -37,13 +37,13 @@
 .ws-form{display:flex;flex-direction:column;gap:14px}
 .ws-endpoint{display:flex;align-items:center;gap:8px}
 .ws-endpoint .input{flex:1}
-.ws-link{color:var(--acc);font-size:inherit;white-space:nowrap}
+.ws-link{color:var(--acc-text);font-size:inherit;white-space:nowrap}
 .ws-link:hover{color:var(--acc2)}
 .ws-provlist{max-height:280px;overflow-y:auto}
 .callout.ws-bad{border-color:var(--red-line);background:var(--red-soft);margin:0;align-items:center}
 .callout.ws-bad > .i{margin-top:0;color:var(--red)}
 .callout.ws-bad b{color:var(--red-ink)}
-.btn.ws-danger-solid{background:var(--red);border-color:var(--red-ink);color:#fff}
+.btn.ws-danger-solid{background:var(--oi-danger);border-color:var(--oi-danger);color:#fff}
 .btn.ws-danger-solid:hover:not(:disabled){background:#c81e1e}
 .btn.ws-danger-solid:disabled{opacity:.45}
 .ficon.ws-upmark{width:28px;height:28px;padding:5px;border:1px solid var(--line);border-radius:8px;background:var(--card);display:inline-flex;align-items:center;justify-content:center}

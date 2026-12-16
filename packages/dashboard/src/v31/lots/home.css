@@ -5,8 +5,8 @@
 .hm-rows .tr > span{display:flex;align-items:center;gap:10px;min-width:0}
 .hm-rows .tr > span.r{justify-content:flex-end}
 .hm-when{font-size:12px;white-space:nowrap}
-.hm-done{background:var(--green-bg,var(--green-bg));border-color:var(--green-line);color:var(--green)}
-.hm-link{font:inherit;color:var(--acc);cursor:pointer}
+.hm-done{background:var(--green-bg,var(--green-bg));border-color:var(--green-line);color:var(--green-ink)}
+.hm-link{font:inherit;color:var(--acc-text);cursor:pointer}
 .hm-link:hover{color:var(--acc2)}
 .hm-err{color:var(--ink3)}
 .hm-sec{margin-top:var(--secgap)}
@@ -46,5 +46,5 @@
 /* The day tooltip in dark: a dark surface like the menus, not the light ink. */
 .dark .hm-tip{background:#1a1a1a;color:var(--ink);box-shadow:0 0 0 1px var(--line3),0 4px 12px #00000040}
 /* Requests refused at a plan limit, stacked on the day's deliveries. */
-.hm-refused{background:color-mix(in oklab,var(--red) 60%,var(--card))}
+.hm-refused{background:color-mix(in oklab,var(--oi-danger) 60%,var(--card))}
 .legend.hm-legend{margin:10px 0 0}

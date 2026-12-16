@@ -322,7 +322,7 @@ export function BillingScreen({
                   <div className="v" style={{ fontSize: 14 }}>
                     {!payment || payment.loading ? <Sk w={90} h={14} /> : payment.text ?? (canBill ? "None" : "-")}
                   </div>
-                  <div className="s" style={payment?.missing ? { color: "var(--amber)" } : undefined}>
+                  <div className="s" style={payment?.missing ? { color: "var(--amber-ink)" } : undefined}>
                     {!canBill ? "Managed by the account owner" : payment?.missing ? "Add a card before the next invoice" : (payment?.note ?? "")}
                   </div>
                 </div>,

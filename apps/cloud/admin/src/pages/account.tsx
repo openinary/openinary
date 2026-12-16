@@ -360,7 +360,7 @@ export default function UserPage() {
                   <div className="k">
                     {feature.label}
                     {!b.unlimited && (
-                      <span className="num" style={{ color: p >= 80 ? meterColor(p) : "var(--ink3)", fontWeight: p >= 80 ? 500 : undefined }}>
+                      <span className="num" style={{ color: p >= 100 ? "var(--red)" : p >= 80 ? "var(--amber-ink)" : "var(--ink3)", fontWeight: p >= 80 ? 500 : undefined }}>
                         {p}%
                       </span>
                     )}
