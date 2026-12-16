@@ -43,7 +43,9 @@ const icons: Record<string, SolarIcon> = {
   "shield-check": SolarShield,
 };
 
-const withIcons = (items: typeof productData): NavItem[] => items.map((item) => ({ ...item, icon: icons[item.icon] }));
+/** A menu entry before its icon: what a server layout can hand to a client header. */
+export type NavData = (typeof productData)[number];
+export const withIcons = (items: NavData[]): NavItem[] => items.map((item) => ({ ...item, icon: icons[item.icon] }));
 
 export const productMenu = withIcons(productData);
 export const solutionsMenu = withIcons(solutionsData);

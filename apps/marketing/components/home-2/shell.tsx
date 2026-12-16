@@ -1,80 +1,13 @@
 import Link from "next/link";
-import { Menu } from "lucide-react";
 
-import { GitHubMark } from "@/components/site/header";
-import { Mark } from "@/components/site/mark";
 import { SponsorLogos } from "@/components/site/sponsor-logos";
 import { ThemeSwitch } from "@/components/site/theme-switch";
-import { Container, focusRing } from "@/components/site/ui";
+import { Container } from "@/components/site/ui";
 import { WindBackdrop } from "@/components/site/wind";
-import { APP_URL, DOCS_URL, REPO_URL, legalLinks } from "@openinary/site";
+import { DOCS_URL, REPO_URL, legalLinks } from "@openinary/site";
 import { cn } from "@/lib/utils";
-import { links, menu as defaultMenu } from "./links";
-
-const out = { target: "_blank", rel: "noopener noreferrer" };
-const quiet = "text-ink-11 transition-colors duration-150 hover:text-ink-12";
-
-type Nav = { menu: { href: string; label: string }[] };
-
-function Brand() {
-  return (
-    <Link href={links.home} aria-label="Openinary home" className={cn("inline-flex items-center gap-[9px] rounded-md text-ink-12", focusRing)}>
-      <Mark className="size-5 shrink-0" />
-      <span className="font-display text-[19px] leading-[22px] font-semibold tracking-[-0.03em]">Openinary</span>
-    </Link>
-  );
-}
-
-/** In the header of every version, whatever its menu. The footer has its own link. */
-const sponsors = { href: "/sponsors", label: "Sponsors" };
-
-function Header({ menu: pages, location }: Nav & { location: string }) {
-  const menu = [...pages, sponsors];
-  return (
-    <header className="sticky top-0 z-30 border-b-[0.5px] border-hair bg-page/80 backdrop-blur-md">
-      <nav aria-label="Main" className="shell flex h-16 items-center justify-between gap-4">
-        <div className="flex items-center gap-9">
-          <Brand />
-          <ul className="hidden items-center gap-1 lg:flex">
-            {menu.map((l) => (
-              <li key={l.href}>
-                <Link href={l.href} className={cn("flex h-8 items-center rounded-lg px-2.5 text-[13px] font-medium", quiet, focusRing)}>
-                  {l.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="flex items-center gap-4">
-          <Link href={REPO_URL} {...out} aria-label="Openinary on GitHub" className={cn("hidden sm:block", quiet, focusRing)}>
-            <GitHubMark className="size-[17px]" />
-          </Link>
-          <Link href={APP_URL} {...out} className={cn("hidden text-[13px] font-medium lg:block", quiet)}>
-            Sign in
-          </Link>
-          <Link href={APP_URL} {...out} data-track-event="cloud_cta_clicked" data-track-prop-location={location} className="btn btn-sm btn-primary">
-            Start for free
-          </Link>
-          <details className="group relative lg:hidden">
-            <summary aria-label="Menu" className="btn btn-sm btn-secondary w-8 list-none px-0 [&::-webkit-details-marker]:hidden">
-              <Menu aria-hidden className="size-[18px]" />
-            </summary>
-            <ul className="absolute top-11 right-0 w-56 rounded-[14px] bg-panel p-2 shadow-menu">
-              {[...menu.filter((l) => l.href !== DOCS_URL), { href: DOCS_URL, label: "Docs" }, { href: APP_URL, label: "Sign in" }].map((l) => (
-                <li key={l.label}>
-                  {/* A plain anchor: a full load closes the menu without any state. */}
-                  <a href={l.href} className="flex h-11 items-center rounded-lg px-3 text-[15px] font-medium text-ink-12 active:bg-control-hover">
-                    {l.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </details>
-        </div>
-      </nav>
-    </header>
-  );
-}
+import { Brand, Header, type Nav } from "./header";
+import { links, menu as defaultMenu, quiet, sponsors } from "./links";
 
 const columns = (menu: Nav["menu"]) => [
   { title: "Product", items: [...menu, { href: "/changelog", label: "Changelog" }] },
