@@ -1,17 +1,18 @@
 import { cached } from "./transparency";
 
 /**
- * Sponsors pay by Stripe subscription, and the subscription is the record:
- * what they typed sits in its metadata, so an active one is on the site and an
- * ended one is off it. No webhook, no table. To take one down at once, add
- * `hidden` to the subscription's metadata in the Stripe dashboard.
+ * Sponsors pay once for three months, and the Stripe payment is the record:
+ * what they typed sits in its metadata, so it is on the site from the day it
+ * is paid until its time is up or it is refunded. No webhook, no table. To
+ * take one down at once, add `hidden` to the payment's metadata in Stripe.
  *
  * STRIPE_SECRET_KEY: a restricted key is enough, with write on Checkout
- * Sessions and Files, and read on Subscriptions. Without it the page offers an
+ * Sessions and Files, and read on PaymentIntents and Charges. Without it the page offers an
  * email address instead of the form.
  */
 
-export const SPONSOR_PRICE = 50;
+export const SPONSOR_PRICE = 49;
+export const SPONSOR_MONTHS = 3;
 export const SPONSOR_PLACES = 3;
 export const MAX_LOGO_BYTES = 256 * 1024;
 const PLACEMENT = "founding-sponsor";
@@ -47,13 +48,27 @@ export function sponsorUrl(raw: string): string | null {
   }
 }
 
-type Subscription = { id: string; status: string; created: number; metadata: Record<string, string> };
+type Payment = {
+  id: string;
+  status: string;
+  metadata: Record<string, string>;
+  latest_charge: { created: number; refunded: boolean } | null;
+};
 
-/** past_due stays up: Stripe is still retrying the card. */
-export function toSponsors(subscriptions: Subscription[]): StoredSponsor[] {
-  return subscriptions
-    .filter((s) => ["active", "past_due"].includes(s.status) && s.metadata.placement === PLACEMENT && !s.metadata.hidden)
-    .sort((a, b) => a.created - b.created)
+/** When a payment made at `paidAt` (Unix seconds) stops showing, in milliseconds. */
+function endsAt(paidAt: number): number {
+  const end = new Date(paidAt * 1000);
+  return end.setUTCMonth(end.getUTCMonth() + SPONSOR_MONTHS);
+}
+
+export function toSponsors(payments: Payment[], now = Date.now()): StoredSponsor[] {
+  return payments
+    .flatMap((p) => (p.latest_charge ? [{ ...p, charge: p.latest_charge }] : []))
+    .filter(
+      ({ status, metadata, charge }) =>
+        status === "succeeded" && !charge.refunded && endsAt(charge.created) > now && metadata.placement === PLACEMENT && !metadata.hidden,
+    )
+    .sort((a, b) => a.charge.created - b.charge.created)
     .flatMap(({ id, metadata: { name, url, tagline, logo } }) => {
       const href = sponsorUrl(url ?? "");
       return name && href && logo ? [{ id, name, url: href, tagline: tagline ?? "", logo }] : [];
@@ -61,9 +76,14 @@ export function toSponsors(subscriptions: Subscription[]): StoredSponsor[] {
 }
 
 async function loadSponsors(): Promise<StoredSponsor[]> {
-  // ponytail: one page of 100, ended subscriptions included; paginate past that.
-  const query = new URLSearchParams({ query: `metadata["placement"]:"${PLACEMENT}"`, limit: "100" });
-  return toSponsors((await stripe(`https://api.stripe.com/v1/subscriptions/search?${query}`)).data);
+  // Payments from the last four months: enough for three, whatever the month lengths.
+  const since = Math.floor(Date.now() / 1000) - 124 * 86_400;
+  const query = new URLSearchParams({
+    query: `metadata["placement"]:"${PLACEMENT}" AND status:"succeeded" AND created>${since}`,
+    limit: "100",
+    "expand[]": "data.latest_charge",
+  });
+  return toSponsors((await stripe(`https://api.stripe.com/v1/payment_intents/search?${query}`)).data);
 }
 
 /** Active sponsors, at most a minute old on a busy page. Empty when Stripe can't be reached. */
@@ -120,17 +140,16 @@ export async function startCheckout(input: SponsorInput, origin: string): Promis
   const session = await stripe(
     "https://api.stripe.com/v1/checkout/sessions",
     new URLSearchParams({
-      mode: "subscription",
+      mode: "payment",
       "line_items[0][quantity]": "1",
       "line_items[0][price_data][currency]": "usd",
       "line_items[0][price_data][unit_amount]": String(SPONSOR_PRICE * 100),
-      "line_items[0][price_data][recurring][interval]": "month",
-      "line_items[0][price_data][product_data][name]": "Openinary founding sponsor",
-      "subscription_data[metadata][placement]": PLACEMENT,
-      "subscription_data[metadata][name]": name,
-      "subscription_data[metadata][url]": url,
-      "subscription_data[metadata][tagline]": tagline,
-      "subscription_data[metadata][logo]": logo,
+      "line_items[0][price_data][product_data][name]": `Openinary sponsor, ${SPONSOR_MONTHS} months`,
+      "payment_intent_data[metadata][placement]": PLACEMENT,
+      "payment_intent_data[metadata][name]": name,
+      "payment_intent_data[metadata][url]": url,
+      "payment_intent_data[metadata][tagline]": tagline,
+      "payment_intent_data[metadata][logo]": logo,
       success_url: `${origin}/sponsors?paid=1`,
       cancel_url: `${origin}/sponsors#book`,
     }),

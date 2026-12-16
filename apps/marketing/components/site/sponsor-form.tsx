@@ -51,7 +51,7 @@ export function SponsorForm({ price, maxLogoBytes }: { price: number; maxLogoByt
       </label>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t-[0.5px] border-rule pt-5">
         <p role="status" className={cn("text-[12px]", error ? "text-bad" : "text-ink-10")}>
-          {error ?? `$${price} a month on Stripe. Cancel any time.`}
+          {error ?? `$${price} once, for three months. No renewal.`}
         </p>
         <button type="submit" disabled={pending} data-track-event="sponsor_checkout_started" className={buttonClass("primary", "disabled:opacity-60")}>
           {pending ? "Opening Stripe" : "Continue to payment"}

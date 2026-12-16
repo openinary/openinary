@@ -9,7 +9,7 @@ import { getTransparency } from "@/lib/transparency";
 
 export const metadata: Metadata = {
   title: "Sponsors | Openinary",
-  description: `Put your product in front of developers who run their own media server. $${SPONSOR_PRICE} a month, live as soon as you pay.`,
+  description: `Put your product in front of developers who run their own media server. $${SPONSOR_PRICE} for three months, live as soon as you pay.`,
   alternates: { canonical: "/sponsors" },
 };
 
@@ -33,12 +33,8 @@ const faqs = [
     answer: "On its own, within a few minutes of the payment. GitHub can take a little longer to refresh the README.",
   },
   {
-    question: "How do I cancel?",
-    answer: (
-      <>
-        <a href={CONTACT_URL}>Write to me</a>, any time. Your logo stays until the end of the month you paid for.
-      </>
-    ),
+    question: "Does it renew?",
+    answer: "No. You pay once and your logo stays for three full months. To carry on after that, book again.",
   },
   {
     question: "Who can sponsor?",
@@ -75,7 +71,7 @@ export default async function SponsorsPage({ searchParams }: { searchParams: Pro
         title="Reach people who run their own servers."
         lede="Openinary is an open source media server. Sponsor it and your logo sits next to the docs, on the site and in the README."
         location="sponsors_hero"
-        note={`$${SPONSOR_PRICE} a month, ${open} of ${SPONSOR_PLACES} places open`}
+        note={`$${SPONSOR_PRICE} for three months, ${open} of ${SPONSOR_PLACES} places open`}
         actions={
           <div className="flex flex-wrap gap-2">
             {open > 0 ? <ButtonLink href="#book">Become a sponsor</ButtonLink> : null}
