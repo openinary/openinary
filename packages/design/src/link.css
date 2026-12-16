@@ -1,0 +1,49 @@
+/* In a sentence: the type comes from the text around it. */
+.oi-link.oi-root {
+  border-radius: 2px;
+  color: var(--oi-accent-text);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  text-decoration: none;
+  text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition:
+    color var(--oi-fast) ease-out,
+    text-decoration-color var(--oi-fast) ease-out;
+
+  &[data-tone="quiet"] {
+    /* In the color of the text, the line is all there is to see. */
+    color: inherit;
+    text-decoration-line: underline;
+  }
+  @media (prefers-contrast: more) {
+    text-decoration-line: underline;
+  }
+  @media (hover: hover) {
+    &:hover {
+      color: var(--oi-accent-ink);
+      text-decoration-color: currentColor;
+    }
+    &[data-tone="quiet"]:hover {
+      color: inherit;
+    }
+  }
+}
+
+.oi-link-external {
+  white-space: nowrap;
+}
+
+.oi-link-arrow.oi-link-arrow {
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  margin-inline-start: 1px;
+  vertical-align: -0.1em;
+}

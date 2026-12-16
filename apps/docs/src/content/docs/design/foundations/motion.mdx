@@ -1,0 +1,27 @@
+---
+title: Motion
+description: Short, for what opens, closes or answers a press. What happens a hundred times a day does not move.
+---
+
+## Curves and durations
+
+<Tokens match="ease-.*|fast|base|slow" as="none" />
+
+Things leave faster than they arrive: you have already moved on.
+
+## What moves
+
+- **Popups grow from their trigger**, from 97%, never from nothing.
+- **Sheets and drawers slide** from the edge they belong to, and follow the finger.
+- **A press shrinks the button** to 97%, so it answers before the server does.
+- **The selected tab or segment slides** to its new place.
+
+Only `opacity`, `transform`, `translate` and `scale` are animated. Width and height make the browser lay the page out again on every frame.
+
+## What stays still
+
+Rows of a table, navigation between screens, results of a search, anything opened from the keyboard. They happen all day, and any animation is a wait.
+
+## Reduced motion
+
+With `prefers-reduced-motion`, movement goes and fades stay, shortened. Spinners and progress keep turning: they carry information.

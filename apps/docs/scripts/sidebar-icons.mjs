@@ -74,6 +74,22 @@ const icons = {
   "api-reference/api-keys/update": "settings-2",
   "api-reference/api-keys/delete": "trash",
   "api-reference/health": "heart-pulse",
+  design: "house",
+  "design/install": "download",
+  "design/how-it-works": "settings",
+  "design/for-agents": "sparkles",
+  "design/foundations/color": "palette",
+  "design/foundations/typography": "type",
+  "design/foundations/radius": "square-round-corner",
+  "design/foundations/shadows": "layers",
+  "design/foundations/spacing": "ruler",
+  "design/foundations/layout": "panels-top-left",
+  "design/foundations/cursor": "mouse-pointer-2",
+  "design/foundations/hover": "pointer",
+  "design/foundations/motion": "play",
+  "design/foundations/focus": "focus",
+  "design/foundations/icons": "shapes",
+  "design/foundations/accessibility": "accessibility",
 };
 
 const { width = 24, height = 24 } = lucide;

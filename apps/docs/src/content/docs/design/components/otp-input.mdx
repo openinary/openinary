@@ -1,0 +1,89 @@
+---
+title: OTP input
+description: A one-time code, one box per character. It takes a paste, the code a phone suggests, and tells you when it is complete.
+---
+
+Use it for a short code copied from an email, a message or an authenticator app.
+
+Do not use it for a password or an API key ([Input](/design/components/input)), or for a number ([Number input](/design/components/number-input)).
+
+## Examples
+
+### Six digits
+
+The default. `groupAfter` cuts the code in two with a dash. The dash is drawn and is not part of the value.
+
+<Example id="otp-input/basic" />
+
+### Check when complete
+
+`onValueComplete` runs when the last box is filled, so nobody has to look for the button. Keep the button for the second try. `readOnly` holds the code still during the check.
+
+<Example id="otp-input/verify" />
+
+### Letters and digits
+
+`validationType` chooses what is accepted. `normalizeValue` cleans what is typed, here to capitals.
+
+<Example id="otp-input/letters" align="stretch" />
+
+## Import
+
+```tsx
+import { OTPInput } from "@openinary/design/otp-input";
+```
+
+## Anatomy
+
+```tsx
+<Field label="Sign-in code">
+  <OTPInput length={6} groupAfter={3} onValueComplete={verify} />
+</Field>
+```
+
+## Props
+
+<Props of="OTPInput" />
+
+## Accessibility
+
+- The first box has the name of the field. The others are "Character 2 of 6", "Character 3 of 6".
+- It is one `Tab` stop. The arrow keys move between the boxes, and `Backspace` empties one and goes back.
+- A paste fills every box, and drops the spaces.
+- It asks for `one-time-code`, so a phone can offer the code it just received.
+- The code reads from left to right in every language.
+- On a touch screen the boxes grow to 44px, and shrink together when the screen is too narrow for them.
+
+## className
+
+For width, margin and position. The boxes keep their size when there is more room.
+
+## Styling hooks
+
+On each `.oi-otp-input-slot`.
+
+| Attribute | When |
+| --- | --- |
+| `data-filled` | There is a character |
+| `data-complete` | Every box is filled |
+| `data-disabled`, `data-readonly` | It cannot change |
+| `data-invalid` | The field around it has an error |
+
+## Gotchas
+
+- **`onValueComplete` can run more than once.** Changing a digit of a complete code completes it again. Ignore it while a check is running.
+- **The value is a string.** A code can start with a zero.
+
+## Patterns
+
+Keep the wrong code on the screen.
+
+```tsx
+// Wrong: one wrong digit and everything is to type again.
+if (!ok) setCode("");
+
+// Right: say what is wrong, and clear the error on the next key.
+<Field label="Sign-in code" error={wrong && "This code is wrong or has expired."}>
+  <OTPInput value={code} onValueChange={(v) => { setCode(v); setWrong(false); }} />
+</Field>
+```

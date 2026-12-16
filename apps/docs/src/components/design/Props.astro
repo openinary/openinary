@@ -1,0 +1,105 @@
+---
+/** Props: the table of a component's props, from packages/design/props.json. */
+import { componentDoc } from "@/lib/design";
+
+interface Props {
+  /** The exported name: `DialogContent`. */
+  of: string;
+}
+
+const { of } = Astro.props;
+const { description, props } = componentDoc(of);
+const own = props.filter((p) => !p.inherited);
+const inherited = props.filter((p) => p.inherited);
+
+/** Backticks in a TSDoc comment are code. */
+const parts = (text: string) => text.split("`").map((value, i) => ({ value, code: i % 2 === 1 }));
+const sets = [
+  { label: undefined, list: own },
+  { label: `From Base UI (${inherited.length})`, list: inherited },
+].filter((s) => s.list.length);
+---
+
+<p class="design-props-lead">
+  <code>{of}</code>: {parts(description).map((p) => (p.code ? <code>{p.value}</code> : p.value))}
+  {!props.length && " It takes no props of its own."}
+</p>
+{
+  sets.map(({ label, list }) => {
+    const Wrap = label && own.length ? "details" : "div";
+    return (
+      <Wrap class={Wrap === "details" ? "design-props-more" : undefined}>
+        {Wrap === "details" && <summary>{label}</summary>}
+        <div class="nb-table-scroll" tabindex="0" role="region" aria-label={`Props of ${of}${label ? `, ${label}` : ""}`}>
+          <table>
+            <thead>
+              <tr>
+                <th>Prop</th>
+                <th>Type</th>
+                <th>Default</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((p) => (
+                <tr>
+                  <td>
+                    <code>{p.name}</code>
+                    {p.required && <span class="design-props-required"> required</span>}
+                  </td>
+                  <td>
+                    <code class="design-props-type">{p.type}</code>
+                    {p.description && (
+                      <span class="design-props-text">
+                        {parts(p.description).map((d) => (d.code ? <code>{d.value}</code> : d.value))}
+                      </span>
+                    )}
+                  </td>
+                  <td>{p.default && <code>{p.default}</code>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Wrap>
+    );
+  })
+}
+
+<style>
+  .design-props-lead {
+    margin-top: 2rem;
+    margin-bottom: 0.75rem;
+    font-size: 0.9375rem;
+  }
+  /* Long signatures wrap: the description needs the width. */
+  .design-props-type {
+    font-family: var(--nb-font-mono);
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+    color: var(--ink-12);
+    white-space: normal;
+  }
+  .design-props-text {
+    display: block;
+    margin-top: 4px;
+    min-width: 260px;
+    color: var(--ink-11);
+  }
+  .design-props-required {
+    color: var(--ink-10);
+    font-size: 0.75rem;
+  }
+  .design-props-more {
+    margin-top: 0.5rem;
+  }
+  .design-props-more > summary {
+    width: fit-content;
+    margin-bottom: 0.5rem;
+    color: var(--ink-10);
+    font-size: 0.8125rem;
+    cursor: pointer;
+  }
+  .design-props-more > summary:hover {
+    color: var(--ink-12);
+  }
+</style>

@@ -1,0 +1,122 @@
+.oi-badge.oi-root {
+  --oi-icon: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--oi-line);
+  border-radius: calc(var(--oi-radius-sm) - 1px);
+  background: var(--oi-sunken-soft);
+  color: var(--oi-ink);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  vertical-align: middle;
+
+  & > svg {
+    color: var(--oi-ink-weak);
+  }
+
+  &[data-tone="info"] {
+    border-color: var(--oi-accent-line);
+    background: var(--oi-accent-tint);
+    color: var(--oi-accent-ink);
+  }
+  &[data-tone="success"] {
+    border-color: var(--oi-success-line);
+    background: var(--oi-success-tint);
+    color: var(--oi-success-ink);
+  }
+  &[data-tone="warning"] {
+    border-color: var(--oi-warning-line);
+    background: var(--oi-warning-tint);
+    color: var(--oi-warning-ink);
+  }
+  &[data-tone="danger"] {
+    border-color: var(--oi-danger-line);
+    background: var(--oi-danger-tint);
+    color: var(--oi-danger-ink);
+  }
+  &:not([data-tone="neutral"]) > svg {
+    color: inherit;
+  }
+
+  &[data-size="small"] {
+    --oi-icon: 11px;
+    gap: 4px;
+    height: 18px;
+    padding: 0 5px;
+    border: 0;
+    border-radius: var(--oi-radius-xs);
+    font-size: 12px;
+    line-height: 16px;
+
+    /* No edge to hold it: a step darker. */
+    &[data-tone="neutral"] {
+      background: var(--oi-sunken-strong);
+      color: var(--oi-ink-soft);
+    }
+  }
+
+  &[data-mono] {
+    font-family: var(--oi-font-mono);
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  &[data-mono][data-size="small"] {
+    font-size: 11px;
+  }
+
+  /* Forced colors drop the tint: an edge keeps the chip. */
+  @media (forced-colors: active) {
+    border: 1px solid;
+  }
+}
+
+/* What it is, or that it is done: the icon is white on a color. */
+.oi-badge-square {
+  --oi-icon: 10px;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--_square);
+  color: var(--oi-on-accent);
+  forced-color-adjust: none;
+
+  & > svg {
+    stroke-width: 2.5;
+  }
+}
+
+.oi-badge-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  forced-color-adjust: none;
+
+  &[data-tone="neutral"] {
+    background: var(--oi-ink-faint);
+  }
+  &[data-tone="info"] {
+    background: var(--oi-accent);
+  }
+  &[data-tone="success"] {
+    background: var(--oi-success);
+  }
+  &[data-tone="warning"] {
+    background: var(--oi-warning);
+  }
+  &[data-tone="danger"] {
+    background: var(--oi-danger-text);
+  }
+}

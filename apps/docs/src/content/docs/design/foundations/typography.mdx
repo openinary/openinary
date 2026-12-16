@@ -1,0 +1,38 @@
+---
+title: Typography
+description: Inter for the interface, Geist Mono for what a machine reads. Seven sizes, and one class for each.
+---
+
+## Scale
+
+One class sets the size, the line height, the weight and the tracking. They come with `tailwind.css`.
+
+<Example id="typography/scale" align="stretch" />
+
+| Class | Size / line | Weight | For |
+| --- | --- | --- | --- |
+| `text-oi-h1` | 20 / 28 | 600 | The title of a page |
+| `text-oi-h2` | 16 / 24 | 600 | A dialog, a large section |
+| `text-oi-h3` | 14 / 20 | 500 | A section of a screen, a card |
+| `text-oi-body` | 14 / 20 | 450 | Everything that is read |
+| `text-oi-label` | 13 / 18 | 500 | Buttons, field names, column heads |
+| `text-oi-meta` | 13 / 18 | 450 | Help text, dates, secondary values |
+| `text-oi-micro` | 12 / 16 | 500 | Badges, counts, keys |
+
+Nothing is smaller than 12px.
+
+## Fonts
+
+`font-oi-sans` is Inter, `font-oi-mono` is Geist Mono. Mono is for what is copied or compared character by character: keys, URLs, paths, transformation parameters. A file name in a table stays in Inter.
+
+## Weights
+
+450 for text, 500 for what can be clicked or names something, 600 for titles. 400 looks thin on the warm background, and 700 shouts.
+
+## Numbers
+
+Numbers that line up in a column or change on screen use `tabular-nums`, so digits keep their place. [Table](/design/components/table), [Stat](/design/components/stat) and [Meter](/design/components/meter) already do.
+
+## Writing
+
+Sentence case everywhere: "Create bucket", not "Create Bucket". A button is a verb. A label is a noun. An error says what happened and what to do next.

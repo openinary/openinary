@@ -1,0 +1,74 @@
+/* Over the picture, so it keeps its own ground in both themes. */
+.oi-video-toggle.oi-button.oi-root {
+  position: absolute;
+  z-index: 1;
+  inset-block-end: 8px;
+  inset-inline-end: 8px;
+
+  & > svg {
+    fill: currentColor;
+  }
+}
+
+.oi-video-embed {
+  position: relative;
+
+  & > iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+}
+
+.oi-root .oi-video-play {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  cursor: pointer;
+
+  & > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  &:focus-visible {
+    outline-offset: -3px;
+  }
+  @media (hover: hover) {
+    &:hover > .oi-video-glyph {
+      scale: 1.06;
+    }
+  }
+  &:active > .oi-video-glyph {
+    scale: 0.97;
+  }
+}
+
+.oi-video-glyph {
+  --oi-icon: 20px;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: auto;
+  border-radius: 50%;
+  background: var(--oi-popover);
+  box-shadow: var(--oi-shadow-popover);
+  color: var(--oi-ink);
+  transition: scale var(--oi-base) var(--oi-ease-out);
+
+  & > svg {
+    /* A triangle looks centered a little further on. */
+    translate: 1px;
+    fill: currentColor;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    scale: none !important;
+  }
+}

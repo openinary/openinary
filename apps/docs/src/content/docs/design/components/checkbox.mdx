@@ -1,0 +1,113 @@
+---
+title: Checkbox
+description: A choice that is on or off, with its label and one line of help. Alone, in a group, or above a list to select all of it.
+---
+
+Use a checkbox for a choice that is saved with the rest of a form, for picking several items in a short list, and for selecting rows.
+
+Do not use it for a setting that applies at once ([Switch](/design/components/switch)), or when only one answer is possible ([Radio](/design/components/radio)). Past about seven choices, a [Combobox](/design/components/combobox) with `multiple` takes less room.
+
+## Examples
+
+### With a description
+
+The whole row is the hit area, description included. When a checkbox is disabled, the description is the place to say why.
+
+<Example id="checkbox/basic" />
+
+### Group
+
+`CheckboxGroup` holds one array of values. The field names the group and carries the error.
+
+<Example id="checkbox/group" align="stretch" />
+
+### Select all
+
+Give the group `allValues` and put a `parent` checkbox first. It checks and unchecks the others, and shows a dash when only some are checked.
+
+<Example id="checkbox/select-all" align="stretch" />
+
+### Without a label
+
+In a table row, the row is the label. Name the checkbox with `aria-label`: TypeScript asks for it.
+
+<Example id="checkbox/bare" />
+
+## Import
+
+```tsx
+import { Checkbox, CheckboxGroup } from "@openinary/design/checkbox";
+```
+
+## Anatomy
+
+```tsx
+<Field label="Formats to generate">
+  <CheckboxGroup defaultValue={["webp"]}>
+    <Checkbox value="avif" label="AVIF" />
+    <Checkbox value="webp" label="WebP" description="Read by every current browser." />
+  </CheckboxGroup>
+</Field>
+```
+
+## Props
+
+### Checkbox
+
+<Props of="Checkbox" />
+
+### CheckboxGroup
+
+<Props of="CheckboxGroup" />
+
+## Accessibility
+
+- It has the `checkbox` role and a hidden native input, so it submits with a form under its `name`.
+- The name is the label alone. The description is read after it, as a description.
+- `Space` checks and unchecks. `Tab` goes through every checkbox of a group.
+- A dash is announced as "mixed".
+- A group needs a name: a `Field` around it, or an `aria-label`.
+- The box is 16px, 20px on a touch screen. Without a label, the press area is larger than the drawing.
+
+## className
+
+For width, margin and position, on the row. Without a label it goes on the box itself.
+
+## Styling hooks
+
+On the `.oi-checkbox` element.
+
+| Attribute | When |
+| --- | --- |
+| `data-checked`, `data-unchecked` | Its state |
+| `data-indeterminate` | It draws a dash |
+| `data-disabled`, `data-readonly` | It cannot change |
+| `data-invalid` | The field around it has an error |
+
+## Gotchas
+
+- **`indeterminate` wins over `checked`.** Both are yours to update on click, unless `parent` does it.
+- **The order of a group's value is the order of the clicks.** Sort it before you compare it.
+- **A group works with `value`, not `name`.** Give each checkbox the string that goes in the array.
+
+## Patterns
+
+Write the label as the thing that happens when it is checked.
+
+```tsx
+// Wrong: checked means no.
+<Checkbox label="Do not keep the original file" />
+
+// Right
+<Checkbox label="Keep the original file" defaultChecked />
+```
+
+Let the component make the row.
+
+```tsx
+// Wrong: the gap between the two does nothing on click.
+<Checkbox aria-label="AVIF" id="avif" /> <label htmlFor="avif">AVIF</label>
+
+// Right
+<Checkbox label="AVIF" />
+```

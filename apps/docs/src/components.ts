@@ -12,7 +12,10 @@ import Render from "./components/Render.astro";
 import AgentPrompt from "./components/AgentPrompt.astro";
 import Plan from "./components/Plan.astro";
 import PlanTable from "./components/PlanTable.astro";
+import Example from "./components/design/Example.astro";
 import ForAgents from "./components/ForAgents.astro";
+import Props from "./components/design/Props.astro";
+import Tokens from "./components/design/Tokens.astro";
 import { AccordionGroup } from "./components/ui/accordion";
 import { CardGrid } from "./components/ui/card-grid";
 import { Frame } from "./components/ui/frame";
@@ -29,6 +32,7 @@ import Warning from "./components/mdx/Warning.astro";
 export const components = {
   Accordion,
   AgentPrompt,
+  Example,
   ForAgents,
   AccordionGroup,
   Aside,
@@ -40,11 +44,13 @@ export const components = {
   PackageManagers,
   Plan,
   PlanTable,
+  Props,
   Render,
   Step,
   Steps,
   Tab,
   TabItem,
   Tabs,
+  Tokens,
   Warning,
 };

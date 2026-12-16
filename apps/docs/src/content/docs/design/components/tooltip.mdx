@@ -1,0 +1,80 @@
+---
+title: Tooltip
+description: The name of an icon button, or a short hint, on hover and on keyboard focus.
+---
+
+Use a tooltip to name an icon button, show its shortcut, or add a hint that people can do without.
+
+Do not use it for anything needed to go on: it never opens on a touch screen. Write that text on the page, or under the control with [Field](/design/components/field). For something to click or to read at length, use a [Popover](/design/components/popover).
+
+## Examples
+
+### A toolbar
+
+`TooltipProvider` shares the delay: after the first tooltip, the next ones open at once.
+
+<Example id="tooltip/toolbar" />
+
+### A hint
+
+The button has its own name. The tooltip says more, and screen readers get it as a description.
+
+<Example id="tooltip/hint" />
+
+## Import
+
+```tsx
+import { Tooltip, TooltipProvider } from "@openinary/design/tooltip";
+```
+
+## Anatomy
+
+```tsx
+<Tooltip content="Copy URL" shortcut={<Kbd keys={["mod", "C"]} />}>
+  <Button variant="ghost" icon={<Copy />} aria-label="Copy URL" />
+</Tooltip>
+```
+
+## Props
+
+<Props of="Tooltip" />
+
+<Props of="TooltipProvider" />
+
+## Accessibility
+
+- It opens on hover after a moment, and at once on keyboard focus. Escape closes it.
+- It is not a name. An icon button still needs its `aria-label`.
+- The text becomes the description of the element. When it only repeats the `aria-label`, it is not read twice.
+- The pointer can move onto it without closing it.
+
+## className
+
+For width only. It wraps at 260px.
+
+## Styling hooks
+
+| Attribute | On | When |
+| --- | --- | --- |
+| `data-side`, `data-align` | The popup | Where it ended up |
+| `data-instant` | The popup | It opened with no delay, so it does not animate |
+
+## Gotchas
+
+- **A disabled button shows no tooltip.** It takes neither hover nor focus. Say why next to it.
+- **The child has to be one element that takes props.** A text or a fragment does not work. Wrap a text in a `<button>` so the keyboard reaches it.
+- **Around a menu trigger, the tooltip goes outside.** `<Tooltip><MenuTrigger render={<Button />} /></Tooltip>`.
+
+## Patterns
+
+Do not repeat a label that is already there.
+
+```tsx
+// Wrong
+<Tooltip content="Upload">
+  <Button>Upload</Button>
+</Tooltip>
+
+// Right
+<Button>Upload</Button>
+```

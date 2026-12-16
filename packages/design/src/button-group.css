@@ -1,0 +1,40 @@
+/* The edges of two neighbors overlap and become the seam. */
+.oi-button-group {
+  display: inline-flex;
+  max-width: 100%;
+  isolation: isolate;
+
+  & > .oi-button.oi-root {
+    min-width: 0;
+    border-radius: 0;
+
+    &:not([data-icon-only]) {
+      flex-shrink: 1;
+    }
+    &:first-child {
+      border-start-start-radius: var(--oi-radius-sm);
+      border-end-start-radius: var(--oi-radius-sm);
+    }
+    /* An open menu adds its focus guards after its trigger. */
+    &:nth-last-child(1 of .oi-button) {
+      border-start-end-radius: var(--oi-radius-sm);
+      border-end-end-radius: var(--oi-radius-sm);
+    }
+    & + .oi-button {
+      margin-inline-start: -1px;
+    }
+    /* The ring goes over the neighbor. */
+    &:focus-visible {
+      z-index: 1;
+    }
+    /* A part that shrinks alone would open the seam. */
+    &:active {
+      scale: none;
+    }
+  }
+
+  /* On a fill, the seam is a light line. */
+  & > :is([data-variant="primary"], [data-variant="danger"]).oi-button.oi-root + .oi-button {
+    border-inline-start-color: color-mix(in oklab, var(--_bg) 70%, white);
+  }
+}

@@ -1,0 +1,104 @@
+.oi-slider.oi-root {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--oi-size-base);
+}
+
+/* The whole height takes the press, not the 4px of the track. */
+.oi-slider-control {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  height: var(--oi-size-base);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+
+  &[data-disabled] {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.oi-slider-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--oi-sunken-strong);
+
+  @media (forced-colors: active) {
+    background: GrayText;
+  }
+}
+
+.oi-slider-fill {
+  border-radius: 2px;
+  background: var(--oi-accent);
+
+  [data-invalid] & {
+    background: var(--oi-danger);
+  }
+  @media (forced-colors: active) {
+    background: Highlight;
+  }
+}
+
+.oi-slider-thumb {
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--oi-line-strong);
+  border-radius: 50%;
+  background: var(--oi-on-accent);
+  box-shadow: var(--oi-shadow-control);
+  outline: 0;
+  transition: box-shadow var(--oi-fast) ease-out;
+
+  /* A target bigger than the drawing. */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -7px;
+  }
+  &:has(:focus-visible) {
+    outline: 2px solid var(--oi-ring);
+    outline-offset: 1px;
+  }
+  @media (hover: hover) {
+    [data-dragging] &,
+    &:hover:not([data-disabled]) {
+      box-shadow: 0 0 0 4px var(--oi-hover);
+    }
+  }
+  @media (pointer: coarse) {
+    width: 22px;
+    height: 22px;
+    &::after {
+      inset: -11px;
+    }
+  }
+  @media (forced-colors: active) {
+    border-color: CanvasText;
+  }
+}
+
+.oi-slider-value {
+  flex: none;
+  color: var(--oi-ink-soft);
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+
+  /* `dir="auto"` keeps "1 to 5" in order on a right-to-left page. */
+  [dir="rtl"] & {
+    text-align: left;
+  }
+  &[data-disabled] {
+    color: var(--oi-ink-weak);
+  }
+}

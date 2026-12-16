@@ -1,0 +1,73 @@
+---
+title: Prompt
+description: A card that holds a prompt for an AI tool, ready to copy or to open in Claude, ChatGPT or Cursor.
+---
+
+Use a prompt card where a reader would otherwise write to an AI tool by hand: a setup guide, an empty state, a migration page.
+
+Do not use it for code or a terminal command ([Code block](/design/components/code-block)), or for a text people only read ([Card](/design/components/card)).
+
+## Examples
+
+### Copy
+
+The text stops at four lines. **Show all** opens the rest, and only shows when there is a rest.
+
+<Example id="prompt/basic" align="stretch" />
+
+### Open in a tool
+
+`openIn` adds a menu that opens the tool with the prompt already typed. The reader still sends it.
+
+<Example id="prompt/open-in" align="stretch" />
+
+## Import
+
+```tsx
+import { Prompt } from "@openinary/design/prompt";
+```
+
+## Anatomy
+
+```tsx
+<Prompt title="Make a social card URL" text={text} openIn={["claude", "chatgpt", "cursor"]} />
+```
+
+## Props
+
+<Props of="Prompt" />
+
+## Accessibility
+
+- The card is a region named by its title.
+- "Prompt copied" is read out. The button keeps its label and its width.
+- **Show all** says whether the text is open with `aria-expanded`.
+- The whole text is in the page even when it is cut, so a search and a screen reader find it.
+
+## className
+
+For width, margin and position: `max-w-xl`, `mt-4`.
+
+## Styling hooks
+
+| Attribute | On | When |
+| --- | --- | --- |
+| `data-clamped` | The text | It stops at `lines` |
+
+## Gotchas
+
+- **A long prompt loses its links.** The text goes in the address. Past 8,000 characters, once escaped, the tool is left out of the menu, and the menu goes with the last one. Copy always works.
+- **Copy needs https or localhost.** Elsewhere the browser refuses, and the card opens the text so it can be selected.
+- **Never put a key in a prompt.** It ends up in the history of another company. Name the variable that holds it.
+
+## Patterns
+
+Say in the title what the reader gets.
+
+```tsx
+// Wrong
+<Prompt title="AI prompt" text={text} />
+
+// Right
+<Prompt title="Serve a project's images with Openinary" text={text} />
+```

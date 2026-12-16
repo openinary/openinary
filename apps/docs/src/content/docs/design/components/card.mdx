@@ -1,0 +1,93 @@
+---
+title: Card
+description: A box for one thing, with an icon or an image, a title, a description and a footer. It can be one link as a whole.
+---
+
+Use a card for a thing that stands on its own: a bucket, a plan, a group of settings.
+
+Do not use it for rows that are compared with each other ([Table](/design/components/table)), for a list of facts without a box ([Detail list](/design/components/detail-list)), or inside another card.
+
+## Examples
+
+### One link
+
+`link` takes an `<a>` or the link of your router. Its target covers the card and its name is the title.
+
+<Example id="card/links" align="stretch" />
+
+### With an image
+
+The image is cut to 16:9, whatever its own shape.
+
+<Example id="card/image" align="stretch" />
+
+### A group of settings
+
+`children` go between the description and the footer.
+
+<Example id="card/setting" align="stretch" />
+
+## Import
+
+```tsx
+import { Card } from "@openinary/design/card";
+```
+
+## Anatomy
+
+```tsx
+<Card
+  image={<img src={cover} alt="" />}
+  icon={<Cloud />}
+  title="Marketing assets"
+  description="Amazon S3, eu-west-3"
+  actions={<Badge size="small">Public</Badge>}
+  footer="12,480 files"
+  link={<a href="/buckets/marketing" />}
+>
+  Content
+</Card>
+```
+
+## Props
+
+<Props of="Card" />
+
+Every other prop goes to the `<div>`.
+
+## Accessibility
+
+- The title is a heading. Set `level` to fit the outline of the page.
+- With `link`, the keyboard stops once on the card and the ring goes around it. A screen reader hears the title, then can read the rest.
+- The icon is hidden from screen readers. Pass `alt=""` to an image that only decorates.
+
+## className
+
+For width, margin and position. Cards in a grid share the height of the tallest, and their footers line up.
+
+## Styling hooks
+
+| Attribute | When |
+| --- | --- |
+| `data-link` | `link` is set |
+
+## Gotchas
+
+- **Other links and buttons keep their own click.** They sit above the link of the card, in `actions`, `footer` or `children`.
+- **The text of a linked card cannot be selected with the mouse.** The link is on top of it. Do not put something to copy in there.
+- **`link` needs a `title`.** It has no name without one.
+- **Columns are yours.** Use a grid: `grid gap-3 sm:grid-cols-2`.
+
+## Patterns
+
+Link the title, not the box.
+
+```tsx
+// Wrong: the name of the link is the whole text of the card, and a button inside is not valid.
+<a href="/buckets/marketing">
+  <Card title="Marketing assets" description="..." />
+</a>
+
+// Right
+<Card link={<a href="/buckets/marketing" />} title="Marketing assets" description="..." />
+```

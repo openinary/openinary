@@ -1,0 +1,93 @@
+---
+title: Alert
+description: A message that stays in the page, next to what it is about. Five tones, an optional title, actions and a close button.
+---
+
+Use an alert for something the reader has to know in this place: a bucket that cannot be reached, a limit that is close, a rule that applies to the form below.
+
+Do not use it to confirm an action that went well ([Toast](/design/components/toast)), for the error of one field ([Field](/design/components/field)), to ask before deleting ([Alert dialog](/design/components/alert-dialog)), or for a one-word status ([Badge](/design/components/badge)).
+
+## Examples
+
+### Tones
+
+`neutral` is a note and the default. `danger` is for what failed, `warning` for what will fail if nobody acts. One sentence needs no title.
+
+<Example id="alert/tones" align="stretch" />
+
+### Actions and dismissal
+
+The actions sit at the end of the row and go under the text when it is narrow. `onDismiss` shows the close button. You stop rendering the alert.
+
+<Example id="alert/actions" align="stretch" />
+
+### Work in progress
+
+Put a spinner in `icon`. The element with `role="status"` is there before the message, so screen readers announce each change.
+
+<Example id="alert/progress" align="stretch" />
+
+## Import
+
+```tsx
+import { Alert } from "@openinary/design/alert";
+```
+
+## Anatomy
+
+```tsx
+<Alert tone="warning" title="Title" actions={<Button size="small">Fix</Button>} onDismiss={close}>
+  Details
+</Alert>
+```
+
+## Props
+
+<Props of="Alert" />
+
+Every other prop goes to the `<div>`: `role`, `id`, `aria-*`.
+
+## Accessibility
+
+An alert sets no `role`, because it cannot know when it appeared. Choose by that:
+
+| When it appears | What to add |
+| --- | --- |
+| With the page | Nothing |
+| After an action, and it can wait | `role="status"` on an element that is already in the page |
+| After an action, and it failed | `role="alert"` on the alert |
+
+- The icon is hidden from screen readers. The text has to carry the meaning without the color.
+- The close button is named "Dismiss". When it goes, the focus goes with it: move the focus to what comes next.
+
+## className
+
+For width, margin and position: `max-w-xl`, `mt-4`. It fills its container.
+
+## Styling hooks
+
+| Attribute | When |
+| --- | --- |
+| `data-tone` | Always |
+
+## Gotchas
+
+- **`icon={undefined}` is the icon of the tone.** Only `null` removes it.
+- **Use small buttons in `actions`.** A base one is taller than the text and makes the box grow.
+- **A link in it takes `tone="quiet"`.** [Link](/design/components/link) is blue otherwise, on every tint.
+
+## Patterns
+
+Say what happened, then what to do.
+
+```tsx
+// Wrong: no cause, no way out.
+<Alert tone="danger">An error occurred.</Alert>
+
+// Right
+<Alert tone="danger" title="The bucket cannot be reached">
+  Amazon S3 refused the access key. Create a new one and paste it in the settings.
+</Alert>
+```
+
+One message per alert. For several problems, count them in the title and list them in the text.

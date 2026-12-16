@@ -1,0 +1,79 @@
+---
+title: Formula
+description: A place for a formula, in a sentence or on its own line. The browser draws the MathML, so there is no library to load.
+---
+
+Use it for real maths: a fraction, an index, a root.
+
+Do not use it for a size or a ratio that plain text says well. "16:9" and "w × h" are text.
+
+## Examples
+
+### In a sentence
+
+The formula follows the size of the text around it.
+
+<Example id="formula/inline" />
+
+### On its own line
+
+`block` centers it in a box, which scrolls when the formula is too wide. `label` says it in words.
+
+<Example id="formula/block" align="stretch" />
+
+## Import
+
+```tsx
+import { Formula } from "@openinary/design/formula";
+```
+
+## Anatomy
+
+```tsx
+<Formula html={mathml} />
+<Formula block html={mathml} label="The area is the width times the height" />
+```
+
+## From TeX
+
+The component takes MathML. Convert TeX where you build or render the page, with [Temml](https://temml.org) or KaTeX in its MathML mode:
+
+```ts
+import temml from "temml";
+
+const mathml = temml.renderToString("\\frac{w}{h}", { displayMode: true });
+```
+
+## Props
+
+<Props of="Formula" />
+
+## Accessibility
+
+- Screen readers that know maths read the MathML. `label` is for the others, on a block.
+- A block takes the focus, so the arrows scroll a wide formula.
+- It stays left to right on a right to left page.
+
+## className
+
+For width, margin and position. An inline formula takes its size and its color from the sentence.
+
+## Gotchas
+
+- **`html` is inserted as is.** Only pass what your converter returned.
+- **KaTeX must be in its MathML mode** (`output: "mathml"`). Its HTML output needs its own stylesheet and fonts.
+- **The face depends on the system**: STIX Two Math on a Mac, Cambria Math on Windows.
+- **A tall formula pushes the lines of a paragraph apart.** Give a stacked fraction its own line.
+
+## Patterns
+
+Name the letters in the text next to the formula.
+
+```tsx
+// Wrong: nobody knows what t is.
+<Formula block html={size} />
+
+// Right
+<Formula block html={size} label="Size equals the bitrate times the duration" />
+<p>Where b is the bitrate and t the duration in seconds.</p>
+```

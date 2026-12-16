@@ -1,0 +1,92 @@
+---
+title: Dropzone
+description: A place to drop files, or to click to choose them. It sorts what is accepted from what is not, and hands the files over.
+---
+
+Use a dropzone to take files from someone: an upload dialog, the watermark of a preset.
+
+Do not use it when one small button is enough, such as a toolbar that already accepts drops on the whole page ([Button](/design/components/button)). It does not upload, and it does not list the files: that is the screen's work.
+
+## Examples
+
+### In a field
+
+`accept` and `maxSize` apply to a drop too. Each refused file comes with a sentence you can show as the error. Drop a text file here to see it.
+
+<Example id="dropzone/basic" align="stretch" />
+
+### Compact
+
+One line, above the files that are already on their way.
+
+<Example id="dropzone/compact" align="stretch" />
+
+### States
+
+When it is disabled, `hint` says why.
+
+<Example id="dropzone/states" align="stretch" />
+
+## Import
+
+```tsx
+import { Dropzone, formatBytes } from "@openinary/design/dropzone";
+```
+
+`formatBytes` writes a size as the rest of the product does: `412 KB`, `38.2 MB`.
+
+## Anatomy
+
+```tsx
+<Field label="Files" error={error}>
+  <Dropzone multiple accept="image/*" maxSize={100 * 1024 ** 2} hint="Images, up to 100 MB each" onFiles={add} />
+</Field>
+```
+
+## Props
+
+<Props of="Dropzone" />
+
+A `RefusedFile` is `{ file, reason, message }`. The `reason` is `type`, `size`, or `count` when a second file was dropped without `multiple`.
+
+## Accessibility
+
+- It is a native file input over the whole area. `Tab` reaches it, `Enter` or `Space` opens the file dialog.
+- With the keyboard on it, pasting a file adds it.
+- How many files were added and refused is announced. Which ones, and why, is for the error of the `Field`.
+
+## className
+
+For width, margin and position.
+
+## Styling hooks
+
+| Attribute | When |
+| --- | --- |
+| `data-over` | Files are held over it |
+| `data-compact` | `compact` is set |
+
+## Gotchas
+
+- **`accept` reads the name and the type the browser gives.** It is a help for the reader. The server checks the content.
+- **Some types come empty.** Browsers do not know every format: list the extension next to the type, as in `image/*,.heic,.psd`.
+- **It keeps nothing.** There is no `value` and no `name`. Put the files in your state, and in a `FormData` when you send them.
+- **A folder is not opened.** Dropping one gives a single empty file.
+
+## Patterns
+
+Show what was refused, and keep the rest.
+
+```tsx
+// Wrong: one bad file, and nobody knows why nothing happened.
+<Dropzone multiple onFiles={(files, refused) => !refused.length && upload(files)} />
+
+// Right
+<Dropzone
+  multiple
+  onFiles={(files, refused) => {
+    upload(files);
+    setError(refused.map((file) => file.message).join(" "));
+  }}
+/>
+```

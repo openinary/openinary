@@ -1,0 +1,123 @@
+.oi-tabs.oi-root {
+  min-width: 0;
+}
+
+/* Holds the line, so it stays whole while the tabs fade and scroll on it. */
+.oi-tabs-bar {
+  position: relative;
+  box-shadow: inset 0 -1px var(--oi-line);
+
+  @media (forced-colors: active) {
+    border-bottom: 1px solid;
+  }
+}
+
+.oi-tabs-list {
+  position: relative;
+  display: flex;
+  gap: 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.oi-tabs-list > .oi-tabs-tab.oi-tabs-tab {
+  flex: none;
+  height: 30px;
+  padding: 0;
+  border-radius: var(--oi-radius-xs);
+
+  &:not([data-active], :hover) {
+    color: var(--oi-ink-soft);
+  }
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+  @media (pointer: coarse) {
+    height: 44px;
+  }
+}
+
+.oi-tabs-tab > svg {
+  color: var(--oi-ink-weak);
+
+  [data-active] > & {
+    color: inherit;
+  }
+}
+
+.oi-tabs-count {
+  color: var(--oi-ink-weak);
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Physical on purpose: Base UI measures from the left, right to left too. */
+.oi-tabs-indicator {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--active-tab-width);
+  height: 2px;
+  background: var(--oi-ink);
+  translate: var(--active-tab-left) 0;
+  transition:
+    translate 220ms var(--oi-ease-drawer),
+    width 220ms var(--oi-ease-drawer);
+
+  @media (forced-colors: active) {
+    background: Highlight;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.oi-tabs-panel {
+  padding-top: 16px;
+  border-radius: var(--oi-radius-xs);
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+/* More tabs this way: the end fades while there is something behind it. Where
+   the browser has no scroll timeline, the cut label says it. */
+@property --oi-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --oi-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@supports (animation-timeline: scroll()) {
+  .oi-tabs-list {
+    mask: linear-gradient(to right, transparent, #000 var(--oi-fade-start) calc(100% - var(--oi-fade-end)), transparent);
+    animation: oi-tabs-fade linear both;
+    animation-timeline: scroll(self inline);
+
+    &:dir(rtl) {
+      mask-image: linear-gradient(to left, transparent, #000 var(--oi-fade-start) calc(100% - var(--oi-fade-end)), transparent);
+    }
+  }
+}
+
+@keyframes oi-tabs-fade {
+  0% {
+    --oi-fade-start: 0px;
+    --oi-fade-end: 28px;
+  }
+  10%,
+  90% {
+    --oi-fade-start: 28px;
+    --oi-fade-end: 28px;
+  }
+  100% {
+    --oi-fade-start: 28px;
+    --oi-fade-end: 0px;
+  }
+}

@@ -1,0 +1,70 @@
+---
+title: Button group
+description: Buttons joined into one control, with one line between them.
+---
+
+Use a button group when buttons act on the same thing: an action and the menu of its variants, previous and next, the actions on a selection.
+
+Do not use it to choose one value ([Segmented control](/design/components/segmented-control)), or for buttons that only happen to be side by side. Those get a gap of 8px.
+
+## Examples
+
+### Split button
+
+The main action, and a [Menu](/design/components/menu) with the others.
+
+<Example id="button-group/split" />
+
+### Neighbors
+
+Icon buttons, or labels and icons together.
+
+<Example id="button-group/previous-next" />
+
+## Import
+
+```tsx
+import { ButtonGroup } from "@openinary/design/button-group";
+```
+
+## Anatomy
+
+```tsx
+<ButtonGroup aria-label="Browse files">
+  <Button />
+  <Button />
+</ButtonGroup>
+```
+
+## Props
+
+<Props of="ButtonGroup" />
+
+Every other prop goes to the `<div>`.
+
+## Accessibility
+
+- It is a `group` with the name you give. Screen readers say the name on the way in.
+- Each button is its own `Tab` stop and keeps its own name. Icon-only buttons need an `aria-label`.
+
+## className
+
+For margin and position. The width is the one of the buttons.
+
+## Gotchas
+
+- **The buttons are direct children.** A wrapper around one of them breaks the corners. A `MenuTrigger` with `render` adds no wrapper.
+- **One variant and one size per group.** Two fills next to each other have no common edge.
+- **`ghost` buttons have no edge to join.** Put them side by side without a group.
+
+## Patterns
+
+Put the menu of a split button last, and name what it holds.
+
+```tsx
+// Wrong
+<MenuTrigger render={<Button variant="primary" icon={<ChevronDown />} aria-label="Open menu" />} />
+
+// Right
+<MenuTrigger render={<Button variant="primary" icon={<ChevronDown />} aria-label="Other ways to upload" />} />
+```

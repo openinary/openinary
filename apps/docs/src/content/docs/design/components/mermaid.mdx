@@ -1,0 +1,94 @@
+---
+title: Mermaid
+description: Shows a Mermaid diagram that was drawn beforehand, in the colors of the theme, with zoom and full screen.
+---
+
+Use it for a diagram you keep as Mermaid text: a path through the system, an exchange between two services.
+
+Do not use it for numbers ([Chart](/design/components/chart)), or for a picture that is not Mermaid ([Image](/design/components/image) zooms too).
+
+## Examples
+
+### A flowchart
+
+Zoom with the buttons, then drag or scroll. The last button opens the diagram in the whole window.
+
+<Example id="mermaid/flowchart" align="stretch" />
+
+### A sequence
+
+Without a `title`, `label` still says what the diagram shows.
+
+<Example id="mermaid/sequence" align="stretch" />
+
+## Import
+
+```tsx
+import { Mermaid } from "@openinary/design/mermaid";
+```
+
+## Anatomy
+
+```tsx
+<Mermaid title="How an image is delivered" label="The browser asks the CDN, which..." svg={svg} />
+```
+
+## Draw it on the server
+
+Mermaid needs a browser to measure text, and weighs more than most pages. Draw the SVG when you build, and keep it next to the source. The command line of Mermaid brings its own browser:
+
+```bash
+npx -p @mermaid-js/mermaid-cli mmdc -i delivery.mmd -o delivery.svg --svgId delivery -c mermaid.json
+```
+
+Measure with the font of the page, or the labels will not fit their boxes. Inter must be installed where the command runs:
+
+```json
+{
+  "theme": "base",
+  "fontFamily": "Inter, sans-serif",
+  "themeVariables": { "fontSize": "14px" }
+}
+```
+
+To draw what a user writes, call `mermaid.render(id, text)` in the browser with `securityLevel: "strict"`, and pass the `svg` it returns.
+
+## Props
+
+<Props of="Mermaid" />
+
+## Accessibility
+
+| Key, on the diagram | Action |
+| --- | --- |
+| Arrows | Scroll |
+| <kbd>+</kbd> <kbd>-</kbd> | Zoom in, zoom out |
+| <kbd>0</kbd> | Fit again |
+| <kbd>Esc</kbd> | Leaves full screen |
+
+A screen reader finds the words of the boxes, not the arrows between them. `label` has to tell the story: "If the image is in the cache, the CDN answers. If not...".
+
+## className
+
+For width, margin and position.
+
+## Gotchas
+
+- **`svg` is inserted as is.** Only pass what Mermaid returned.
+- **Give each diagram of a page its own id** (`--svgId`). Mermaid scopes its styles and its arrow heads by it.
+- **Colors come from the tokens for flowcharts and sequences**, in both themes. `classDef` and theme colors are ignored there. Other diagrams keep the colors Mermaid gave them.
+- **A wide diagram shrinks to half its size at most**, then it scrolls.
+- **The wheel scrolls.** It does not zoom, so the page never gets stuck on a diagram.
+
+## Patterns
+
+Keep it under about ten boxes. Past that, two diagrams read better than one that needs the zoom.
+
+```tsx
+// Wrong
+<Mermaid label="Diagram" svg={everything} />
+
+// Right
+<Mermaid label="The upload goes to the server, then to the bucket." svg={upload} />
+<Mermaid label="The CDN asks the server on a miss." svg={delivery} />
+```

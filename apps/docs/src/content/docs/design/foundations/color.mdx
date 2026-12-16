@@ -1,0 +1,54 @@
+---
+title: Color
+description: Warm grays, one blue, three statuses. Each token has a light and a dark value, and a job.
+---
+
+Pick a token by its job, never by how it looks in one theme. With Tailwind, `--oi-ink-weak` is `text-oi-ink-weak`, `bg-oi-ink-weak` or `border-oi-ink-weak`.
+
+## Surfaces
+
+From the furthest back to the closest. A screen sits on `page`, its content on `card`, and a table's body on a `card` inside a `sunken` tray.
+
+<Tokens match="canvas|page|card|control|popover|sunken|sunken-soft|sunken-strong|inverse|scrim" />
+
+## Text and icons
+
+<Tokens match="ink|ink-soft|ink-weak|ink-faint|on-.*" />
+
+`ink-faint` is the one to be careful with: it is for a separator or an ornament, never for a word someone needs. The one exception is the shortcut at the end of a menu row, which repeats what the row does.
+
+## Lines
+
+<Tokens match="line.*" />
+
+The edge of an empty checkbox or a switch that is off is light, `line-strong`. When the system asks for more contrast, it takes the value of `line-control`, and so do the edges of buttons and fields.
+
+## Accent
+
+One blue. It says "this is the action" or "this is selected", and nothing else.
+
+<Tokens match="accent.*" />
+
+`accent` is a fill, with `on-accent` on it. For blue text, use `accent-text`, or `accent-ink` on a tint: in dark they are lighter, because the fill would not read as text.
+
+## Status
+
+<Tokens match="(success|warning|danger).*" />
+
+Each has the same four parts: the solid one for dots, icons and meters, `ink` for text, `tint` for a background and `line` for its border. `wash` is a lighter tint, for a box as wide as the page. `danger-text` is for red text on a card, with no tint behind it. Never rely on the color alone: a status always has a word or an icon too.
+
+## Data
+
+The series of a chart, in this order.
+
+<Tokens match="data-.*" />
+
+## Types of files
+
+The square of a [Badge](/design/components/badge). The same in both themes, always with the word beside it.
+
+<Tokens match="kind-.*" />
+
+## Contrast
+
+`packages/design/test/tokens.test.mjs` computes the WCAG ratio of every pair the components use, in both themes: 4.5 for text, 3 for an icon, a series and the focus ring. The edges of controls are lighter than that, unless the system asks for more contrast. A value that breaks one fails the tests.

@@ -1,0 +1,63 @@
+/* Named bullets: .oi-list is the padding of a menu. The type is the one of the
+   text around; only the markers and the rhythm are ours. */
+.oi-bullets {
+  margin: 0;
+  padding: 0;
+  padding-inline-start: 22px;
+  list-style: disc outside;
+
+  &:is(ol) {
+    padding-inline-start: 26px;
+    list-style-type: decimal;
+  }
+  & & {
+    margin-top: 6px;
+  }
+  & &:is(ul) {
+    list-style-type: circle;
+  }
+  & &:is(ol) {
+    list-style-type: lower-alpha;
+  }
+}
+
+.oi-bullets-item {
+  position: relative;
+  padding-inline-start: 2px;
+  overflow-wrap: anywhere;
+
+  &::marker {
+    color: var(--oi-ink-weak);
+    font-variant-numeric: tabular-nums;
+  }
+  & + & {
+    margin-top: 6px;
+  }
+  &[data-checked] {
+    list-style: none;
+  }
+}
+
+/* In the place of the bullet, centered on the first line whatever its height. */
+.oi-bullets-mark {
+  --oi-icon: 10px;
+  position: absolute;
+  top: calc((1lh - 16px) / 2);
+  inset-inline-start: -21px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--oi-line-control);
+  border-radius: 50%;
+
+  [data-checked="true"] > & {
+    border: 0;
+    background: var(--oi-success);
+    color: var(--oi-card);
+  }
+  @media (forced-colors: active) {
+    border: 1px solid;
+  }
+}

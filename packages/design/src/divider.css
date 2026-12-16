@@ -1,0 +1,48 @@
+/* Only the line: spacing is the gap of the layout around it. */
+.oi-divider {
+  flex: none;
+  width: 100%;
+  height: 1px;
+  margin: 0;
+  border: 0;
+  background: var(--oi-line);
+
+  &[data-orientation="vertical"] {
+    align-self: stretch;
+    width: 1px;
+    height: auto;
+    min-height: 16px;
+  }
+
+  &[data-label].oi-root {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: auto;
+    background: none;
+    color: var(--oi-ink-weak);
+    font-size: 13px;
+    line-height: 18px;
+    text-align: center;
+
+    &::before,
+    &::after {
+      content: "";
+      flex: 1 0 16px;
+      height: 1px;
+      background: var(--oi-line);
+    }
+    & > span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  @media (forced-colors: active) {
+    &:not([data-label]),
+    &::before,
+    &::after {
+      background: CanvasText;
+    }
+  }
+}

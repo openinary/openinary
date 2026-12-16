@@ -1,0 +1,21 @@
+.oi-textarea.oi-box.oi-root {
+  height: auto;
+  padding: 0;
+
+  & > .oi-box-input {
+    --_pad: 6px;
+    display: block;
+    height: auto;
+    min-height: calc(var(--_rows) * 1lh + var(--_pad) * 2);
+    max-height: calc(var(--_max-rows) * 1lh + var(--_pad) * 2);
+    padding: var(--_pad) 8px;
+    overflow-y: auto;
+    resize: none;
+    /* Grows with the text. A browser without it keeps `rows` and scrolls. */
+    field-sizing: content;
+
+    @media (pointer: coarse) {
+      line-height: 22px;
+    }
+  }
+}

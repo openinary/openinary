@@ -1,0 +1,83 @@
+---
+title: Textarea
+description: Several lines of text in a box that grows with what is typed, up to a limit, then scrolls.
+---
+
+Use a textarea for text that can take more than one line: a description, an alternative text, a list of domains, a JSON policy.
+
+Do not use it for one line ([Input](/design/components/input)), or to show code nobody edits ([Code block](/design/components/code-block)).
+
+## Examples
+
+### In a field
+
+Three lines when empty. It grows as you type.
+
+<Example id="textarea/basic" align="stretch" />
+
+### Mono, with its own limits
+
+`mono` is for JSON, headers and keys. `rows` is the height it starts at and `maxRows` the one where it starts to scroll.
+
+<Example id="textarea/mono" align="stretch" />
+
+### States
+
+The error and the disabled state come from the field.
+
+<Example id="textarea/states" align="stretch" />
+
+## Import
+
+```tsx
+import { Textarea } from "@openinary/design/textarea";
+```
+
+## Anatomy
+
+```tsx
+<Field label="Alternative text" optional>
+  <Textarea rows={2} maxRows={6} />
+</Field>
+```
+
+## Props
+
+<Props of="Textarea" />
+
+Every other prop goes to the `<textarea>`: `name`, `placeholder`, `maxLength`, `readOnly`, `spellCheck`, `ref`.
+
+## Accessibility
+
+- It is a native `<textarea>`. The field gives it its name, its description and its error.
+- `Tab` leaves it, also with `mono`. It never traps the keyboard.
+- On a touch screen the text is 16px, so iOS does not zoom in.
+
+## className
+
+For width, margin and position. The height belongs to `rows` and `maxRows`.
+
+## Styling hooks
+
+| Attribute | When |
+| --- | --- |
+| `data-mono` | `mono` is set, on the box |
+| `data-invalid`, `data-disabled` | From the field, on the `<textarea>` |
+
+## Gotchas
+
+- **Growing is CSS.** It uses `field-sizing: content`. A browser that does not have it keeps the height of `rows` and scrolls.
+- **There is no resize handle.** The box grows by itself. Raise `maxRows` for a long text.
+- **`maxLength` stops the typing without a word.** Let people go over and say by how much in the error of the field.
+
+## Patterns
+
+Start at the size of the answer you expect.
+
+```tsx
+// Wrong: ten empty lines ask for an essay.
+<Textarea rows={10} placeholder="Why are you deleting this bucket?" />
+
+// Right
+<Textarea rows={2} />
+```

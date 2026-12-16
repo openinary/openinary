@@ -1,0 +1,87 @@
+---
+title: Skeleton
+description: The shape of what is loading, measured on the real content by Skullet, so nothing moves when it arrives.
+---
+
+Every skeleton of Openinary is drawn by [Skullet](https://www.npmjs.com/package/skullet). These two components wrap it, with our colors. Use them and nothing else: no gray block by hand, no second library.
+
+Use a skeleton when you know what is coming: a list, a card, a figure.
+
+Do not use it when the shape is unknown or the wait follows a click ([Spinner](/design/components/spinner), or the `loading` of a [Button](/design/components/button)).
+
+## Examples
+
+### Around the content
+
+Draw the real thing with sample data. Skullet lays it out unseen, and puts a bar over each line of text and a block over each image and control. Press the button: the card keeps its size.
+
+<Example id="skeleton/loading" align="stretch" />
+
+### One value
+
+`SkeletonBox` is a single bar, for a figure that comes later than what is around it. It is as tall as a line.
+
+<Example id="skeleton/box" align="stretch" />
+
+## Import
+
+```tsx
+import { Skeleton, SkeletonBox } from "@openinary/design/skeleton";
+```
+
+## Anatomy
+
+```tsx
+<Skeleton loading={!members} id="members" label="Loading members">
+  <MemberList members={members ?? SAMPLE} />
+</Skeleton>
+
+<SkeletonBox width={78} />
+```
+
+## Props
+
+<Props of="Skeleton" />
+
+<Props of="SkeletonBox" />
+
+## Accessibility
+
+- With `label`, screen readers hear it while the content loads. The skeleton itself is hidden and cannot take the focus, and the region is `aria-busy`.
+- `SkeletonBox` is hidden and says nothing: when the value matters, the region around it says that it loads.
+- With reduced motion, the light stops and the shape stays.
+
+## className
+
+For width, margin and position. The size of a skeleton is the size of its content.
+
+## Styling hooks
+
+| Attribute | On | What it does |
+| --- | --- | --- |
+| `skullet-block` | An element in the content | It is drawn as one block: a chart, a tile |
+| `skullet-ignore` | An element in the content | Nothing is drawn for it: an action that shows on hover |
+
+You set these two. The rest of the markup is Skullet's own.
+
+## Gotchas
+
+- **The content is rendered while it loads.** It has to accept the sample: `members ?? SAMPLE`, never `members!`.
+- **`id` is kept in the browser of the visitor.** It holds the shape, never the text. Give each place its own, and leave it out when the shape is always the same.
+- **A wait under 150ms shows no skeleton.** Do not add a delay of your own.
+- **It adds a block around the content.** In a flex or grid container, put the layout classes of the child on it.
+- **[Table](/design/components/table), [Chart](/design/components/chart) and [Thumbnail](/design/components/thumbnail) have their own.** Use their `TableSkeleton` and `loading`.
+
+## Patterns
+
+Wrap the real markup. Do not draw a copy of it, which nobody updates.
+
+```tsx
+// Wrong: a second layout, and everything moves when the first one comes.
+{stats ? <Stats stats={stats} /> : <div className="h-24 bg-oi-sunken" />}
+
+// Right
+<Skeleton loading={!stats} id="home-stats" label="Loading stats">
+  <Stats stats={stats ?? SAMPLE_STATS} />
+</Skeleton>
+```

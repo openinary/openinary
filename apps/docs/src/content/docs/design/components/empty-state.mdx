@@ -1,0 +1,82 @@
+---
+title: Empty state
+description: What a list shows when it has nothing, why, and how to fill it.
+---
+
+Use an empty state in place of a list, a table or a chart that has no data: a new bucket, a search without results.
+
+Do not use it while the data loads ([Skeleton](/design/components/skeleton)), or when the request failed ([Alert](/design/components/alert), with a way to try again).
+
+## Examples
+
+### First use
+
+Nothing exists yet. Say what goes here, and give the button that creates it.
+
+<Example id="empty-state/basic" align="stretch" />
+
+### No result, small
+
+Things exist, and a filter hides them. `small` fits a table body, a side panel or a menu.
+
+<Example id="empty-state/small" align="stretch" />
+
+## Import
+
+```tsx
+import { EmptyState } from "@openinary/design/empty-state";
+```
+
+## Anatomy
+
+```tsx
+<EmptyState
+  icon={<KeyRound />}
+  title="No API keys"
+  description="An app needs a key to upload files."
+  actions={<Button variant="primary">Create a key</Button>}
+/>
+```
+
+## Props
+
+<Props of="EmptyState" />
+
+Every other prop goes to the `<div>`.
+
+## Accessibility
+
+- The title is a heading. Set `level` to fit the outline of the page.
+- The icon is hidden from screen readers.
+- After a search, put it in an element with `role="status"`, so people who do not see the list hear that it is empty.
+
+## className
+
+For width, height, margin and position. `h-full` centers it in a box that has a height.
+
+## Styling hooks
+
+| Attribute | When |
+| --- | --- |
+| `data-size` | Always |
+
+## Gotchas
+
+- **It has no box.** It sits in the [Card](/design/components/card) or the table that is empty, which keeps its header.
+- **Someone without the right to create sees the same state.** Leave `actions` out for them, and say who can.
+
+## Patterns
+
+State a fact and the next step. Two causes need two texts.
+
+```tsx
+// Wrong: the same words for a new bucket and for a search.
+<EmptyState title="Oops, nothing here!" />
+
+// Right
+{query ? (
+  <EmptyState size="small" title={`No file matches “${query}”`} actions={<Button size="small">Clear the search</Button>} />
+) : (
+  <EmptyState title="No files in this bucket" actions={<Button variant="primary">Upload files</Button>} />
+)}
+```

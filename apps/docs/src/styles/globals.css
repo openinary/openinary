@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* The design system's classes (bg-oi-card...), for its examples. */
+@import "@openinary/design/tailwind.css";
 @import "./sidebar-icons.css";
 
 @custom-variant dark (&:where([data-mode="dark"], [data-mode="dark"] *));
@@ -1074,6 +1076,10 @@ body:not(:has([data-mobile-sidebar])) [data-menu-btn] {
 	}
 	[data-nb-sidebar] li > a:is(:hover, [aria-current="page"])::before {
 		background-color: var(--ink-12);
+	}
+	/* The design system's components: too many for a glyph each. */
+	[data-nb-sidebar] li > a[href^="/docs/design/components/"]::before {
+		content: none;
 	}
 	/* Group heads: a label, not a control. */
 	[data-nb-sidebar] .top-level > li > details > summary {

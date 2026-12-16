@@ -27,6 +27,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY patches ./patches
 COPY apps/cloud/server/package.json ./apps/cloud/server/
 COPY packages/core/package.json ./packages/core/
+COPY packages/design/package.json ./packages/design/
 COPY packages/plans/package.json ./packages/plans/
 COPY packages/site/package.json ./packages/site/
 # Never imported here, but --frozen-lockfile compares the lockfile against

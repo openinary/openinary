@@ -1,0 +1,70 @@
+---
+title: Color palette
+description: Tiles of color with a name and a value. A click copies the value.
+---
+
+Use it to show the colors of a brand, a theme or a file.
+
+Do not use it to choose one ([Color picker](/design/components/color-picker)) or to name the series of a chart ([Chart](/design/components/chart) has its legend).
+
+## Examples
+
+### Colors of a brand
+
+`value` is shown, copied, and used as the color. White keeps an edge, and a color with alpha shows the squares behind it.
+
+<Example id="color-palette/brand" align="stretch" />
+
+### Tokens
+
+When `value` is a name, pass the color in `color`. A variable follows the theme.
+
+<Example id="color-palette/tokens" align="stretch" />
+
+## Import
+
+```tsx
+import { ColorPalette, ColorTile } from "@openinary/design/color-palette";
+```
+
+## Anatomy
+
+```tsx
+<ColorPalette aria-label="Brand colors">
+  <ColorTile name="Ocean" value="#2257c7" />
+</ColorPalette>
+```
+
+## Props
+
+<Props of="ColorPalette" />
+
+<Props of="ColorTile" />
+
+## Accessibility
+
+- The tiles are a list of buttons, each named "Copy", its name and its value.
+- After a click, a screen reader hears "Copied".
+- The color is never behind text, so the name stays readable on any of them.
+- In forced colors mode the squares keep their color.
+
+## className
+
+`ColorPalette` takes width, margin and position. The number of columns follows the width: a tile is 140px wide at least.
+
+## Gotchas
+
+- **`color` takes any CSS color**, `oklch()` and variables included. What the browser does not understand leaves the checkered squares.
+- **A wide color looks duller on a screen that cannot show it.** The value that is copied is always yours.
+
+## Patterns
+
+Name a color for its use.
+
+```tsx
+// Wrong
+<ColorTile name="Blue 3" value="#2257c7" />
+
+// Right
+<ColorTile name="Accent" value="#2257c7" />
+```

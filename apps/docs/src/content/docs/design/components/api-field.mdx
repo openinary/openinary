@@ -1,0 +1,85 @@
+---
+title: API field
+description: One parameter of a request or one field of a response, with its type, its rules and the fields inside it.
+---
+
+Use it in a reference page, for what an endpoint takes and what it answers.
+
+Do not use it for two columns of names and values ([Detail list](/design/components/detail-list)), for a table of limits or formats ([Docs table](/design/components/docs-table)), or to fold a passage of text ([Collapsible](/design/components/collapsible)).
+
+## Examples
+
+### Parameters of a request
+
+The name, the type, then the rules: required, deprecated, the default. `end` takes a badge for what the API does not say itself.
+
+<Example id="api-field/request" align="stretch" />
+
+### An object and its fields
+
+Pass the inner fields in `fields`. Closed, the row lists their names. Each level opens on its own.
+
+<Example id="api-field/nested" align="stretch" />
+
+## Import
+
+```tsx
+import { ApiField, ApiFieldList } from "@openinary/design/api-field";
+```
+
+## Anatomy
+
+```tsx
+<ApiFieldList>
+  <ApiField name="folder" type="string" default="/">
+    Where to store the file.
+  </ApiField>
+  <ApiField name="file" type="object" fields={<ApiField name="path" type="string" />} />
+</ApiFieldList>
+```
+
+## Props
+
+<Props of="ApiFieldList" />
+
+<Props of="ApiField" />
+
+## Accessibility
+
+- The fields are a list, and the fields of an object are a list inside it: a screen reader says how many there are and where each level ends.
+- The inner fields are in a native `<details>`. <kbd>Enter</kbd> and <kbd>Space</kbd> on the row open it. It works before React does.
+- Required and deprecated are words, not only a color.
+
+## className
+
+`ApiFieldList` takes width, margin and position. `ApiField` takes none.
+
+## Styling hooks
+
+| Attribute | When |
+| --- | --- |
+| `data-deprecated` on the name | `deprecated` is set |
+| `open` on `.oi-api-field-more` | The inner fields are shown |
+
+## Gotchas
+
+- **A field always goes in a list**, even alone. It renders an `<li>`.
+- **The count and the names come from the `ApiField`s in `fields`.** A component of yours that returns several counts as one: call a function that returns them.
+- **Find in page opens the right field.** The inner fields are in the page while closed, and a link to the `id` of one opens its parents.
+- **It is not a form.** Nothing here can be typed in.
+
+## Patterns
+
+Let the marks carry the rules. The description says what the field does.
+
+```tsx
+// Wrong: the reader has to find the rule in the sentence.
+<ApiField name="files" type="file[]">
+  Required. The files to send.
+</ApiField>
+
+// Right
+<ApiField name="files" type="file[]" required>
+  The files to send.
+</ApiField>
+```

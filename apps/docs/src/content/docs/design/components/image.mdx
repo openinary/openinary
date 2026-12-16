@@ -1,0 +1,77 @@
+---
+title: Image
+description: A picture in a text, with an optional frame, a caption, a dark version, and a click to see it as large as the window.
+---
+
+Use it for a screenshot, a diagram, or the result of a transformation.
+
+Do not use it for a person or a workspace ([Avatar](/design/components/avatar)), for a file in a list ([Thumbnail](/design/components/thumbnail)), or for a live example ([Frame](/design/components/frame)).
+
+## Examples
+
+### With a caption
+
+The corners are rounded and a hairline closes the edge, so a white picture still ends somewhere.
+
+<Example id="image/caption" align="stretch" />
+
+### Framed, with zoom
+
+A click shows the picture as large as the window. <kbd>Esc</kbd>, the close button or another click go back. `srcDark` is the version for the dark theme.
+
+<Example id="image/zoom" align="stretch" />
+
+## Import
+
+```tsx
+import { Image } from "@openinary/design/image";
+```
+
+## Anatomy
+
+```tsx
+<Image src="/screens/buckets.webp" width={1280} height={800} alt="The list of buckets" frame zoom caption="Settings, Buckets." />
+```
+
+## Props
+
+<Props of="Image" />
+
+Every other prop goes to the `<img>`: `srcSet`, `sizes`, `loading`, `decoding`.
+
+## Accessibility
+
+- `alt` is required. Say what the picture shows, or pass an empty string when it only decorates.
+- With `zoom` the picture is a button, named "Enlarge" and its `alt`. The viewer is a dialog: the focus goes in, and comes back to the picture.
+- Under reduced motion the viewer fades and does not grow.
+
+## className
+
+For width, margin and position of the whole figure. The picture fills it and keeps its ratio.
+
+## Styling hooks
+
+| Attribute | When |
+| --- | --- |
+| `data-frame` on the figure | `frame` is set |
+| `data-only` on an `<img>` | `light` or `dark`, when there is a `srcDark` |
+
+## Gotchas
+
+- **`next/image` has the same name.** Import one of them as another.
+- **Pass `width` and `height`.** They hold the place before the file loads.
+- **A small file does not grow.** The viewer shows a picture at its real size at most. Pass the URL of a larger file in `zoom`: it loads on the click.
+- **With `srcDark`, both files are `lazy`**, so the hidden one does not load. Do not use it for the first picture of a page if you measure its load time.
+- **Both versions need the same ratio**, or the page moves when the theme changes.
+
+## Patterns
+
+Let the server resize. Show a small file, zoom on a large one.
+
+```tsx
+// Wrong: 4000 pixels for a column of 640.
+<Image src="/t/hero-banner.jpg" alt="..." zoom />
+
+// Right
+<Image src="/t/w_1280,f_auto/hero-banner.jpg" zoom="/t/w_2560,f_auto/hero-banner.jpg" alt="..." />
+```

@@ -1,0 +1,109 @@
+---
+title: Combobox
+description: A select you can type in. One value or several as chips, options searched on your server, and new ones created on the spot.
+---
+
+Use a combobox when the list is too long to scan: buckets, tags, countries, files.
+
+Do not use it for a short list ([Select](/design/components/select)), for free text ([Input](/design/components/input)), or to run commands ([Command](/design/components/command)).
+
+## Examples
+
+### One value
+
+Type to filter, `Enter` to pick. The cross empties it, and goes away when the field is `required`.
+
+<Example id="combobox/basic" align="stretch" />
+
+### Several values
+
+With `multiple`, the picked values are chips and the box grows with them. Groups work as they do in a select.
+
+<Example id="combobox/multiple" align="stretch" />
+
+### Create an option
+
+With `onCreate`, text that matches no label gets a "Create" row. The component does not keep the new option: add it to `items` and to `value`.
+
+<Example id="combobox/create" align="stretch" />
+
+### Search on the server
+
+Turn the local filter off with `filter={null}` and change `items` when the answer comes. `empty` says what is going on in the meantime. Type "hero".
+
+<Example id="combobox/server" align="stretch" />
+
+### States
+
+The error and the disabled state come from the field.
+
+<Example id="combobox/states" align="stretch" />
+
+## Import
+
+```tsx
+import { Combobox, type Option, type OptionGroup } from "@openinary/design/combobox";
+```
+
+## Anatomy
+
+```tsx
+const buckets = [
+  { value: "marketing", label: "Marketing assets" },
+  { value: "products", label: "Product photos" },
+];
+
+<Field label="Bucket">
+  <Combobox items={buckets} placeholder="Search buckets" />
+</Field>;
+```
+
+## Props
+
+<Props of="Combobox" />
+
+An option has the same keys as in a [Select](/design/components/select#option): `value`, `label`, `icon`, `description`, `end` and `disabled`. The search looks at the label.
+
+## Accessibility
+
+- It is a text input with the `combobox` role. The focus stays in it while the arrow keys move in the list.
+- The first match is highlighted as you type, so `Enter` picks it.
+- `Escape` closes the list and puts the value back. A second `Escape` empties it.
+- With `multiple`, the left arrow goes from the empty input to the chips. `Delete` or `Backspace` removes the one that has the focus.
+- The field gives it its name, its description and its error. Elsewhere it needs an `aria-label`.
+- On a phone the list stays attached to the box, above or below it. A bottom sheet would sit under the keyboard.
+
+## className
+
+For width, margin and position, on the box. It fills its parent by default.
+
+## Styling hooks
+
+On the `.oi-combobox` element.
+
+| Attribute | When |
+| --- | --- |
+| `data-size` | Always |
+| `data-multiple` | `multiple` is set |
+| `data-disabled`, `data-readonly` | It cannot change |
+| `data-invalid` | The field around it has an error |
+
+## Gotchas
+
+- **Keep `items` stable.** Declare it outside the component, or in a state or a memo. A new array on every render builds the list again.
+- **One value can be `null`.** The cross gives `null` to `onValueChange`.
+- **Text that was not picked is dropped** when the focus leaves. To keep it, use `onCreate`.
+- **Every option is in the DOM while the list is open.** Past a few hundred, set `limit` or search on your server.
+- **Ignore late answers.** When you search on your server, an old request can end after a new one. The example above counts them.
+
+## Patterns
+
+Say what was searched when nothing is found.
+
+```tsx
+// Wrong
+<Combobox items={buckets} empty="No data" />
+
+// Right
+<Combobox items={buckets} empty="No bucket with this name" />
+```

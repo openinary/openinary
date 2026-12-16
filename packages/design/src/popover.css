@@ -1,0 +1,63 @@
+.oi-popover.oi-root {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 280px;
+  padding: 12px;
+}
+
+.oi-popover-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+
+  &[data-empty] {
+    display: none;
+  }
+}
+
+.oi-popover-titles {
+  flex: 1;
+  min-width: 0;
+}
+
+.oi-popover-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.oi-popover-description {
+  margin: 2px 0 0;
+  color: var(--oi-ink-weak);
+  font-size: 13px;
+  line-height: 18px;
+  text-wrap: pretty;
+}
+
+.oi-popover-close.oi-button.oi-root {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .oi-positioner[data-sheet] > .oi-popover.oi-root {
+    min-width: 100%; /* also with a width in className */
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+    gap: 16px;
+  }
+  .oi-popover-head[data-empty] {
+    display: flex;
+    margin-block: -8px;
+  }
+  .oi-popover-title {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 24px;
+  }
+  .oi-popover-close.oi-button.oi-root {
+    display: inline-flex;
+    margin-inline-end: -6px;
+  }
+}

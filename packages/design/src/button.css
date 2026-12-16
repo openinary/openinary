@@ -1,0 +1,158 @@
+.oi-button.oi-root {
+  --oi-icon: 14px;
+  --_bg: var(--oi-control);
+  --_bg-hover: var(--oi-hover-control);
+  --_edge: var(--oi-line-raised);
+  --_fg: var(--oi-ink);
+  --_icon: var(--oi-ink-soft);
+
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+  height: var(--oi-size-base);
+  padding: 0 8px;
+  border: 1px solid var(--_edge);
+  border-radius: var(--oi-radius-sm);
+  background: var(--_bg);
+  box-shadow: var(--oi-shadow-control);
+  color: var(--_fg);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--oi-base) ease-out,
+    border-color var(--oi-base) ease-out,
+    scale var(--oi-base) var(--oi-ease-out);
+
+  &[data-size="small"] {
+    --oi-icon: 13px;
+    gap: 5px;
+    height: var(--oi-size-small);
+    padding: 0 7px;
+  }
+
+  &[data-icon-only] {
+    width: var(--oi-size-base);
+    padding: 0;
+  }
+  &[data-icon-only][data-size="small"] {
+    width: var(--oi-size-small);
+  }
+
+  & > svg {
+    color: var(--_icon);
+  }
+
+  &[data-variant="primary"] {
+    --_bg: var(--oi-accent);
+    --_bg-hover: color-mix(in oklab, var(--oi-accent) 90%, black);
+    --_edge: var(--oi-accent-edge);
+    --_fg: var(--oi-on-accent);
+    --_icon: var(--oi-on-accent);
+    box-shadow: var(--oi-shadow-accent);
+  }
+  &[data-variant="danger"] {
+    --_bg: var(--oi-danger);
+    --_bg-hover: color-mix(in oklab, var(--oi-danger) 90%, black);
+    --_edge: color-mix(in oklab, var(--oi-danger) 84%, black);
+    --_fg: var(--oi-on-danger);
+    --_icon: var(--oi-on-danger);
+  }
+  &[data-variant^="danger-"] {
+    --_fg: var(--oi-danger-text);
+    --_icon: var(--oi-danger-text);
+  }
+  &[data-variant="soft"] {
+    --_bg: var(--oi-accent-tint);
+    --_bg-hover: color-mix(in oklab, var(--oi-accent-tint) 92%, var(--oi-accent));
+    --_edge: var(--oi-accent-line);
+    --_fg: var(--oi-accent-ink);
+    --_icon: var(--oi-accent-text);
+    box-shadow: none;
+  }
+  &:is([data-variant="ghost"], [data-variant="danger-ghost"]) {
+    --_bg: transparent;
+    --_bg-hover: var(--oi-hover);
+    --_edge: transparent;
+    box-shadow: none;
+  }
+  &[data-variant="ghost"] {
+    --_fg: var(--oi-ink-soft);
+  }
+  /* On: the filters of a list are set. */
+  &[data-variant="secondary"][data-active] {
+    --_edge: var(--oi-accent);
+    --_fg: var(--oi-accent-ink);
+    --_icon: var(--oi-accent-ink);
+  }
+  /* A light button takes the color itself. The ring is for a fill, and for no edge at all. */
+  &:is([data-variant="secondary"], [data-variant="soft"], [data-variant="danger-secondary"]):focus-visible {
+    --_edge: var(--oi-accent);
+    --_bg: var(--oi-accent-wash);
+    --_bg-hover: var(--oi-accent-wash);
+    outline-color: transparent;
+  }
+
+  @media (hover: hover) {
+    &:hover:not([data-disabled]) {
+      background: var(--_bg-hover);
+    }
+  }
+  /* Its menu is open, or it is on: the hover look stays. */
+  &:is([data-popup-open], [data-active]:not([data-variant="secondary"])):not([data-disabled]) {
+    background: var(--_bg-hover);
+  }
+  &[data-variant="ghost"]:is(:hover, [data-popup-open], [data-active]):not([data-disabled]) {
+    color: var(--oi-ink);
+  }
+  &:active:not([data-disabled]) {
+    scale: 0.97;
+  }
+  &[data-disabled]:not([aria-busy]) {
+    opacity: 0.5;
+  }
+  &[data-disabled] {
+    cursor: default;
+  }
+  /* The content keeps its place under the spinner: the button never resizes. */
+  &[aria-busy] > :not(.oi-button-spinner) {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:active:not([data-disabled]) {
+      scale: none;
+    }
+  }
+}
+
+.oi-button-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oi-button-spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+/* Inside a filled button the key takes the button's own color. */
+.oi-button-shortcut > .oi-kbd {
+  margin-inline-end: -3px;
+}
+:is([data-variant="primary"], [data-variant="danger"]) > .oi-button-shortcut > .oi-kbd {
+  border-color: transparent;
+  background: rgb(255 255 255 / 0.18);
+  color: inherit;
+}

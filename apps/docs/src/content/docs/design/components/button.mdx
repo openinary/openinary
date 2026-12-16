@@ -1,0 +1,113 @@
+---
+title: Button
+description: The only button of the system. A label, two icon slots, a shortcut hint and a loading state that never changes its width.
+---
+
+Use a button for anything that does something: a click action, the trigger of a menu or a dialog, or a link that should look like a button.
+
+Do not use it for a status ([Badge](/design/components/badge)), for a link inside a sentence ([Link](/design/components/link)), or to choose one value among a few ([Segmented control](/design/components/segmented-control)).
+
+## Examples
+
+### Variants
+
+`primary` is the one action the view exists for. `secondary` is the default and covers most buttons. `soft` is a quiet nudge, such as an upgrade. `ghost` goes in toolbars and next to a stronger button. `danger` is the last step before something is destroyed, in a dialog. The button that opens that dialog is `danger-secondary`, or `danger-ghost` in a footer: red text, no red fill.
+
+<Example id="button/variants" />
+
+### Sizes and icons
+
+28px next to a page title, in a toolbar and in a dialog. `small`, 25px, for a button in the content of a page or in a row. Without a label the button becomes a square, and TypeScript asks for an `aria-label`.
+
+<Example id="button/sizes" />
+
+### States
+
+Loading covers the label with a spinner, so the button keeps its width and the keyboard focus stays on it. Press **Save changes** to see it.
+
+<Example id="button/states" />
+
+### With a shortcut
+
+The hint is drawn, not wired. Bind the key yourself and say so with `aria-keyshortcuts`.
+
+<Example id="button/shortcut" />
+
+### As a link
+
+Navigation stays an `<a>`: it opens in a new tab, it can be copied, and it works before React does.
+
+<Example id="button/link" />
+
+## Import
+
+```tsx
+import { Button } from "@openinary/design/button";
+```
+
+## Anatomy
+
+```tsx
+<Button icon={<Upload />} iconEnd={<ChevronDown />} shortcut={<Kbd keys="U" />}>
+  Upload
+</Button>
+```
+
+## Props
+
+<Props of="Button" />
+
+Every other prop goes to the `<button>`: `type`, `form`, `name`, `onClick`, `aria-*`.
+
+## Accessibility
+
+- It renders a native `<button type="button">`. In a form, pass `type="submit"`.
+- Icon-only buttons need an `aria-label` that names the action, not the picture: "Copy URL", not "Copy icon".
+- While `loading`, the button is `aria-busy`, ignores clicks and keeps the focus. Screen readers hear "Loading" once, if `loading` was passed from the first render, even as `false`.
+- A `disabled` button cannot be focused, so a tooltip on it never opens for a keyboard. Say why next to it, or leave it enabled and explain on click.
+- With the keyboard on it, a light button turns blue, edge and background. A filled or a ghost one gets a ring.
+- On a touch screen it grows to 36px (32px when `small`).
+
+## className
+
+For width, margin and position: `w-full`, `mt-4`, `self-start`, `absolute`. Color, padding, height, radius and type belong to the variant and the size. [The check](/design/how-it-works#the-check) fails on anything else.
+
+## Styling hooks
+
+| Attribute | When |
+| --- | --- |
+| `data-variant`, `data-size` | Always |
+| `data-icon-only` | There is no label |
+| `data-active` | `active` is set |
+| `data-disabled` | `disabled` or `loading` |
+| `data-popup-open` | The menu, dialog or popover it triggers is open |
+
+## Gotchas
+
+- **`loading` already disables.** Passing `disabled={loading}` too drops the focus and fades the button.
+- **A link needs `nativeButton={false}`.** Without it, Base UI warns that it expected a `<button>`.
+- **`active` is only a look.** A `secondary` turns blue, for a filter that is set. A `ghost` looks pressed. Pair it with `aria-pressed` for a toggle, or `aria-current` for a place.
+
+## Patterns
+
+One `primary` per view. When two actions compete, the second is `secondary`.
+
+```tsx
+// Wrong: nothing leads.
+<Button variant="primary">Save</Button>
+<Button variant="primary">Save and close</Button>
+
+// Right
+<Button>Save and close</Button>
+<Button variant="primary">Save</Button>
+```
+
+Let the button own its wait.
+
+```tsx
+// Wrong: the label jumps, the focus is lost.
+<Button disabled={saving}>{saving ? "Saving..." : "Save"}</Button>
+
+// Right
+<Button loading={saving}>Save</Button>
+```

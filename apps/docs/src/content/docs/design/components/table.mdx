@@ -1,0 +1,175 @@
+---
+title: Table
+description: Rows of data on a tray, as a real HTML table. Sorting, selection, a row that opens, and a look for loading, empty and failed.
+---
+
+Use a table when people compare rows, or act on them: files, API keys, members, invoices.
+
+Do not use it for the facts of one thing ([Detail list](/design/components/detail-list)), for a reference inside an article ([Docs table](/design/components/docs-table)), or for pictures people recognize by eye: a grid of [Thumbnails](/design/components/thumbnail) is faster.
+
+It draws the data you give it. Sorting, filtering and paging are yours, most often the server's.
+
+## Examples
+
+### Rows that open
+
+`TableRowLink` is the one link of the row, and it covers all of it. `onSort` turns the name of a column into a button.
+
+<Example id="table/files" align="stretch" />
+
+### Selection and actions
+
+`useTableSelection` holds the checked rows. Hold Shift to check every row between two clicks.
+
+<Example id="table/selection" align="stretch" />
+
+### Pages and a fixed header
+
+`footer` takes a [Pagination](/design/components/pagination). Past `maxHeight`, the rows scroll under the header.
+
+<Example id="table/pages" align="stretch" />
+
+### Loading, empty, failed
+
+The skeleton has the columns of the real rows. `message` takes the place of the rows, under the header.
+
+<Example id="table/states" align="stretch" />
+
+## Import
+
+```tsx
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableColumn,
+  TableHead,
+  TableRow,
+  TableRowLink,
+  TableSelectCell,
+  TableSelectColumn,
+  TableSkeleton,
+  useTableSelection,
+} from "@openinary/design/table";
+```
+
+## Anatomy
+
+```tsx
+const selection = useTableSelection(files.map((file) => file.id));
+
+<Table label="Files" footer={<Pagination page={1} total={48} pageSize={12} onPageChange={setPage} />}>
+  <TableHead>
+    <TableSelectColumn {...selection.all} />
+    <TableColumn>Name</TableColumn>
+    <TableColumn width={110} align="end">Size</TableColumn>
+  </TableHead>
+  <TableBody>
+    <TableRow selected={selection.selected.has(file.id)}>
+      <TableSelectCell {...selection.row(file.id)} label={`Select ${file.name}`} />
+      <TableCell><TableRowLink href={file.url}>{file.name}</TableRowLink></TableCell>
+      <TableCell align="end">{file.size}</TableCell>
+    </TableRow>
+  </TableBody>
+</Table>;
+```
+
+## Props
+
+### Table
+
+<Props of="Table" />
+
+### TableHead
+
+<Props of="TableHead" />
+
+### TableBody
+
+<Props of="TableBody" />
+
+### TableColumn
+
+<Props of="TableColumn" />
+
+### TableRow
+
+<Props of="TableRow" />
+
+### TableCell
+
+<Props of="TableCell" />
+
+### TableRowLink
+
+<Props of="TableRowLink" />
+
+With a router, give it the link of the router: `render={<Link to="/files/1" />}`.
+
+### TableSelectColumn
+
+<Props of="TableSelectColumn" />
+
+### TableSelectCell
+
+<Props of="TableSelectCell" />
+
+### TableSkeleton
+
+<Props of="TableSkeleton" />
+
+`useTableSelection(ids, initial)` takes the ids on screen, in their order, and returns `selected` (a `Set`), `clear()`, `all` for `TableSelectColumn`, and `row(id)` for `TableSelectCell`.
+
+## Accessibility
+
+- It is a `<table>` with `<th scope="col">`: screen readers read the name of the column with each value.
+- `Tab` goes through what can be used: the sort buttons, the checkboxes, the link of each row, its actions. There are no arrow keys between cells.
+- The sorted column has `aria-sort`.
+- When the rows do not fit, the table itself takes the focus, so the arrow keys scroll it.
+- Name each checkbox and each menu after its row: "Select hero-banner.jpg", "Actions for hero-banner.jpg".
+- A `message` is announced when it arrives. Loading is announced too.
+
+## className
+
+On `Table` only, for width, margin and position. The width of a column is the `width` of its `TableColumn`.
+
+## Styling hooks
+
+| Attribute | On | When |
+| --- | --- | --- |
+| `data-selected` | Row | `selected` is set |
+| `data-align` | Column, cell | `align` is set |
+| `data-secondary` | Column, cell | `secondary` is set |
+| `aria-busy` | The `<table>` | `loading` is set |
+
+## Gotchas
+
+- **Widths come from the header.** Columns without a `width` share what is left, so rows that arrive never move a column. Leave the main column without one.
+- **On a phone**, `secondary` columns go first, under 560px. If what stays still needs room, set `minWidth`: the table scrolls sideways under it.
+- **`align` and `secondary` go on the column and on its cells.** Forget one, and the header no longer sits above its values.
+- **Text in a flex row needs its own `truncate`.** A cell cuts its own text only. `TableRowLink` cuts its own too.
+- **Checked rows stay checked on the next page.** After deleting them, call `clear()`.
+
+## Patterns
+
+A row that navigates is a link.
+
+```tsx
+// Wrong: no new tab, no address to copy, nothing for the keyboard.
+<tr onClick={() => navigate(file.url)}>
+
+// Right
+<TableRow>
+  <TableCell><TableRowLink href={file.url}>{file.name}</TableRowLink></TableCell>
+</TableRow>
+```
+
+Keep the rows while the next ones load.
+
+```tsx
+// Wrong: a flash of skeleton on every page.
+{isFetching ? <TableSkeleton>...</TableSkeleton> : rows}
+
+// Right: the skeleton once, then dimmed rows.
+<Table label="Files" loading={isFetching}>
+```

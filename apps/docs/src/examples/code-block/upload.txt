@@ -1,0 +1,10 @@
+const body = new FormData();
+body.append("files", file);
+
+const res = await fetch("https://cdn.openinary.dev/upload", {
+  method: "POST",
+  headers: { Authorization: `Bearer ${process.env.OPENINARY_API_KEY}` },
+  body,
+});
+
+const { files } = await res.json();

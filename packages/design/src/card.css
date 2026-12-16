@@ -1,0 +1,139 @@
+.oi-card.oi-root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--oi-line);
+  border-radius: var(--oi-radius-lg);
+  background: var(--oi-card);
+  transition: border-color var(--oi-fast) ease-out;
+
+  &[data-link]:focus-within:has(.oi-card-link:focus-visible) {
+    outline: 2px solid var(--oi-ring);
+    outline-offset: 1px;
+  }
+  @media (hover: hover) {
+    &[data-link]:hover {
+      border-color: var(--oi-field-hover);
+    }
+  }
+}
+
+.oi-card-image {
+  aspect-ratio: 16 / 9;
+  border-bottom: 1px solid var(--oi-line-weak);
+  border-radius: calc(var(--oi-radius-lg) - 1px) calc(var(--oi-radius-lg) - 1px) 0 0;
+  background: var(--oi-sunken);
+  overflow: hidden;
+
+  & > :is(img, picture, video),
+  & > picture > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+/* It takes the free height: the footers of a row of cards line up. */
+.oi-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.oi-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.oi-card-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--oi-line);
+  border-radius: var(--oi-radius-sm);
+  background: var(--oi-page);
+  color: var(--oi-ink-soft);
+}
+
+.oi-card-titles {
+  flex: 1;
+  min-width: 0;
+
+  /* A title alone sits in the middle of the icon. */
+  .oi-card-icon + &:not(:has(> .oi-card-description)) {
+    padding-top: 6px;
+  }
+}
+
+.oi-card-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: inherit;
+  overflow-wrap: anywhere;
+}
+
+.oi-card-description {
+  margin: 2px 0 0;
+  color: var(--oi-ink-weak);
+  font-size: 13px;
+  line-height: 18px;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.oi-card-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  max-width: 50%;
+  min-height: 20px;
+
+  /* Taller than the title: it does not push the row. */
+  & > .oi-button {
+    margin-block: -2px;
+  }
+}
+
+.oi-card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--oi-line-weak);
+  color: var(--oi-ink-weak);
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.oi-card-link {
+  color: inherit;
+  text-decoration: none;
+  outline: 0;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+}
+
+/* Other links and buttons stay above it and keep their own click. */
+.oi-card[data-link] :is(a, button, input, [role="button"]):not(.oi-card-link) {
+  position: relative;
+  z-index: 1;
+}

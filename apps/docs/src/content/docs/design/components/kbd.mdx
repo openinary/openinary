@@ -1,0 +1,73 @@
+---
+title: Kbd
+description: The hint of a keyboard shortcut, written the way the visitor's own keyboard does.
+---
+
+Use a kbd next to what the shortcut does: in a button, at the end of a menu row, in a search field.
+
+Do not use it for code ([Code block](/design/components/code-block)) or for a label ([Badge](/design/components/badge)).
+
+## Examples
+
+### Keys
+
+`mod` is ⌘ on a Mac and Ctrl elsewhere. Shift, alt and enter also change their name.
+
+<Example id="kbd/keys" />
+
+### In controls
+
+A [Button](/design/components/button) has a `shortcut` slot, an [Input](/design/components/input) has `end`, and a [menu](/design/components/menu) row has `shortcut`.
+
+<Example id="kbd/in-controls" />
+
+### In a sentence
+
+<Example id="kbd/in-text" />
+
+## Import
+
+```tsx
+import { Kbd } from "@openinary/design/kbd";
+```
+
+## Anatomy
+
+```tsx
+<Kbd keys="U" />
+<Kbd keys={["mod", "K"]} />
+```
+
+## Props
+
+<Props of="Kbd" />
+
+Every other prop goes to the `<kbd>`.
+
+## Accessibility
+
+- It is only text. Put `aria-keyshortcuts` on the control, so the shortcut is announced with it.
+- A shortcut is never the only way to do something.
+- On a touch screen it is hidden. A sentence that needs it to make sense will have a hole.
+
+## className
+
+For margin and position.
+
+## Gotchas
+
+- **It binds nothing.** The handler is yours.
+- **The server writes the Mac form.** On another system it changes once, when the page becomes interactive.
+- **`aria-keyshortcuts` has its own names**, with both systems: `Meta+K Control+K`.
+
+## Patterns
+
+Pass the keys, not the symbols.
+
+```tsx
+// Wrong: ⌘ on every keyboard.
+<Kbd keys="⌘K" />
+
+// Right
+<Kbd keys={["mod", "K"]} />
+```

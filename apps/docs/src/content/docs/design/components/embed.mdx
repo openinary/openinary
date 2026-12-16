@@ -1,0 +1,71 @@
+---
+title: Embed
+description: A link or a file as a card on its own line. One click target, with a name, a detail and a picture.
+---
+
+Use it to send the reader to a page that matters, or to give a file to download.
+
+Do not use it for a link inside a sentence ([Link](/design/components/link)), for an action ([Button](/design/components/button)), or for a video that plays in the page ([Video](/design/components/video)).
+
+## Examples
+
+### Links
+
+An arrow up for another site, a chevron for this one. `media` is an icon, or an image that fills the square.
+
+<Example id="embed/links" />
+
+### Files
+
+Pass `download`. The card shows the download icon, and a long name loses its middle, not its extension.
+
+<Example id="embed/files" />
+
+## Import
+
+```tsx
+import { Embed } from "@openinary/design/embed";
+```
+
+## Anatomy
+
+```tsx
+<Embed href="/files/brand.zip" download title="brand.zip" description="ZIP, 4.1 MB" media={<FileIcon name="brand.zip" />} />
+```
+
+## Props
+
+<Props of="Embed" />
+
+Every other prop goes to the `<a>`: `target`, `rel`, `onClick`, `aria-*`.
+
+## Accessibility
+
+- The card is one link. Its name is the title and the description, read together.
+- The picture is decoration: give an image an empty `alt`.
+
+## className
+
+For width, margin and position. It fills its container up to 560px.
+
+## Styling hooks
+
+`.oi-embed-media` is the 40px square, `.oi-embed-go` the icon at the end.
+
+## Gotchas
+
+- **`download` only works for files of your own site.** For another origin, the server has to answer with `Content-Disposition: attachment`. Otherwise the browser opens the file.
+- **Nothing is fetched.** The title and the picture of the other page are yours to write.
+- **No button inside.** A link cannot hold another control.
+
+## Patterns
+
+Say the format and the size of a file before the click.
+
+```tsx
+// Wrong
+<Embed href={url} download title="Download" />
+
+// Right
+<Embed href={url} download title="brand-guidelines.pdf" description="PDF, 2.4 MB" />
+```

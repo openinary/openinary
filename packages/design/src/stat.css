@@ -1,0 +1,81 @@
+/* The change sits at the end of the label's row: a long figure never pushes it
+   to another line, so the figures of a group stay level. */
+.oi-stat.oi-root {
+  display: grid;
+  grid-template: "label delta" auto "value value" auto "hint hint" 1fr / minmax(0, 1fr) auto;
+  column-gap: 8px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.oi-stat-label,
+.oi-stat-hint {
+  color: var(--oi-ink-weak);
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.oi-stat-row {
+  grid-area: value;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  margin-top: 4px;
+}
+
+.oi-stat-value {
+  min-width: 0;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 26px;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.oi-stat-unit {
+  color: var(--oi-ink-weak);
+  font-size: 13px;
+}
+
+.oi-stat-delta {
+  grid-area: delta;
+  color: var(--oi-ink-weak);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+
+  &[data-good="true"] {
+    color: var(--oi-success-ink);
+  }
+  &[data-good="false"] {
+    color: var(--oi-danger-ink);
+  }
+}
+
+.oi-stat-hint {
+  grid-area: hint;
+  margin-top: 4px;
+}
+
+/* Each cell draws its end and bottom lines, and the last ones fall outside the
+   box: no line is doubled and no cell is left open, however they wrap. */
+.oi-stat-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  width: 100%;
+  border: 1px solid var(--oi-line);
+  border-radius: var(--oi-radius-lg);
+  background: var(--oi-card);
+  overflow: hidden;
+
+  & > .oi-stat {
+    margin-block-end: -1px;
+    margin-inline-end: -1px;
+    padding: 12px 16px;
+    border: 0 solid var(--oi-line-weak);
+    border-block-end-width: 1px;
+    border-inline-end-width: 1px;
+  }
+}

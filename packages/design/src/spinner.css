@@ -1,0 +1,17 @@
+.oi-spinner {
+  display: inline-block;
+  flex: none;
+  width: var(--oi-spinner, 16px);
+  height: var(--oi-spinner, 16px);
+  border: 1.5px solid color-mix(in oklab, currentColor 25%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: oi-spin 0.7s linear infinite;
+}
+
+/* Reduced motion: it still has to say "working", so it slows down, not stops. */
+@media (prefers-reduced-motion: reduce) {
+  .oi-spinner {
+    animation-duration: 2.4s;
+  }
+}

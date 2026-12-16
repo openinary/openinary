@@ -1,0 +1,96 @@
+---
+title: Radio
+description: One choice among a few, all of them visible. A plain list, or cards when each choice needs an explanation.
+---
+
+Use a radio group when there are two to five answers, only one is possible, and reading all of them helps to choose.
+
+Do not use it for a longer list ([Select](/design/components/select)), to switch a view ([Segmented control](/design/components/segmented-control)), or for on and off ([Switch](/design/components/switch) or [Checkbox](/design/components/checkbox)).
+
+## Examples
+
+### Plain
+
+The default. The description says what the choice leads to, and choices without one can sit in the same list.
+
+<Example id="radio/basic" align="stretch" />
+
+### Cards
+
+`variant="card"` is for a decision that deserves the room, such as a step of a setup. The cards sit side by side when there is space and stack when there is not.
+
+<Example id="radio/cards" align="stretch" />
+
+### States
+
+The error and the disabled state come from the field. Leave the group empty when picking a default for the user would be a guess.
+
+<Example id="radio/states" align="stretch" />
+
+## Import
+
+```tsx
+import { Radio, RadioGroup } from "@openinary/design/radio";
+```
+
+## Anatomy
+
+```tsx
+<Field label="Access">
+  <RadioGroup defaultValue="signed">
+    <Radio value="public" label="Anyone with the URL" />
+    <Radio value="signed" label="Signed URLs only" description="A link stops working after its expiry date." />
+  </RadioGroup>
+</Field>
+```
+
+## Props
+
+### RadioGroup
+
+<Props of="RadioGroup" />
+
+### Radio
+
+<Props of="Radio" />
+
+## Accessibility
+
+- The group is one `Tab` stop: the checked radio, or the first one.
+- The arrow keys move to the next choice and pick it.
+- The name of a radio is its label alone. The description is read after it.
+- The group needs a name: a `Field` around it, or an `aria-label`.
+- The whole row or card is the hit area.
+
+## className
+
+For width, margin and position. On `RadioGroup` it goes on the list, on `Radio` on the row or the card.
+
+## Styling hooks
+
+On the `.oi-radio` element.
+
+| Attribute | When |
+| --- | --- |
+| `data-checked`, `data-unchecked` | Its state |
+| `data-disabled`, `data-readonly` | It cannot change |
+| `data-invalid` | The field around it has an error |
+
+The group has `data-variant`, always.
+
+## Gotchas
+
+- **Arrow keys pick as they move.** Do not save or navigate in `onValueChange`: a keyboard user crosses every choice on the way. Wait for a button.
+- **A group cannot be emptied.** Once a radio is picked, one always is. Add a "None" choice when that is an answer.
+
+## Patterns
+
+Put the consequence in the description, not in the label.
+
+```tsx
+// Wrong: three lines to compare before you know what they are.
+<Radio value="replace" label="Replace the old one, which changes the file on every page that uses its URL" />
+
+// Right
+<Radio value="replace" label="Replace the old one" description="Every page that uses its URL shows the new file." />
+```

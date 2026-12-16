@@ -1,0 +1,28 @@
+.oi-drawer-viewport {
+  justify-content: flex-end;
+  padding: 8px;
+}
+
+.oi-drawer.oi-root {
+  width: 420px;
+  max-width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--oi-line);
+  border-radius: var(--oi-radius-xl);
+  box-shadow: var(--oi-shadow-dialog);
+  transition: translate var(--oi-slow) var(--oi-ease-drawer);
+
+  &[data-size="large"] {
+    width: 640px;
+  }
+  /* Past its own gap, so nothing is left at the edge. */
+  &[data-starting-style],
+  &[data-ending-style] {
+    translate: calc(100% + 16px) 0;
+
+    &:dir(rtl) {
+      translate: calc(-100% - 16px) 0;
+    }
+  }
+}

@@ -1,0 +1,44 @@
+.oi-tooltip.oi-root {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: min(260px, var(--available-width, 100vw));
+  padding: 6px 12px;
+  border-radius: var(--oi-radius-md);
+  background: var(--oi-inverse);
+  color: var(--oi-on-inverse);
+  font-size: 12px;
+  line-height: 16px;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  transform-origin: var(--transform-origin);
+  transition:
+    opacity var(--oi-fast) var(--oi-ease-out),
+    scale var(--oi-fast) var(--oi-ease-out);
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+    scale: 0.95;
+  }
+  /* The next one of a toolbar: it is just there. */
+  &[data-instant] {
+    transition: none;
+  }
+  /* Forced colors drop the background. */
+  @media (forced-colors: active) {
+    border: 1px solid;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    scale: none;
+  }
+
+  & > .oi-kbd {
+    margin-block: -1px;
+    margin-inline-end: -6px;
+    border-color: transparent;
+    background: color-mix(in oklab, currentColor 16%, transparent);
+    color: inherit;
+  }
+}

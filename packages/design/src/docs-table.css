@@ -1,0 +1,115 @@
+.oi-docs-table.oi-root {
+  min-width: 0;
+}
+
+.oi-docs-table-caption {
+  margin-bottom: 8px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* The tray of the dashboard's tables: a gray header, a white body. */
+.oi-docs-table-scroll {
+  position: relative;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border: 1px solid var(--oi-line);
+  border-radius: var(--oi-radius-lg);
+  background: var(--oi-card);
+
+  & table {
+    width: 100%;
+    margin: 0;
+    /* Separate: a pinned cell takes its border along. */
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  & :is(th, td) {
+    padding: 9px 14px;
+    border: 0;
+    border-bottom: 1px solid var(--oi-line-weak);
+    background: var(--oi-card);
+    color: var(--oi-ink-soft);
+    font-weight: 450;
+    text-align: start;
+    vertical-align: top;
+    overflow-wrap: break-word;
+  }
+  & tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+  & thead th {
+    padding-block: 7px;
+    border-bottom-color: var(--oi-line);
+    background: var(--oi-sunken);
+    color: var(--oi-ink-weak);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 18px;
+    vertical-align: bottom;
+    white-space: nowrap;
+  }
+  & tbody th {
+    color: var(--oi-ink);
+    font-weight: 500;
+  }
+  & [data-align="end"] {
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    white-space: nowrap;
+  }
+  & :is(td, tbody th) > code {
+    font-family: var(--oi-font-mono);
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+  /* Badges in a cell keep their distance when they wrap. */
+  & td > .oi-badge {
+    margin-inline-end: 4px;
+  }
+}
+
+.oi-docs-table[data-pinned] tr > :first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  border-inline-end: 1px solid var(--oi-line-weak);
+}
+
+/* On a phone the pinned column must not eat the screen. */
+@media (max-width: 640px) {
+  .oi-docs-table-scroll :is(th, td) {
+    min-width: 96px;
+    max-width: 280px;
+  }
+  .oi-docs-table-scroll tbody td {
+    min-width: 128px;
+  }
+  .oi-docs-table[data-pinned] tr > :first-child {
+    max-width: 140px;
+    white-space: normal;
+  }
+}
+
+.oi-docs-table-value {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 160px;
+  color: var(--oi-ink);
+  font-family: var(--oi-font-mono);
+  font-size: 13px;
+  letter-spacing: 0;
+
+  /* The button does not make its row taller than the others. */
+  & > .oi-button {
+    margin-block: calc((20px - var(--oi-size-small)) / 2);
+  }
+
+  /* The table scrolls there: show more of the value. */
+  @media (max-width: 640px) {
+    min-width: 248px;
+  }
+}

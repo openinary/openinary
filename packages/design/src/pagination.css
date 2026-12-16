@@ -1,0 +1,60 @@
+.oi-pagination.oi-root {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  width: 100%;
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+
+  @media print {
+    display: none;
+  }
+}
+
+.oi-pagination-count {
+  margin: 0;
+  color: var(--oi-ink-weak);
+}
+
+/* One box in three parts: back, where you are, next. */
+.oi-pagination-steps {
+  display: inline-flex;
+  box-sizing: border-box;
+  height: var(--oi-size-base);
+  border: 1px solid var(--oi-line-raised);
+  border-radius: var(--oi-radius-sm);
+  background: var(--oi-card);
+}
+
+.oi-pagination-page {
+  display: flex;
+  align-items: center;
+  padding: 0 9px;
+  border-inline: 1px solid var(--oi-line-weak);
+  white-space: pre;
+}
+
+.oi-pagination .oi-pagination-step {
+  --oi-icon: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--oi-size-base) - 2px);
+  border-radius: calc(var(--oi-radius-sm) - 1px);
+  color: var(--oi-ink-weak);
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover:not([aria-disabled]) {
+      background: var(--oi-hover);
+      color: var(--oi-ink);
+    }
+  }
+  &[aria-disabled] {
+    opacity: 0.4;
+    cursor: default;
+  }
+}

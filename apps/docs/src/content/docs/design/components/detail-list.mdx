@@ -1,0 +1,80 @@
+---
+title: Detail list
+description: The facts about one thing, a name and a value per line. A value can be copied, cut to one line, or set in mono.
+---
+
+Use a detail list for what is known about one item: the size, the format and the address of a file.
+
+Do not use it for several items with the same facts ([Table](/design/components/table)), for figures to watch ([Stat](/design/components/stat)), or for values that can be edited on the spot ([Field](/design/components/field)).
+
+## Examples
+
+### A file
+
+`copy` takes the exact text and adds the button. `truncate` keeps a long value on one line.
+
+<Example id="detail-list/file" align="stretch" />
+
+### In a card
+
+Without `truncate`, a value wraps, even when it has no space.
+
+<Example id="detail-list/card" align="stretch" />
+
+## Import
+
+```tsx
+import { DetailItem, DetailList } from "@openinary/design/detail-list";
+```
+
+## Anatomy
+
+```tsx
+<DetailList labelWidth={96}>
+  <DetailItem label="Format">WebP</DetailItem>
+  <DetailItem label="URL" copy={url} truncate>
+    {url}
+  </DetailItem>
+</DetailList>
+```
+
+## Props
+
+<Props of="DetailList" />
+
+<Props of="DetailItem" />
+
+## Accessibility
+
+- It is a `<dl>`: screen readers tie each value to its name and say how many there are.
+- The copy button is named after the line, "Copy URL", and "Copied" is announced.
+- A cut value has its full text in a tooltip for the mouse, and in the page for everyone else.
+
+## className
+
+On `DetailList`, for width, margin and position.
+
+## Styling hooks
+
+| Attribute | Where | When |
+| --- | --- | --- |
+| `data-mono` | Value | `mono` is set |
+
+## Gotchas
+
+- **`DetailItem`s are direct children.** A `<dl>` accepts nothing else.
+- **`copy` is the value, `children` the look.** Show "9f2c41…5e36" and copy the whole hash.
+- **Copying needs HTTPS or localhost.** Elsewhere the browser refuses, and the icon does not change.
+- **In a container under 260px, the name goes above the value.**
+
+## Patterns
+
+Say that a value is missing.
+
+```tsx
+// Wrong: is it empty, or still loading?
+<DetailItem label="Alt text">{file.alt}</DetailItem>
+
+// Right
+<DetailItem label="Alt text">{file.alt || "Not set"}</DetailItem>
+```

@@ -1,0 +1,108 @@
+---
+title: Dialog
+description: A centered card for a short task. The header and the footer stay, the body scrolls. A bottom sheet on a phone.
+---
+
+Use a dialog for a short task that needs the whole attention: rename a bucket, invite someone, pick a format.
+
+Do not use it to confirm a deletion ([Alert dialog](/design/components/alert-dialog)), for a long form or the details of a file ([Drawer](/design/components/drawer)), or for one or two fields next to a button ([Popover](/design/components/popover)).
+
+## Examples
+
+### Form
+
+Give the form an `id` and point the main button at it with `form`: Enter in the field and a click do the same thing.
+
+<Example id="dialog/form" />
+
+### Long content
+
+Only the body scrolls.
+
+<Example id="dialog/long" />
+
+### With a menu inside
+
+Escape closes the menu first, then the dialog.
+
+<Example id="dialog/menu-inside" />
+
+## Import
+
+```tsx
+import { Dialog, DialogClose, DialogContent, DialogTrigger } from "@openinary/design/dialog";
+```
+
+## Anatomy
+
+```tsx
+<Dialog>
+  <DialogTrigger render={<Button>Rename bucket</Button>} />
+  <DialogContent
+    size="small"
+    title="Rename bucket"
+    description="…"
+    footer={
+      <>
+        <DialogClose render={<Button>Cancel</Button>} />
+        <Button variant="primary">Save</Button>
+      </>
+    }
+  >
+    {/* The body */}
+  </DialogContent>
+</Dialog>
+```
+
+## Props
+
+<Props of="Dialog" />
+
+<Props of="DialogTrigger" />
+
+<Props of="DialogContent" />
+
+<Props of="DialogClose" />
+
+## Accessibility
+
+- It is a modal dialog, named by its title and described by the line under it.
+- Focus goes to the first field or button when it opens, and back to the trigger when it closes. The close button comes last in the Tab order. `initialFocus` takes the ref of another element.
+- A body that scrolls with nothing to focus in it takes the focus itself, so the arrow keys scroll it.
+- Escape, the close button and a click outside close it.
+- The page behind does not scroll and cannot be reached.
+- At 640px and under it is a bottom sheet: a swipe down closes it, and the buttons of the footer share the width.
+
+## className
+
+On the content, for width only: `w-[560px]`. Try `size` first: `small` is 460px, `base` 506px, `large` 680px.
+
+## Styling hooks
+
+| Attribute | On | When |
+| --- | --- | --- |
+| `data-size` | The card | Always |
+| `data-open`, `data-closed` | The card | Its state |
+| `data-starting-style`, `data-ending-style` | The card, the backdrop | It comes in or goes out |
+| `data-swiping` | The card | A finger moves the sheet |
+| `data-popup-open` | The trigger | The dialog is open |
+
+## Gotchas
+
+- **`DialogClose` closes before a request ends.** For a save, control `open` and close when the request is done.
+- **The content leaves the page when it closes.** State inside it starts fresh at the next opening. State in its parent does not: reset it there.
+- **A dialog opened from a menu goes next to the menu,** never inside `MenuContent`, which leaves when a row is chosen.
+
+## Patterns
+
+Close when it is saved, and let the button wait.
+
+```tsx
+// Wrong: gone before it is known to have worked.
+<DialogClose render={<Button variant="primary">Save</Button>} onClick={save} />
+
+// Right
+<Button variant="primary" loading={saving} onClick={() => save().then(() => setOpen(false))}>
+  Save
+</Button>
+```

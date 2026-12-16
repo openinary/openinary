@@ -1,0 +1,125 @@
+/* The list and its rows are in popup.css and select.css. */
+.oi-combobox.oi-box.oi-root {
+  /* The two buttons sit against the edge, 2px in. */
+  padding-inline-end: 2px;
+  gap: 4px;
+
+  & > .oi-box-slot {
+    max-width: none;
+    margin: 0;
+  }
+  /* The box grows with its chips: they keep 3px all around. */
+  &[data-multiple] {
+    align-items: flex-start;
+    height: auto;
+    min-height: var(--oi-size-base);
+    padding-block: 2px;
+    padding-inline-start: 3px;
+  }
+  &[data-multiple][data-size="small"] {
+    min-height: var(--oi-size-small);
+    padding-block: 0;
+  }
+}
+
+/* The button of a small box fits it. */
+.oi-combobox[data-size="small"] > .oi-box-slot > .oi-button.oi-root {
+  width: calc(var(--oi-size-small) - 4px);
+  height: calc(var(--oi-size-small) - 4px);
+}
+
+/* The box already shows that the list is open. */
+.oi-combobox > .oi-box-slot > .oi-button.oi-root[data-popup-open]:not(:hover) {
+  background: none;
+}
+
+.oi-combobox-chips {
+  --_chip: calc(var(--oi-size-base) - 8px);
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 3px;
+  min-width: 0;
+  padding-block: 1px;
+
+  [data-size="small"] > & {
+    --_chip: calc(var(--oi-size-small) - 6px);
+    padding-block: 2px;
+  }
+  & > .oi-box-input {
+    /* As wide as its text: it goes to a new line only when it has to. */
+    flex: 1 1 auto;
+    field-sizing: content;
+    width: auto;
+    min-width: 24px;
+    height: var(--_chip);
+    padding-inline-start: 5px;
+  }
+}
+
+.oi-combobox-chip {
+  --oi-icon: 12px;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: var(--_chip);
+  padding-inline-start: 6px;
+  border-radius: var(--oi-radius-xs);
+  background: var(--oi-sunken-strong);
+  line-height: 18px;
+  cursor: default;
+  outline: 0;
+
+  &:is(:focus, [data-highlighted]) {
+    background: var(--oi-accent-tint);
+    color: var(--oi-accent-ink);
+  }
+  @media (forced-colors: active) {
+    border: 1px solid;
+    &:focus {
+      outline: 2px solid Highlight;
+    }
+  }
+}
+
+.oi-combobox-remove.oi-combobox-remove {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--_chip);
+  height: var(--_chip);
+  color: var(--oi-ink-weak);
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--oi-ink);
+    }
+  }
+}
+
+/* Nothing to remove while it is disabled. */
+.oi-combobox[data-disabled] .oi-combobox-chip {
+  padding-inline-end: 6px;
+  background: var(--oi-sunken-strong);
+
+  & > .oi-combobox-remove {
+    display: none;
+  }
+}
+
+.oi-combobox-list {
+  outline: 0;
+
+  &:not(:empty) {
+    padding: 4px;
+  }
+}
+
+.oi-combobox-empty {
+  padding: 10px 12px;
+  color: var(--oi-ink-weak);
+  font-size: 13px;
+  line-height: 18px;
+}

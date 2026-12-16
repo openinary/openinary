@@ -1,0 +1,41 @@
+---
+title: Layout
+description: How a screen is put together, where it changes shape, and how it works right to left.
+---
+
+## The shell
+
+A 216px sidebar on `canvas`, then the screen in a frame on `page`, with a line around it. Details of a row open in a [Drawer](/design/components/drawer) on the side, so the list stays in view.
+
+| Part | Width |
+| --- | --- |
+| Sidebar | 216px, folds away |
+| Screen | What is left |
+| Form or settings page | 824px at most |
+| Text | 65 characters at most |
+
+## Breakpoints
+
+| Where | What changes |
+| --- | --- |
+| 640px and under | Menus, selects and dialogs are sheets. Tables drop their secondary columns or scroll |
+| 1024px and under | The sidebar becomes a menu, and details of a row open over the page |
+| Above | Nothing moves: the screen only gets wider |
+
+A component that sits in places of different widths asks its container, with `@container`, not the window.
+
+## What scrolls
+
+The screen scrolls, inside its frame. A table too wide scrolls inside its own box: the page never moves sideways. A dialog scrolls its body, and its title and buttons stay in view.
+
+## Direction
+
+Components work right to left as they are. In a screen, use the logical classes:
+
+| Write | Instead of |
+| --- | --- |
+| `ms-2`, `me-2`, `ps-2`, `pe-2` | `ml-2`, `mr-2`, `pl-2`, `pr-2` |
+| `start-0`, `end-0` | `left-0`, `right-0` |
+| `text-start`, `text-end` | `text-left`, `text-right` |
+
+An icon that points somewhere, an arrow or a chevron, takes the class `oi-flip`. A play button or a check does not turn.

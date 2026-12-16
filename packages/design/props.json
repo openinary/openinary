@@ -1,0 +1,5345 @@
+{
+ "Accordion": {
+  "file": "accordion",
+  "description": "Sections that open under their title. Holds which ones are open.",
+  "props": [
+   {
+    "name": "variant",
+    "type": "\"card\" | \"plain\"",
+    "default": "\"card\"",
+    "description": "`card` draws one box around the items, `plain` only the lines between them."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   },
+   {
+    "name": "defaultValue",
+    "type": "AccordionValue<Value>",
+    "description": "The uncontrolled value of the item(s) that should be initially expanded. To render a controlled accordion, use the `value` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "value",
+    "type": "AccordionValue<Value>",
+    "description": "The controlled value of the item(s) that should be expanded. To render an uncontrolled accordion, use the `defaultValue` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the component should ignore user interaction.",
+    "inherited": true
+   },
+   {
+    "name": "hiddenUntilFound",
+    "type": "boolean",
+    "default": "false",
+    "description": "Allows the browser's built-in page search to find and expand the panel contents. Overrides the `keepMounted` prop and uses `hidden=\"until-found\"` to hide the element without removing it from the DOM.",
+    "inherited": true
+   },
+   {
+    "name": "keepMounted",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether to keep the element in the DOM while the panel is closed. This prop is ignored when `hiddenUntilFound` is used.",
+    "inherited": true
+   },
+   {
+    "name": "loopFocus",
+    "type": "boolean",
+    "description": "Deprecated following the [APG guidance update](https://github.com/w3c/aria-practices/pull/3434) to remove roving focus. This prop no longer affects keyboard focus behavior.",
+    "inherited": true
+   },
+   {
+    "name": "onValueChange",
+    "type": "(value: AccordionValue<Value>, eventDetails: AccordionRootChangeEventDetails) => void",
+    "description": "Event handler called when an accordion item is expanded or collapsed. Provides the new value as an argument.",
+    "inherited": true
+   },
+   {
+    "name": "multiple",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether multiple items can be open at the same time.",
+    "inherited": true
+   }
+  ]
+ },
+ "AccordionItem": {
+  "file": "accordion",
+  "description": "One section: its title, and the content it opens. Give it a `value`.",
+  "props": [
+   {
+    "name": "title",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "The question, or the name of the section. Text only: it is a button."
+   },
+   {
+    "name": "icon",
+    "type": "React.ReactNode",
+    "description": "Before the title."
+   },
+   {
+    "name": "meta",
+    "type": "React.ReactNode",
+    "description": "After the title: a count, a state, a `Badge`."
+   },
+   {
+    "name": "level",
+    "type": "2 | 3 | 4 | 5 | 6",
+    "default": "3",
+    "description": "The heading level of the title, to fit the outline of the page."
+   },
+   {
+    "name": "value",
+    "type": "any",
+    "description": "A unique value that identifies this accordion item. If no value is provided, a unique ID will be generated automatically. Use when controlling the accordion programmatically, or to set an initial open state.",
+    "inherited": true
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the component should ignore user interaction.",
+    "inherited": true
+   },
+   {
+    "name": "onOpenChange",
+    "type": "(open: boolean, eventDetails: AccordionItem.ChangeEventDetails) => void",
+    "description": "Event handler called when the panel is opened or closed.",
+    "inherited": true
+   }
+  ]
+ },
+ "AlertDialog": {
+  "file": "alert-dialog",
+  "description": "Holds the open state. Renders nothing. A click outside does not close it.",
+  "props": [
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": ""
+   },
+   {
+    "name": "onOpenChange",
+    "type": "(open: boolean, eventDetails: AlertDialogRoot.ChangeEventDetails) => void",
+    "description": "Event handler called when the alert dialog is opened or closed.",
+    "inherited": true
+   },
+   {
+    "name": "open",
+    "type": "boolean",
+    "description": "Whether the dialog is currently open.",
+    "inherited": true
+   },
+   {
+    "name": "defaultOpen",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the dialog is initially open. To render a controlled dialog, use the `open` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "onOpenChangeComplete",
+    "type": "(open: boolean) => void",
+    "description": "Event handler called after any animations complete when the dialog is opened or closed.",
+    "inherited": true
+   }
+  ]
+ },
+ "AlertDialogTrigger": {
+  "file": "alert-dialog",
+  "description": "Opens the dialog. Give it the button: `render={<Button variant=\"danger\">Delete</Button>}`.",
+  "props": []
+ },
+ "AlertDialogContent": {
+  "file": "alert-dialog",
+  "description": "The popup: a question, a way out, and one action.",
+  "props": [
+   {
+    "name": "title",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "The question, with the name of what it is about: \"Delete hero-banner.jpg?\"."
+   },
+   {
+    "name": "description",
+    "type": "React.ReactNode",
+    "description": "What happens next, and whether it can be undone."
+   },
+   {
+    "name": "action",
+    "type": "string",
+    "required": true,
+    "description": "The label of the main button: the verb of the question, \"Delete file\"."
+   },
+   {
+    "name": "onAction",
+    "type": "() => unknown",
+    "required": true,
+    "description": "Runs the action. Return its promise: the button loads until it settles, then the dialog closes. If it rejects, the dialog stays open and shows the message of the error."
+   },
+   {
+    "name": "cancel",
+    "type": "string",
+    "description": "The label of the button that backs out."
+   },
+   {
+    "name": "variant",
+    "type": "\"danger\" | \"primary\"",
+    "description": "`danger` when something is lost, `primary` when it is only a question."
+   },
+   {
+    "name": "confirmText",
+    "type": "string",
+    "description": "A name to type before the main button works, for what cannot be undone."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": ""
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "description": "More to read before choosing: the list of what is deleted."
+   },
+   {
+    "name": "initialFocus",
+    "type": "boolean | React.RefObject<HTMLElement | null> | ((openType: InteractionType) => boolean | HTMLElement | null | void)",
+    "description": "Determines the element to focus when the dialog is opened. By default, focus moves to the first tabbable element inside the popup, except when the dialog is opened by touch, then the popup itself is focused to avoid opening the virtual keyboard. - `false`: Do not move focus. - `true`: Move focus based on the default behavior (first tabbable element or popup). - `RefObject`: Move focus to the ref element. - `function`: Called with the interaction type (`mouse`, `touch`, `pen`, or `keyboard`). Return an element to focus, `true` to use the default behavior, `null` to fall back to the default behavior, or `false`/`undefined` to do nothing.",
+    "inherited": true
+   },
+   {
+    "name": "finalFocus",
+    "type": "boolean | React.RefObject<HTMLElement | null> | ((closeType: InteractionType) => boolean | HTMLElement | null | void)",
+    "description": "Determines the element to focus when the dialog is closed. - `false`: Do not move focus. - `true`: Move focus based on the default behavior (trigger or previously focused element). - `RefObject`: Move focus to the ref element. - `function`: Called with the interaction type (`mouse`, `touch`, `pen`, or `keyboard`). Return an element to focus, `true` to use the default behavior, `null` to fall back to the default behavior, or `false`/`undefined` to do nothing.",
+    "inherited": true
+   }
+  ]
+ },
+ "Alert": {
+  "file": "alert",
+  "description": "A message that stays in the page, next to what it is about.",
+  "props": [
+   {
+    "name": "tone",
+    "type": "\"neutral\" | \"info\" | \"success\" | \"warning\" | \"danger\"",
+    "default": "\"neutral\"",
+    "description": "What kind of message it is. `danger` is for what failed, `warning` for what will."
+   },
+   {
+    "name": "title",
+    "type": "React.ReactNode",
+    "description": "What happened, in one line. Leave it out when one sentence of `children` says it all."
+   },
+   {
+    "name": "icon",
+    "type": "React.ReactNode",
+    "description": "Replaces the icon of the tone: `<Spinner label={null} />` for work in progress, `null` for none."
+   },
+   {
+    "name": "actions",
+    "type": "React.ReactNode",
+    "description": "One or two small `Button`s that fix it. They go under the text when there is no room."
+   },
+   {
+    "name": "onDismiss",
+    "type": "() => void",
+    "description": "Shows the close button. You stop rendering the alert."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "description": "The details, and what to do next."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "ApiFieldList": {
+  "file": "api-field",
+  "description": "The box around the fields of one object. A single field also goes in a list.",
+  "props": [
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "`ApiField`s, in the order of the request or the response."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "ApiField": {
+  "file": "api-field",
+  "description": "One parameter of a request, or one field of a response.",
+  "props": [
+   {
+    "name": "name",
+    "type": "string",
+    "required": true,
+    "description": "The key as the API spells it."
+   },
+   {
+    "name": "type",
+    "type": "string",
+    "required": true,
+    "description": "The type, in your own words: `integer`, `\"webp\" | \"avif\"`, `object[]`."
+   },
+   {
+    "name": "required",
+    "type": "boolean",
+    "description": "The request fails without it."
+   },
+   {
+    "name": "deprecated",
+    "type": "boolean",
+    "description": "Still answers, do not start using it. Say what replaces it in the description."
+   },
+   {
+    "name": "default",
+    "type": "string",
+    "description": "What the API uses when the field is left out."
+   },
+   {
+    "name": "end",
+    "type": "React.ReactNode",
+    "description": "At the end of the row: a `Badge`, such as the plan it needs."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "description": "What it does, its limits, an example. Text, or paragraphs, lists and code."
+   },
+   {
+    "name": "fields",
+    "type": "React.ReactNode",
+    "description": "The fields of an object: more `ApiField`s, folded under this one."
+   },
+   {
+    "name": "defaultOpen",
+    "type": "boolean",
+    "description": "Starts with its `fields` open."
+   }
+  ]
+ },
+ "Avatar": {
+  "file": "avatar",
+  "description": "The face of a person or of a workspace.",
+  "props": [
+   {
+    "name": "name",
+    "type": "string",
+    "required": true,
+    "description": "Who it is. Read by screen readers, and the source of the initials."
+   },
+   {
+    "name": "src",
+    "type": "string | null",
+    "description": "The photo or the logo. The fallback shows until it loads, and when it fails."
+   },
+   {
+    "name": "kind",
+    "type": "\"person\" | \"workspace\"",
+    "default": "\"person\"",
+    "description": "A round person, or the square mark of a workspace."
+   },
+   {
+    "name": "fallback",
+    "type": "\"icon\" | \"initials\"",
+    "default": "\"icon\"",
+    "description": "What stands in for a missing image: the drawing, or the initials when several are side by side."
+   },
+   {
+    "name": "size",
+    "type": "number",
+    "description": "The side, in pixels. 24 alone, the size of the group in an `AvatarGroup`."
+   },
+   {
+    "name": "decorative",
+    "type": "boolean",
+    "description": "The name is written next to it: screen readers skip the avatar."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Margin and position only."
+   }
+  ]
+ },
+ "AvatarGroup": {
+  "file": "avatar",
+  "description": "Avatars that overlap, and a count for the ones that do not fit.",
+  "props": [
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": true,
+    "description": "Who they are together: \"Members of Marketing\"."
+   },
+   {
+    "name": "max",
+    "type": "number",
+    "default": "4",
+    "description": "How many faces to show. The rest becomes a count."
+   },
+   {
+    "name": "size",
+    "type": "number",
+    "default": "24",
+    "description": "The side of every avatar, in pixels."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "`Avatar`s, the most relevant first."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Margin and position only."
+   }
+  ]
+ },
+ "Badge": {
+  "file": "badge",
+  "description": "A static label: a status, a type, a count. It does nothing on click.",
+  "props": [
+   {
+    "name": "tone",
+    "type": "\"danger\" | \"neutral\" | \"info\" | \"success\" | \"warning\"",
+    "default": "\"neutral\"",
+    "description": "What the status means. `neutral` for a type, a format, a name."
+   },
+   {
+    "name": "size",
+    "type": "\"base\" | \"small\"",
+    "default": "\"base\"",
+    "description": "22px with an edge, or 18px without one, for a row or next to a title."
+   },
+   {
+    "name": "icon",
+    "type": "React.ReactNode",
+    "description": "Before the label, in the color of the tone."
+   },
+   {
+    "name": "dot",
+    "type": "boolean | BadgeTone",
+    "description": "A dot before the label. Pass a tone to color only the dot: `dot=\"success\"`."
+   },
+   {
+    "name": "square",
+    "type": "\"video\" | \"image\" | \"danger\" | \"info\" | \"success\" | \"warning\" | \"file\" | \"folder\"",
+    "description": "A small colored square before the label, with the `icon` in it, in white. With no icon it is a check, or an exclamation mark for `warning` and `danger`."
+   },
+   {
+    "name": "mono",
+    "type": "boolean",
+    "description": "Hashes, formats and paths: the mono face."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "One or two words. It is cut when there is no room."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Margin and position only."
+   }
+  ]
+ },
+ "ButtonGroup": {
+  "file": "button-group",
+  "description": "Buttons joined into one control: a split button, previous and next.",
+  "props": [
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": true,
+    "description": "What the buttons do together: \"Publish options\"."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "`Button`s of the same variant and size, as direct children."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Margin and position only."
+   }
+  ]
+ },
+ "Button": {
+  "file": "button",
+  "description": "The only button: any action, icon-only included.",
+  "props": [
+   {
+    "name": "variant",
+    "type": "\"danger\" | \"primary\" | \"secondary\" | \"soft\" | \"ghost\" | \"danger-secondary\" | \"danger-ghost\"",
+    "default": "\"secondary\"",
+    "description": "The weight of the action. One `primary` per view. `danger` is for the button that destroys, in a dialog: the one that opens the dialog is `danger-secondary`, or `danger-ghost` in a footer."
+   },
+   {
+    "name": "size",
+    "type": "\"base\" | \"small\"",
+    "default": "\"base\"",
+    "description": "28px or 25px tall. Both grow under a finger."
+   },
+   {
+    "name": "iconEnd",
+    "type": "React.ReactNode",
+    "description": "After the label: an arrow, or the chevron of a button that opens a menu."
+   },
+   {
+    "name": "shortcut",
+    "type": "React.ReactNode",
+    "description": "A `<Kbd>` after the label. It binds nothing: add `aria-keyshortcuts` and the handler."
+   },
+   {
+    "name": "loading",
+    "type": "boolean",
+    "description": "A request is running: a spinner covers the label, clicks stop, focus and width stay. Pass it from the first render, even `false`."
+   },
+   {
+    "name": "active",
+    "type": "boolean",
+    "description": "Looks on: blue when `secondary`, pressed when `ghost`. Visual only: add `aria-pressed` or `aria-current`."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   },
+   {
+    "name": "children",
+    "type": "Exclude<React.ReactNode, undefined | null | boolean>",
+    "required": true,
+    "description": "The label: a verb, sentence case."
+   },
+   {
+    "name": "icon",
+    "type": "React.ReactNode",
+    "description": "Before the label, or alone in an icon-only button."
+   }
+  ]
+ },
+ "Card": {
+  "file": "card",
+  "description": "A box for one thing: a bucket, a setting, a plan.",
+  "props": [
+   {
+    "name": "title",
+    "type": "React.ReactNode",
+    "description": "The name of the thing. With `link`, it is also the name of the link."
+   },
+   {
+    "name": "description",
+    "type": "React.ReactNode",
+    "description": "One or two sentences under the title."
+   },
+   {
+    "name": "icon",
+    "type": "React.ReactNode",
+    "description": "Before the title, in its own square."
+   },
+   {
+    "name": "image",
+    "type": "React.ReactNode",
+    "description": "An `<img>` across the top, cut to 16:9. Pass `alt=\"\"` when the title says it."
+   },
+   {
+    "name": "actions",
+    "type": "React.ReactNode",
+    "description": "At the end of the title row: a `Badge`, or a small ghost `Button`."
+   },
+   {
+    "name": "footer",
+    "type": "React.ReactNode",
+    "description": "Under a line, at the bottom: a count, a date, a button."
+   },
+   {
+    "name": "link",
+    "type": "React.ReactElement<React.ComponentProps<\"a\">>",
+    "description": "Makes the whole card one link: `<a href=\"/buckets/marketing\" />`, or the link of your router."
+   },
+   {
+    "name": "level",
+    "type": "2 | 3 | 4 | 5 | 6",
+    "default": "3",
+    "description": "The heading level of the title, to fit the outline of the page."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "description": "Anything else, between the description and the footer."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "Changelog": {
+  "file": "changelog",
+  "description": "A timeline of releases: the date on one side of the rail, what changed on the other.",
+  "props": [
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "`ChangelogEntry`s, the latest first."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "ChangelogEntry": {
+  "file": "changelog",
+  "description": "One release. Give it an `id` to link to it.",
+  "props": [
+   {
+    "name": "date",
+    "type": "string",
+    "required": true,
+    "description": "The day it shipped: `2026-12-14`."
+   },
+   {
+    "name": "dateLabel",
+    "type": "React.ReactNode",
+    "description": "Replaces the formatted date: another language, or \"Coming next\"."
+   },
+   {
+    "name": "title",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "What the release is about, in a few words."
+   },
+   {
+    "name": "href",
+    "type": "string",
+    "description": "Makes the title a link: the release page, or `#v0-12-0` with the same `id`."
+   },
+   {
+    "name": "version",
+    "type": "string",
+    "description": "The version, as you tag it: `v0.12.0`."
+   },
+   {
+    "name": "tags",
+    "type": "React.ReactNode",
+    "description": "What kind of change: `Badge`s, at the end of the title row."
+   },
+   {
+    "name": "level",
+    "type": "2 | 3 | 4",
+    "default": "2",
+    "description": "The rank of the title among the headings of the page."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "description": "The notes: paragraphs, lists, images, code."
+   }
+  ]
+ },
+ "Chart": {
+  "file": "chart",
+  "description": "Amounts over time. It fills its container and draws no card around itself.",
+  "props": [
+   {
+    "name": "label",
+    "type": "string",
+    "required": true,
+    "description": "What is counted, and over what: \"Deliveries per day\". It names the chart for screen readers."
+   },
+   {
+    "name": "data",
+    "type": "ChartBucket[]",
+    "required": true,
+    "description": "One entry per bucket, the oldest first, with no hole: a day with nothing is a day at 0."
+   },
+   {
+    "name": "series",
+    "type": "ChartSeries[]",
+    "required": true,
+    "description": "What is drawn, from the bottom of the stack. Six at most."
+   },
+   {
+    "name": "type",
+    "type": "\"bar\" | \"line\" | \"area\"",
+    "default": "\"bar\"",
+    "description": "`bar` for amounts per bucket, stacked when there are several series. With one, the last bucket is in the accent and the past is lighter. `line` and `area` for a level that goes up and down."
+   },
+   {
+    "name": "height",
+    "type": "number",
+    "default": "160",
+    "description": "The height of the plot in pixels, without the dates and the legend."
+   },
+   {
+    "name": "format",
+    "type": "Intl.NumberFormatOptions",
+    "description": "How values are written, as `Intl.NumberFormat` options: `{ style: \"currency\", currency: \"USD\" }`."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "description": "The language of the dates and the numbers. Without it, dates are written as in the dashboard, \"15 Dec\", and numbers as in \"1,234.5\"."
+   },
+   {
+    "name": "loading",
+    "type": "boolean",
+    "description": "The first load shows a skeleton. Later ones keep the chart, dimmed."
+   },
+   {
+    "name": "empty",
+    "type": "React.ReactNode",
+    "default": "\"Nothing yet\"",
+    "description": "Shown over the empty axes when every value is 0."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "Checkbox": {
+  "file": "checkbox",
+  "description": "A choice that is on or off, saved with the rest of the form.",
+  "props": [
+   {
+    "name": "indeterminate",
+    "type": "boolean",
+    "description": "Some of what it stands for is checked: draws a dash. It wins over `checked`."
+   },
+   {
+    "name": "parent",
+    "type": "boolean",
+    "description": "In a `CheckboxGroup` with `allValues`: checks and unchecks all of them."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   },
+   {
+    "name": "label",
+    "type": "Exclude<React.ReactNode, undefined | null | boolean>",
+    "required": true,
+    "description": "What it turns on or picks. The whole row is clickable."
+   },
+   {
+    "name": "description",
+    "type": "React.ReactNode",
+    "description": "One line under the label: what it changes, or why it is disabled."
+   },
+   {
+    "name": "defaultChecked",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the checkbox is initially ticked. To render a controlled checkbox, use the `checked` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "form",
+    "type": "string",
+    "description": "Identifies the form that owns the hidden input. Useful when the checkbox is rendered outside the form.",
+    "inherited": true
+   },
+   {
+    "name": "value",
+    "type": "string",
+    "description": "The checkbox's value. Identifies it within a [Checkbox Group](https://base-ui.com/react/components/checkbox-group), falling back to `name` when omitted. When submitting a form, a checked box submits `value`; with no `value`, it submits the native \"on\".",
+    "inherited": true
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the component should ignore user interaction.",
+    "inherited": true
+   },
+   {
+    "name": "name",
+    "type": "string",
+    "default": "undefined",
+    "description": "Identifies the field when a form is submitted.",
+    "inherited": true
+   },
+   {
+    "name": "checked",
+    "type": "boolean",
+    "default": "undefined",
+    "description": "Whether the checkbox is currently ticked. To render an uncontrolled checkbox, use the `defaultChecked` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "onCheckedChange",
+    "type": "(checked: boolean, eventDetails: CheckboxRootChangeEventDetails) => void",
+    "description": "Event handler called when the checkbox is ticked or unticked.",
+    "inherited": true
+   },
+   {
+    "name": "readOnly",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the user should be unable to tick or untick the checkbox.",
+    "inherited": true
+   },
+   {
+    "name": "required",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the user must tick the checkbox before submitting a form.",
+    "inherited": true
+   },
+   {
+    "name": "inputRef",
+    "type": "React.Ref<HTMLInputElement>",
+    "description": "A ref to access the hidden `<input>` element.",
+    "inherited": true
+   },
+   {
+    "name": "uncheckedValue",
+    "type": "string",
+    "description": "The value submitted with the form when the checkbox is unchecked. By default, unchecked checkboxes do not submit any value, matching native checkbox behavior.",
+    "inherited": true
+   }
+  ]
+ },
+ "CheckboxGroup": {
+  "file": "checkbox",
+  "description": "Several checkboxes that make one value. In a `Field`, which names it; alone, it needs an `aria-label`.",
+  "props": [
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   },
+   {
+    "name": "defaultValue",
+    "type": "string[]",
+    "description": "Names of the checkboxes in the group that should be initially ticked. To render a controlled checkbox group, use the `value` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "value",
+    "type": "string[]",
+    "description": "Names of the checkboxes in the group that should be ticked. To render an uncontrolled checkbox group, use the `defaultValue` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the component should ignore user interaction.",
+    "inherited": true
+   },
+   {
+    "name": "onValueChange",
+    "type": "(value: string[], eventDetails: CheckboxGroupChangeEventDetails) => void",
+    "description": "Event handler called when a checkbox in the group is ticked or unticked. Provides the new value as an argument.",
+    "inherited": true
+   },
+   {
+    "name": "allValues",
+    "type": "string[]",
+    "description": "Names of all checkboxes in the group. Use this when creating a parent checkbox.",
+    "inherited": true
+   }
+  ]
+ },
+ "CodeBlock": {
+  "file": "code-block",
+  "description": "Code to read and copy. It does not highlight: give it the HTML of your highlighter, or plain text.",
+  "props": [
+   {
+    "name": "title",
+    "type": "string",
+    "description": "The file the code goes in, or what it is: `openinary.config.ts`, `Response`."
+   },
+   {
+    "name": "language",
+    "type": "string",
+    "description": "The language, as people write it: `TypeScript`. A label: it does not color anything."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   },
+   {
+    "name": "code",
+    "type": "string",
+    "required": true,
+    "description": "The plain text: what is shown, and what Copy copies. Leave the `$` of a shell out."
+   },
+   {
+    "name": "html",
+    "type": "string",
+    "description": "The same code colored by a highlighter on your server, as Shiki's `codeToHtml` returns it. Inserted as is: never pass HTML you did not make."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "description": "The same code as React elements, when your highlighter returns those instead of `html`."
+   },
+   {
+    "name": "lineNumbers",
+    "type": "boolean",
+    "description": "Numbers the lines. For code the text refers to, or longer than a screen."
+   },
+   {
+    "name": "lines",
+    "type": "CodeLines",
+    "description": "Lines to point at, from 1: `{ marked: [2] }`, or `{ added: [3], removed: [2] }` for a diff."
+   },
+   {
+    "name": "wrap",
+    "type": "\"never\" | \"always\" | \"toggle\"",
+    "default": "\"never\"",
+    "description": "Long lines: they scroll (`never`), they wrap (`always`), or a button in the header lets the reader choose (`toggle`)."
+   },
+   {
+    "name": "collapseAfter",
+    "type": "number",
+    "description": "Shows this many lines, then a button for the rest."
+   }
+  ]
+ },
+ "CodeBlockGroup": {
+  "file": "code-block",
+  "description": "The same thing in several languages, one tab each. Copy copies the open one.",
+  "props": [
+   {
+    "name": "items",
+    "type": "(CodeSource & { /** The tab: `npm`, `TypeScript`. Unique in the group. */ label: string })[]",
+    "required": true,
+    "description": "One tab each: a `label`, then what a `CodeBlock` takes."
+   },
+   {
+    "name": "label",
+    "type": "string",
+    "required": true,
+    "description": "What the tabs choose, for screen readers: \"Package manager\"."
+   },
+   {
+    "name": "value",
+    "type": "string",
+    "description": "The label of the open tab, when the page holds it: to switch every group at once."
+   },
+   {
+    "name": "defaultValue",
+    "type": "string",
+    "description": "The label of the tab that is open first. The first one without it."
+   },
+   {
+    "name": "onValueChange",
+    "type": "(value: string) => void",
+    "description": "A tab was opened."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "Collapsible": {
+  "file": "collapsible",
+  "description": "Holds the open state, in a plain `<div>`.",
+  "props": [
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the component should ignore user interaction.",
+    "inherited": true
+   },
+   {
+    "name": "onOpenChange",
+    "type": "(open: boolean, eventDetails: CollapsibleRootChangeEventDetails) => void",
+    "description": "Event handler called when the panel is opened or closed.",
+    "inherited": true
+   },
+   {
+    "name": "open",
+    "type": "boolean",
+    "description": "Whether the collapsible panel is currently open. To render an uncontrolled collapsible, use the `defaultOpen` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "defaultOpen",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the collapsible panel is initially open. To render a controlled collapsible, use the `open` prop instead.",
+    "inherited": true
+   }
+  ]
+ },
+ "CollapsibleTrigger": {
+  "file": "collapsible",
+  "description": "Opens and closes the content. A chevron and a label, unless `render` brings a button.",
+  "props": [
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "CollapsibleContent": {
+  "file": "collapsible",
+  "description": "What the trigger shows and hides.",
+  "props": [
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   },
+   {
+    "name": "hiddenUntilFound",
+    "type": "boolean",
+    "default": "false",
+    "description": "Allows the browser's built-in page search to find and expand the panel contents. Overrides the `keepMounted` prop and uses `hidden=\"until-found\"` to hide the element without removing it from the DOM.",
+    "inherited": true
+   },
+   {
+    "name": "keepMounted",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether to keep the element in the DOM while the panel is hidden. This prop is ignored when `hiddenUntilFound` is used.",
+    "inherited": true
+   }
+  ]
+ },
+ "ColorPalette": {
+  "file": "color-palette",
+  "description": "The colors of a brand or of a theme, to look at and to copy.",
+  "props": [
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "`ColorTile`s."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "ColorTile": {
+  "file": "color-palette",
+  "description": "One color. A click copies its value.",
+  "props": [
+   {
+    "name": "name",
+    "type": "string",
+    "required": true,
+    "description": "What people call it: \"Accent\"."
+   },
+   {
+    "name": "value",
+    "type": "string",
+    "required": true,
+    "description": "What a click copies, as it is shown: `#2257c7`, `--oi-accent`."
+   },
+   {
+    "name": "color",
+    "type": "string",
+    "default": "value",
+    "description": "Any CSS color, when `value` is not one: `var(--oi-accent)`."
+   }
+  ]
+ },
+ "ColorPicker": {
+  "file": "color-picker",
+  "description": "A color: a swatch that opens the browser's own picker, and the hex beside it. Put it in a `Field`.",
+  "props": [
+   {
+    "name": "value",
+    "type": "string",
+    "description": "The color, in any hex form, or `\"\"` for none. Makes it controlled."
+   },
+   {
+    "name": "defaultValue",
+    "type": "string",
+    "default": "\"\"",
+    "description": "The color it starts with, when it is not controlled."
+   },
+   {
+    "name": "onValueChange",
+    "type": "(value: string) => void",
+    "description": "Called with `#RRGGBB`, or `\"\"` when the text is emptied. Also while a finger moves in the browser's picker."
+   },
+   {
+    "name": "presets",
+    "type": "string[]",
+    "description": "Colors to pick in one click, under the field."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position of the box only."
+   },
+   {
+    "name": "size",
+    "type": "\"base\" | \"small\"",
+    "description": "28px or 25px tall. Both grow under a finger."
+   },
+   {
+    "name": "end",
+    "type": "React.ReactNode",
+    "description": "After the text, inside the box: a unit, a `Kbd`, or a small ghost `Button`."
+   }
+  ]
+ },
+ "Combobox": {
+  "file": "combobox",
+  "description": "One value, or several, from a list long enough to search.",
+  "props": [
+   {
+    "name": "items",
+    "type": "Options<Value>",
+    "required": true,
+    "description": "The options, or groups of them: `{ label, items }`. Keep the array stable between renders."
+   },
+   {
+    "name": "placeholder",
+    "type": "string",
+    "default": "\"Search\"",
+    "description": "Shown while nothing is typed or picked."
+   },
+   {
+    "name": "empty",
+    "type": "React.ReactNode",
+    "default": "\"No results\"",
+    "description": "Said in the list when nothing matches, or while a search runs."
+   },
+   {
+    "name": "onCreate",
+    "type": "(label: string) => void",
+    "description": "Adds a `Create \"…\"` row when the text matches no label. Add the option and pick it: it needs a controlled `value`."
+   },
+   {
+    "name": "size",
+    "type": "\"base\" | \"small\"",
+    "default": "\"base\"",
+    "description": "28px or 24px tall. Both grow under a finger, and with their chips."
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "description": "The name, when there is no `Field` around."
+   },
+   {
+    "name": "aria-labelledby",
+    "type": "string",
+    "description": "The id of the text that names it, when there is no `Field` around."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   },
+   {
+    "name": "defaultValue",
+    "type": "ComboboxInputValue<Value, Multiple> | null",
+    "description": "The uncontrolled selected value of the combobox when it's initially rendered. To render a controlled combobox, use the `value` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "form",
+    "type": "string",
+    "description": "Identifies the form that owns the internal input. Useful when the combobox is rendered outside the form.",
+    "inherited": true
+   },
+   {
+    "name": "filter",
+    "type": "null | ((item: Item, query: string, itemToString?: (item: Item) => string) => boolean)",
+    "description": "Filter function used to match items vs input query. Receives the source item, which is the derived value's item when `items` is a `createItems()` collection, and the item itself otherwise.",
+    "inherited": true
+   },
+   {
+    "name": "value",
+    "type": "ComboboxInputValue<Value, Multiple> | null",
+    "description": "The selected value of the combobox. Use when controlled.",
+    "inherited": true
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the component should ignore user interaction.",
+    "inherited": true
+   },
+   {
+    "name": "loopFocus",
+    "type": "boolean",
+    "default": "true",
+    "description": "Whether to loop keyboard focus back to the input when the end of the list is reached while using the arrow keys. The first item can then be reached by pressing <kbd>ArrowDown</kbd> again from the input, or the last item can be reached by pressing <kbd>ArrowUp</kbd> from the input. The input is always included in the focus loop per [ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/). When disabled, focus does not move when on the last element and the user presses <kbd>ArrowDown</kbd>, or when on the first element and the user presses <kbd>ArrowUp</kbd>.",
+    "inherited": true
+   },
+   {
+    "name": "onValueChange",
+    "type": "(value: ComboboxOutputValue<Value, Multiple> | (Multiple extends true ? never : null), eventDetails: ComboboxRoot.ChangeEventDetails) => void",
+    "description": "Event handler called when the selected value of the combobox changes.",
+    "inherited": true
+   },
+   {
+    "name": "multiple",
+    "type": "Multiple",
+    "default": "false",
+    "description": "Whether multiple items can be selected.",
+    "inherited": true
+   },
+   {
+    "name": "onOpenChange",
+    "type": "(open: boolean, eventDetails: ComboboxRoot.OpenChangeEventDetails) => void",
+    "description": "Event handler called when the popup is opened or closed.",
+    "inherited": true
+   },
+   {
+    "name": "modal",
+    "type": "boolean",
+    "default": "false",
+    "description": "Determines if the popup enters a modal state when open. - `true`: user interaction is limited to the popup: document page scroll is locked and pointer interactions on outside elements are disabled. - `false`: user interaction with the rest of the document is allowed. On touch devices, a `true` modal blocks outside taps but leaves the page scrollable unless the popup spans nearly the full viewport width, matching native iOS behavior.",
+    "inherited": true
+   },
+   {
+    "name": "open",
+    "type": "boolean",
+    "description": "Whether the popup is currently open. Use when controlled.",
+    "inherited": true
+   },
+   {
+    "name": "defaultOpen",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the popup is initially open. To render a controlled popup, use the `open` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "onOpenChangeComplete",
+    "type": "(open: boolean) => void",
+    "description": "Event handler called after any animations complete when the popup is opened or closed.",
+    "inherited": true
+   },
+   {
+    "name": "name",
+    "type": "string",
+    "description": "Identifies the field when a form is submitted.",
+    "inherited": true
+   },
+   {
+    "name": "readOnly",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the user should be unable to choose a different option from the popup.",
+    "inherited": true
+   },
+   {
+    "name": "required",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the user must choose a value before submitting a form.",
+    "inherited": true
+   },
+   {
+    "name": "inputRef",
+    "type": "React.Ref<HTMLInputElement>",
+    "description": "A ref to the hidden input element.",
+    "inherited": true
+   },
+   {
+    "name": "autoComplete",
+    "type": "string",
+    "description": "Provides a hint to the browser for autofill.",
+    "inherited": true
+   },
+   {
+    "name": "autoHighlight",
+    "type": "boolean",
+    "default": "true",
+    "description": "Whether the first matching item is highlighted automatically while filtering.",
+    "inherited": true
+   },
+   {
+    "name": "onInputValueChange",
+    "type": "(inputValue: string, eventDetails: ComboboxRoot.ChangeEventDetails) => void",
+    "description": "Event handler called when the input value changes.",
+    "inherited": true
+   },
+   {
+    "name": "onItemHighlighted",
+    "type": "(highlightedValue: Value | undefined, eventDetails: ComboboxRoot.HighlightEventDetails) => void",
+    "description": "Callback fired when an item is highlighted or unhighlighted. Receives the highlighted item value (or `undefined` if no item is highlighted) and event details with a `reason` property describing why the highlight changed. The `reason` can be: - `'keyboard'`: the highlight changed due to keyboard navigation. - `'pointer'`: the highlight changed due to pointer hovering. The event may be a `MouseEvent` rather than a `PointerEvent`. - `'none'`: the highlight changed for another reason, such as typing, `autoHighlight`, the item list changing, or the popup opening or closing.",
+    "inherited": true
+   },
+   {
+    "name": "openOnInputClick",
+    "type": "boolean",
+    "default": "true",
+    "description": "Whether the popup opens when clicking the input.",
+    "inherited": true
+   },
+   {
+    "name": "inputValue",
+    "type": "React.ComponentProps<'input'>['value']",
+    "description": "The input value of the combobox. Use when controlled.",
+    "inherited": true
+   },
+   {
+    "name": "defaultInputValue",
+    "type": "React.ComponentProps<'input'>['defaultValue']",
+    "description": "The uncontrolled input value when initially rendered. To render a controlled input, use the `inputValue` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "limit",
+    "type": "number",
+    "default": "-1",
+    "description": "The maximum number of items to display in the list.",
+    "inherited": true
+   },
+   {
+    "name": "locale",
+    "type": "Intl.LocalesArgument",
+    "description": "The locale to use for string comparison. Defaults to the user's runtime locale.",
+    "inherited": true
+   }
+  ]
+ },
+ "Command": {
+  "file": "command",
+  "description": "A search field over a list of actions and places, in a dialog.",
+  "props": [
+   {
+    "name": "open",
+    "type": "boolean",
+    "required": true,
+    "description": "Whether the palette is open. Bind the key that opens it yourself."
+   },
+   {
+    "name": "onOpenChange",
+    "type": "(open: boolean) => void",
+    "required": true,
+    "description": "Called with `false` by Escape, a click outside and a choice."
+   },
+   {
+    "name": "groups",
+    "type": "CommandGroup[]",
+    "required": true,
+    "description": "The rows, in groups. An empty group is hidden."
+   },
+   {
+    "name": "placeholder",
+    "type": "string",
+    "default": "\"Type a command or search...\"",
+    "description": "The text of the empty field. It also names the palette."
+   },
+   {
+    "name": "onQueryChange",
+    "type": "(query: string) => void",
+    "description": "Called with what is typed, and with an empty string once the palette has closed. Use it to search on a server."
+   },
+   {
+    "name": "filter",
+    "type": "boolean",
+    "default": "true",
+    "description": "Set to `false` when `groups` already holds the answer of a server."
+   },
+   {
+    "name": "loading",
+    "type": "boolean",
+    "default": "false",
+    "description": "A search is running. The rows stay until the new ones are there."
+   },
+   {
+    "name": "empty",
+    "type": "React.ReactNode",
+    "default": "\"No results found.\"",
+    "description": "What to say when nothing matches."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": ""
+   }
+  ]
+ },
+ "ConditionalContent": {
+  "file": "conditional-content",
+  "description": "Marks a passage that concerns only some readers. It draws the mark and hides nothing.",
+  "props": [
+   {
+    "name": "title",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "Who it is for, in a few words: \"Cloud only\", \"Self-hosted only\", \"Team plan\"."
+   },
+   {
+    "name": "icon",
+    "type": "React.ReactNode",
+    "description": "Before the title."
+   },
+   {
+    "name": "note",
+    "type": "React.ReactNode",
+    "description": "At the end of the title row: why the others do not see it, or what they do instead."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "What only these readers need."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "ContextMenu": {
+  "file": "context-menu",
+  "description": "Holds the open state. Renders nothing.",
+  "props": [
+   {
+    "name": "onOpenChange",
+    "type": "(open: boolean, eventDetails: ContextMenuRoot.ChangeEventDetails) => void",
+    "description": "Event handler called when the menu is opened or closed.",
+    "inherited": true
+   },
+   {
+    "name": "orientation",
+    "type": "MenuRoot.Orientation",
+    "default": "'vertical'",
+    "description": "The visual orientation of the menu. Controls whether roving focus uses up/down or left/right arrow keys.",
+    "inherited": true
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the component should ignore user interaction.",
+    "inherited": true
+   },
+   {
+    "name": "loopFocus",
+    "type": "boolean",
+    "default": "true",
+    "description": "Whether to loop keyboard focus back to the first item when the end of the list is reached while using the arrow keys.",
+    "inherited": true
+   },
+   {
+    "name": "open",
+    "type": "boolean",
+    "description": "Whether the menu is currently open.",
+    "inherited": true
+   },
+   {
+    "name": "defaultOpen",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the menu is initially open. To render a controlled menu, use the `open` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "onOpenChangeComplete",
+    "type": "(open: boolean) => void",
+    "description": "Event handler called after any animations complete when the menu is opened or closed.",
+    "inherited": true
+   },
+   {
+    "name": "highlightItemOnHover",
+    "type": "boolean",
+    "default": "true",
+    "description": "Whether moving the pointer over items should highlight them. Disabling this prop allows CSS `:hover` to be differentiated from the `:focus` (`data-highlighted`) state.",
+    "inherited": true
+   },
+   {
+    "name": "onItemHighlighted",
+    "type": "(highlightedItem: HTMLElement | undefined, eventDetails: MenuRoot.HighlightEventDetails) => void",
+    "description": "Callback fired when an item is highlighted or unhighlighted. Receives the highlighted item element (or `undefined` if no item is highlighted) and details containing the reason for the change, the event, and the item's text label. The `reason` can be: - `'keyboard'`: the highlight changed due to keyboard navigation. - `'pointer'`: the highlight changed due to pointer hovering. The event may be a `MouseEvent` rather than a `PointerEvent`. - `'none'`: the highlight changed for another reason, such as automatic highlighting while filtering, the item list changing, or the popup opening or closing.",
+    "inherited": true
+   }
+  ]
+ },
+ "ContextMenuTrigger": {
+  "file": "context-menu",
+  "description": "The area that answers a right click, or a long press on a touch screen. A `<div>`: pass `render` to make it the card or the row itself.",
+  "props": []
+ },
+ "ContextMenuContent": {
+  "file": "context-menu",
+  "description": "The popup, at the pointer. Fill it with the rows of Menu: `MenuItem`, `MenuGroup`, `MenuSub`. A bottom sheet at 640px and under.",
+  "props": [
+   {
+    "name": "align",
+    "type": "\"center\" | \"start\" | \"end\"",
+    "description": "The edge of the trigger the menu lines up with."
+   },
+   {
+    "name": "side",
+    "type": "\"top\" | \"bottom\" | \"left\" | \"right\" | \"inline-end\" | \"inline-start\"",
+    "description": "The side it opens on: under the trigger, or beside the row of a `MenuSub`. It flips when there is no room."
+   },
+   {
+    "name": "minWidth",
+    "type": "number",
+    "description": "The least it can measure, in pixels."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": ""
+   },
+   {
+    "name": "finalFocus",
+    "type": "boolean | React.RefObject<HTMLElement | null> | ((closeType: InteractionType) => boolean | HTMLElement | null | void)",
+    "description": "Determines the element to focus when the menu is closed. - `false`: Do not move focus. - `true`: Move focus based on the default behavior (trigger or previously focused element). - `RefObject`: Move focus to the ref element. - `function`: Called with the interaction type (`mouse`, `touch`, `pen`, or `keyboard`). Return an element to focus, `true` to use the default behavior, or `false`/`undefined` to do nothing.",
+    "inherited": true
+   }
+  ]
+ },
+ "DatePicker": {
+  "file": "date-picker",
+  "description": "A field that opens a month to pick one day. Put it in a `Field`, which names it.",
+  "props": [
+   {
+    "name": "value",
+    "type": "string | null",
+    "description": "The day, `YYYY-MM-DD`, or `null`. Makes it controlled."
+   },
+   {
+    "name": "defaultValue",
+    "type": "string | null",
+    "default": "null",
+    "description": "The day it starts with, when it is not controlled."
+   },
+   {
+    "name": "onValueChange",
+    "type": "(value: string | null) => void",
+    "description": "Called with the day picked, or `null` when it is cleared."
+   },
+   {
+    "name": "min",
+    "type": "string",
+    "description": "The first day that can be picked, `YYYY-MM-DD`."
+   },
+   {
+    "name": "max",
+    "type": "string",
+    "description": "The last day that can be picked, `YYYY-MM-DD`."
+   },
+   {
+    "name": "placeholder",
+    "type": "string",
+    "default": "\"Pick a date\"",
+    "description": "Shown while there is no value."
+   },
+   {
+    "name": "clearable",
+    "type": "boolean",
+    "description": "Adds a Clear button that sets the value to `null`."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "default": "\"en-US\"",
+    "description": "The language of the dates and the day a week starts on. Pass it: the server cannot read the browser's."
+   },
+   {
+    "name": "size",
+    "type": "\"base\" | \"small\"",
+    "description": "28px or 24px tall. Both grow under a finger."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "description": "Cannot be opened. A disabled `Field` sets it too."
+   },
+   {
+    "name": "name",
+    "type": "string",
+    "description": "The name it has in a form."
+   },
+   {
+    "name": "align",
+    "type": "\"start\" | \"center\" | \"end\"",
+    "description": "The edge of the field the calendar lines up with."
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "description": "Names it when there is no `Field` around it."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "DateRangePicker": {
+  "file": "date-range-picker",
+  "description": "A field that opens a month to pick a period, with presets for the usual ones.",
+  "props": [
+   {
+    "name": "value",
+    "type": "DateRange | null",
+    "description": "`{ start, end }`, both `YYYY-MM-DD` and both included, or `null`. Makes it controlled."
+   },
+   {
+    "name": "defaultValue",
+    "type": "DateRange | null",
+    "default": "null",
+    "description": "The range it starts with, when it is not controlled."
+   },
+   {
+    "name": "onValueChange",
+    "type": "(value: DateRange | null, preset?: DateRangePreset) => void",
+    "description": "Called once the range is whole, with the preset when one was clicked."
+   },
+   {
+    "name": "presets",
+    "type": "DateRangePreset[]",
+    "default": "dateRangePresets",
+    "description": "The rows beside the month. `[]` for none. They are cut to `min` and `max`."
+   },
+   {
+    "name": "min",
+    "type": "string",
+    "description": "The first day that can be picked, `YYYY-MM-DD`."
+   },
+   {
+    "name": "max",
+    "type": "string",
+    "description": "The last day that can be picked, `YYYY-MM-DD`."
+   },
+   {
+    "name": "placeholder",
+    "type": "string",
+    "default": "\"Pick dates\"",
+    "description": "Shown while there is no value."
+   },
+   {
+    "name": "clearable",
+    "type": "boolean",
+    "description": "Adds a Clear button that sets the value to `null`."
+   },
+   {
+    "name": "locale",
+    "type": "string",
+    "default": "\"en-US\"",
+    "description": "The language of the dates and the day a week starts on. Pass it: the server cannot read the browser's."
+   },
+   {
+    "name": "size",
+    "type": "\"base\" | \"small\"",
+    "description": "28px or 24px tall. Both grow under a finger."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "description": "Cannot be opened. A disabled `Field` sets it too."
+   },
+   {
+    "name": "name",
+    "type": "string",
+    "description": "The name it has in a form."
+   },
+   {
+    "name": "align",
+    "type": "\"start\" | \"center\" | \"end\"",
+    "description": "The edge of the field the calendar lines up with."
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "description": "Names it when there is no `Field` around it."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "DetailList": {
+  "file": "detail-list",
+  "description": "The facts about one thing: a name and a value per line.",
+  "props": [
+   {
+    "name": "labelWidth",
+    "type": "number",
+    "default": "112",
+    "description": "The width of the labels, in pixels."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "`DetailItem`s."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "DetailItem": {
+  "file": "detail-list",
+  "description": "One line of a `DetailList`.",
+  "props": [
+   {
+    "name": "label",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "The name of the fact: \"Format\"."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "The value: text, a `Badge`, a `Link`. `Not set` in words when there is none."
+   },
+   {
+    "name": "copy",
+    "type": "string",
+    "description": "The exact text to copy. Shows the copy button."
+   },
+   {
+    "name": "mono",
+    "type": "boolean",
+    "description": "Keys, hashes and paths: the mono face."
+   },
+   {
+    "name": "truncate",
+    "type": "boolean",
+    "description": "One line, cut at the end. Without it the value wraps."
+   }
+  ]
+ },
+ "Dialog": {
+  "file": "dialog",
+  "description": "Holds the open state. Renders nothing.",
+  "props": [
+   {
+    "name": "open",
+    "type": "boolean",
+    "description": "Whether the drawer is currently open.",
+    "inherited": true
+   },
+   {
+    "name": "defaultOpen",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the drawer is initially open. To render a controlled drawer, use the `open` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "modal",
+    "type": "boolean | 'trap-focus'",
+    "default": "true",
+    "description": "Determines if the drawer enters a modal state when open. - `true`: user interaction is limited to just the drawer: focus is trapped, document page scroll is locked, and pointer interactions on outside elements are disabled. - `false`: user interaction with the rest of the document is allowed. - `'trap-focus'`: focus is trapped inside the drawer, but document page scroll is not locked and pointer interactions outside of it remain enabled.",
+    "inherited": true
+   },
+   {
+    "name": "onOpenChange",
+    "type": "(open: boolean, eventDetails: DrawerRoot.ChangeEventDetails) => void",
+    "description": "Event handler called when the drawer is opened or closed.",
+    "inherited": true
+   },
+   {
+    "name": "onOpenChangeComplete",
+    "type": "(open: boolean) => void",
+    "description": "Event handler called after any animations complete when the drawer is opened or closed.",
+    "inherited": true
+   },
+   {
+    "name": "disablePointerDismissal",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether to prevent the drawer from closing on outside presses. For non-modal drawers, this also prevents the drawer from closing when focus moves outside of it.",
+    "inherited": true
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode | PayloadChildRenderFunction<Payload>",
+    "description": "The content of the drawer.",
+    "inherited": true
+   },
+   {
+    "name": "swipeDirection",
+    "type": "DrawerSwipeDirection",
+    "default": "'down'",
+    "description": "The swipe direction used to dismiss the drawer.",
+    "inherited": true
+   },
+   {
+    "name": "snapPoints",
+    "type": "DrawerSnapPoint[]",
+    "description": "Snap points used to position the drawer. Use numbers between 0 and 1 to represent fractions of the viewport height, numbers greater than 1 as pixel values, or strings in `px`/`rem` units (for example, `'148px'` or `'30rem'`).",
+    "inherited": true
+   },
+   {
+    "name": "snapToSequentialPoints",
+    "type": "boolean",
+    "default": "false",
+    "description": "Disables velocity-based snap skipping so drag distance determines the next snap point.",
+    "inherited": true
+   },
+   {
+    "name": "snapPoint",
+    "type": "DrawerSnapPoint | null",
+    "description": "The currently active snap point. Use with `onSnapPointChange` to control the snap point.",
+    "inherited": true
+   },
+   {
+    "name": "defaultSnapPoint",
+    "type": "DrawerSnapPoint | null",
+    "description": "The initial snap point value when uncontrolled.",
+    "inherited": true
+   },
+   {
+    "name": "onSnapPointChange",
+    "type": "(snapPoint: DrawerSnapPoint | null, eventDetails: DrawerRoot.SnapPointChangeEventDetails) => void",
+    "description": "Callback fired when the snap point changes.",
+    "inherited": true
+   }
+  ]
+ },
+ "DialogTrigger": {
+  "file": "dialog",
+  "description": "Opens the dialog. Give it the button: `render={<Button>Rename</Button>}`.",
+  "props": []
+ },
+ "DialogClose": {
+  "file": "dialog",
+  "description": "Closes the dialog. Give it the button: `render={<Button>Cancel</Button>}`.",
+  "props": []
+ },
+ "DialogContent": {
+  "file": "dialog",
+  "description": "The popup: a centered card, or a bottom sheet at 640px and under.",
+  "props": [
+   {
+    "name": "title",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "What the dialog is for. It names the dialog for screen readers."
+   },
+   {
+    "name": "description",
+    "type": "React.ReactNode",
+    "description": "One sentence under the title."
+   },
+   {
+    "name": "footer",
+    "type": "React.ReactNode",
+    "description": "The actions, the main one last. It stays in view while the body scrolls."
+   },
+   {
+    "name": "size",
+    "type": "\"small\" | \"base\" | \"large\"",
+    "default": "\"base\"",
+    "description": "460px, 506px or 680px wide, never more than the window."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": ""
+   },
+   {
+    "name": "initialFocus",
+    "type": "boolean | React.RefObject<HTMLElement | null> | ((openType: InteractionType) => boolean | HTMLElement | null | void)",
+    "description": "Determines the element to focus when the drawer is opened. - `false`: Do not move focus. - `true`: Move focus based on the default behavior (first tabbable element or popup). - `RefObject`: Move focus to the ref element. - `function`: Called with the interaction type (`mouse`, `touch`, `pen`, or `keyboard`). Return an element to focus, `true` to use the default behavior, or `false`/`undefined` to do nothing.",
+    "inherited": true
+   },
+   {
+    "name": "finalFocus",
+    "type": "boolean | React.RefObject<HTMLElement | null> | ((closeType: InteractionType) => boolean | HTMLElement | null | void)",
+    "description": "Determines the element to focus when the drawer is closed. - `false`: Do not move focus. - `true`: Move focus based on the default behavior (trigger or previously focused element). - `RefObject`: Move focus to the ref element. - `function`: Called with the interaction type (`mouse`, `touch`, `pen`, or `keyboard`). Return an element to focus, `true` to use the default behavior, or `false`/`undefined` to do nothing.",
+    "inherited": true
+   }
+  ]
+ },
+ "Divider": {
+  "file": "divider",
+  "description": "A hairline between two blocks.",
+  "props": [
+   {
+    "name": "orientation",
+    "type": "\"horizontal\" | \"vertical\"",
+    "default": "\"horizontal\"",
+    "description": "`vertical` goes in a flex row, as tall as the row."
+   },
+   {
+    "name": "label",
+    "type": "React.ReactNode",
+    "description": "A word or two in the middle of a horizontal line: \"or\"."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "DocsTable": {
+  "file": "docs-table",
+  "description": "A static table for reading: options, limits, a comparison. It scrolls sideways when it runs out of room.",
+  "props": [
+   {
+    "name": "caption",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "What the table lists. It names the table for screen readers."
+   },
+   {
+    "name": "hideCaption",
+    "type": "boolean",
+    "description": "Keeps the caption for screen readers only, when a heading just above says the same."
+   },
+   {
+    "name": "pinned",
+    "type": "boolean",
+    "description": "Keeps the first column in view while the others scroll: a comparison with many columns."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "A plain `<thead>` and `<tbody>`. Cells take `data-align=\"end\"` for numbers."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position of the box only."
+   }
+  ]
+ },
+ "DocsTableValue": {
+  "file": "docs-table",
+  "description": "A value to copy in a cell: mono, cut in the middle when it is long.",
+  "props": [
+   {
+    "name": "value",
+    "type": "string",
+    "required": true,
+    "description": "The exact text that is copied: a key, a URL, a variable name."
+   },
+   {
+    "name": "label",
+    "type": "string",
+    "default": "`Copy ${value}`",
+    "description": "What the button says: \"Copy the API host\"."
+   }
+  ]
+ },
+ "Drawer": {
+  "file": "drawer",
+  "description": "Holds the open state. Renders nothing.",
+  "props": [
+   {
+    "name": "open",
+    "type": "boolean",
+    "description": "Whether the drawer is currently open.",
+    "inherited": true
+   },
+   {
+    "name": "defaultOpen",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the drawer is initially open. To render a controlled drawer, use the `open` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "modal",
+    "type": "boolean | 'trap-focus'",
+    "default": "true",
+    "description": "Determines if the drawer enters a modal state when open. - `true`: user interaction is limited to just the drawer: focus is trapped, document page scroll is locked, and pointer interactions on outside elements are disabled. - `false`: user interaction with the rest of the document is allowed. - `'trap-focus'`: focus is trapped inside the drawer, but document page scroll is not locked and pointer interactions outside of it remain enabled.",
+    "inherited": true
+   },
+   {
+    "name": "onOpenChange",
+    "type": "(open: boolean, eventDetails: DrawerRoot.ChangeEventDetails) => void",
+    "description": "Event handler called when the drawer is opened or closed.",
+    "inherited": true
+   },
+   {
+    "name": "onOpenChangeComplete",
+    "type": "(open: boolean) => void",
+    "description": "Event handler called after any animations complete when the drawer is opened or closed.",
+    "inherited": true
+   },
+   {
+    "name": "disablePointerDismissal",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether to prevent the drawer from closing on outside presses. For non-modal drawers, this also prevents the drawer from closing when focus moves outside of it.",
+    "inherited": true
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode | PayloadChildRenderFunction<Payload>",
+    "description": "The content of the drawer.",
+    "inherited": true
+   },
+   {
+    "name": "swipeDirection",
+    "type": "DrawerSwipeDirection",
+    "default": "'down'",
+    "description": "The swipe direction used to dismiss the drawer.",
+    "inherited": true
+   },
+   {
+    "name": "snapPoints",
+    "type": "DrawerSnapPoint[]",
+    "description": "Snap points used to position the drawer. Use numbers between 0 and 1 to represent fractions of the viewport height, numbers greater than 1 as pixel values, or strings in `px`/`rem` units (for example, `'148px'` or `'30rem'`).",
+    "inherited": true
+   },
+   {
+    "name": "snapToSequentialPoints",
+    "type": "boolean",
+    "default": "false",
+    "description": "Disables velocity-based snap skipping so drag distance determines the next snap point.",
+    "inherited": true
+   },
+   {
+    "name": "snapPoint",
+    "type": "DrawerSnapPoint | null",
+    "description": "The currently active snap point. Use with `onSnapPointChange` to control the snap point.",
+    "inherited": true
+   },
+   {
+    "name": "defaultSnapPoint",
+    "type": "DrawerSnapPoint | null",
+    "description": "The initial snap point value when uncontrolled.",
+    "inherited": true
+   },
+   {
+    "name": "onSnapPointChange",
+    "type": "(snapPoint: DrawerSnapPoint | null, eventDetails: DrawerRoot.SnapPointChangeEventDetails) => void",
+    "description": "Callback fired when the snap point changes.",
+    "inherited": true
+   }
+  ]
+ },
+ "DrawerTrigger": {
+  "file": "drawer",
+  "description": "Opens the drawer. Give it the button: `render={<Button>Details</Button>}`.",
+  "props": []
+ },
+ "DrawerClose": {
+  "file": "drawer",
+  "description": "Closes the drawer. Give it the button: `render={<Button>Cancel</Button>}`.",
+  "props": []
+ },
+ "DrawerContent": {
+  "file": "drawer",
+  "description": "The panel: at the end side of the window, or a bottom sheet at 640px and under.",
+  "props": [
+   {
+    "name": "title",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "What the drawer shows: the name of the file, the bucket or the key. It names the drawer for screen readers."
+   },
+   {
+    "name": "description",
+    "type": "React.ReactNode",
+    "description": "One line under the title."
+   },
+   {
+    "name": "footer",
+    "type": "React.ReactNode",
+    "description": "The actions, the main one last. It stays in view while the body scrolls."
+   },
+   {
+    "name": "size",
+    "type": "\"base\" | \"large\"",
+    "default": "\"base\"",
+    "description": "420px or 640px wide, never more than the window."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": ""
+   },
+   {
+    "name": "initialFocus",
+    "type": "boolean | React.RefObject<HTMLElement | null> | ((openType: InteractionType) => boolean | HTMLElement | null | void)",
+    "description": "Determines the element to focus when the drawer is opened. - `false`: Do not move focus. - `true`: Move focus based on the default behavior (first tabbable element or popup). - `RefObject`: Move focus to the ref element. - `function`: Called with the interaction type (`mouse`, `touch`, `pen`, or `keyboard`). Return an element to focus, `true` to use the default behavior, or `false`/`undefined` to do nothing.",
+    "inherited": true
+   },
+   {
+    "name": "finalFocus",
+    "type": "boolean | React.RefObject<HTMLElement | null> | ((closeType: InteractionType) => boolean | HTMLElement | null | void)",
+    "description": "Determines the element to focus when the drawer is closed. - `false`: Do not move focus. - `true`: Move focus based on the default behavior (trigger or previously focused element). - `RefObject`: Move focus to the ref element. - `function`: Called with the interaction type (`mouse`, `touch`, `pen`, or `keyboard`). Return an element to focus, `true` to use the default behavior, or `false`/`undefined` to do nothing.",
+    "inherited": true
+   }
+  ]
+ },
+ "Dropzone": {
+  "file": "dropzone",
+  "description": "A place to drop files, or to click to choose them. It hands them over: the upload is yours.",
+  "props": [
+   {
+    "name": "onFiles",
+    "type": "(files: File[], refused: RefusedFile[]) => void",
+    "required": true,
+    "description": "Called with the files to send, and the ones that were refused, each with a `message` to show."
+   },
+   {
+    "name": "accept",
+    "type": "string",
+    "description": "Types and extensions, as in the HTML attribute: `image/*,video/mp4,.heic`. Also applied to what is dropped."
+   },
+   {
+    "name": "maxSize",
+    "type": "number",
+    "description": "The most one file can weigh, in bytes."
+   },
+   {
+    "name": "multiple",
+    "type": "boolean",
+    "description": "More than one file at a time."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "description": "Takes nothing: say why in `hint`."
+   },
+   {
+    "name": "compact",
+    "type": "boolean",
+    "description": "One short line, above a list of files that has started."
+   },
+   {
+    "name": "label",
+    "type": "React.ReactNode",
+    "description": "What to do. Put the word that says it can be clicked in a `<u>`: it is drawn in blue."
+   },
+   {
+    "name": "hint",
+    "type": "React.ReactNode",
+    "description": "What is accepted, in words: \"Images and videos, up to 100 MB\". Not shown when `compact`."
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "description": "Names it when there is no `Field` around it and the label does not say enough."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "Embed": {
+  "file": "embed",
+  "description": "A link or a file as a card on its own line. The whole card is one link. Pass `download` for a file.",
+  "props": [
+   {
+    "name": "href",
+    "type": "string",
+    "required": true,
+    "description": "Where the card goes, or the file it downloads."
+   },
+   {
+    "name": "title",
+    "type": "string",
+    "required": true,
+    "description": "The name of the page or of the file. A file name loses its middle, not its extension."
+   },
+   {
+    "name": "description",
+    "type": "React.ReactNode",
+    "description": "Under the title, two lines at most: what it is, or `PDF, 2.4 MB`."
+   },
+   {
+    "name": "media",
+    "type": "React.ReactNode",
+    "description": "At the start: an icon, or an `<img alt=\"\">` that fills the square."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "EmptyState": {
+  "file": "empty-state",
+  "description": "What a list shows when it has nothing.",
+  "props": [
+   {
+    "name": "title",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "What is not there, as a fact: \"No files in this bucket\"."
+   },
+   {
+    "name": "description",
+    "type": "React.ReactNode",
+    "description": "Why, and what to do about it. One or two sentences."
+   },
+   {
+    "name": "icon",
+    "type": "React.ReactNode",
+    "description": "The thing that is missing: a bucket, a key, a person."
+   },
+   {
+    "name": "actions",
+    "type": "React.ReactNode",
+    "description": "The `Button` that fills it, and at most one more."
+   },
+   {
+    "name": "size",
+    "type": "\"base\" | \"small\"",
+    "default": "\"base\"",
+    "description": "`small` fits a table body or a menu: no icon square, less air."
+   },
+   {
+    "name": "level",
+    "type": "2 | 3 | 4 | 5 | 6",
+    "default": "3",
+    "description": "The heading level of the title, to fit the outline of the page."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, height, margin and position only."
+   }
+  ]
+ },
+ "Field": {
+  "file": "field",
+  "description": "A label, a control, and the line under it, wired together for screen readers.",
+  "props": [
+   {
+    "name": "label",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "The name of the field. Always visible: a placeholder is not a label."
+   },
+   {
+    "name": "hideLabel",
+    "type": "boolean",
+    "description": "Keeps the label for screen readers only, when the context already names the field."
+   },
+   {
+    "name": "optional",
+    "type": "boolean",
+    "description": "Shows \"Optional\" at the end of the label row."
+   },
+   {
+    "name": "description",
+    "type": "React.ReactNode",
+    "description": "What to type, or what it changes. The error takes its place."
+   },
+   {
+    "name": "error",
+    "type": "React.ReactNode",
+    "description": "What is wrong and how to fix it. Marks the control invalid."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "One control: Input, Textarea, Select, Combobox, Number input, OTP input, Slider."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the component should ignore user interaction. Takes precedence over the `disabled` prop on the `<Field.Control>` component.",
+    "inherited": true
+   },
+   {
+    "name": "name",
+    "type": "string",
+    "description": "Identifies the field when a form is submitted. Takes precedence over the `name` prop on the `<Field.Control>` component.",
+    "inherited": true
+   },
+   {
+    "name": "validate",
+    "type": "((value: unknown, formValues: Form.Values) => string | string[] | null | void | Promise<string | string[] | null | void>)",
+    "description": "A function for custom validation. Return a string or an array of strings with the error message(s) if the value is invalid. Returning nothing, `null`, an empty string, or an empty array means the value is valid. Asynchronous functions are supported, but they do not prevent form submission when using `validationMode=\"onSubmit\"`.",
+    "inherited": true
+   },
+   {
+    "name": "validationMode",
+    "type": "Form.ValidationMode",
+    "default": "'onSubmit'",
+    "description": "Determines when the field should be validated. This takes precedence over the `validationMode` prop on `<Form>`. - `onSubmit`: triggers validation when the form is submitted, and re-validates on change after submission. - `onBlur`: triggers validation when the control loses focus. - `onChange`: triggers validation on every change to the control value.",
+    "inherited": true
+   },
+   {
+    "name": "validationDebounceTime",
+    "type": "number",
+    "default": "0",
+    "description": "How long to wait between `validate` callbacks if `validationMode=\"onChange\"` is used. Specified in milliseconds.",
+    "inherited": true
+   },
+   {
+    "name": "dirty",
+    "type": "boolean",
+    "description": "Whether the field's value has been changed from its initial value. Useful when the field state is controlled by an external library.",
+    "inherited": true
+   },
+   {
+    "name": "touched",
+    "type": "boolean",
+    "description": "Whether the field has been touched. Useful when the field state is controlled by an external library.",
+    "inherited": true
+   }
+  ]
+ },
+ "Formula": {
+  "file": "formula",
+  "description": "A place for a formula written in MathML. The browser draws it: no library, no font to load.",
+  "props": [
+   {
+    "name": "block",
+    "type": "boolean",
+    "description": "On its own line, centered, in a box that scrolls when it is too wide. Without it, the formula sits in the sentence."
+   },
+   {
+    "name": "html",
+    "type": "string",
+    "description": "MathML as a string, from your build or your server. Inserted as is: never pass markup you did not make."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "description": "MathML as elements, when it is not a string."
+   },
+   {
+    "name": "label",
+    "type": "string",
+    "description": "What a block says, for screen readers that do not read maths: \"Megapixels equal width times height over one million\"."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "Frame": {
+  "file": "frame",
+  "description": "A sunken box around a screenshot or a live example, with an optional caption.",
+  "props": [
+   {
+    "name": "caption",
+    "type": "React.ReactNode",
+    "description": "Under the content, inside the frame: what to look at. One or two sentences."
+   },
+   {
+    "name": "padded",
+    "type": "boolean",
+    "description": "Room around the content, for anything that is not a picture: a form, a chart, a few buttons."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "An `<img>`, a `<picture>` or a `<video>` that fills the frame. Anything else with `padded`."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "Highlight": {
+  "file": "highlight",
+  "description": "A few words that stand out in a sentence.",
+  "props": [
+   {
+    "name": "tone",
+    "type": "\"neutral\" | \"accent\" | \"success\" | \"warning\" | \"danger\"",
+    "default": "\"accent\"",
+    "description": "What the color says. `neutral` and `accent` say nothing but \"look here\"."
+   },
+   {
+    "name": "text",
+    "type": "boolean",
+    "description": "Colors the letters instead of what is behind them."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "A few words of a sentence."
+   }
+  ]
+ },
+ "Image": {
+  "file": "image",
+  "description": "A picture in a text: a screenshot, a diagram, the result of a transformation.",
+  "props": [
+   {
+    "name": "src",
+    "type": "string",
+    "required": true,
+    "description": "The file."
+   },
+   {
+    "name": "alt",
+    "type": "string",
+    "required": true,
+    "description": "What the picture shows. An empty string for a picture that only decorates."
+   },
+   {
+    "name": "srcDark",
+    "type": "string",
+    "description": "The same picture for the dark theme."
+   },
+   {
+    "name": "width",
+    "type": "number | `${number}`",
+    "description": "In pixels, with `height`: the page keeps the room before the file loads."
+   },
+   {
+    "name": "height",
+    "type": "number | `${number}`",
+    "description": "In pixels, with `width`."
+   },
+   {
+    "name": "frame",
+    "type": "boolean",
+    "description": "A sunken box around the picture."
+   },
+   {
+    "name": "caption",
+    "type": "React.ReactNode",
+    "description": "Under the picture."
+   },
+   {
+    "name": "zoom",
+    "type": "boolean | string",
+    "description": "A click shows it as large as the window. Pass the URL of a bigger file to load that one then."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "Input": {
+  "file": "input",
+  "description": "One line of text. Put it in a `Field`, which names it.",
+  "props": [
+   {
+    "name": "start",
+    "type": "React.ReactNode",
+    "description": "Before the text, inside the box: an icon or a short prefix such as `https://`."
+   },
+   {
+    "name": "end",
+    "type": "React.ReactNode",
+    "description": "After the text, inside the box: a unit, a `Kbd`, or a small ghost `Button`."
+   },
+   {
+    "name": "size",
+    "type": "\"base\" | \"small\"",
+    "default": "\"base\"",
+    "description": "28px or 25px tall. Both grow under a finger."
+   },
+   {
+    "name": "mono",
+    "type": "boolean",
+    "description": "Keys, tokens and paths: the mono face."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position of the box only."
+   },
+   {
+    "name": "defaultValue",
+    "type": "Field.Control.Props['defaultValue']",
+    "description": "The default value of the input. Use when uncontrolled.",
+    "inherited": true
+   },
+   {
+    "name": "value",
+    "type": "React.ComponentProps<'input'>['value']",
+    "description": "The value of the input. Use when controlled.",
+    "inherited": true
+   },
+   {
+    "name": "onValueChange",
+    "type": "(value: string, eventDetails: Input.ChangeEventDetails) => void",
+    "description": "Callback fired when the `value` changes. Use when controlled.",
+    "inherited": true
+   }
+  ]
+ },
+ "Kbd": {
+  "file": "kbd",
+  "description": "A keyboard shortcut hint. It binds nothing.",
+  "props": [
+   {
+    "name": "keys",
+    "type": "Key | Key[]",
+    "required": true,
+    "description": "The keys in the order they are pressed: `[\"mod\", \"K\"]`."
+   }
+  ]
+ },
+ "Link": {
+  "file": "link",
+  "description": "A link in text. It takes the size of the text around it.",
+  "props": [
+   {
+    "name": "tone",
+    "type": "\"accent\" | \"quiet\"",
+    "default": "\"accent\"",
+    "description": "`accent` in text. `quiet` takes the color around it: in a footer, a table, an alert."
+   },
+   {
+    "name": "external",
+    "type": "boolean",
+    "description": "Another site, in a new tab: adds the arrow, and says so to screen readers."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Margin, position and text size."
+   }
+  ]
+ },
+ "List": {
+  "file": "list",
+  "description": "A list in a text. Put a `List` inside a `ListItem` to nest it.",
+  "props": [
+   {
+    "name": "numbered",
+    "type": "boolean",
+    "description": "Counts the items: for an order, or to refer to one by its number."
+   },
+   {
+    "name": "start",
+    "type": "number",
+    "description": "The first number, with `numbered`."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "`ListItem`s."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "ListItem": {
+  "file": "list",
+  "description": "One item.",
+  "props": [
+   {
+    "name": "checked",
+    "type": "boolean",
+    "description": "Replaces the marker with a check (`true`) or an empty circle (`false`). It is read out, and nobody can click it."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "Text, links, code, or a nested `List`."
+   }
+  ]
+ },
+ "Menu": {
+  "file": "menu",
+  "description": "Holds the open state. Renders nothing.",
+  "props": [
+   {
+    "name": "defaultOpen",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the menu is initially open. To render a controlled menu, use the `open` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "loopFocus",
+    "type": "boolean",
+    "default": "true",
+    "description": "Whether to loop keyboard focus back to the first item when the end of the list is reached while using the arrow keys.",
+    "inherited": true
+   },
+   {
+    "name": "highlightItemOnHover",
+    "type": "boolean",
+    "default": "true",
+    "description": "Whether moving the pointer over items should highlight them. Disabling this prop allows CSS `:hover` to be differentiated from the `:focus` (`data-highlighted`) state.",
+    "inherited": true
+   },
+   {
+    "name": "modal",
+    "type": "boolean",
+    "default": "true",
+    "description": "Determines if the menu enters a modal state when open. - `true`: user interaction is limited to the menu: document page scroll is locked and pointer interactions on outside elements are disabled. - `false`: user interaction with the rest of the document is allowed. On touch devices, a `true` modal blocks outside taps but leaves the page scrollable unless the popup spans nearly the full viewport width, matching native iOS behavior. Nested menus ignore this prop, and menus opened by hover are never modal.",
+    "inherited": true
+   },
+   {
+    "name": "onOpenChange",
+    "type": "(open: boolean, eventDetails: MenuRoot.ChangeEventDetails) => void",
+    "description": "Event handler called when the menu is opened or closed.",
+    "inherited": true
+   },
+   {
+    "name": "onOpenChangeComplete",
+    "type": "(open: boolean) => void",
+    "description": "Event handler called after any animations complete when the menu is opened or closed.",
+    "inherited": true
+   },
+   {
+    "name": "onItemHighlighted",
+    "type": "(highlightedItem: HTMLElement | undefined, eventDetails: MenuRoot.HighlightEventDetails) => void",
+    "description": "Callback fired when an item is highlighted or unhighlighted. Receives the highlighted item element (or `undefined` if no item is highlighted) and details containing the reason for the change, the event, and the item's text label. The `reason` can be: - `'keyboard'`: the highlight changed due to keyboard navigation. - `'pointer'`: the highlight changed due to pointer hovering. The event may be a `MouseEvent` rather than a `PointerEvent`. - `'none'`: the highlight changed for another reason, such as automatic highlighting while filtering, the item list changing, or the popup opening or closing.",
+    "inherited": true
+   },
+   {
+    "name": "open",
+    "type": "boolean",
+    "description": "Whether the menu is currently open.",
+    "inherited": true
+   },
+   {
+    "name": "orientation",
+    "type": "MenuRoot.Orientation",
+    "default": "'vertical'",
+    "description": "The visual orientation of the menu. Controls whether roving focus uses up/down or left/right arrow keys.",
+    "inherited": true
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the component should ignore user interaction.",
+    "inherited": true
+   },
+   {
+    "name": "closeParentOnEsc",
+    "type": "boolean",
+    "default": "false",
+    "description": "When in a submenu, determines whether pressing the Escape key closes the entire menu, or only the current child menu.",
+    "inherited": true
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode | PayloadChildRenderFunction<Payload>",
+    "description": "The content of the menu. This can be a regular React node or a render function that receives the `payload` of the active trigger.",
+    "inherited": true
+   }
+  ]
+ },
+ "MenuTrigger": {
+  "file": "menu",
+  "description": "Opens the menu. Give it the button: `render={<Button>Sort</Button>}`.",
+  "props": [
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the component should ignore user interaction.",
+    "inherited": true
+   },
+   {
+    "name": "delay",
+    "type": "number",
+    "default": "100",
+    "description": "How long to wait before the menu may be opened on hover. Specified in milliseconds. Requires the `openOnHover` prop.",
+    "inherited": true
+   },
+   {
+    "name": "closeDelay",
+    "type": "number",
+    "default": "0",
+    "description": "How long to wait before closing the menu that was opened on hover. Specified in milliseconds. Requires the `openOnHover` prop.",
+    "inherited": true
+   },
+   {
+    "name": "openOnHover",
+    "type": "boolean",
+    "description": "Whether the menu should also open when the trigger is hovered.",
+    "inherited": true
+   }
+  ]
+ },
+ "MenuContent": {
+  "file": "menu",
+  "description": "The popup. A bottom sheet at 640px and under.",
+  "props": [
+   {
+    "name": "align",
+    "type": "\"center\" | \"start\" | \"end\"",
+    "default": "\"start\"",
+    "description": "The edge of the trigger the menu lines up with."
+   },
+   {
+    "name": "side",
+    "type": "\"top\" | \"bottom\" | \"left\" | \"right\" | \"inline-end\" | \"inline-start\"",
+    "description": "The side it opens on: under the trigger, or beside the row of a `MenuSub`. It flips when there is no room."
+   },
+   {
+    "name": "minWidth",
+    "type": "number",
+    "default": "240",
+    "description": "The least it can measure, in pixels."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": ""
+   },
+   {
+    "name": "finalFocus",
+    "type": "boolean | React.RefObject<HTMLElement | null> | ((closeType: InteractionType) => boolean | HTMLElement | null | void)",
+    "description": "Determines the element to focus when the menu is closed. - `false`: Do not move focus. - `true`: Move focus based on the default behavior (trigger or previously focused element). - `RefObject`: Move focus to the ref element. - `function`: Called with the interaction type (`mouse`, `touch`, `pen`, or `keyboard`). Return an element to focus, `true` to use the default behavior, or `false`/`undefined` to do nothing.",
+    "inherited": true
+   }
+  ]
+ },
+ "MenuItem": {
+  "file": "menu",
+  "description": "One action. For a link: `render={<a href=\"…\" />}`.",
+  "props": [
+   {
+    "name": "icon",
+    "type": "React.ReactNode",
+    "description": "Before the label."
+   },
+   {
+    "name": "shortcut",
+    "type": "React.ReactNode",
+    "description": "A `<Kbd>` at the end of the row."
+   },
+   {
+    "name": "danger",
+    "type": "boolean",
+    "description": "An action that destroys something. Put it last, after a separator."
+   },
+   {
+    "name": "label",
+    "type": "string",
+    "description": "Overrides the text used for keyboard text navigation and filtering. Falls back to the rendered text when not provided.",
+    "inherited": true
+   },
+   {
+    "name": "onClick",
+    "type": "React.MouseEventHandler",
+    "description": "The click handler for the menu item.",
+    "inherited": true
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the component should ignore user interaction.",
+    "inherited": true
+   },
+   {
+    "name": "closeOnClick",
+    "type": "boolean",
+    "default": "true",
+    "description": "Whether to close the menu when the item is clicked.",
+    "inherited": true
+   }
+  ]
+ },
+ "MenuCheckboxItem": {
+  "file": "menu",
+  "description": "A setting that is on or off. The menu stays open.",
+  "props": [
+   {
+    "name": "icon",
+    "type": "React.ReactNode",
+    "description": "Before the label."
+   },
+   {
+    "name": "defaultChecked",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the checkbox item is initially ticked. To render a controlled checkbox item, use the `checked` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "label",
+    "type": "string",
+    "description": "Overrides the text used for keyboard text navigation and filtering. Falls back to the rendered text when not provided.",
+    "inherited": true
+   },
+   {
+    "name": "onClick",
+    "type": "React.MouseEventHandler",
+    "description": "The click handler for the menu item.",
+    "inherited": true
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the component should ignore user interaction.",
+    "inherited": true
+   },
+   {
+    "name": "checked",
+    "type": "boolean",
+    "description": "Whether the checkbox item is currently ticked. To render an uncontrolled checkbox item, use the `defaultChecked` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "onCheckedChange",
+    "type": "(checked: boolean, eventDetails: MenuCheckboxItem.ChangeEventDetails) => void",
+    "description": "Event handler called when the checkbox item is ticked or unticked.",
+    "inherited": true
+   },
+   {
+    "name": "closeOnClick",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether to close the menu when the item is clicked.",
+    "inherited": true
+   }
+  ]
+ },
+ "MenuRadioGroup": {
+  "file": "menu",
+  "description": "One choice among several: holds the value of its `MenuRadioItem`s.",
+  "props": [
+   {
+    "name": "defaultValue",
+    "type": "any",
+    "description": "The uncontrolled value of the radio item that should be initially selected. To render a controlled radio group, use the `value` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "description": "The content of the component.",
+    "inherited": true
+   },
+   {
+    "name": "value",
+    "type": "any",
+    "description": "The controlled value of the radio item that should be currently selected. To render an uncontrolled radio group, use the `defaultValue` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the component should ignore user interaction.",
+    "inherited": true
+   },
+   {
+    "name": "onValueChange",
+    "type": "(value: any, eventDetails: MenuRadioGroup.ChangeEventDetails) => void",
+    "description": "Function called when the selected value changes.",
+    "inherited": true
+   }
+  ]
+ },
+ "MenuRadioItem": {
+  "file": "menu",
+  "description": "One value of a `MenuRadioGroup`.",
+  "props": [
+   {
+    "name": "icon",
+    "type": "React.ReactNode",
+    "description": "Before the label."
+   },
+   {
+    "name": "label",
+    "type": "string",
+    "description": "Overrides the text used for keyboard text navigation and filtering. Falls back to the rendered text when not provided.",
+    "inherited": true
+   },
+   {
+    "name": "onClick",
+    "type": "React.MouseEventHandler",
+    "description": "The click handler for the menu item.",
+    "inherited": true
+   },
+   {
+    "name": "value",
+    "type": "any",
+    "required": true,
+    "description": "Value of the radio item. This is the value that will be set in the MenuRadioGroup when the item is selected.",
+    "inherited": true
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the component should ignore user interaction.",
+    "inherited": true
+   },
+   {
+    "name": "closeOnClick",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether to close the menu when the item is clicked.",
+    "inherited": true
+   }
+  ]
+ },
+ "MenuGroup": {
+  "file": "menu",
+  "description": "Rows under a name.",
+  "props": [
+   {
+    "name": "label",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "The name of the group, above its rows."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "description": "The content of the component.",
+    "inherited": true
+   }
+  ]
+ },
+ "MenuSeparator": {
+  "file": "menu",
+  "description": "A hairline between two sets of rows.",
+  "props": []
+ },
+ "MenuSub": {
+  "file": "menu",
+  "description": "Holds a menu inside the menu: a `MenuSubTrigger`, then a `MenuContent`.",
+  "props": [
+   {
+    "name": "onOpenChange",
+    "type": "(open: boolean, eventDetails: MenuSubmenuRoot.ChangeEventDetails) => void",
+    "description": "Event handler called when the menu is opened or closed.",
+    "inherited": true
+   },
+   {
+    "name": "closeParentOnEsc",
+    "type": "boolean",
+    "default": "false",
+    "description": "When in a submenu, determines whether pressing the Escape key closes the entire menu, or only the current child menu.",
+    "inherited": true
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "description": "The content of the submenu.",
+    "inherited": true
+   },
+   {
+    "name": "orientation",
+    "type": "MenuRoot.Orientation",
+    "default": "'vertical'",
+    "description": "The visual orientation of the menu. Controls whether roving focus uses up/down or left/right arrow keys.",
+    "inherited": true
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the component should ignore user interaction.",
+    "inherited": true
+   },
+   {
+    "name": "loopFocus",
+    "type": "boolean",
+    "default": "true",
+    "description": "Whether to loop keyboard focus back to the first item when the end of the list is reached while using the arrow keys.",
+    "inherited": true
+   },
+   {
+    "name": "open",
+    "type": "boolean",
+    "description": "Whether the menu is currently open.",
+    "inherited": true
+   },
+   {
+    "name": "defaultOpen",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the menu is initially open. To render a controlled menu, use the `open` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "onOpenChangeComplete",
+    "type": "(open: boolean) => void",
+    "description": "Event handler called after any animations complete when the menu is opened or closed.",
+    "inherited": true
+   },
+   {
+    "name": "highlightItemOnHover",
+    "type": "boolean",
+    "default": "true",
+    "description": "Whether moving the pointer over items should highlight them. Disabling this prop allows CSS `:hover` to be differentiated from the `:focus` (`data-highlighted`) state.",
+    "inherited": true
+   },
+   {
+    "name": "onItemHighlighted",
+    "type": "(highlightedItem: HTMLElement | undefined, eventDetails: MenuRoot.HighlightEventDetails) => void",
+    "description": "Callback fired when an item is highlighted or unhighlighted. Receives the highlighted item element (or `undefined` if no item is highlighted) and details containing the reason for the change, the event, and the item's text label. The `reason` can be: - `'keyboard'`: the highlight changed due to keyboard navigation. - `'pointer'`: the highlight changed due to pointer hovering. The event may be a `MouseEvent` rather than a `PointerEvent`. - `'none'`: the highlight changed for another reason, such as automatic highlighting while filtering, the item list changing, or the popup opening or closing.",
+    "inherited": true
+   }
+  ]
+ },
+ "MenuSubTrigger": {
+  "file": "menu",
+  "description": "The row that opens a `MenuSub`.",
+  "props": [
+   {
+    "name": "icon",
+    "type": "React.ReactNode",
+    "description": "Before the label."
+   },
+   {
+    "name": "label",
+    "type": "string",
+    "description": "Overrides the text used for keyboard text navigation and filtering. Falls back to the rendered text when not provided.",
+    "inherited": true
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the component should ignore user interaction.",
+    "inherited": true
+   },
+   {
+    "name": "openOnHover",
+    "type": "boolean",
+    "default": "true",
+    "description": "Whether the menu should also open when the trigger is hovered.",
+    "inherited": true
+   },
+   {
+    "name": "delay",
+    "type": "number",
+    "default": "100",
+    "description": "How long to wait before the menu may be opened on hover. Specified in milliseconds. Requires the `openOnHover` prop.",
+    "inherited": true
+   },
+   {
+    "name": "closeDelay",
+    "type": "number",
+    "default": "0",
+    "description": "How long to wait before closing the menu that was opened on hover. Specified in milliseconds. Requires the `openOnHover` prop.",
+    "inherited": true
+   }
+  ]
+ },
+ "Mermaid": {
+  "file": "mermaid",
+  "description": "Shows a Mermaid diagram drawn beforehand, in the colors of the theme, with zoom and full screen.",
+  "props": [
+   {
+    "name": "svg",
+    "type": "string",
+    "required": true,
+    "description": "The diagram, already drawn by Mermaid. Inserted as is: never pass an SVG you did not make."
+   },
+   {
+    "name": "label",
+    "type": "string",
+    "required": true,
+    "description": "What the diagram says, in a sentence. A screen reader reads the boxes, not the arrows: say the path."
+   },
+   {
+    "name": "title",
+    "type": "string",
+    "description": "Above the diagram."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "Meter": {
+  "file": "meter",
+  "description": "How much of a known quantity is used.",
+  "props": [
+   {
+    "name": "label",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "What is measured: \"Storage\"."
+   },
+   {
+    "name": "hideLabel",
+    "type": "boolean",
+    "description": "Keeps the label and the value for screen readers only, when a table or a `Stat` already shows them."
+   },
+   {
+    "name": "value",
+    "type": "number",
+    "required": true,
+    "description": "How much is used. It can go past `max`."
+   },
+   {
+    "name": "max",
+    "type": "number",
+    "default": "100",
+    "description": "The limit, in the same unit."
+   },
+   {
+    "name": "valueText",
+    "type": "string",
+    "description": "The value in words: \"82 GB of 100 GB\". A percentage when left out."
+   },
+   {
+    "name": "kind",
+    "type": "\"limit\" | \"share\"",
+    "default": "\"limit\"",
+    "description": "`limit` turns amber from 90% and red past the limit. `share` stays blue: a part of a whole is not a warning."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "MiddleTruncation": {
+  "file": "middle-truncation",
+  "description": "One line of text that loses its middle when it is too long: `summer-campa…-banner.jpg`. For file names, paths, URLs and keys.",
+  "props": [
+   {
+    "name": "children",
+    "type": "string",
+    "required": true,
+    "description": "The whole text, as one string."
+   },
+   {
+    "name": "end",
+    "type": "number",
+    "default": "12",
+    "description": "How many characters of the end always stay: enough for the extension and what tells two files apart."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only. The type comes from around it."
+   }
+  ]
+ },
+ "NumberInput": {
+  "file": "number-input",
+  "description": "A number that is typed or stepped: a width, a quality, a limit. Put it in a `Field`, which names it.",
+  "props": [
+   {
+    "name": "start",
+    "type": "React.ReactNode",
+    "description": "Before the number, inside the box: an icon or a letter such as `W`."
+   },
+   {
+    "name": "end",
+    "type": "React.ReactNode",
+    "description": "After the number, inside the box: its unit."
+   },
+   {
+    "name": "steppers",
+    "type": "boolean",
+    "default": "true",
+    "description": "The minus and plus buttons. Turn them off in tight rows: the arrow keys still step."
+   },
+   {
+    "name": "placeholder",
+    "type": "string",
+    "description": "Shown while it is empty, such as `Auto`."
+   },
+   {
+    "name": "size",
+    "type": "\"base\" | \"small\"",
+    "default": "\"base\"",
+    "description": "28px or 24px tall. Both grow under a finger."
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "description": "The name, when there is no `Field` around."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   },
+   {
+    "name": "defaultValue",
+    "type": "number",
+    "description": "The uncontrolled value of the field when it's initially rendered. To render a controlled number field, use the `value` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "form",
+    "type": "string",
+    "description": "Identifies the form that owns the hidden input. Useful when the number field is rendered outside the form.",
+    "inherited": true
+   },
+   {
+    "name": "value",
+    "type": "number | null",
+    "description": "The raw numeric value of the field.",
+    "inherited": true
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the component should ignore user interaction.",
+    "inherited": true
+   },
+   {
+    "name": "onValueChange",
+    "type": "(value: number | null, eventDetails: NumberFieldRoot.ChangeEventDetails) => void",
+    "description": "Callback fired when the number value changes. The `eventDetails.reason` indicates what triggered the change: - `'input-change'` for parseable typing or programmatic text updates - `'input-clear'` when the field becomes empty - `'input-blur'` when formatting (and clamping, if enabled) occurs on blur - `'input-paste'` for paste interactions - `'keyboard'` for arrow-key/Home/End stepping (typing digits uses `'input-change'`/`'input-clear'`) - `'increment-press'` / `'decrement-press'` for button presses on the increment and decrement controls - `'wheel'` for wheel-based scrubbing - `'scrub'` for scrub area drags",
+    "inherited": true
+   },
+   {
+    "name": "name",
+    "type": "string",
+    "description": "Identifies the field when a form is submitted.",
+    "inherited": true
+   },
+   {
+    "name": "readOnly",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the user should be unable to change the field value.",
+    "inherited": true
+   },
+   {
+    "name": "required",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the user must enter a value before submitting a form.",
+    "inherited": true
+   },
+   {
+    "name": "inputRef",
+    "type": "React.Ref<HTMLInputElement>",
+    "description": "A ref to access the hidden input element.",
+    "inherited": true
+   },
+   {
+    "name": "max",
+    "type": "number",
+    "description": "The maximum value of the input element.",
+    "inherited": true
+   },
+   {
+    "name": "min",
+    "type": "number",
+    "description": "The minimum value of the input element.",
+    "inherited": true
+   },
+   {
+    "name": "step",
+    "type": "number | 'any'",
+    "default": "1",
+    "description": "Amount to increment and decrement with the buttons and arrow keys, or to scrub with pointer movement in the scrub area. To always enable step validation on form submission, specify the `min` prop explicitly in conjunction with this prop. Specify `step=\"any\"` to always disable step validation; interactive stepping then uses a base amount of `1`, while the alt and shift keys still step by `smallStep` and `largeStep`.",
+    "inherited": true
+   },
+   {
+    "name": "locale",
+    "type": "Intl.LocalesArgument",
+    "description": "The locale of the input element. Defaults to the user's runtime locale.",
+    "inherited": true
+   },
+   {
+    "name": "format",
+    "type": "Intl.NumberFormatOptions",
+    "description": "Options to format the input value.",
+    "inherited": true
+   },
+   {
+    "name": "allowOutOfRange",
+    "type": "boolean",
+    "default": "false",
+    "description": "When true, direct text entry may be outside the `min`/`max` range without clamping, so native range underflow/overflow validation can occur. Step-based interactions (keyboard arrows, buttons, wheel, scrub) still clamp.",
+    "inherited": true
+   },
+   {
+    "name": "snapOnStep",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the value should snap to the nearest step when incrementing or decrementing.",
+    "inherited": true
+   },
+   {
+    "name": "onValueCommitted",
+    "type": "(value: number | null, eventDetails: NumberFieldRoot.CommitEventDetails) => void",
+    "description": "Callback function that is fired when the value is committed. It runs later than `onValueChange`, when: - The input is blurred after typing a value. - The pointer is released after scrubbing or pressing the increment/decrement buttons. It runs simultaneously with `onValueChange` when interacting with the keyboard or the mouse wheel. **Warning**: This is a generic event not a change event.",
+    "inherited": true
+   }
+  ]
+ },
+ "OTPInput": {
+  "file": "otp-input",
+  "description": "A one-time code, one box per character. Put it in a `Field`, which names it.",
+  "props": [
+   {
+    "name": "length",
+    "type": "number",
+    "default": "6",
+    "description": "How many characters the code has."
+   },
+   {
+    "name": "groupAfter",
+    "type": "number",
+    "description": "Cuts the code in two with a dash after this many characters, as it is printed in the email."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   },
+   {
+    "name": "defaultValue",
+    "type": "string",
+    "description": "The uncontrolled OTP value when the component is initially rendered.",
+    "inherited": true
+   },
+   {
+    "name": "form",
+    "type": "string",
+    "description": "A string specifying the `form` element with which the hidden input is associated. This string's value must match the id of a `form` element in the same document.",
+    "inherited": true
+   },
+   {
+    "name": "mask",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the slot inputs should mask entered characters. Pass `type` directly to individual `<OTPField.Input>` parts to use a custom input type.",
+    "inherited": true
+   },
+   {
+    "name": "inputMode",
+    "type": "React.HTMLAttributes<HTMLInputElement>['inputMode']",
+    "description": "The virtual keyboard hint applied to the slot inputs and hidden validation input. Built-in validation modes provide sensible defaults, but you can override them when needed.",
+    "inherited": true
+   },
+   {
+    "name": "value",
+    "type": "string",
+    "description": "The OTP value.",
+    "inherited": true
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the component should ignore user interaction.",
+    "inherited": true
+   },
+   {
+    "name": "onValueChange",
+    "type": "(value: string, eventDetails: OTPFieldRoot.ChangeEventDetails) => void",
+    "description": "Callback fired when the OTP value changes. The `eventDetails.reason` indicates what triggered the change: - `'input-change'` for typing or autofill - `'input-clear'` when a character is removed by text input - `'input-paste'` for paste interactions - `'keyboard'` for keyboard interactions that change the value",
+    "inherited": true
+   },
+   {
+    "name": "name",
+    "type": "string",
+    "description": "Identifies the field when a form is submitted.",
+    "inherited": true
+   },
+   {
+    "name": "readOnly",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the user should be unable to change the field value.",
+    "inherited": true
+   },
+   {
+    "name": "required",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the user must enter a value before submitting a form.",
+    "inherited": true
+   },
+   {
+    "name": "autoComplete",
+    "type": "string",
+    "default": "'one-time-code'",
+    "description": "The input autocomplete attribute. Applied to the first slot and hidden validation input.",
+    "inherited": true
+   },
+   {
+    "name": "autoSubmit",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether to submit the owning form when the OTP becomes complete.",
+    "inherited": true
+   },
+   {
+    "name": "validationType",
+    "type": "OTPFieldRoot.ValidationType",
+    "default": "'numeric'",
+    "description": "The type of input validation to apply to the OTP value.",
+    "inherited": true
+   },
+   {
+    "name": "normalizeValue",
+    "type": "((value: string) => string)",
+    "description": "Function that normalizes the OTP value after whitespace and `validationType` filtering. It runs whenever OTP Field normalizes a value, including initial/default values, controlled values, and user edits. The returned value is filtered by `validationType` again, then clamped to `length`. It should be idempotent because OTP Field may normalize the same value more than once while handling edits, storing state, and rendering controlled or uncontrolled values. Non-idempotent normalizers can compound across those normalization passes. Characters rejected while normalizing typed or pasted text are reported through `onValueInvalid`.",
+    "inherited": true
+   },
+   {
+    "name": "onValueInvalid",
+    "type": "(value: string, eventDetails: OTPFieldRoot.InvalidEventDetails) => void",
+    "description": "Callback fired when entered text contains characters that are rejected by validation or normalization before the OTP value updates. The `value` argument is the attempted user-entered string before normalization.",
+    "inherited": true
+   },
+   {
+    "name": "onValueComplete",
+    "type": "(value: string, eventDetails: OTPFieldRoot.CompleteEventDetails) => void",
+    "description": "Callback function that is fired when the OTP value becomes complete, or when a complete value is pasted while the OTP is already complete. When the value changes, it runs later than `onValueChange`, after the internal value update is applied. If a complete pasted value matches the current value, `onValueChange` does not fire. If `autoSubmit` is enabled, it runs immediately before the owning form is submitted.",
+    "inherited": true
+   }
+  ]
+ },
+ "Pagination": {
+  "file": "pagination",
+  "description": "Which rows are on screen, and the way to the others.",
+  "props": [
+   {
+    "name": "page",
+    "type": "number",
+    "required": true,
+    "description": "The page on screen. The first one is 1."
+   },
+   {
+    "name": "total",
+    "type": "number",
+    "required": true,
+    "description": "How many rows there are in all."
+   },
+   {
+    "name": "pageSize",
+    "type": "number",
+    "required": true,
+    "description": "How many rows a page holds."
+   },
+   {
+    "name": "unit",
+    "type": "string",
+    "description": "What the rows are, in the plural: `files`. Shown after the count."
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "description": "Names the navigation. Change it when a page has two."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   },
+   {
+    "name": "onPageChange",
+    "type": "(page: number) => void",
+    "required": true,
+    "description": "Called with the page to show."
+   },
+   {
+    "name": "href",
+    "type": "(page: number) => string",
+    "description": "The address of a page. The arrows become links that open in a new tab."
+   }
+  ]
+ },
+ "Popover": {
+  "file": "popover",
+  "description": "Holds the open state. Renders nothing.",
+  "props": [
+   {
+    "name": "defaultOpen",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the popover is initially open. To render a controlled popover, use the `open` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "open",
+    "type": "boolean",
+    "description": "Whether the popover is currently open.",
+    "inherited": true
+   },
+   {
+    "name": "onOpenChange",
+    "type": "(open: boolean, eventDetails: PopoverRoot.ChangeEventDetails) => void",
+    "description": "Event handler called when the popover is opened or closed.",
+    "inherited": true
+   },
+   {
+    "name": "onOpenChangeComplete",
+    "type": "(open: boolean) => void",
+    "description": "Event handler called after any animations complete when the popover is opened or closed.",
+    "inherited": true
+   },
+   {
+    "name": "modal",
+    "type": "boolean | 'trap-focus'",
+    "default": "false",
+    "description": "Determines if the popover enters a modal state when open. - `true`: user interaction is limited to the popover: document page scroll is locked, and pointer interactions on outside elements are disabled. - `false`: user interaction with the rest of the document is allowed. - `'trap-focus'`: focus is trapped inside the popover, but document page scroll is not locked and pointer interactions outside of it remain enabled. On touch devices, a `true` modal blocks outside taps but leaves the page scrollable unless the popup spans nearly the full viewport width, matching native iOS behavior. When `modal` is `true`, focus trapping is enabled only if `<Popover.Close>` is rendered inside `<Popover.Popup>`. It can be visually hidden with your own CSS if needed, such as Tailwind's `sr-only` utility. When `modal` is `'trap-focus'`, render `<Popover.Close>` inside `<Popover.Popup>` so touch screen readers can escape the popup.",
+    "inherited": true
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode | PayloadChildRenderFunction<Payload>",
+    "description": "The content of the popover. This can be a regular React node or a render function that receives the `payload` of the active trigger.",
+    "inherited": true
+   }
+  ]
+ },
+ "PopoverTrigger": {
+  "file": "popover",
+  "description": "Opens the popover. Give it the button: `render={<Button>Filter</Button>}`.",
+  "props": [
+   {
+    "name": "openOnHover",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the popover should also open when the trigger is hovered.",
+    "inherited": true
+   },
+   {
+    "name": "delay",
+    "type": "number",
+    "default": "300",
+    "description": "How long to wait before the popover may be opened on hover. Specified in milliseconds. Requires the `openOnHover` prop.",
+    "inherited": true
+   },
+   {
+    "name": "closeDelay",
+    "type": "number",
+    "default": "0",
+    "description": "How long to wait before closing the popover that was opened on hover. Specified in milliseconds. Requires the `openOnHover` prop.",
+    "inherited": true
+   }
+  ]
+ },
+ "PopoverClose": {
+  "file": "popover",
+  "description": "Closes the popover. Give it the button: `render={<Button>Apply</Button>}`.",
+  "props": []
+ },
+ "PopoverContent": {
+  "file": "popover",
+  "description": "The popup: 280px wide unless `className` says otherwise. A bottom sheet at 640px and under.",
+  "props": [
+   {
+    "name": "title",
+    "type": "React.ReactNode",
+    "description": "Names the popover, above its content. Without one, pass `aria-label`."
+   },
+   {
+    "name": "description",
+    "type": "React.ReactNode",
+    "description": "One sentence under the title."
+   },
+   {
+    "name": "align",
+    "type": "\"center\" | \"start\" | \"end\"",
+    "default": "\"start\"",
+    "description": "The edge of the trigger the popover lines up with."
+   },
+   {
+    "name": "side",
+    "type": "\"top\" | \"bottom\" | \"left\" | \"right\" | \"inline-end\" | \"inline-start\"",
+    "default": "\"bottom\"",
+    "description": "The side it opens on. It flips when there is no room."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": ""
+   },
+   {
+    "name": "initialFocus",
+    "type": "boolean | React.RefObject<HTMLElement | null> | ((openType: InteractionType) => void | boolean | HTMLElement | null)",
+    "description": "Determines the element to focus when the popover is opened. By default, focus moves to the first tabbable element inside the popup, except when the popover is opened by touch, then the popup itself is focused to avoid opening the virtual keyboard. - `false`: Do not move focus. - `true`: Move focus based on the default behavior (first tabbable element or popup). - `RefObject`: Move focus to the ref element. - `function`: Called with the interaction type (`mouse`, `touch`, `pen`, or `keyboard`). Return an element to focus, `true` to use the default behavior, `null` to fall back to the default behavior, or `false`/`undefined` to do nothing.",
+    "inherited": true
+   },
+   {
+    "name": "finalFocus",
+    "type": "boolean | React.RefObject<HTMLElement | null> | ((closeType: InteractionType) => void | boolean | HTMLElement | null)",
+    "description": "Determines the element to focus when the popover is closed. - `false`: Do not move focus. - `true`: Move focus based on the default behavior (trigger or previously focused element). - `RefObject`: Move focus to the ref element. - `function`: Called with the interaction type (`mouse`, `touch`, `pen`, or `keyboard`). Return an element to focus, `true` to use the default behavior, `null` to fall back to the default behavior, or `false`/`undefined` to do nothing.",
+    "inherited": true
+   }
+  ]
+ },
+ "Prompt": {
+  "file": "prompt",
+  "description": "A prompt to paste in an AI tool: its title, a copy button, and the start of its text.",
+  "props": [
+   {
+    "name": "title",
+    "type": "string",
+    "required": true,
+    "description": "What the prompt gets done: \"Add Openinary to a Next.js app\"."
+   },
+   {
+    "name": "text",
+    "type": "string",
+    "required": true,
+    "description": "The prompt itself, as plain text. Line breaks are kept."
+   },
+   {
+    "name": "openIn",
+    "type": "PromptTool[]",
+    "default": "[]",
+    "description": "Adds an \"Open in\" menu with these tools. A tool is left out when the prompt is too long for a link."
+   },
+   {
+    "name": "lines",
+    "type": "number",
+    "default": "4",
+    "description": "How many lines show before \"Show all\"."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "Quote": {
+  "file": "quote",
+  "description": "Someone else's words, with who said them.",
+  "props": [
+   {
+    "name": "variant",
+    "type": "\"rule\" | \"card\"",
+    "default": "\"rule\"",
+    "description": "`rule`: a line at the start, inside a text. `card`: a box of its own, for a testimonial."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "The words, without quotation marks. Several paragraphs: one `<p>` each."
+   },
+   {
+    "name": "author",
+    "type": "React.ReactNode",
+    "description": "Who said it, or where it was written."
+   },
+   {
+    "name": "role",
+    "type": "string",
+    "description": "After the author: a role, a company, a date."
+   },
+   {
+    "name": "avatar",
+    "type": "React.ReactNode",
+    "description": "Before the author: a small `Avatar`."
+   },
+   {
+    "name": "cite",
+    "type": "string",
+    "description": "The URL of the source. The author links to it."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "RadioGroup": {
+  "file": "radio",
+  "description": "One choice among a few that are all visible. In a `Field`, which names it; alone, it needs an `aria-label`.",
+  "props": [
+   {
+    "name": "variant",
+    "type": "\"plain\" | \"card\"",
+    "default": "\"plain\"",
+    "description": "`card` gives each choice a box, side by side when there is room."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   },
+   {
+    "name": "defaultValue",
+    "type": "Value",
+    "description": "The uncontrolled value of the radio button that should be initially selected. To render a controlled radio group, use the `value` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "form",
+    "type": "string",
+    "description": "Identifies the form that owns the radio inputs. Useful when the radio group is rendered outside the form.",
+    "inherited": true
+   },
+   {
+    "name": "value",
+    "type": "Value",
+    "description": "The controlled value of the radio item that should be currently selected. To render an uncontrolled radio group, use the `defaultValue` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the component should ignore user interaction.",
+    "inherited": true
+   },
+   {
+    "name": "onValueChange",
+    "type": "(value: Value, eventDetails: RadioGroup.ChangeEventDetails) => void",
+    "description": "Callback fired when the value changes.",
+    "inherited": true
+   },
+   {
+    "name": "name",
+    "type": "string",
+    "description": "Identifies the field when a form is submitted.",
+    "inherited": true
+   },
+   {
+    "name": "readOnly",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the user should be unable to select a different radio button in the group.",
+    "inherited": true
+   },
+   {
+    "name": "required",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the user must choose a value before submitting a form.",
+    "inherited": true
+   },
+   {
+    "name": "inputRef",
+    "type": "React.Ref<HTMLInputElement>",
+    "description": "A ref to access the hidden input element.",
+    "inherited": true
+   }
+  ]
+ },
+ "Radio": {
+  "file": "radio",
+  "description": "One value of a `RadioGroup`.",
+  "props": [
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   },
+   {
+    "name": "label",
+    "type": "Exclude<React.ReactNode, undefined | null | boolean>",
+    "required": true,
+    "description": "What it turns on or picks. The whole row is clickable."
+   },
+   {
+    "name": "description",
+    "type": "React.ReactNode",
+    "description": "One line under the label: what it changes, or why it is disabled."
+   },
+   {
+    "name": "value",
+    "type": "Value",
+    "required": true,
+    "description": "The unique identifying value of the radio in a group.",
+    "inherited": true
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "description": "Whether the component should ignore user interaction.",
+    "inherited": true
+   },
+   {
+    "name": "readOnly",
+    "type": "boolean",
+    "description": "Whether the user should be unable to select the radio button.",
+    "inherited": true
+   },
+   {
+    "name": "required",
+    "type": "boolean",
+    "description": "Whether the user must choose a value before submitting a form.",
+    "inherited": true
+   },
+   {
+    "name": "inputRef",
+    "type": "React.Ref<HTMLInputElement>",
+    "description": "A ref to access the hidden input element.",
+    "inherited": true
+   }
+  ]
+ },
+ "ScrollArea": {
+  "file": "scroll-area",
+  "description": "A box that scrolls, with a thin scrollbar that is the same in every browser.",
+  "props": [
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": true,
+    "description": "Names the area when the keyboard reaches it: \"Folders\"."
+   },
+   {
+    "name": "orientation",
+    "type": "\"vertical\" | \"horizontal\" | \"both\"",
+    "default": "\"vertical\"",
+    "description": "The way it scrolls. Content keeps its own width sideways."
+   },
+   {
+    "name": "fade",
+    "type": "boolean",
+    "description": "Fades the edge that hides something."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Its size and position. It needs a limit: `h-60`, `max-h-80`, or `min-h-0 flex-1`."
+   },
+   {
+    "name": "overflowEdgeThreshold",
+    "type": "number | Partial<{ xStart: number; xEnd: number; yStart: number; yEnd: number; }>",
+    "default": "0",
+    "description": "The threshold in pixels that must be passed before the overflow edge attributes are applied. Accepts a single number for all edges or an object to configure them individually.",
+    "inherited": true
+   }
+  ]
+ },
+ "SectionHeader": {
+  "file": "section-header",
+  "description": "The title row of a section, above a table, a card or a chart.",
+  "props": [
+   {
+    "name": "title",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "The name of the section: two or three words."
+   },
+   {
+    "name": "meta",
+    "type": "React.ReactNode",
+    "description": "A count or a period, next to the title: `12`, \"Last 30 days\"."
+   },
+   {
+    "name": "actions",
+    "type": "React.ReactNode",
+    "description": "At the end of the row: small `Button`s, a `SegmentedControl`, a `Link`."
+   },
+   {
+    "name": "icon",
+    "type": "React.ReactNode",
+    "description": "Before the title."
+   },
+   {
+    "name": "level",
+    "type": "2 | 3 | 4 | 5 | 6",
+    "default": "2",
+    "description": "The heading level, to fit the outline of the page."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "SegmentedControl": {
+  "file": "segmented-control",
+  "description": "One choice among two to five, all visible. Name it with `aria-label`, or put it in a `Field`.",
+  "props": [
+   {
+    "name": "onValueChange",
+    "type": "(value: Value) => void",
+    "description": "Called with the new value."
+   },
+   {
+    "name": "size",
+    "type": "\"base\" | \"small\"",
+    "default": "\"base\"",
+    "description": "28px or 25px tall. Both grow under a finger."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only. With `w-full` the segments share the width."
+   },
+   {
+    "name": "defaultValue",
+    "type": "Value",
+    "description": "The uncontrolled value of the radio button that should be initially selected. To render a controlled radio group, use the `value` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "form",
+    "type": "string",
+    "description": "Identifies the form that owns the radio inputs. Useful when the radio group is rendered outside the form.",
+    "inherited": true
+   },
+   {
+    "name": "value",
+    "type": "Value",
+    "description": "The controlled value of the radio item that should be currently selected. To render an uncontrolled radio group, use the `defaultValue` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the component should ignore user interaction.",
+    "inherited": true
+   },
+   {
+    "name": "name",
+    "type": "string",
+    "description": "Identifies the field when a form is submitted.",
+    "inherited": true
+   },
+   {
+    "name": "readOnly",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the user should be unable to select a different radio button in the group.",
+    "inherited": true
+   },
+   {
+    "name": "required",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the user must choose a value before submitting a form.",
+    "inherited": true
+   },
+   {
+    "name": "inputRef",
+    "type": "React.Ref<HTMLInputElement>",
+    "description": "A ref to access the hidden input element.",
+    "inherited": true
+   }
+  ]
+ },
+ "SegmentedControlItem": {
+  "file": "segmented-control",
+  "description": "One segment, a direct child of the `SegmentedControl`.",
+  "props": [
+   {
+    "name": "value",
+    "type": "string",
+    "required": true,
+    "description": "What the group holds when this segment is chosen."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "description": "Cannot be chosen."
+   },
+   {
+    "name": "children",
+    "type": "Exclude<React.ReactNode, undefined | null | boolean>",
+    "required": true,
+    "description": "One or two words."
+   },
+   {
+    "name": "icon",
+    "type": "React.ReactNode",
+    "description": "Before the label, or alone."
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "description": "Names a segment that has only an icon."
+   }
+  ]
+ },
+ "Select": {
+  "file": "select",
+  "description": "One value, or several, from a short list. A bottom sheet at 640px and under.",
+  "props": [
+   {
+    "name": "items",
+    "type": "Options<Value>",
+    "required": true,
+    "description": "The options, or groups of them: `{ label, items }`."
+   },
+   {
+    "name": "onValueChange",
+    "type": "(value: Multiple extends true ? Value[] : Value, details: Base.Root.ChangeEventDetails) => void",
+    "description": "Called with the value that was picked, or the whole array when `multiple`."
+   },
+   {
+    "name": "placeholder",
+    "type": "string",
+    "default": "\"Select\"",
+    "description": "Shown while nothing is picked."
+   },
+   {
+    "name": "start",
+    "type": "React.ReactNode",
+    "description": "Before the value, inside the box: an icon or a word such as `Sort by`."
+   },
+   {
+    "name": "size",
+    "type": "\"base\" | \"small\"",
+    "default": "\"base\"",
+    "description": "28px or 25px tall. Both grow under a finger."
+   },
+   {
+    "name": "align",
+    "type": "\"center\" | \"start\" | \"end\"",
+    "default": "\"start\"",
+    "description": "The edge of the box the list lines up with, when the list is wider."
+   },
+   {
+    "name": "aria-label",
+    "type": "string",
+    "description": "The name, when there is no `Field` around."
+   },
+   {
+    "name": "aria-labelledby",
+    "type": "string",
+    "description": "The id of the text that names it, when there is no `Field` around."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   },
+   {
+    "name": "defaultValue",
+    "type": "SelectInputValue<Value, Multiple> | null",
+    "description": "The uncontrolled value of the select when it's initially rendered. To render a controlled select, use the `value` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "form",
+    "type": "string",
+    "description": "Identifies the form that owns the hidden input. Useful when the select is rendered outside the form.",
+    "inherited": true
+   },
+   {
+    "name": "value",
+    "type": "SelectInputValue<Value, Multiple> | null",
+    "description": "The value of the select. Use when controlled.",
+    "inherited": true
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the component should ignore user interaction.",
+    "inherited": true
+   },
+   {
+    "name": "multiple",
+    "type": "Multiple",
+    "default": "false",
+    "description": "Whether multiple items can be selected.",
+    "inherited": true
+   },
+   {
+    "name": "onOpenChange",
+    "type": "(open: boolean, eventDetails: SelectRootOpenChangeEventDetails) => void",
+    "description": "Event handler called when the select popup is opened or closed.",
+    "inherited": true
+   },
+   {
+    "name": "modal",
+    "type": "boolean",
+    "default": "true",
+    "description": "Determines if the select enters a modal state when open. - `true`: user interaction is limited to the select: document page scroll is locked and pointer interactions on outside elements are disabled. - `false`: user interaction with the rest of the document is allowed. On touch devices, a `true` modal blocks outside taps but leaves the page scrollable unless the popup spans nearly the full viewport width, matching native iOS behavior.",
+    "inherited": true
+   },
+   {
+    "name": "open",
+    "type": "boolean",
+    "description": "Whether the select popup is currently open.",
+    "inherited": true
+   },
+   {
+    "name": "defaultOpen",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the select popup is initially open. To render a controlled select popup, use the `open` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "onOpenChangeComplete",
+    "type": "(open: boolean) => void",
+    "description": "Event handler called after any animations complete when the select popup is opened or closed.",
+    "inherited": true
+   },
+   {
+    "name": "name",
+    "type": "string",
+    "description": "Identifies the field when a form is submitted.",
+    "inherited": true
+   },
+   {
+    "name": "readOnly",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the user should be unable to choose a different option from the select popup.",
+    "inherited": true
+   },
+   {
+    "name": "required",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the user must choose a value before submitting a form.",
+    "inherited": true
+   },
+   {
+    "name": "inputRef",
+    "type": "React.Ref<HTMLInputElement>",
+    "description": "A ref to access the hidden input element.",
+    "inherited": true
+   },
+   {
+    "name": "autoComplete",
+    "type": "string",
+    "description": "Provides a hint to the browser for autofill.",
+    "inherited": true
+   }
+  ]
+ },
+ "Skeleton": {
+  "file": "skeleton",
+  "description": "Wraps what is loading. Skullet lays it out unseen and draws a bar for each line of text, a block for each image and control.",
+  "props": [
+   {
+    "name": "loading",
+    "type": "boolean",
+    "required": true,
+    "description": "Draws the skeleton over the content, and fades the content in when it is over."
+   },
+   {
+    "name": "id",
+    "type": "string",
+    "description": "Remembers the last shape under this key: the next visit waits with as many rows as there were."
+   },
+   {
+    "name": "label",
+    "type": "string",
+    "description": "What screen readers hear while it loads: \"Loading members\"."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "What will be there, drawn with what is known. Skullet measures it, and nobody sees it until it is loaded."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "SkeletonBox": {
+  "file": "skeleton",
+  "description": "One bar, for a value that comes later than what is around it. It moves in step with every other skeleton.",
+  "props": [
+   {
+    "name": "width",
+    "type": "number | string",
+    "required": true,
+    "description": "Pixels, or a part of the container such as `60%`."
+   },
+   {
+    "name": "height",
+    "type": "number",
+    "default": "11",
+    "description": "In pixels. Under the height of a line, it sits in the middle of one."
+   },
+   {
+    "name": "radius",
+    "type": "number",
+    "default": "4",
+    "description": "The corners, in pixels."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Margin and position only."
+   }
+  ]
+ },
+ "Slider": {
+  "file": "slider",
+  "description": "A number picked by eye, between two limits. Give it an array of two for a range.",
+  "props": [
+   {
+    "name": "showValue",
+    "type": "boolean",
+    "default": "true",
+    "description": "Writes the value after the track."
+   },
+   {
+    "name": "thumbLabels",
+    "type": "readonly string[]",
+    "default": "[\"From\", \"To\"]",
+    "description": "What each end of a range is, for screen readers: `[\"Start\", \"End\"]`."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   },
+   {
+    "name": "defaultValue",
+    "type": "Value",
+    "description": "The uncontrolled value of the slider when it's initially rendered. To render a controlled slider, use the `value` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "form",
+    "type": "string",
+    "description": "Identifies the form that owns the slider inputs. Useful when the slider is rendered outside the form.",
+    "inherited": true
+   },
+   {
+    "name": "value",
+    "type": "Value",
+    "description": "The value of the slider. For range sliders, provide an array with one value per thumb.",
+    "inherited": true
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the slider should ignore user interaction.",
+    "inherited": true
+   },
+   {
+    "name": "onValueChange",
+    "type": "(value: Value extends number ? number : Value, eventDetails: SliderRoot.ChangeEventDetails) => void",
+    "description": "Callback function that is fired when the slider's value changed. Receives the new value as the first argument; the originating event is available as `eventDetails.event`. The value is also reflected on `eventDetails.event.target.value` for form integration. The `eventDetails.reason` indicates what triggered the change: - `'input-change'` when the hidden range input emits a change event (for example, via form integration) - `'track-press'` when the control track is pressed - `'drag'` while dragging a thumb - `'keyboard'` for keyboard input - `'none'` when the change is triggered without a specific interaction",
+    "inherited": true
+   },
+   {
+    "name": "name",
+    "type": "string",
+    "description": "Identifies the field when a form is submitted.",
+    "inherited": true
+   },
+   {
+    "name": "max",
+    "type": "number",
+    "default": "100",
+    "description": "The maximum allowed value of the slider. Should not be equal to min.",
+    "inherited": true
+   },
+   {
+    "name": "min",
+    "type": "number",
+    "default": "0",
+    "description": "The minimum allowed value of the slider. Should not be equal to max.",
+    "inherited": true
+   },
+   {
+    "name": "step",
+    "type": "number",
+    "default": "1",
+    "description": "The granularity with which the slider can step through values. (A \"discrete\" slider.) The `min` prop serves as the origin for the valid values. We recommend (max - min) to be evenly divisible by the step.",
+    "inherited": true
+   },
+   {
+    "name": "locale",
+    "type": "Intl.LocalesArgument",
+    "description": "The locale used by `Intl.NumberFormat` when formatting the value. Defaults to the user's runtime locale.",
+    "inherited": true
+   },
+   {
+    "name": "format",
+    "type": "Intl.NumberFormatOptions",
+    "description": "Options to format the value.",
+    "inherited": true
+   },
+   {
+    "name": "onValueCommitted",
+    "type": "(value: Value extends number ? number : Value, eventDetails: SliderRoot.CommitEventDetails) => void",
+    "description": "Callback function that is fired when a value change is committed. Does not fire if the value did not change, or if the change was canceled. **Warning**: This is a generic event, not a change event. The `eventDetails.reason` indicates what triggered the commit: - `'drag'` while dragging a thumb - `'track-press'` when the control track is pressed - `'keyboard'` for keyboard input - `'input-change'` when the hidden range input emits a change event (for example, via form integration) - `'none'` when the commit occurs without a specific interaction",
+    "inherited": true
+   },
+   {
+    "name": "minStepsBetweenValues",
+    "type": "number",
+    "default": "0",
+    "description": "The minimum steps between values in a range slider.",
+    "inherited": true
+   },
+   {
+    "name": "thumbCollisionBehavior",
+    "type": "'push' | 'swap' | 'none'",
+    "default": "'push'",
+    "description": "Controls how thumbs behave when they collide during pointer interactions. - `'push'` (default): Thumbs push each other without restoring their previous positions when dragged back. - `'swap'`: Thumbs swap places when dragged past each other. - `'none'`: Thumbs cannot move past each other; excess movement is ignored.",
+    "inherited": true
+   }
+  ]
+ },
+ "Spinner": {
+  "file": "spinner",
+  "description": "An indeterminate wait with no shape to show.",
+  "props": [
+   {
+    "name": "label",
+    "type": "string | null",
+    "default": "\"Loading\"",
+    "description": "What is loading, for screen readers. `null` when the text next to it already says so."
+   },
+   {
+    "name": "size",
+    "type": "number",
+    "default": "16",
+    "description": "The side of the square, in pixels."
+   }
+  ]
+ },
+ "Stat": {
+  "file": "stat",
+  "description": "One figure with its name. Put several in a `StatGroup`.",
+  "props": [
+   {
+    "name": "label",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "What is measured."
+   },
+   {
+    "name": "value",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "The figure, already formatted: `48,210`."
+   },
+   {
+    "name": "unit",
+    "type": "React.ReactNode",
+    "description": "After the figure, smaller: `GB`, `of 100 GB`."
+   },
+   {
+    "name": "delta",
+    "type": "number",
+    "description": "The change since the last period, as a ratio: `0.12` is +12%. Leave it out when there is nothing to compare."
+   },
+   {
+    "name": "better",
+    "type": "\"up\" | \"down\"",
+    "description": "The direction that is good news: `up` for cache hits, `down` for errors. Colors the change; without it the change is gray."
+   },
+   {
+    "name": "hint",
+    "type": "React.ReactNode",
+    "description": "Under the figure: the period, or what it is made of. A `Meter` also fits."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "StatGroup": {
+  "file": "stat",
+  "description": "Figures side by side in one card. They wrap when there is no room.",
+  "props": [
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "`Stat`s, the one that matters most first."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "Steps": {
+  "file": "steps",
+  "description": "A procedure: what to do, in order.",
+  "props": [
+   {
+    "name": "variant",
+    "type": "\"timeline\" | \"divided\"",
+    "default": "\"timeline\"",
+    "description": "`timeline`: a line joins the numbers. `divided`: rows with a rule between them, in a card."
+   },
+   {
+    "name": "start",
+    "type": "number",
+    "default": "1",
+    "description": "The number of the first step, when the list continues another one."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "`Step`s, in order."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "Step": {
+  "file": "steps",
+  "description": "One step. The number is counted, never typed.",
+  "props": [
+   {
+    "name": "title",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "What to do: a verb first. Pass an `<h3 id>` to put it in the outline of the page."
+   },
+   {
+    "name": "icon",
+    "type": "React.ReactNode",
+    "description": "In place of the number: a check for what is done, the icon of the thing."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "description": "How: text, code, a picture."
+   }
+  ]
+ },
+ "Switch": {
+  "file": "switch",
+  "description": "A setting that applies as soon as it is flipped. With a label, a row with the switch at its end.",
+  "props": [
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   },
+   {
+    "name": "label",
+    "type": "Exclude<React.ReactNode, undefined | null | boolean>",
+    "required": true,
+    "description": "What it turns on or picks. The whole row is clickable."
+   },
+   {
+    "name": "description",
+    "type": "React.ReactNode",
+    "description": "One line under the label: what it changes, or why it is disabled."
+   },
+   {
+    "name": "defaultChecked",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the switch is initially active. To render a controlled switch, use the `checked` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "form",
+    "type": "string",
+    "description": "Identifies the form that owns the hidden input. Useful when the switch is rendered outside the form.",
+    "inherited": true
+   },
+   {
+    "name": "value",
+    "type": "string",
+    "description": "The value submitted with the form when the switch is on. By default, switch submits the \"on\" value, matching native checkbox behavior.",
+    "inherited": true
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the component should ignore user interaction.",
+    "inherited": true
+   },
+   {
+    "name": "name",
+    "type": "string",
+    "description": "Identifies the field when a form is submitted.",
+    "inherited": true
+   },
+   {
+    "name": "checked",
+    "type": "boolean",
+    "description": "Whether the switch is currently active. To render an uncontrolled switch, use the `defaultChecked` prop instead.",
+    "inherited": true
+   },
+   {
+    "name": "onCheckedChange",
+    "type": "(checked: boolean, eventDetails: SwitchRoot.ChangeEventDetails) => void",
+    "description": "Event handler called when the switch is activated or deactivated.",
+    "inherited": true
+   },
+   {
+    "name": "readOnly",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the user should be unable to activate or deactivate the switch.",
+    "inherited": true
+   },
+   {
+    "name": "required",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the user must activate the switch before submitting a form.",
+    "inherited": true
+   },
+   {
+    "name": "inputRef",
+    "type": "React.Ref<HTMLInputElement>",
+    "description": "A ref to access the hidden `<input>` element.",
+    "inherited": true
+   },
+   {
+    "name": "uncheckedValue",
+    "type": "string",
+    "description": "The value submitted with the form when the switch is off. By default, unchecked switches do not submit any value, matching native checkbox behavior.",
+    "inherited": true
+   }
+  ]
+ },
+ "Table": {
+  "file": "table",
+  "description": "Rows of data on a tray. Holds one `TableHead` and one `TableBody`.",
+  "props": [
+   {
+    "name": "label",
+    "type": "string",
+    "required": true,
+    "description": "What the rows are: \"Files in Marketing assets\". It names the table for screen readers."
+   },
+   {
+    "name": "minWidth",
+    "type": "number",
+    "default": "280",
+    "description": "What the columns need, in pixels. In a narrower place the table scrolls sideways."
+   },
+   {
+    "name": "maxHeight",
+    "type": "number | string",
+    "description": "Scrolls the rows under a header that stays, past this height in pixels or any CSS length."
+   },
+   {
+    "name": "loading",
+    "type": "boolean",
+    "description": "Rows are being fetched. The ones on screen stay, dimmed. For the first load, give the body a `TableSkeleton`."
+   },
+   {
+    "name": "message",
+    "type": "React.ReactNode",
+    "description": "In place of the rows: an `EmptyState` when there are none, or what went wrong and a button to try again."
+   },
+   {
+    "name": "footer",
+    "type": "React.ReactNode",
+    "description": "Under the rows: a `Pagination`, a total."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "TableHead": {
+  "file": "table",
+  "description": "The names of the columns: `TableColumn`s, in one row.",
+  "props": [
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": ""
+   }
+  ]
+ },
+ "TableColumn": {
+  "file": "table",
+  "description": "One column: its name, its width, and its sort.",
+  "props": [
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "The name of the column."
+   },
+   {
+    "name": "width",
+    "type": "number | string",
+    "description": "In pixels, or a CSS length. Columns without one share what is left."
+   },
+   {
+    "name": "hideLabel",
+    "type": "boolean",
+    "description": "Keeps the name for screen readers only: the column of the actions."
+   },
+   {
+    "name": "sort",
+    "type": "\"ascending\" | \"descending\"",
+    "description": "The order the rows are in, when this column gives it."
+   },
+   {
+    "name": "onSort",
+    "type": "(sort: \"ascending\" | \"descending\") => void",
+    "description": "Makes the name a button. Called with the order to apply: the other one, or `ascending` first."
+   },
+   {
+    "name": "align",
+    "type": "\"start\" | \"end\"",
+    "description": "`end` for numbers, dates that are compared, and the actions. Give the column and its cells the same."
+   },
+   {
+    "name": "secondary",
+    "type": "boolean",
+    "description": "Dropped when the table is under 560px wide. Give the column and its cells the same."
+   }
+  ]
+ },
+ "TableBody": {
+  "file": "table",
+  "description": "The rows.",
+  "props": [
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "description": ""
+   }
+  ]
+ },
+ "TableRow": {
+  "file": "table",
+  "description": "One row. To open something, put a `TableRowLink` in its main cell.",
+  "props": [
+   {
+    "name": "selected",
+    "type": "boolean",
+    "description": "The row is checked, or its details are open beside the table."
+   }
+  ]
+ },
+ "TableCell": {
+  "file": "table",
+  "description": "One value. Text is cut to one line.",
+  "props": [
+   {
+    "name": "align",
+    "type": "\"start\" | \"end\"",
+    "description": "`end` for numbers, dates that are compared, and the actions. Give the column and its cells the same."
+   },
+   {
+    "name": "secondary",
+    "type": "boolean",
+    "description": "Dropped when the table is under 560px wide. Give the column and its cells the same."
+   }
+  ]
+ },
+ "TableRowLink": {
+  "file": "table",
+  "description": "The name of the row, as the link or the button that opens it. A click anywhere on the row follows it.",
+  "props": [
+   {
+    "name": "href",
+    "type": "string",
+    "description": "Where the row goes. Without it the link is a button: give it `onClick`."
+   }
+  ]
+ },
+ "TableSkeleton": {
+  "file": "table",
+  "description": "The rows of a first load, with the columns of the real ones.",
+  "props": [
+   {
+    "name": "rows",
+    "type": "number",
+    "default": "5",
+    "description": "How many rows to draw: the size of a page, or what there was the last time."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "The cells of one row, without their content: an empty `TableCell` per column."
+   }
+  ]
+ },
+ "TableSelectColumn": {
+  "file": "table",
+  "description": "The first column of a table with checkboxes: checks every row. Spread `selection.all` on it.",
+  "props": [
+   {
+    "name": "checked",
+    "type": "boolean",
+    "required": true,
+    "description": "Every row on screen is checked."
+   },
+   {
+    "name": "indeterminate",
+    "type": "boolean",
+    "description": "Some of them are."
+   },
+   {
+    "name": "onCheckedChange",
+    "type": "(checked: boolean) => void",
+    "required": true,
+    "description": "Called when every row should be checked, or none."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "description": "There is no row to check."
+   },
+   {
+    "name": "label",
+    "type": "string",
+    "default": "\"Select all rows\"",
+    "description": "What it checks."
+   }
+  ]
+ },
+ "TableSelectCell": {
+  "file": "table",
+  "description": "The checkbox of a row. Spread `selection.row(id)` on it.",
+  "props": [
+   {
+    "name": "label",
+    "type": "string",
+    "required": true,
+    "description": "What it checks, with the name of the row: \"Select hero-banner.jpg\"."
+   },
+   {
+    "name": "checked",
+    "type": "boolean",
+    "required": true,
+    "description": "The row is checked."
+   },
+   {
+    "name": "onCheckedChange",
+    "type": "(checked: boolean, shift: boolean) => void",
+    "required": true,
+    "description": "Called with the new state, and whether Shift was held."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "description": "The row cannot be checked."
+   }
+  ]
+ },
+ "Tabs": {
+  "file": "tabs",
+  "description": "Views of the same thing, one at a time. Holds which one is open: always pass `defaultValue` or `value`.",
+  "props": [
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   },
+   {
+    "name": "defaultValue",
+    "type": "TabsTab.Value",
+    "default": "0",
+    "description": "The default value. Use when the component is not controlled. When the value is `null`, no Tab will be active.",
+    "inherited": true
+   },
+   {
+    "name": "value",
+    "type": "TabsTab.Value",
+    "description": "The value of the currently active `Tab`. Use when the component is controlled. When the value is `null`, no Tab will be active.",
+    "inherited": true
+   },
+   {
+    "name": "onValueChange",
+    "type": "(value: TabsTab.Value, eventDetails: TabsRoot.ChangeEventDetails) => void",
+    "description": "Callback invoked when new value is being set. The event `reason` is `'none'` for user-initiated changes, such as a click or keyboard navigation; `'initial'` for the first automatic selection or fallback in uncontrolled roots when `defaultValue` is omitted or `undefined`, including when the implicit initial value is disabled or missing; `'disabled'` for automatic fallback when the selected tab becomes disabled in uncontrolled roots; or `'missing'` for automatic fallback when the selected tab is removed, or when an explicit `defaultValue` never matches a mounted tab in uncontrolled roots. For automatic changes, the selected value can be `null` when no enabled Tab is available as a fallback. Automatic changes cannot be canceled; calling `eventDetails.cancel()` for `'initial'`, `'disabled'`, or `'missing'` has no effect.",
+    "inherited": true
+   }
+  ]
+ },
+ "TabsList": {
+  "file": "tabs",
+  "description": "The row of tabs. It scrolls sideways when they do not fit.",
+  "props": [
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": true,
+    "description": "What the tabs switch between: \"File details\"."
+   },
+   {
+    "name": "variant",
+    "type": "\"underline\" | \"segmented\"",
+    "default": "\"underline\"",
+    "description": "`underline` heads a page or a panel. `segmented` is a compact track, inside a card or a toolbar."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Margin and position only."
+   },
+   {
+    "name": "loopFocus",
+    "type": "boolean",
+    "default": "true",
+    "description": "Whether to loop keyboard focus back to the first item when the end of the list is reached while using the arrow keys.",
+    "inherited": true
+   },
+   {
+    "name": "activateOnFocus",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether to automatically change the active tab on arrow key focus. Otherwise, tabs will be activated using <kbd>Enter</kbd> or <kbd>Space</kbd> key press.",
+    "inherited": true
+   }
+  ]
+ },
+ "TabsTab": {
+  "file": "tabs",
+  "description": "One tab. Its `value` is the one of the `TabsPanel` it opens.",
+  "props": [
+   {
+    "name": "icon",
+    "type": "React.ReactNode",
+    "description": "Before the label."
+   },
+   {
+    "name": "count",
+    "type": "React.ReactNode",
+    "description": "How many things the view holds, after the label."
+   },
+   {
+    "name": "value",
+    "type": "TabsTab.Value",
+    "required": true,
+    "description": "The value of the Tab.",
+    "inherited": true
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "description": "Whether the Tab is disabled. If a first Tab on a `<Tabs.List>` is disabled, it won't initially be selected. Instead, the next enabled Tab will be selected. However, it does not work like this during server-side rendering, as it is not known during pre-rendering which Tabs are disabled. To work around it, ensure that `defaultValue` or `value` on `<Tabs.Root>` is set to an enabled Tab's value.",
+    "inherited": true
+   }
+  ]
+ },
+ "TabsPanel": {
+  "file": "tabs",
+  "description": "The view of one tab, 16px under the row.",
+  "props": [
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   },
+   {
+    "name": "value",
+    "type": "TabsTab.Value",
+    "required": true,
+    "description": "The value of the TabPanel. It will be shown when the Tab with the corresponding value is active.",
+    "inherited": true
+   },
+   {
+    "name": "keepMounted",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether to keep the HTML element in the DOM while the panel is hidden.",
+    "inherited": true
+   }
+  ]
+ },
+ "Textarea": {
+  "file": "textarea",
+  "description": "Several lines of text. Put it in a `Field`, which names it.",
+  "props": [
+   {
+    "name": "value",
+    "type": "string",
+    "description": "The text, when the screen holds it."
+   },
+   {
+    "name": "defaultValue",
+    "type": "string",
+    "description": "The text it starts with."
+   },
+   {
+    "name": "onValueChange",
+    "type": "(value: string) => void",
+    "description": "Called with the text on every change."
+   },
+   {
+    "name": "rows",
+    "type": "number",
+    "default": "3",
+    "description": "Its height when empty, in lines."
+   },
+   {
+    "name": "maxRows",
+    "type": "number",
+    "default": "12",
+    "description": "It grows with the text up to this many lines, then scrolls."
+   },
+   {
+    "name": "mono",
+    "type": "boolean",
+    "description": "JSON, headers and keys: the mono face."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position of the box only."
+   }
+  ]
+ },
+ "Thumbnail": {
+  "file": "thumbnail",
+  "description": "The preview of one file, from a table row to a grid tile.",
+  "props": [
+   {
+    "name": "src",
+    "type": "string",
+    "description": "The preview, an image even for a video. Without it, or while it loads, the icon of the kind shows."
+   },
+   {
+    "name": "kind",
+    "type": "\"video\" | \"image\" | \"file\" | \"folder\"",
+    "default": "\"image\"",
+    "description": "What the file is."
+   },
+   {
+    "name": "alt",
+    "type": "string",
+    "default": "\"\"",
+    "description": "What the picture shows. Leave it out when the name of the file is beside it."
+   },
+   {
+    "name": "size",
+    "type": "\"small\" | \"base\" | \"tile\"",
+    "default": "\"small\"",
+    "description": "26px for a table row, 40px for a list, or a square tile as wide as its container."
+   },
+   {
+    "name": "fit",
+    "type": "\"cover\" | \"contain\"",
+    "default": "\"cover\"",
+    "description": "`cover` fills the box, `contain` shows the whole picture."
+   },
+   {
+    "name": "duration",
+    "type": "number",
+    "description": "The length of a video, in seconds. Written on a `tile`."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "Toaster": {
+  "file": "toast",
+  "description": "The toasts, hanging from the top edge. Mount it once, at the root of the app.",
+  "props": [
+   {
+    "name": "duration",
+    "type": "number",
+    "default": "4000",
+    "description": "How long a toast stays, in milliseconds. It waits while the pointer is over it."
+   },
+   {
+    "name": "closeButton",
+    "type": "boolean",
+    "description": "A close button on every toast. A swipe closes one without it."
+   }
+  ]
+ },
+ "TooltipProvider": {
+  "file": "tooltip",
+  "description": "Shares one delay: after a first tooltip, the next ones open at once. Put it around the app, or a toolbar.",
+  "props": [
+   {
+    "name": "delay",
+    "type": "number",
+    "description": "How long to wait before opening the tooltip on hover. Specified in milliseconds.",
+    "inherited": true
+   },
+   {
+    "name": "closeDelay",
+    "type": "number",
+    "description": "How long to wait before closing a tooltip. Specified in milliseconds.",
+    "inherited": true
+   },
+   {
+    "name": "timeout",
+    "type": "number",
+    "default": "400",
+    "description": "Another tooltip will open instantly if the previous tooltip is closed within this timeout. Specified in milliseconds.",
+    "inherited": true
+   }
+  ]
+ },
+ "Tooltip": {
+  "file": "tooltip",
+  "description": "A short label on hover and on keyboard focus. It never opens on a touch screen.",
+  "props": [
+   {
+    "name": "content",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "A few words: the name of an icon button, or a hint. Plain text, nothing to click."
+   },
+   {
+    "name": "shortcut",
+    "type": "React.ReactNode",
+    "description": "A `<Kbd>` after the text."
+   },
+   {
+    "name": "side",
+    "type": "\"top\" | \"bottom\" | \"left\" | \"right\" | \"inline-end\" | \"inline-start\"",
+    "default": "\"top\"",
+    "description": "The side it opens on. It flips when there is no room."
+   },
+   {
+    "name": "align",
+    "type": "\"center\" | \"start\" | \"end\"",
+    "default": "\"center\"",
+    "description": "The edge of the element it lines up with."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width only."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactElement<{ \"aria-label\"?: string }>",
+    "required": true,
+    "description": "One element that takes focus: a `Button`, a link, a trigger."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the tooltip is disabled.",
+    "inherited": true
+   },
+   {
+    "name": "onOpenChange",
+    "type": "(open: boolean, eventDetails: TooltipRoot.ChangeEventDetails) => void",
+    "description": "Event handler called when the tooltip is opened or closed.",
+    "inherited": true
+   },
+   {
+    "name": "open",
+    "type": "boolean",
+    "description": "Whether the tooltip is currently open.",
+    "inherited": true
+   },
+   {
+    "name": "defaultOpen",
+    "type": "boolean",
+    "default": "false",
+    "description": "Whether the tooltip is initially open. To render a controlled tooltip, use the `open` prop instead.",
+    "inherited": true
+   }
+  ]
+ },
+ "FileIcon": {
+  "file": "tree",
+  "description": "The icon of a file, by its extension, in the color of its kind.",
+  "props": [
+   {
+    "name": "name",
+    "type": "string",
+    "required": true,
+    "description": "The file name, with its extension."
+   }
+  ]
+ },
+ "Tree": {
+  "file": "tree",
+  "description": "Folders that open in place, and files. One stop for Tab, arrows inside.",
+  "props": [
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": true,
+    "description": "The name of the tree for screen readers: \"Folders of Marketing assets\"."
+   },
+   {
+    "name": "selected",
+    "type": "string | null",
+    "description": "The `value` of the chosen item, when the page holds it. `null` for none."
+   },
+   {
+    "name": "defaultSelected",
+    "type": "string",
+    "description": "The item chosen first, when the tree holds it."
+   },
+   {
+    "name": "onSelectedChange",
+    "type": "(value: string) => void",
+    "description": "An item was chosen: show it, or go to it."
+   },
+   {
+    "name": "expanded",
+    "type": "string[]",
+    "description": "The `value`s of the open folders, when the page holds them."
+   },
+   {
+    "name": "defaultExpanded",
+    "type": "string[]",
+    "default": "[]",
+    "description": "The folders that start open."
+   },
+   {
+    "name": "onExpandedChange",
+    "type": "(values: string[]) => void",
+    "description": "A folder was opened or closed. Receives every open one."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "required": true,
+    "description": "`TreeItem`s."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "TreeItem": {
+  "file": "tree",
+  "description": "A folder or a file.",
+  "props": [
+   {
+    "name": "value",
+    "type": "string",
+    "required": true,
+    "description": "What the tree calls it: a path is unique, a name often is not."
+   },
+   {
+    "name": "label",
+    "type": "string",
+    "required": true,
+    "description": "The name, as plain text. A long one loses its middle."
+   },
+   {
+    "name": "icon",
+    "type": "React.ReactNode",
+    "description": "Before the name. Without it: a folder when there are `children`, else the icon of the extension."
+   },
+   {
+    "name": "end",
+    "type": "React.ReactNode",
+    "description": "At the end of the row: a count, a size, a `Badge`."
+   },
+   {
+    "name": "disabled",
+    "type": "boolean",
+    "description": "Seen and reached by the keyboard, but nothing happens."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "description": "What is in the folder: more `TreeItem`s. An empty list is an empty folder; leave it out for a file."
+   }
+  ]
+ },
+ "Video": {
+  "file": "video",
+  "description": "A video file with the controls of the browser: they know captions, full screen, casting and the keyboard.",
+  "props": [
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": true,
+    "description": "What the video shows, for screen readers."
+   },
+   {
+    "name": "src",
+    "type": "string",
+    "description": "The file. For several formats, leave it out and pass `<source>`s as children."
+   },
+   {
+    "name": "poster",
+    "type": "string",
+    "description": "The picture before it plays."
+   },
+   {
+    "name": "width",
+    "type": "number | `${number}`",
+    "description": "In pixels, with `height`: the page keeps the room before the file loads."
+   },
+   {
+    "name": "height",
+    "type": "number | `${number}`",
+    "description": "In pixels, with `width`."
+   },
+   {
+    "name": "children",
+    "type": "React.ReactNode",
+    "description": "`<track kind=\"captions\">` for what is said, and `<source>`s."
+   },
+   {
+    "name": "frame",
+    "type": "boolean",
+    "description": "A sunken box around the video."
+   },
+   {
+    "name": "caption",
+    "type": "React.ReactNode",
+    "description": "Under the video."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "VideoLoop": {
+  "file": "video",
+  "description": "A short silent clip that plays by itself, in place of a GIF. It stops out of view, and never starts under reduced motion.",
+  "props": [
+   {
+    "name": "aria-label",
+    "type": "string",
+    "required": true,
+    "description": "What the loop shows, for screen readers."
+   },
+   {
+    "name": "src",
+    "type": "string",
+    "required": true,
+    "description": "The file. Without sound: nobody hears it."
+   },
+   {
+    "name": "poster",
+    "type": "string",
+    "required": true,
+    "description": "The picture shown until it plays, and to who asked for less motion."
+   },
+   {
+    "name": "width",
+    "type": "number | `${number}`",
+    "description": "In pixels, with `height`: the page keeps the room before the file loads."
+   },
+   {
+    "name": "height",
+    "type": "number | `${number}`",
+    "description": "In pixels, with `width`."
+   },
+   {
+    "name": "frame",
+    "type": "boolean",
+    "description": "A sunken box around the video."
+   },
+   {
+    "name": "caption",
+    "type": "React.ReactNode",
+    "description": "Under the video."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ },
+ "VideoEmbed": {
+  "file": "video",
+  "description": "A video on another host. Nothing of theirs loads, no cookie is set, until the reader presses play.",
+  "props": [
+   {
+    "name": "src",
+    "type": "string",
+    "required": true,
+    "description": "The address the host gives for its player, the `src` of its `<iframe>`. Not the page of the video."
+   },
+   {
+    "name": "title",
+    "type": "string",
+    "required": true,
+    "description": "The name of the video. It names the button, then the player."
+   },
+   {
+    "name": "poster",
+    "type": "string",
+    "required": true,
+    "description": "The picture before the click, from your own site."
+   },
+   {
+    "name": "ratio",
+    "type": "number",
+    "default": "16 / 9",
+    "description": "Width over height."
+   },
+   {
+    "name": "frame",
+    "type": "boolean",
+    "description": "A sunken box around the video."
+   },
+   {
+    "name": "caption",
+    "type": "React.ReactNode",
+    "description": "Under the video."
+   },
+   {
+    "name": "className",
+    "type": "string",
+    "description": "Width, margin and position only."
+   }
+  ]
+ }
+}

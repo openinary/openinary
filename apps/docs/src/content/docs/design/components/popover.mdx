@@ -1,0 +1,92 @@
+---
+title: Popover
+description: A small panel of controls next to the button that opens it. A bottom sheet on a phone.
+---
+
+Use a popover for a few fields or a bit of content that belongs to one button: a filter, a size, a link to copy.
+
+Do not use it for a list of actions ([Menu](/design/components/menu)), for a few words on hover ([Tooltip](/design/components/tooltip)), or for a task with more than three or four fields ([Dialog](/design/components/dialog)).
+
+## Examples
+
+### A short form
+
+`PopoverClose` closes it from a button. Its own `onClick` still runs.
+
+<Example id="popover/resize" />
+
+### Without a title
+
+When the content speaks for itself, leave the title out and name the popover with `aria-label`.
+
+<Example id="popover/no-title" />
+
+## Import
+
+```tsx
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@openinary/design/popover";
+```
+
+## Anatomy
+
+```tsx
+<Popover>
+  <PopoverTrigger render={<Button>Resize</Button>} />
+  <PopoverContent title="Resize" description="…">
+    {/* Fields, text */}
+    <PopoverClose render={<Button variant="primary">Apply</Button>} />
+  </PopoverContent>
+</Popover>
+```
+
+## Props
+
+<Props of="Popover" />
+
+<Props of="PopoverTrigger" />
+
+<Props of="PopoverContent" />
+
+<Props of="PopoverClose" />
+
+## Accessibility
+
+- The popup is a `dialog` named by its title, or by `aria-label`.
+- Focus goes to the first control inside, and back to the trigger on close.
+- On a desktop the page stays usable: a click outside or Escape closes the popover, and Tab can leave it.
+- At 640px and under it is a bottom sheet. It holds the focus, stops the scroll of the page, and shows a close button.
+
+## className
+
+On the content, for width: `w-80`. It never gets wider than the window, and fills it on a phone.
+
+## Styling hooks
+
+| Attribute | On | When |
+| --- | --- | --- |
+| `data-open`, `data-closed` | The popup | Its state |
+| `data-side`, `data-align` | The popup | Where it ended up |
+| `data-popup-open` | The trigger | The popover is open |
+
+## Gotchas
+
+- **Content spaces itself.** The popover is a column with 12px between its children. Do not add margins.
+- **It closes on a click outside, with what was typed in it.** Apply each change as it happens, or use a dialog.
+
+## Patterns
+
+Actions go in a menu, where the arrow keys move between them.
+
+```tsx
+// Wrong: a column of buttons, one Tab each.
+<PopoverContent aria-label="Actions">
+  <Button variant="ghost">Rename</Button>
+  <Button variant="ghost">Delete</Button>
+</PopoverContent>
+
+// Right
+<MenuContent>
+  <MenuItem>Rename</MenuItem>
+  <MenuItem danger>Delete</MenuItem>
+</MenuContent>
+```

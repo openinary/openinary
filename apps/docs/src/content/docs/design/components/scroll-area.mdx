@@ -1,0 +1,77 @@
+---
+title: Scroll area
+description: A box that scrolls, with a thin scrollbar that looks the same in every browser.
+---
+
+Use a scroll area for a list inside a page: folders in a panel, a strip of filters, a log.
+
+Do not use it for the page itself, in a menu, a select or a dialog (they already scroll), or around a [Table](/design/components/table), which has its own.
+
+## Examples
+
+### Vertical
+
+It needs a limit. `fade` softens the edge that hides something.
+
+<Example id="scroll-area/vertical" />
+
+### Horizontal
+
+The content keeps its own width.
+
+<Example id="scroll-area/horizontal" />
+
+## Import
+
+```tsx
+import { ScrollArea } from "@openinary/design/scroll-area";
+```
+
+## Anatomy
+
+```tsx
+<ScrollArea aria-label="Folders" className="h-60">
+  Content
+</ScrollArea>
+```
+
+## Props
+
+<Props of="ScrollArea" />
+
+## Accessibility
+
+- When the content overflows, the area takes the focus and the arrow keys scroll it. `aria-label` says what it is.
+- The scroll is the one of the browser: wheel, touch, keyboard and search in the page work as usual.
+- The scrollbar shows under the pointer, while it scrolls, and when the area has the focus.
+
+## className
+
+For size and position. The limit goes here: `h-60`, `max-h-80`, or `min-h-0 flex-1` in a column. A border, a background and a radius also go on it, as in the first example. Padding goes inside, on the content.
+
+## Styling hooks
+
+| Attribute | When |
+| --- | --- |
+| `data-has-overflow-x`, `data-has-overflow-y` | The content is larger than the box |
+| `data-overflow-y-start`, `data-overflow-y-end` | Something is hidden above, below |
+| `data-scrolling` | While it scrolls |
+
+## Gotchas
+
+- **Without a limit, nothing scrolls.** The box grows with its content.
+- **Long lines do not scroll sideways when it is `vertical`.** They wrap, or are cut. Use `both` for code.
+- **The scrollbar is over the content.** Keep 10px of padding on that side when something can be clicked there.
+- **`fade` works on one axis.** With `both`, it fades the top and the bottom.
+
+## Patterns
+
+Show part of a row at the edge, so it is clear that there is more.
+
+```tsx
+// Wrong: exactly four rows, it looks complete.
+<ScrollArea aria-label="Folders" className="h-32">
+
+// Right
+<ScrollArea aria-label="Folders" fade className="h-36">
+```

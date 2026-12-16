@@ -1,0 +1,97 @@
+.oi-alert.oi-root {
+  --_tint: var(--oi-sunken);
+  --_line: var(--oi-line);
+  --_icon: var(--oi-ink-weak);
+  --_title: var(--oi-ink);
+
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 11px 15px;
+  border: 1px solid var(--_line);
+  border-radius: var(--oi-radius-lg);
+  background: var(--_tint);
+  font-size: 13px;
+  line-height: 18px;
+
+  &[data-tone="info"] {
+    --_tint: var(--oi-accent-tint);
+    --_line: var(--oi-accent-line);
+    --_icon: var(--oi-accent-ink);
+    --_title: var(--oi-accent-ink);
+  }
+  &[data-tone="success"] {
+    --_tint: var(--oi-success-tint);
+    --_line: var(--oi-success-line);
+    --_icon: var(--oi-success);
+    --_title: var(--oi-success-ink);
+  }
+  &[data-tone="warning"] {
+    --_tint: var(--oi-warning-wash);
+    --_line: var(--oi-warning-line);
+    --_icon: var(--oi-warning);
+    --_title: var(--oi-warning-ink);
+  }
+  &[data-tone="danger"] {
+    --_tint: var(--oi-danger-wash);
+    --_line: var(--oi-danger-line);
+    --_icon: var(--oi-danger-text);
+    --_title: var(--oi-danger-ink);
+  }
+}
+
+/* One line tall: the icon stays on the first line. */
+.oi-alert-icon {
+  --oi-icon: 17px;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 18px;
+  color: var(--_icon);
+}
+
+.oi-alert-content {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  min-width: 0;
+}
+
+.oi-alert-text {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.oi-alert-title {
+  color: var(--_title);
+  font-weight: 500;
+}
+
+.oi-alert-body {
+  color: var(--oi-ink-soft);
+
+  .oi-alert-title + & {
+    margin-top: 2px;
+  }
+}
+
+/* The buttons are taller than a line of text: they do not push the box. */
+.oi-alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  .oi-alert-text:not(:has(> :nth-child(2))) + & {
+    margin-block: -3px;
+  }
+}
+
+.oi-alert-close.oi-button.oi-root {
+  margin-block: -3px;
+  margin-inline-end: -4px;
+}

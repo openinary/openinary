@@ -1,0 +1,123 @@
+---
+title: Menu
+description: A list of actions behind a button, with checkboxes, choices and submenus. A bottom sheet on a phone.
+---
+
+Use a menu for the actions on one thing, and for the settings of a view.
+
+Do not use it to fill a field of a form ([Select](/design/components/select)), for fields and free content ([Popover](/design/components/popover)), or to go from a page to another ([Tabs](/design/components/tabs)).
+
+## Examples
+
+### Actions
+
+What destroys something goes last, after a separator, with `danger`.
+
+<Example id="menu/actions" />
+
+### Settings
+
+Radio rows hold one value, checkbox rows are on or off. The menu stays open while they change.
+
+<Example id="menu/settings" />
+
+### Submenu
+
+A `MenuSub` holds a row and another `MenuContent`. One level is enough.
+
+<Example id="menu/submenu" />
+
+## Import
+
+```tsx
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@openinary/design/menu";
+```
+
+## Anatomy
+
+```tsx
+<Menu>
+  <MenuTrigger render={<Button>View</Button>} />
+  <MenuContent>
+    <MenuItem icon={<Copy />} shortcut={<Kbd keys="C" />}>Copy URL</MenuItem>
+    <MenuGroup label="Show">
+      <MenuCheckboxItem>File size</MenuCheckboxItem>
+    </MenuGroup>
+    <MenuRadioGroup>
+      <MenuRadioItem value="date">Date</MenuRadioItem>
+    </MenuRadioGroup>
+    <MenuSub>
+      <MenuSubTrigger>Move to</MenuSubTrigger>
+      <MenuContent>{/* Rows */}</MenuContent>
+    </MenuSub>
+    <MenuSeparator />
+    <MenuItem danger>Delete</MenuItem>
+  </MenuContent>
+</Menu>
+```
+
+## Props
+
+<Props of="Menu" />
+
+<Props of="MenuTrigger" />
+
+<Props of="MenuContent" />
+
+<Props of="MenuItem" />
+
+<Props of="MenuCheckboxItem" />
+
+<Props of="MenuRadioGroup" />
+
+<Props of="MenuRadioItem" />
+
+<Props of="MenuGroup" />
+
+<Props of="MenuSeparator" />
+
+<Props of="MenuSub" />
+
+<Props of="MenuSubTrigger" />
+
+## Accessibility
+
+- It has the `menu` role. Arrow keys move, Home and End go to the ends, a letter jumps to a row, Enter runs it, Escape closes.
+- The right arrow opens a submenu and the left one closes it. They swap when the page reads right to left.
+- The focus goes back to the trigger.
+- An icon-only trigger needs an `aria-label` that names what it acts on: "Actions on hero-banner.jpg".
+- At 640px and under it is a bottom sheet with 44px rows.
+
+## className
+
+On `MenuContent`, for width. `minWidth` covers most cases. Rows take none.
+
+## Styling hooks
+
+| Attribute | On | When |
+| --- | --- | --- |
+| `data-popup-open` | The trigger, a `MenuSubTrigger` | Its menu is open |
+| `data-highlighted` | A row | The pointer or the keyboard is on it |
+| `data-checked` | A checkbox or radio row | It is on |
+| `data-danger` | A row | `danger` is set |
+| `data-disabled` | A row | `disabled` is set |
+
+## Gotchas
+
+- **Use `onClick`, for the keyboard too.** Enter and Space call it.
+- **The shortcut is drawn, not bound.** In a row it loses its box. Bind the key where the action lives: the menu is closed when people press it.
+- **Radio and checkbox rows keep the menu open.** Add `closeOnClick` to close it on a choice.
+- **A dialog opened from a row goes outside of the menu.** Hold its state next to the `Menu`.
+
+## Patterns
+
+Do not hide the main action.
+
+```tsx
+// Wrong: Upload is two clicks away.
+<MenuItem>Upload files</MenuItem>
+
+// Right: a button for it, the menu for the rest.
+<Button variant="primary">Upload files</Button>
+<Menu>…</Menu>
+```

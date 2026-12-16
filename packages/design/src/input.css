@@ -1,0 +1,108 @@
+/* The box every text control draws: Input, Textarea, Number input, Combobox,
+   Select, the search of a Command. The box carries the states of what it holds. */
+.oi-box.oi-root {
+  --oi-icon: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: var(--oi-size-base);
+  padding: 0 10px;
+  border: 1px solid var(--oi-line-raised);
+  border-radius: var(--oi-radius-sm);
+  background: var(--oi-control);
+  color: var(--oi-ink);
+  font-size: 13px;
+  line-height: 18px;
+  cursor: text;
+  transition:
+    border-color var(--oi-fast) ease-out,
+    box-shadow var(--oi-fast) ease-out;
+
+  &[data-size="small"] {
+    height: var(--oi-size-small);
+    padding: 0 7px;
+  }
+
+  @media (hover: hover) {
+    &:hover:not(:has(.oi-box-input:disabled)) {
+      border-color: var(--oi-field-hover);
+    }
+  }
+  /* Also while its popup is open. */
+  &:is(:focus-visible, :has(.oi-box-input:focus), [data-popup-open]) {
+    border-color: var(--oi-field-focus);
+    box-shadow: 0 0 0 3px var(--oi-field-halo);
+    outline: 0;
+  }
+  /* Forced colors drop shadows: keep an outline there. */
+  @media (forced-colors: active) {
+    &:is(:focus-visible, :has(.oi-box-input:focus)) {
+      outline: 2px solid;
+    }
+  }
+  &:is([data-invalid], :has([data-invalid])) {
+    border-color: var(--oi-danger-line);
+    box-shadow: 0 0 0 3px var(--oi-danger-tint);
+  }
+  &:is([data-disabled], :has(.oi-box-input:disabled)) {
+    background: var(--oi-sunken);
+    color: var(--oi-ink-weak);
+    cursor: default;
+  }
+}
+
+.oi-box-input {
+  flex: 1;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-overflow: ellipsis;
+
+  &::placeholder {
+    color: var(--oi-ink-weak);
+    opacity: 1;
+  }
+  [data-mono] > & {
+    font-family: var(--oi-font-mono);
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  /* Safari on a phone zooms into a field under 16px. */
+  @media (pointer: coarse) {
+    font-size: 16px;
+  }
+}
+
+.oi-box-slot {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  max-width: 50%;
+  color: var(--oi-ink-weak);
+  white-space: nowrap;
+
+  /* A button in the box keeps the same 2px on three sides. */
+  & > .oi-button.oi-root {
+    height: calc(var(--oi-size-base) - 6px);
+    border-radius: var(--oi-radius-xs);
+  }
+  & > .oi-button.oi-root[data-icon-only] {
+    width: calc(var(--oi-size-base) - 6px);
+  }
+  &:last-child:has(> .oi-button) {
+    margin-inline-end: -8px;
+  }
+}

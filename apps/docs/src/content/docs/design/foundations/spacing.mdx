@@ -1,0 +1,39 @@
+---
+title: Spacing
+description: Steps of 4px, with 2px for the inside of controls. The same few repeat, so things line up.
+---
+
+## Scale
+
+Tailwind's own scale, unchanged: `1` is 4px. These are the steps the components and the screens use.
+
+| Step | Pixels | For |
+| --- | --- | --- |
+| `1` | 4 | Padding of a menu, of a tray |
+| `1.5` | 6 | A label and its field, an icon and its label |
+| `2` | 8 | Buttons side by side, inside of a control |
+| `3` | 12 | Cells of a table, items of a list |
+| `4` | 16 | Fields of a form, padding of a small card |
+| `6` | 24 | Padding of a screen, of a dialog |
+| `11` | 44 | Between two sections of a screen |
+
+Space groups things. What belongs together is closer than what does not, so a section is always further from the next one than its title is from its content.
+
+## Heights
+
+<Tokens match="size-.*" as="none" />
+
+Controls on one row have one height: 28px, or 25px when they are all `small`. A row of a table is 35px, a header is 30px.
+
+Under a finger (`pointer: coarse`), both sizes grow, to 36px and 32px. Rows of a menu opened as a sheet are 44px. A screen does nothing for it.
+
+## Who sets the space
+
+A component has no outer margin. The parent spaces its children with `gap`, so an element can be moved or removed without leaving a hole.
+
+```tsx
+<div className="flex items-center gap-2">
+  <Button>Cancel</Button>
+  <Button variant="primary">Create bucket</Button>
+</div>
+```

@@ -1,0 +1,86 @@
+---
+title: Slider
+description: A number picked by eye between two limits, with its value next to it. One thumb, or two for a range.
+---
+
+Use a slider when seeing the effect matters more than the exact number: a quality, an opacity, the start and end of a clip.
+
+Do not use it when people know the number they want ([Number input](/design/components/number-input)), or to show a value nobody can change ([Meter](/design/components/meter)).
+
+## Examples
+
+### One value
+
+The value sits after the track. The track does not move when the number gets longer.
+
+<Example id="slider/basic" align="stretch" />
+
+### Range
+
+Pass an array of two. `thumbLabels` names each end for screen readers, and `format` takes the options of `Intl.NumberFormat`.
+
+<Example id="slider/range" align="stretch" />
+
+### States
+
+The error and the disabled state come from the field.
+
+<Example id="slider/states" align="stretch" />
+
+## Import
+
+```tsx
+import { Slider } from "@openinary/design/slider";
+```
+
+## Anatomy
+
+```tsx
+<Field label="Quality">
+  <Slider defaultValue={80} min={1} max={100} />
+</Field>
+```
+
+## Props
+
+<Props of="Slider" />
+
+## Accessibility
+
+- Each thumb is a native range input. The arrow keys move it by one `step`, and by ten with `Shift` or `Page Up` and `Page Down`. `Home` and `End` go to the limits.
+- The field names it. With two thumbs, each one has its own name: set `thumbLabels` to words that fit, such as "Start" and "End".
+- The whole height of the row takes the press, not only the line.
+- On a touch screen the thumb grows from 14px to 22px.
+
+## className
+
+For width, margin and position. It fills its parent by default.
+
+## Styling hooks
+
+On the `.oi-slider` element.
+
+| Attribute | When |
+| --- | --- |
+| `data-dragging` | A thumb is held |
+| `data-disabled` | It cannot change |
+| `data-invalid` | The field around it has an error |
+
+## Gotchas
+
+- **`onValueChange` runs on every pixel.** Draw the preview with it, and save or fetch in `onValueCommitted`, which runs when the thumb is released.
+- **The word between the two values of a range is "to".** In another language, set `showValue={false}` and write the values yourself.
+- **Right to left needs the Base UI provider.** Wrap the app in its `DirectionProvider`, as well as setting `dir="rtl"`. Without it the thumbs sit on the wrong side.
+
+## Patterns
+
+Pair it with a number input when both the eye and the exact number matter.
+
+```tsx
+<Field label="Quality">
+  <Slider value={quality} onValueChange={setQuality} showValue={false} />
+</Field>
+<Field label="Exact quality" hideLabel>
+  <NumberInput value={quality} onValueChange={(v) => setQuality(v ?? 80)} min={0} max={100} />
+</Field>
+```

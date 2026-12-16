@@ -1,0 +1,92 @@
+.oi-scroll.oi-root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* min-height 0 in a column: a max-height on the root is enough to scroll. */
+.oi-scroll-viewport {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border-radius: inherit;
+  overscroll-behavior: contain;
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+  &[data-axis="horizontal"] {
+    overscroll-behavior-y: auto;
+  }
+
+  /* As wide as what is hidden, up to 24px. */
+  &[data-fade] {
+    --_t: min(24px, var(--scroll-area-overflow-y-start, 0px));
+    --_b: min(24px, var(--scroll-area-overflow-y-end, 0px));
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--_t) calc(100% - var(--_b)), transparent);
+  }
+  &[data-fade][data-axis="horizontal"] {
+    --_s: min(24px, var(--scroll-area-overflow-x-start, 0px));
+    --_e: min(24px, var(--scroll-area-overflow-x-end, 0px));
+    mask-image: linear-gradient(to right, transparent, #000 var(--_s) calc(100% - var(--_e)), transparent);
+
+    &:dir(rtl) {
+      mask-image: linear-gradient(to left, transparent, #000 var(--_s) calc(100% - var(--_e)), transparent);
+    }
+  }
+}
+
+.oi-scroll-content {
+  [data-axis="horizontal"] > &,
+  [data-axis="both"] > & {
+    width: max-content;
+    min-width: 100%;
+  }
+}
+
+/* 10px to grab, 6px to see. */
+.oi-scroll-bar {
+  display: flex;
+  justify-content: center;
+  width: 10px;
+  padding: 2px 0;
+  opacity: 0;
+  transition: opacity var(--oi-base) ease-out;
+
+  &[data-orientation="horizontal"] {
+    flex-direction: column;
+    width: auto;
+    height: 10px;
+    padding: 0 2px;
+  }
+  &:is([data-hovering], [data-scrolling]) {
+    opacity: 1;
+  }
+  &[data-scrolling] {
+    transition-duration: 0ms;
+  }
+  .oi-scroll:has(> .oi-scroll-viewport:focus-visible) > & {
+    opacity: 1;
+  }
+}
+
+.oi-scroll-thumb {
+  flex: none;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--oi-ink) 22%, transparent);
+  transition: background-color var(--oi-fast) ease-out;
+
+  [data-orientation="vertical"] > & {
+    width: 6px;
+  }
+  [data-orientation="horizontal"] > & {
+    height: 6px;
+  }
+  &:is(:hover, :active) {
+    background: color-mix(in oklab, var(--oi-ink) 40%, transparent);
+  }
+  @media (forced-colors: active) {
+    background: CanvasText;
+  }
+}

@@ -1,0 +1,69 @@
+---
+title: How it works
+description: The look belongs to the system, the layout belongs to the screen, and a check keeps the line between them.
+---
+
+## Layout is yours
+
+On a component, `className` takes what places it: width, margins, position, its share of a flex row or a grid.
+
+```tsx
+<Button className="mt-4 w-full sm:w-auto">Upload files</Button>
+```
+
+Color, padding, height, radius and type belong to the component. When you need another look, there is a `variant` or a `size` for it. When there is not, put the class on your own element around it, or add the variant to the system.
+
+## Tokens carry the look
+
+Every component draws with the variables of `tokens.css`, and so does a screen, through the Tailwind classes or `var(--oi-...)`. Nothing else names a color. Changing a token changes every screen at once, in both themes.
+
+```tsx
+<div className="rounded-oi-lg border border-oi-line bg-oi-card p-4">
+  <p className="text-oi-label">Marketing assets</p>
+  <p className="text-oi-meta text-oi-ink-weak">1,284 files</p>
+</div>
+```
+
+## Behavior comes from Base UI
+
+Menus, dialogs, selects and the rest are [Base UI](https://base-ui.com) parts with our styles. Focus, keyboard and ARIA are its work. Its props go through, so `open`, `onOpenChange` or `modal` work as its documentation says. The table of each page lists them under "From Base UI".
+
+To change the element a part renders, use `render`:
+
+```tsx
+<DialogTrigger render={<Button>Rename</Button>} />
+<Button render={<a href="/docs" />} nativeButton={false}>Docs</Button>
+```
+
+## Phones get sheets
+
+At 640px and under, menus, selects, popovers and dialogs open as a sheet from the bottom edge, with taller rows. Under a finger, controls grow from 28px to 36px. There is nothing to write for it.
+
+## The check
+
+`openinary-design-check` reads the `.tsx` files you give it and fails on what the types cannot see.
+
+```bash
+pnpm exec openinary-design-check src/screens
+```
+
+| Rule | What it refuses |
+| --- | --- |
+| `no-restyle` | A class or a style that repaints a component |
+| `no-raw-color` | A hex, `rgb()` or Tailwind palette color, in `className` or `style` |
+| `no-native-control` | A bare `<button>`, `<input>`, `<select>`, `<table>` where a component exists |
+| `loading-disables` | `loading` and `disabled` fed by the same value |
+| `no-onclick-navigation` | A button whose click only changes the page |
+
+An exception says why, on the line above:
+
+```tsx
+{/* design-check-ignore no-raw-color: Slack's logo keeps its colors */}
+<SlackLogo style={{ color: "#611f69" }} />
+```
+
+Every example of these pages goes through it in CI. Run it on the folders you write; the screens that predate the system are not expected to pass yet.
+
+## Changing the system
+
+A component that lacks something you need twice gets it in `packages/design`, with its page and its example in the same pull request. `packages/design/README.md` has the rules and the steps.

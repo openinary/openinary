@@ -1,0 +1,76 @@
+---
+title: Steps
+description: A procedure in order, each step with a title and how to do it. A line joins them, or a card divides them.
+---
+
+Use it when the order matters and each step needs more than a line.
+
+Do not use it for short items ([List](/design/components/list) with `numbered`), or for a form in several screens.
+
+## Examples
+
+### Timeline
+
+The default, in a page of text. A step takes any content: text, code, a picture.
+
+<Example id="steps/timeline" align="stretch" />
+
+### Divided
+
+Rows in a card, for short steps. An `icon` takes the place of a number, here for what is done.
+
+<Example id="steps/divided" align="stretch" />
+
+## Import
+
+```tsx
+import { Step, Steps } from "@openinary/design/steps";
+```
+
+## Anatomy
+
+```tsx
+<Steps start={1}>
+  <Step title={<h3 id="create-a-key">Create a key</h3>}>How to do it.</Step>
+  <Step title="Upload a file" />
+</Steps>
+```
+
+## Props
+
+<Props of="Steps" />
+
+<Props of="Step" />
+
+## Accessibility
+
+- It is an `<ol>`: a screen reader says the number of steps, and the place of each.
+- An `icon` in place of the number is not read. When it means "done", say so in the title or the text.
+- A title is plain text. Pass a heading when the steps should be in the outline of the page.
+
+## className
+
+`Steps` takes width, margin and position. `Step` takes none.
+
+## Styling hooks
+
+`data-variant` on the list is `timeline` or `divided`. `data-icon` on `.oi-step-mark` says an icon replaced the number.
+
+## Gotchas
+
+- **Do not type the numbers.** They are counted, and follow when a step moves.
+- **A step with an icon still counts.** The next one has the number after.
+- **It has no current step.** It explains, it does not follow the reader.
+- **Blocks in a step are 12px apart**, whatever their own margins. Text that sits next to a block goes in its own `<p>`.
+
+## Patterns
+
+Start each title with what to do.
+
+```tsx
+// Wrong
+<Step title="Docker" />
+
+// Right
+<Step title="Install Docker" />
+```

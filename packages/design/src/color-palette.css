@@ -1,0 +1,64 @@
+.oi-palette.oi-root {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.oi-palette-item {
+  min-width: 0;
+}
+
+.oi-root .oi-palette-tile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  padding: 4px 4px 8px;
+  border: 1px solid var(--oi-line);
+  border-radius: var(--oi-radius-lg);
+  background: var(--oi-card);
+  cursor: pointer;
+  transition: background-color var(--oi-base) ease-out;
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--oi-hover-control);
+    }
+  }
+}
+
+/* The squares show through a color with alpha. The hairline keeps white on
+   white, and black on black, a tile. */
+.oi-palette-swatch {
+  height: 56px;
+  margin-bottom: 8px;
+  border-radius: calc(var(--oi-radius-lg) - 4px);
+  background:
+    linear-gradient(var(--_color), var(--_color)),
+    repeating-conic-gradient(var(--oi-sunken-strong) 0 25%, var(--oi-card) 0 50%) 0 0 / 12px 12px;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--oi-ink) 12%, transparent);
+  forced-color-adjust: none;
+}
+
+.oi-palette-name {
+  padding-inline: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.oi-palette-value {
+  --oi-icon: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 6px;
+  color: var(--oi-ink-weak);
+  font-family: var(--oi-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  letter-spacing: 0;
+}

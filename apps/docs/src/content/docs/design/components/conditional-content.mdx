@@ -1,0 +1,59 @@
+---
+title: Conditional content
+description: A dashed box that says who a passage is for, such as Cloud only or self-hosted only.
+---
+
+Use it when part of a page concerns only some readers: one edition, one plan, one version.
+
+Do not use it for a warning or a tip that concerns everybody ([Alert](/design/components/alert)), or when readers choose between versions of the same passage ([Tabs](/design/components/tabs)).
+
+## Examples
+
+### Cloud and self-hosted
+
+The title names the readers. `note` adds a detail, such as the version it starts from.
+
+<Example id="conditional-content/editions" align="stretch" />
+
+## Import
+
+```tsx
+import { ConditionalContent } from "@openinary/design/conditional-content";
+```
+
+## Anatomy
+
+```tsx
+<ConditionalContent title="Cloud only" icon={<Cloud />} note="From the Pro plan">
+  <p>What only these readers need.</p>
+</ConditionalContent>
+```
+
+## Props
+
+<Props of="ConditionalContent" />
+
+## Accessibility
+
+It is a group named by its title: a screen reader says "Cloud only" on the way in, and where the passage ends. The title is not a heading, so it does not show in the outline of the page.
+
+## className
+
+For width, margin and position.
+
+## Gotchas
+
+- **It hides nothing.** Everybody sees it, and everybody receives it. Check the plan or the edition in your own code when the content must stay private.
+- **Blocks inside are 12px apart**, whatever their own margins. Text that sits next to a block goes in its own `<p>`.
+
+## Patterns
+
+Name the readers, not the rule.
+
+```tsx
+// Wrong
+<ConditionalContent title="Not available on self-hosted" />
+
+// Right
+<ConditionalContent title="Cloud only" />
+```

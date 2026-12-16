@@ -1,0 +1,106 @@
+/* The tokens as Tailwind CSS v4 classes: bg-oi-card, text-oi-ink-weak,
+   border-oi-line, rounded-oi-lg, shadow-oi-popover, text-oi-body. Import it
+   after "tailwindcss", next to styles.css. Without Tailwind, leave it out. */
+
+@theme inline {
+  --color-oi-canvas: var(--oi-canvas);
+  --color-oi-page: var(--oi-page);
+  --color-oi-card: var(--oi-card);
+  --color-oi-control: var(--oi-control);
+  --color-oi-popover: var(--oi-popover);
+  --color-oi-sunken: var(--oi-sunken);
+  --color-oi-sunken-soft: var(--oi-sunken-soft);
+  --color-oi-sunken-strong: var(--oi-sunken-strong);
+  --color-oi-inverse: var(--oi-inverse);
+  --color-oi-ink: var(--oi-ink);
+  --color-oi-ink-soft: var(--oi-ink-soft);
+  --color-oi-ink-weak: var(--oi-ink-weak);
+  --color-oi-ink-faint: var(--oi-ink-faint);
+  --color-oi-on-accent: var(--oi-on-accent);
+  --color-oi-on-danger: var(--oi-on-danger);
+  --color-oi-on-inverse: var(--oi-on-inverse);
+  --color-oi-line-weak: var(--oi-line-weak);
+  --color-oi-line: var(--oi-line);
+  --color-oi-line-raised: var(--oi-line-raised);
+  --color-oi-line-strong: var(--oi-line-strong);
+  --color-oi-line-control: var(--oi-line-control);
+  --color-oi-accent: var(--oi-accent);
+  --color-oi-accent-text: var(--oi-accent-text);
+  --color-oi-accent-ink: var(--oi-accent-ink);
+  --color-oi-accent-tint: var(--oi-accent-tint);
+  --color-oi-accent-wash: var(--oi-accent-wash);
+  --color-oi-accent-line: var(--oi-accent-line);
+  --color-oi-success: var(--oi-success);
+  --color-oi-success-ink: var(--oi-success-ink);
+  --color-oi-success-tint: var(--oi-success-tint);
+  --color-oi-success-line: var(--oi-success-line);
+  --color-oi-warning: var(--oi-warning);
+  --color-oi-warning-ink: var(--oi-warning-ink);
+  --color-oi-warning-tint: var(--oi-warning-tint);
+  --color-oi-warning-wash: var(--oi-warning-wash);
+  --color-oi-warning-line: var(--oi-warning-line);
+  --color-oi-danger: var(--oi-danger);
+  --color-oi-danger-text: var(--oi-danger-text);
+  --color-oi-danger-ink: var(--oi-danger-ink);
+  --color-oi-danger-tint: var(--oi-danger-tint);
+  --color-oi-danger-wash: var(--oi-danger-wash);
+  --color-oi-danger-line: var(--oi-danger-line);
+  --color-oi-data-1: var(--oi-data-1);
+  --color-oi-data-2: var(--oi-data-2);
+  --color-oi-data-3: var(--oi-data-3);
+  --color-oi-data-4: var(--oi-data-4);
+  --color-oi-data-5: var(--oi-data-5);
+  --color-oi-data-6: var(--oi-data-6);
+  --color-oi-data-quiet: var(--oi-data-quiet);
+  --color-oi-kind-image: var(--oi-kind-image);
+  --color-oi-kind-video: var(--oi-kind-video);
+  --color-oi-kind-file: var(--oi-kind-file);
+  --color-oi-kind-folder: var(--oi-kind-folder);
+  --color-oi-hover: var(--oi-hover);
+  --color-oi-ring: var(--oi-ring);
+
+  --radius-oi-xs: var(--oi-radius-xs);
+  --radius-oi-sm: var(--oi-radius-sm);
+  --radius-oi-md: var(--oi-radius-md);
+  --radius-oi-lg: var(--oi-radius-lg);
+  --radius-oi-xl: var(--oi-radius-xl);
+
+  --shadow-oi-control: var(--oi-shadow-control);
+  --shadow-oi-popover: var(--oi-shadow-popover);
+  --shadow-oi-dialog: var(--oi-shadow-dialog);
+
+  --font-oi-sans: var(--oi-font-sans);
+  --font-oi-mono: var(--oi-font-mono);
+
+  --ease-oi-out: var(--oi-ease-out);
+  --ease-oi-drawer: var(--oi-ease-drawer);
+
+  /* One class sets size, line height, tracking and weight. */
+  --text-oi-h1: 1.25rem;
+  --text-oi-h1--line-height: 1.75rem;
+  --text-oi-h1--letter-spacing: -0.02em;
+  --text-oi-h1--font-weight: 600;
+  --text-oi-h2: 1rem;
+  --text-oi-h2--line-height: 1.5rem;
+  --text-oi-h2--letter-spacing: -0.01em;
+  --text-oi-h2--font-weight: 600;
+  --text-oi-h3: 0.875rem;
+  --text-oi-h3--line-height: 1.25rem;
+  --text-oi-h3--letter-spacing: -0.003em;
+  --text-oi-h3--font-weight: 500;
+  --text-oi-body: 0.875rem;
+  --text-oi-body--line-height: 1.25rem;
+  --text-oi-body--letter-spacing: -0.003em;
+  --text-oi-body--font-weight: 450;
+  --text-oi-label: 0.8125rem;
+  --text-oi-label--line-height: 1.125rem;
+  --text-oi-label--letter-spacing: -0.003em;
+  --text-oi-label--font-weight: 500;
+  --text-oi-meta: 0.8125rem;
+  --text-oi-meta--line-height: 1.125rem;
+  --text-oi-meta--letter-spacing: -0.003em;
+  --text-oi-meta--font-weight: 450;
+  --text-oi-micro: 0.75rem;
+  --text-oi-micro--line-height: 1rem;
+  --text-oi-micro--font-weight: 500;
+}

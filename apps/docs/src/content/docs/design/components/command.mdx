@@ -1,0 +1,100 @@
+---
+title: Command
+description: A palette to find a file, a page or an action by typing. It filters on its own, or shows what your server found.
+---
+
+Use a command palette to reach anything in the app from the keyboard: files, buckets, settings, actions.
+
+Do not use it to fill a field of a form ([Combobox](/design/components/combobox)), or for a few actions on one thing ([Menu](/design/components/menu)).
+
+## Examples
+
+### Actions, files and places
+
+The groups are plain data. Typing filters on the label, the hint and the keywords: "token" finds **Create an API key**.
+
+<Example id="command/basic" />
+
+### Results from a server
+
+Turn the filter off, search in `onQueryChange`, and pass what you found. The last rows stay while the next ones load.
+
+<Example id="command/server" />
+
+## Import
+
+```tsx
+import { Command, type CommandGroup } from "@openinary/design/command";
+```
+
+## Anatomy
+
+```tsx
+<Command
+  open={open}
+  onOpenChange={setOpen}
+  placeholder="Search files and actions"
+  groups={[
+    {
+      label: "Actions",
+      items: [{ id: "upload", label: "Upload files", icon: <Upload />, onSelect: upload }],
+    },
+  ]}
+/>
+```
+
+## Props
+
+<Props of="Command" />
+
+Each item of a group:
+
+| Prop | Type | What it does |
+| --- | --- | --- |
+| `id` | `string` | Unique in the whole list |
+| `label` | `string` | What it does or where it goes |
+| `icon` | `React.ReactNode` | Before the label |
+| `hint` | `string` | After the label, in gray: a path, a bucket |
+| `shortcut` | `React.ReactNode` | A `<Kbd>` at the end of the row |
+| `keywords` | `string[]` | Other words that find it |
+| `href` | `string` | The row is a link |
+| `onSelect` | `() => void` | Runs when the row is chosen. The palette closes on its own |
+| `disabled` | `boolean` | The row shows and does nothing |
+
+## Accessibility
+
+- The field keeps the focus. The arrow keys move through the rows, Enter runs the one that is highlighted, and the first one always is.
+- It is a modal dialog named by `placeholder`, so write one that says what is searched.
+- Screen readers hear how many results are left, and "Searching" while `loading`.
+- Escape or a press outside closes it, and the focus goes back to where it was.
+- With `href` the row is a real link: a middle click opens a tab.
+
+## className
+
+For width only: `w-[560px]`.
+
+## Styling hooks
+
+| Attribute | On | When |
+| --- | --- | --- |
+| `data-highlighted` | A row | The pointer or the keyboard is on it |
+| `data-disabled` | A row | `disabled` is set |
+| `data-starting-style`, `data-ending-style` | The popup, the backdrop | It comes in or goes out |
+
+## Gotchas
+
+- **It binds no key.** The first example shows the effect that does. Most apps use Cmd+K, and Ctrl+K outside a Mac.
+- **Wait before you search.** `onQueryChange` runs on each letter. Delay the request a little and drop the answers that come late.
+- **Every row is in the page.** Past a few hundred, search on the server and return the best ones.
+
+## Patterns
+
+Name an action by its verb, and let keywords carry the other names.
+
+```tsx
+// Wrong: the label is a list of synonyms.
+{ id: "key", label: "API keys / tokens / credentials" }
+
+// Right
+{ id: "key", label: "Create an API key", keywords: ["token", "credentials"] }
+```

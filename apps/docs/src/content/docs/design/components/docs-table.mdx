@@ -1,0 +1,95 @@
+---
+title: Docs table
+description: A static table for reading, written in plain HTML. It names itself, scrolls on a narrow screen and has values to copy.
+---
+
+Use it for what does not change while you look at it: formats, limits, options, a comparison.
+
+Do not use it for data to sort, select or page through ([Table](/design/components/table)), for the fields of an API ([API field](/design/components/api-field)), or for a few names and values ([Detail list](/design/components/detail-list)).
+
+## Examples
+
+### With row headers
+
+Write a `<thead>` and a `<tbody>`. The first cell of a row is a `<th scope="row">`. Numbers take `data-align="end"`.
+
+<Example id="docs-table/limits" align="stretch" />
+
+### Values to copy
+
+`DocsTableValue` shows an exact value with its copy button. The end stays visible when the column is narrow.
+
+<Example id="docs-table/values" align="stretch" />
+
+### Many columns
+
+`pinned` keeps the first column in view while the others scroll.
+
+<Example id="docs-table/pinned" align="stretch" />
+
+## Import
+
+```tsx
+import { DocsTable, DocsTableValue } from "@openinary/design/docs-table";
+```
+
+## Anatomy
+
+```tsx
+<DocsTable caption="Limits of an upload">
+  <thead>
+    <tr>
+      <th scope="col">Kind</th>
+      <th scope="col" data-align="end">Largest file</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Image</th>
+      <td data-align="end">100 MB</td>
+    </tr>
+  </tbody>
+</DocsTable>
+```
+
+## Props
+
+<Props of="DocsTable" />
+
+<Props of="DocsTableValue" />
+
+## Accessibility
+
+- The caption names the table and the area that scrolls.
+- That area takes the focus, so the arrows scroll it.
+- `scope` is yours: with `scope="col"` and `scope="row"`, a screen reader says the two headers of a cell.
+- Give each `DocsTableValue` a `label` that says what is copied. "Copy the upload address" beats "Copy https://...".
+
+## className
+
+On the box: width, margin and position. Cells take no class from you. Use `data-align="end"` for a number.
+
+## Styling hooks
+
+| Attribute | When |
+| --- | --- |
+| `data-pinned` | `pinned` is set |
+| `data-align="end"` on a cell | You set it: end aligned, figures of one width |
+
+## Gotchas
+
+- **Set `data-align` on the header too**, or it sits away from its numbers.
+- **Headers stay on one line.** Keep them to one or two words.
+- **A pinned column is at most 140px wide on a phone.** Long names wrap there.
+
+## Patterns
+
+Put a word in the cell, not only a mark.
+
+```tsx
+// Wrong: nothing is read out.
+<td><Check /></td>
+
+// Right
+<td>Yes</td>
+```

@@ -1,0 +1,64 @@
+---
+title: Highlight
+description: A few words that stand out in a sentence, by their background or by their color.
+---
+
+Use it to point at a few words: what to type, what changed, what is at risk.
+
+Do not use it for a status ([Badge](/design/components/badge)), for a key ([Kbd](/design/components/kbd)), or for the result of a search, where a plain `<mark>` in the row is enough.
+
+## Examples
+
+### On a tint
+
+`accent` is the default. The other tones mean what they mean everywhere: green went well, amber needs care, red is lost.
+
+<Example id="highlight/tones" />
+
+### Only the letters
+
+`text` colors the words and leaves the background, for a sentence that already sits on a tint.
+
+<Example id="highlight/text" />
+
+## Import
+
+```tsx
+import { Highlight } from "@openinary/design/highlight";
+```
+
+## Anatomy
+
+```tsx
+<p>Add <Highlight>w_800</Highlight> for the width.</p>
+```
+
+## Props
+
+<Props of="Highlight" />
+
+## Accessibility
+
+- It renders a `<mark>`. Most screen readers do not announce it: the sentence has to work without the color.
+- Every tone passes 4.5:1 in both themes.
+
+## className
+
+None. The size and the weight come from the sentence.
+
+## Gotchas
+
+- **A long passage wraps.** Each line gets its own rounded ends.
+- **It adds 4px of padding.** With `text` it adds none, so nothing moves when you turn it on.
+
+## Patterns
+
+One or two per paragraph. When all of it stands out, none of it does.
+
+```tsx
+// Wrong
+<p><Highlight>Delete</Highlight> the <Highlight>bucket</Highlight> and its <Highlight>files</Highlight>.</p>
+
+// Right
+<p>Delete the bucket and <Highlight tone="danger">its files</Highlight>.</p>
+```

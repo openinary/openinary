@@ -1,0 +1,63 @@
+.oi-quote.oi-root {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+
+  &[data-variant="rule"] {
+    padding-inline-start: 14px;
+    border-inline-start: 2px solid var(--oi-line-strong);
+  }
+  &[data-variant="card"] {
+    align-content: space-between;
+    gap: 16px;
+    padding: 16px;
+    border: 1px solid var(--oi-line);
+    border-radius: var(--oi-radius-lg);
+    background: var(--oi-card);
+  }
+}
+
+.oi-quote-text {
+  margin: 0;
+  color: var(--oi-ink-soft);
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+
+  [data-variant="card"] > & {
+    color: var(--oi-ink);
+  }
+  & p {
+    margin: 0;
+  }
+  & p + p {
+    margin-top: 8px;
+  }
+}
+
+.oi-quote-by {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--oi-ink-weak);
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.oi-quote-author {
+  border-radius: var(--oi-radius-xs);
+  color: var(--oi-ink);
+  font-weight: 500;
+
+  &:is(a) {
+    text-decoration: underline;
+    text-decoration-color: var(--oi-line-strong);
+    text-underline-offset: 3px;
+  }
+  @media (hover: hover) {
+    &:is(a):hover {
+      text-decoration-color: currentColor;
+    }
+  }
+}

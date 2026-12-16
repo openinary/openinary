@@ -1,0 +1,117 @@
+.oi-dropzone.oi-root {
+  --oi-icon: 18px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 33px 13px;
+  border: 1px dashed var(--oi-line-strong);
+  border-radius: var(--oi-radius-lg);
+  background: var(--oi-page);
+  text-align: center;
+  transition:
+    background-color var(--oi-base) ease-out,
+    border-color var(--oi-base) ease-out;
+
+  & > svg {
+    color: var(--oi-ink-weak);
+    transition: translate var(--oi-base) var(--oi-ease-out);
+  }
+
+  &[data-compact] {
+    --oi-icon: 14px;
+    flex-direction: row;
+    padding: 10px 13px;
+  }
+
+  @media (hover: hover) {
+    &:hover:not(:has(:disabled)) {
+      border-color: var(--oi-accent);
+      background: var(--oi-accent-tint);
+    }
+  }
+  &[data-over] {
+    border-color: var(--oi-accent);
+    background: var(--oi-accent-tint);
+
+    & > svg {
+      color: var(--oi-accent-text);
+      translate: 0 -2px;
+    }
+  }
+  &:has(:focus-visible) {
+    outline: 2px solid var(--oi-ring);
+    outline-offset: 1px;
+  }
+  &:has([data-invalid]):is(&, :hover) {
+    border-color: var(--oi-danger);
+  }
+  &:has(:disabled) {
+    border-color: var(--oi-line);
+    background: var(--oi-sunken);
+
+    & .oi-dropzone-label,
+    & .oi-dropzone-label > u {
+      color: var(--oi-ink-weak);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &[data-over] > svg {
+      translate: none;
+    }
+  }
+}
+
+.oi-dropzone-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.oi-dropzone-label {
+  font-weight: 500;
+
+  /* The word that can be clicked. */
+  & > u {
+    color: var(--oi-accent-text);
+    text-decoration: none;
+  }
+  [data-compact] > * > & {
+    color: var(--oi-ink-soft);
+    font-weight: 450;
+    font-size: 13px;
+    line-height: 18px;
+  }
+}
+
+.oi-dropzone-hint {
+  color: var(--oi-ink-weak);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.oi-dropzone-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+}
+/* The button inside the input has its own pointer. */
+.oi-dropzone-input::file-selector-button {
+  cursor: inherit;
+}

@@ -1,0 +1,122 @@
+---
+title: Toast
+description: A short message that hangs from the top edge of the window, says how an action ended, then leaves. Built on sonner.
+---
+
+import { Toaster } from "@openinary/design/toast";
+
+<Toaster client:load />
+
+Use a toast to answer an action whose result is not already on screen: a URL copied, files moved, an upload that failed.
+
+Do not use it for an error in a form ([Field](/design/components/field)), for a state that lasts ([Alert](/design/components/alert)), or for a question ([Alert dialog](/design/components/alert-dialog)).
+
+## Examples
+
+### Types
+
+Say what happened, in one line. For an error, add what to do in `description`.
+
+<Example id="toast/types" />
+
+### With an action
+
+One action at most. Give it time: `duration` is in milliseconds.
+
+<Example id="toast/action" />
+
+### Following a request
+
+`toast.promise` is one toast that loads, then says how it ended.
+
+<Example id="toast/promise" />
+
+## Import
+
+```tsx
+import { toast, Toaster } from "@openinary/design/toast";
+```
+
+## Anatomy
+
+Mount `Toaster` once, at the root of the app. Then call `toast` from any client code.
+
+```tsx
+<App />
+<Toaster />
+```
+
+```tsx
+toast.success("3 files moved", { action: { label: "Undo", onClick: undo } });
+```
+
+## Props
+
+<Props of="Toaster" />
+
+`toast` is the function of sonner, so a toast from code that imports `sonner` lands in the same place.
+
+| Call | Use |
+| --- | --- |
+| `toast(title, options)` | A plain message |
+| `toast.success`, `.error`, `.warning`, `.info` | With the icon of its status |
+| `toast.loading(title)` | Stays until you update it, with `{ id }` |
+| `toast.promise(promise, { loading, success, error })` | Loading, then the result |
+| `toast.dismiss(id)` | Closes one, or all without an `id` |
+
+| Option | What it does |
+| --- | --- |
+| `description` | A second line, smaller |
+| `action` | `{ label, onClick }`: one button |
+| `cancel` | `{ label, onClick }`: a button that backs out |
+| `duration` | How long it stays. `Infinity` waits for a click |
+| `id` | Updates the toast that has it |
+
+## Accessibility
+
+- Toasts are in a live region: screen readers read them when they finish their sentence. The focus does not move.
+- Alt+T goes to the toasts from the keyboard. Escape gives the focus back.
+- The time stops while the pointer is over one, and while the tab is hidden.
+- A toast can be missed. Never make it the only trace of something important.
+- A swipe closes one. Pass `closeButton` to show a button too.
+
+## className
+
+None. Toasts hang from the top edge, in the middle, and are as wide as their text.
+
+## Styling hooks
+
+| Attribute | On | When |
+| --- | --- | --- |
+| `data-type` | The toast | Its status: `success`, `error`, `warning`, `info`, `loading` |
+| `data-index` | The toast | Its place: `0` is the last one, the only one that touches the edge |
+
+## Gotchas
+
+- **Mount one `Toaster`.** With two, each toast shows twice.
+- **It goes over dialogs.** It is drawn in the body, above every popup, and a click on it does not close what is open.
+- **It is the inverse of the page:** dark on light, light on dark. Put `.dark` or `data-mode` on `<html>`, as the toasts are outside of your app's root.
+- **The title and the description take one line each.** Past 560px, or the width of a phone, they are cut: put the name of a file after the words that matter.
+- **The icon has no color of its own.** A failure is told by its words, then by its icon.
+
+## Patterns
+
+Say what happened, with the name or the number.
+
+```tsx
+// Wrong
+toast.success("Success!");
+
+// Right
+toast.success("hero-banner.jpg renamed");
+```
+
+Do not say what the page already shows.
+
+```tsx
+// Wrong: the new folder is right there.
+toast.success("Folder created");
+
+// Right: only when it did not work.
+toast.error("Could not create the folder");
+```
