@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowRight, ChevronDown, Eye, Menu, Star, Tag, X } from "lucide-react";
+import { ArrowRight, ChevronDown, Heart, Menu, Star, Tag, X } from "lucide-react";
 
 import { Mark } from "@/components/site/mark";
 import {
@@ -18,8 +18,9 @@ import { APP_URL, GITHUB_MARK_PATH, REPO, REPO_URL } from "@openinary/site";
 import { lenis } from "@/components/site/smooth-scroll";
 import { useGitHubStars } from "@/hooks/use-github-stars";
 import { SIGN_OUT_URL, useSignedIn } from "@/components/site/signed-in";
-import { paidPlan } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
+
+type MenuSection = { label: string; items: NavItem[] };
 
 const menus = [
   { label: "Product", items: productMenu },
@@ -52,22 +53,24 @@ export function Brand({ className }: { className?: string }) {
 const noSubscribe = () => () => {};
 
 /** One dismissible line above the nav. Hidden on the server, so it never flashes away. */
-function Announcement() {
-  const dismissed = useSyncExternalStore(noSubscribe, () => localStorage.getItem("announce:payg") === "1", () => true);
+export function Announcement() {
+  const dismissed = useSyncExternalStore(noSubscribe, () => localStorage.getItem("announce:sponsors") === "1", () => true);
   const [closed, setClosed] = useState(false);
   if (dismissed || closed) return null;
   return (
     <div className="relative z-30 text-ink-12">
       <Link
-        href="/pricing"
+        href="/sponsors"
+        data-track-event="sponsors_clicked"
+        data-track-prop-location="announcement"
         className="group flex min-h-10 items-center justify-center gap-x-3 px-14 py-2 text-[14px] leading-5 tracking-[-0.01em] transition-colors duration-150 hover:bg-ink-4"
       >
         <span className="text-center text-pretty text-ink-11">
-          <strong className="font-semibold text-ink-12">Pay as you go is here.</strong>{" "}
-          <span className="max-md:hidden">${paidPlan.monthlyUsd} minimum usage, then every resource at its own price.</span>
+          <strong className="font-semibold text-ink-12">Openinary is now open to sponsors.</strong>{" "}
+          <span className="max-md:hidden">All the figures are public, so you can see who you would reach.</span>
         </span>
         <span className="flex shrink-0 items-center gap-1 font-medium max-sm:hidden">
-          See pricing
+          Learn more
           <ArrowRight aria-hidden className="size-3.5 transition-transform duration-200 group-hover:translate-x-1" />
         </span>
       </Link>
@@ -75,7 +78,7 @@ function Announcement() {
         type="button"
         aria-label="Dismiss"
         onClick={() => {
-          localStorage.setItem("announce:payg", "1");
+          localStorage.setItem("announce:sponsors", "1");
           setClosed(true);
         }}
         className="absolute top-1/2 right-3 grid size-7 -translate-y-1/2 place-items-center rounded-md text-ink-10 transition-colors duration-150 hover:bg-ink-4 hover:text-ink-12 sm:right-5"
@@ -88,10 +91,6 @@ function Announcement() {
 
 export function SiteHeader() {
   const [open, setOpen] = useState<string | null>(null);
-  // The open mobile menu starts where the nav is (under the announcement when
-  // there is one), so its logo and close button land on the nav's own.
-  const [mobile, setMobile] = useState(false);
-  const [menuBox, setMenuBox] = useState({ top: 0, height: 72 });
   // The nav sticks to the top. Over the first 64px of scroll under it, --bar
   // goes from 0 to 1 with the scroll itself (so it follows Lenis frame by
   // frame): the bar shrinks from 72 to 56px and its backdrop fades in.
@@ -116,6 +115,7 @@ export function SiteHeader() {
   }, []);
   const pathname = usePathname();
   const navRef = useRef<HTMLElement>(null);
+  const burger = useBurger(navRef, menus, "/pricing");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const wrapRef = useRef<HTMLDivElement>(null);
   // One box for every menu: it slides under the open trigger and takes the
@@ -148,27 +148,7 @@ export function SiteHeader() {
   if (shownFor !== pathname) {
     setShownFor(pathname);
     setOpen(null);
-    setMobile(false);
   }
-
-  // The open mobile menu covers the page: lock the page behind it.
-  useEffect(() => {
-    if (!mobile) return;
-    const root = document.documentElement;
-    root.style.overflow = "hidden";
-    lenis?.stop();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMobile(false);
-    const wide = window.matchMedia("(min-width: 1024px)");
-    const onWide = () => wide.matches && setMobile(false);
-    document.addEventListener("keydown", onKey);
-    wide.addEventListener("change", onWide);
-    return () => {
-      root.style.overflow = "";
-      lenis?.start();
-      document.removeEventListener("keydown", onKey);
-      wide.removeEventListener("change", onWide);
-    };
-  }, [mobile]);
 
   useEffect(() => {
     if (!open) return;
@@ -315,7 +295,7 @@ export function SiteHeader() {
               {...(signedIn ? {} : { target: "_blank", rel: "noopener noreferrer" })}
               data-track-event={signedIn ? "log_out_clicked" : "sign_in_clicked"}
               data-track-prop-location="header"
-              // Log out reads like a quiet nav link (Pricing, Transparency); Sign in stays bright.
+              // Log out reads like a quiet nav link (Pricing, Sponsors); Sign in stays bright.
               className={cn(
                 "hidden text-[13px] leading-5 font-medium tracking-[-0.01em] whitespace-nowrap lg:block",
                 signedIn ? "text-ink-11 transition-colors duration-150 hover:text-ink-12" : "text-ink-12",
@@ -334,25 +314,13 @@ export function SiteHeader() {
               >
                 {signedIn ? "Open dashboard" : "Start for free"}
               </Link>
-              <button
-                type="button"
-                aria-label="Open menu"
-                aria-expanded={mobile}
-                onClick={() => {
-                  const r = navRef.current?.getBoundingClientRect();
-                  setMenuBox({ top: Math.max(0, r?.top ?? 0), height: r?.height ?? 72 });
-                  setMobile(true);
-                }}
-                className="btn btn-sm btn-secondary w-8 px-0 lg:hidden"
-              >
-                <Menu className="size-[18px]" />
-              </button>
+              {burger.button}
             </div>
           </div>
         </nav>
       </div>
 
-      <MobileMenu open={mobile} top={menuBox.top} rowHeight={menuBox.height} signedIn={signedIn} onClose={() => setMobile(false)} />
+      {burger.menu}
     </>
   );
 }
@@ -421,12 +389,80 @@ function RepoCard({ stars }: { stars: string | null }) {
   );
 }
 
+/**
+ * The burger button and the full-screen menu it opens, for every version's
+ * header. The menu goes outside the bar: a blurred bar would trap it.
+ */
+export function useBurger(nav: React.RefObject<HTMLElement | null>, sections: MenuSection[], pricing: string) {
+  // The open menu starts where the nav is (under the announcement when there
+  // is one), so its logo and close button land on the nav's own.
+  const [mobile, setMobile] = useState(false);
+  const [menuBox, setMenuBox] = useState({ top: 0, height: 72 });
+  const signedIn = useSignedIn();
+  const pathname = usePathname();
+  const [shownFor, setShownFor] = useState(pathname);
+  if (shownFor !== pathname) {
+    setShownFor(pathname);
+    setMobile(false);
+  }
+
+  // The open mobile menu covers the page: lock the page behind it.
+  useEffect(() => {
+    if (!mobile) return;
+    const root = document.documentElement;
+    root.style.overflow = "hidden";
+    lenis?.stop();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMobile(false);
+    const wide = window.matchMedia("(min-width: 1024px)");
+    const onWide = () => wide.matches && setMobile(false);
+    document.addEventListener("keydown", onKey);
+    wide.addEventListener("change", onWide);
+    return () => {
+      root.style.overflow = "";
+      lenis?.start();
+      document.removeEventListener("keydown", onKey);
+      wide.removeEventListener("change", onWide);
+    };
+  }, [mobile]);
+
+  return {
+    button: (
+      <button
+        type="button"
+        aria-label="Open menu"
+        aria-expanded={mobile}
+        onClick={() => {
+          const r = nav.current?.getBoundingClientRect();
+          setMenuBox({ top: Math.max(0, r?.top ?? 0), height: r?.height ?? 72 });
+          setMobile(true);
+        }}
+        className="btn btn-sm btn-secondary w-8 px-0 lg:hidden"
+      >
+        <Menu className="size-[18px]" />
+      </button>
+    ),
+    menu: (
+      <MobileMenu
+        open={mobile}
+        top={menuBox.top}
+        rowHeight={menuBox.height}
+        signedIn={signedIn}
+        sections={sections}
+        pricing={pricing}
+        onClose={() => setMobile(false)}
+      />
+    ),
+  };
+}
+
 /** Always mounted, so it fades in and out; hidden and inert while closed. */
 function MobileMenu({
   open,
   top,
   rowHeight,
   signedIn,
+  sections,
+  pricing,
   onClose,
 }: {
   open: boolean;
@@ -434,6 +470,8 @@ function MobileMenu({
   /** The nav's height when it opened (72px, or less once shrunk): the menu's top row matches it. */
   rowHeight: number;
   signedIn: boolean;
+  sections: MenuSection[];
+  pricing: string;
   onClose: () => void;
 }) {
   return (
@@ -457,7 +495,7 @@ function MobileMenu({
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t-[0.5px] border-hair [mask-image:linear-gradient(to_bottom,#000_calc(100%-40px),transparent)]">
         <div className="shell flex flex-col gap-6 pt-5 pb-10">
-          {menus.map((menu) => (
+          {sections.map((menu) => (
             <section key={menu.label}>
               <h2 className="px-1 text-[11px] leading-4 font-medium tracking-[0.06em] text-ink-9 uppercase">{menu.label}</h2>
               <ul className="mt-2 divide-y-[0.5px] divide-line overflow-hidden rounded-[14px] bg-surface shadow-[inset_0_0_0_0.5px_var(--line)]">
@@ -471,8 +509,8 @@ function MobileMenu({
           ))}
           <ul className="grid grid-cols-3 gap-2">
             {[
-              { href: "/pricing", label: "Pricing", icon: <Tag className="size-4" /> },
-              { href: "/transparency", label: "Transparency", icon: <Eye className="size-4" /> },
+              { href: pricing, label: "Pricing", icon: <Tag className="size-4" /> },
+              { href: "/sponsors", label: "Sponsors", icon: <Heart className="size-4" /> },
               { href: REPO_URL, label: "Open source", icon: <GitHubMark className="size-4" /> },
             ].map((l) => (
               <li key={l.href}>

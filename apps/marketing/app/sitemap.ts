@@ -13,7 +13,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/changelog",
     "/security",
     "/open-source",
-    "/transparency",
+    "/sponsors",
     "/status",
     "/compare",
     ...Object.keys(competitorsData.competitors).map((slug) => `/compare/${slug}`),

@@ -9,10 +9,10 @@ export const links3 = {
   compare: (slug: string) => `${HOME3}/compare/${slug}`,
 };
 export const menu3 = [
-  { href: links3.playground, label: "Playground" },
-  { href: links3.agents, label: "Agents" },
+  { href: links3.playground, label: "Playground", description: "Edit a URL, see what it makes.", icon: "code-square" },
+  { href: links3.agents, label: "Agents", description: "Give yours a media library.", icon: "rocket-2" },
   { href: links3.pricing, label: "Pricing" },
-  { href: "/#compare", label: "Compare" },
+  { href: "/#compare", label: "Compare", description: "Next to the other media platforms.", icon: "bolt" },
   { href: "/docs", label: "Docs" },
 ];
 /** The four with a price we can compute, and the one line each card carries. */

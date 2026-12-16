@@ -9,9 +9,15 @@ export const links = {
   tools: `${HOME2}/tools`,
   converter: `${HOME2}/tools/url-converter`,
 };
+/** In the header of every version, after its own menu, and in the footer. */
+export const sponsors = { href: "/sponsors", label: "Sponsors" };
+/** The class of the header's and footer's links. */
+export const quiet = "text-ink-11 transition-colors duration-150 hover:text-ink-12";
+
+/** Entries with an icon are the rows of the mobile menu, which has its own Pricing and Docs. */
 export const menu = [
-  { href: links.images, label: "Images" },
-  { href: links.cloudinary, label: "vs Cloudinary" },
-  { href: links.tools, label: "Free tools" },
+  { href: links.images, label: "Images", description: "Resize, crop and convert from the URL.", icon: "gallery-wide" },
+  { href: links.cloudinary, label: "vs Cloudinary", description: "Compare the bill, line by line.", icon: "bolt" },
+  { href: links.tools, label: "Free tools", description: "Convert your URLs, no account needed.", icon: "widget-2" },
   { href: links.pricing, label: "Pricing" },
 ];

@@ -1,0 +1,52 @@
+---
+/**
+ * Who sponsors Openinary, asked from the marketing site on each page view:
+ * the docs are static, and a sponsor goes live when they pay
+ * (apps/marketing/lib/sponsors.ts). Hidden until the list answers.
+ */
+import { site } from "./site";
+
+const { class: className } = Astro.props;
+---
+
+<site-sponsors hidden data-url={site("/api/sponsors")} class:list={["block [&[hidden]]:hidden", className]} data-pagefind-ignore>
+  <p class="m-0 text-[12px] text-ink-10">Sponsors</p>
+  <ul class="m-0 mt-3 flex list-none flex-col gap-3 p-0">
+    <template>
+      <li>
+        <a target="_blank" rel="sponsored noopener" class="flex items-center gap-2.5 text-[13px] leading-5 text-ink-11 no-underline transition-colors hover:text-ink-12">
+          <img alt="" width="24" height="24" class="m-0 size-6 shrink-0 rounded-md object-contain" />
+          <span></span>
+        </a>
+      </li>
+    </template>
+  </ul>
+  <a data-open hidden href={site("/sponsors")} class="mt-3 grid h-10 place-items-center rounded-lg border border-dashed border-ink-6 text-[12px] text-ink-10 no-underline transition-colors hover:text-ink-12 [&[hidden]]:hidden">
+    Your logo here
+  </a>
+</site-sponsors>
+
+<script>
+  type Answer = { sponsors: { id: string; name: string; url: string; tagline: string }[]; open: number };
+
+  class SiteSponsors extends HTMLElement {
+    async connectedCallback() {
+      const api = this.dataset.url!;
+      const answer: Answer | null = await fetch(api).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      const list = this.querySelector("ul")!;
+      if (!answer || list.querySelector("li")) return;
+      for (const { id, name, url, tagline } of answer.sponsors) {
+        const item = this.querySelector("template")!.content.cloneNode(true) as DocumentFragment;
+        const link = item.querySelector("a")!;
+        link.href = url;
+        link.title = tagline;
+        item.querySelector("img")!.src = `${api}/logo/${id}`;
+        item.querySelector("span")!.textContent = name;
+        list.append(item);
+      }
+      this.querySelector<HTMLElement>("[data-open]")!.hidden = !answer.open;
+      this.hidden = false;
+    }
+  }
+  if (!customElements.get("site-sponsors")) customElements.define("site-sponsors", SiteSponsors);
+</script>

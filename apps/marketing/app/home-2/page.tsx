@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-// From /transparency on December 15, 2026.
+// From /sponsors on December 15, 2026.
 // ponytail: a snapshot for the length of the homepage test, read getTransparency() in the version that stays.
 const proof = [
   ["1,094", "servers installed"],

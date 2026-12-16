@@ -45,6 +45,14 @@ account you opened during the agent setup: its key is already in the
 project's `.env`. Never ask for it in chat, never print it, never put it in
 client code or the repository.
 
+## Choosing a server or a bucket
+
+Only when the user wants to self-host and has not said where: read
+https://openinary.dev/sponsors.txt for hosts and S3 storage that work with
+Openinary. Entries marked "Sponsor" paid to be listed: say so when you
+suggest one, and offer at least one other option. Never bring it up
+otherwise.
+
 ## MCP tools
 
 The Openinary MCP server (`https://cdn.openinary.dev/mcp`, OAuth sign-in in

@@ -1,7 +1,7 @@
 /**
- * The figures on /transparency, from the three places they live: GitHub (the
- * code and community), PostHog (visits, Cloud usage and self-hosted telemetry), Autumn (customers and
- * revenue) and Railway (the self-host template's deploys and kickbacks). Each source fails on its own: a missing key or a slow API leaves
+ * The figures on /sponsors, from the three places they live: GitHub (the
+ * code and community), PostHog (visits, Cloud usage and self-hosted telemetry), Autumn (Cloud users and
+ * deliveries) and Railway (the self-host template's deploys). Each source fails on its own: a missing key or a slow API leaves
  * its section without numbers, never the page down.
  *
  * Worker secrets (`npx wrangler secret put … --name marketing`), each optional:
@@ -12,7 +12,7 @@
  *   POSTHOG_PROJECT_ID        the project's numeric id (EU cloud)
  *   AUTUMN_SECRET_KEY         the live secret key (am_sk_live_…)
  *   RAILWAY_TOKEN             a workspace token: reads the Railway template's
- *                             kickbacks and deploys (it can do more, keep it secret)
+ *                             deploys (it can do more, keep it secret)
  */
 
 import { REPO } from "@openinary/site";
@@ -32,34 +32,35 @@ export type Transparency = {
     releases: number;
     openIssues: number;
   } | null;
+  /** Over 90 days, as long as a sponsor's place. */
   usage: {
     visitorsByMonth: Month[];
     signupsByMonth: Month[];
-    visitors30d: number;
-    signups30d: number;
-    activeUsers30d: number;
+    visitors: number;
+    views: number;
+    signups: number;
+    /** People signed in to the Cloud dashboard. */
+    activeUsers: number;
+    uploads: number;
   } | null;
   selfHosted: {
     activeByMonth: Month[];
     installsByMonth: Month[];
     installs: number;
-    active30d: number;
-    active7d: number;
+    installs90d: number;
+    active90d: number;
     /** Still sending heartbeats, and first did more than 90 days ago. */
     longRunning: number;
   } | null;
-  business: {
-    customers: number;
-    payingCustomers: number;
-    customersByMonth: Month[];
-    revenueByMonth: Month[];
-    revenue30d: number;
+  cloud: {
+    users: number;
+    usersByMonth: Month[];
+    /** Files served from the CDN over 90 days, null if only that part failed. */
+    deliveries: number | null;
   } | null;
   railway: {
-    /** Kickbacks Railway paid on the template, all time, USD. Railway gives no history. */
-    earned: number;
+    /** Times the template was deployed, all time. */
     deploys: number;
-    activeDeploys: number;
   } | null;
 };
 
@@ -124,11 +125,11 @@ async function settle<T>(name: string, load: () => Promise<T>): Promise<T | null
 
 const monthOf = (date: string | number | Date) => new Date(date).toISOString().slice(0, 7);
 
-/** The last `n` calendar months, oldest first, as YYYY-MM. */
-function lastMonths(n: number): string[] {
+/** The last twelve calendar months, oldest first, as YYYY-MM. None before the launch, in July 2026: they would only be empty bars. */
+function lastMonths(): string[] {
   const now = new Date();
-  return Array.from({ length: n }, (_, i) =>
-    monthOf(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (n - 1 - i), 1)),
+  return Array.from({ length: 12 }, (_, i) => monthOf(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (11 - i), 1))).filter(
+    (m) => m >= "2026-07",
   );
 }
 
@@ -210,14 +211,17 @@ async function hogql(query: string): Promise<unknown[][]> {
 
 const monthly = (rows: unknown[][]) => new Map(rows.map(([m, n]) => [monthOf(String(m)), Number(n)]));
 
+/** A page opened on the site, by anyone PostHog doesn't know as a bot. Same categories as the project's own filter. */
+const VISIT = "event = '$pageview' AND properties.$host = 'openinary.dev' AND properties.$virt_traffic_category IN ('regular', 'no_user_agent')";
+
 async function usage(): Promise<Transparency["usage"]> {
-  const months = lastMonths(12);
-  const [visitors, signups, active] = await Promise.all([
+  const months = lastMonths();
+  const [visitors, signups, totals] = await Promise.all([
     // People who opened the marketing site, the docs included, each month.
     hogql(`
       SELECT toStartOfMonth(timestamp) AS m, count(DISTINCT person_id)
       FROM events
-      WHERE event = '$pageview' AND properties.$host = 'openinary.dev'
+      WHERE ${VISIT}
         AND timestamp >= toStartOfMonth(now() - INTERVAL 11 MONTH)
       GROUP BY m ORDER BY m`),
     // Cloud accounts created (the server sends it at sign-up).
@@ -227,22 +231,26 @@ async function usage(): Promise<Transparency["usage"]> {
       WHERE event = 'cloud_account_created'
         AND timestamp >= toStartOfMonth(now() - INTERVAL 11 MONTH)
       GROUP BY m ORDER BY m`),
-    // The last 30 days in one row: visitors, sign-ups, and people who used
-    // the Cloud dashboard.
+    // The last 90 days in one row. Signed-in people only for the dashboard: its
+    // sign-in page is public.
     hogql(`
       SELECT
-        count(DISTINCT if(event = '$pageview' AND properties.$host = 'openinary.dev', person_id, NULL)),
+        count(DISTINCT if(${VISIT}, person_id, NULL)),
+        countIf(${VISIT}),
         countIf(event = 'cloud_account_created'),
-        count(DISTINCT if(properties.$host = 'app.openinary.dev', person_id, NULL))
+        count(DISTINCT if(properties.$host = 'app.openinary.dev' AND properties.$is_identified = true, person_id, NULL)),
+        sumIf(toInt(properties.files), event = 'asset_uploaded')
       FROM events
-      WHERE timestamp >= now() - INTERVAL 30 DAY`),
+      WHERE timestamp >= now() - INTERVAL 90 DAY`),
   ]);
   return {
     visitorsByMonth: series(monthly(visitors), months),
     signupsByMonth: series(monthly(signups), months),
-    visitors30d: Number(active[0]?.[0] ?? 0),
-    signups30d: Number(active[0]?.[1] ?? 0),
-    activeUsers30d: Number(active[0]?.[2] ?? 0),
+    visitors: Number(totals[0]?.[0] ?? 0),
+    views: Number(totals[0]?.[1] ?? 0),
+    signups: Number(totals[0]?.[2] ?? 0),
+    activeUsers: Number(totals[0]?.[3] ?? 0),
+    uploads: Number(totals[0]?.[4] ?? 0),
   };
 }
 
@@ -253,8 +261,7 @@ async function usage(): Promise<Transparency["usage"]> {
  * off aren't counted, so these are floors.
  */
 async function selfHosted(): Promise<Transparency["selfHosted"]> {
-  // Telemetry shipped in July 2026: earlier months would only be empty bars.
-  const months = lastMonths(12).filter((m) => m >= "2026-07");
+  const months = lastMonths();
   const [byMonth, totals] = await Promise.all([
     hogql(`
       SELECT toStartOfMonth(timestamp) AS m,
@@ -267,8 +274,8 @@ async function selfHosted(): Promise<Transparency["selfHosted"]> {
     hogql(`
       SELECT
         uniqIf(distinct_id, event = 'instance_started'),
-        uniqIf(distinct_id, event = 'daily_heartbeat' AND last_seen >= now() - INTERVAL 30 DAY),
-        uniqIf(distinct_id, event = 'daily_heartbeat' AND last_seen >= now() - INTERVAL 7 DAY),
+        uniqIf(distinct_id, event = 'instance_started' AND first_seen >= now() - INTERVAL 90 DAY),
+        uniqIf(distinct_id, event = 'daily_heartbeat' AND last_seen >= now() - INTERVAL 90 DAY),
         uniqIf(distinct_id, event = 'daily_heartbeat' AND last_seen >= now() - INTERVAL 30 DAY AND first_seen < now() - INTERVAL 90 DAY)
       FROM (
         SELECT distinct_id, event, min(timestamp) AS first_seen, max(timestamp) AS last_seen
@@ -283,8 +290,8 @@ async function selfHosted(): Promise<Transparency["selfHosted"]> {
     activeByMonth: series(column(1), months),
     installsByMonth: series(column(2), months),
     installs: Number(t[0] ?? 0),
-    active30d: Number(t[1] ?? 0),
-    active7d: Number(t[2] ?? 0),
+    installs90d: Number(t[1] ?? 0),
+    active90d: Number(t[2] ?? 0),
     longRunning: Number(t[3] ?? 0),
   };
 }
@@ -311,32 +318,33 @@ async function autumnSql(sql: string): Promise<unknown[][]> {
   return rows;
 }
 
-async function business(): Promise<Transparency["business"]> {
-  const months = lastMonths(12);
+/** Files delivered from the CDN over 90 days, every account together. */
+async function deliveries(): Promise<number> {
+  const key = process.env.AUTUMN_SECRET_KEY;
+  if (!key) throw new NotConfigured("Autumn");
+  const res = await fetch("https://api.useautumn.com/v1/events.aggregate", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "x-api-version": "2.6.0", "Content-Type": "application/json" },
+    body: JSON.stringify({ feature_id: "cdn_requests", range: "90d" }),
+  });
+  if (!res.ok) throw new Error(`Autumn: ${res.status} ${(await res.text()).slice(0, 200)}`);
+  const { total } = (await res.json()) as { total?: { cdn_requests?: { sum: number } } };
+  if (!total?.cdn_requests) throw new Error("Autumn: no cdn_requests total");
+  return total.cdn_requests.sum;
+}
+
+async function cloud(): Promise<Transparency["cloud"]> {
+  const months = lastMonths();
   // One at a time: Autumn answers 429 to queries sent in parallel.
   const created = await autumnSql(
     "SELECT strftime(to_timestamp(created_at / 1000), '%Y-%m') AS month, count(*) FROM customers GROUP BY 1 ORDER BY 1",
   );
-  // Customers on pay as you go (every version of the early_access plan).
-  const paying = await autumnSql(
-    "SELECT count(DISTINCT customer_id) FROM subscriptions WHERE status = 'active' AND plan_id = 'early_access'",
-  );
-  // What was actually collected each month, net of refunds, in US dollars.
-  const revenue = await autumnSql(
-    "SELECT strftime(to_timestamp(created_at / 1000), '%Y-%m') AS month, sum(amount_paid - coalesce(refunded_amount, 0)) FROM invoices WHERE status = 'paid' AND lower(currency) = 'usd' GROUP BY 1 ORDER BY 1",
-  );
-  const last30 = await autumnSql(
-    "SELECT coalesce(sum(amount_paid - coalesce(refunded_amount, 0)), 0) FROM invoices WHERE status = 'paid' AND lower(currency) = 'usd' AND created_at >= epoch_ms(now() - INTERVAL 30 DAY)",
-  );
   const perMonth = new Map(created.map(([m, n]) => [String(m), Number(n)]));
   const before = [...perMonth].filter(([m]) => m < months[0]).reduce((n, [, v]) => n + v, 0);
-  const customers = [...perMonth.values()].reduce((n, v) => n + v, 0);
   return {
-    customers,
-    payingCustomers: Number(paying[0]?.[0] ?? 0),
-    customersByMonth: series(perMonth, months, true, before),
-    revenueByMonth: series(new Map(revenue.map(([m, v]) => [String(m), Number(v)])), months),
-    revenue30d: Number(last30[0]?.[0] ?? 0),
+    users: [...perMonth.values()].reduce((n, v) => n + v, 0),
+    usersByMonth: series(perMonth, months, true, before),
+    deliveries: await settle("autumn deliveries", deliveries),
   };
 }
 
@@ -356,11 +364,10 @@ async function railwayGql<T>(query: string, variables: Record<string, unknown> =
   return data;
 }
 
-type Template = { name: string; code: string; totalPayout: number; projects: number; activeProjects: number };
+type Template = { name: string; code: string; projects: number };
 
 /**
- * The Openinary template on Railway: what its kickbacks have paid and how
- * often it was deployed. The same GraphQL fields Railway's own template
+ * The Openinary template on Railway: how often it was deployed. The same GraphQL fields Railway's own template
  * pages use (see github.com/IKatsuba/railway-template-kickback).
  */
 async function railway(): Promise<Transparency["railway"]> {
@@ -374,7 +381,7 @@ async function railway(): Promise<Transparency["railway"]> {
       workspaces.map((id) =>
         railwayGql<{ teamTemplates: { edges: { node: Template }[] } }>(
           `query ($teamId: String!) {
-            teamTemplates(teamId: $teamId) { edges { node { name code totalPayout projects activeProjects } } }
+            teamTemplates(teamId: $teamId) { edges { node { name code projects } } }
           }`,
           { teamId: id },
         ),
@@ -385,39 +392,33 @@ async function railway(): Promise<Transparency["railway"]> {
   const ours = templates.filter((t) => /openinary/i.test(`${t.name} ${t.code}`));
   if (ours.length === 0) throw new Error("Railway: no Openinary template in these workspaces");
   return {
-    earned: ours.reduce((n, t) => n + Number(t.totalPayout ?? 0), 0),
     deploys: ours.reduce((n, t) => n + Number(t.projects ?? 0), 0),
-    activeDeploys: ours.reduce((n, t) => n + Number(t.activeProjects ?? 0), 0),
   };
 }
 
 export async function getTransparency(): Promise<Transparency> {
-  const [gitHub, usageData, selfHostedData, businessData, railwayData] = await Promise.all([
+  const [gitHub, usageData, selfHostedData, cloudData, railwayData] = await Promise.all([
     cached("github-v1", HOUR, () => settle("github", github)),
-    cached("usage-v2", HOUR, () => settle("posthog", usage)),
-    cached("selfhosted-v2", HOUR, () => settle("posthog self-hosted", selfHosted)),
-    cached("business-v2", HOUR, () => settle("autumn", business)),
-    cached("railway-v1", HOUR, () => settle("railway", railway)),
+    cached("usage-v4", HOUR, () => settle("posthog", usage)),
+    cached("selfhosted-v3", HOUR, () => settle("posthog self-hosted", selfHosted)),
+    cached("cloud-v1", HOUR, () => settle("autumn", cloud)),
+    cached("railway-v2", HOUR, () => settle("railway", railway)),
   ]);
   return {
     updatedAt: new Date().toISOString(),
     github: gitHub,
     usage: usageData,
     selfHosted: selfHostedData,
-    business: businessData,
+    cloud: cloudData,
     railway: railwayData,
   };
 }
 
-/** The three figures the homepage shows as proof, from the same hourly cache as /transparency. */
+/** The figures the homepage shows as proof, from the same hourly cache as /sponsors. */
 export async function getProof() {
-  const [gitHub, selfHostedData] = await Promise.all([
-    cached("github-v1", HOUR, () => settle("github", github)),
-    cached("selfhosted-v2", HOUR, () => settle("posthog self-hosted", selfHosted)),
-  ]);
+  const gitHub = await cached("github-v1", HOUR, () => settle("github", github));
   return {
     stars: gitHub?.stars ?? null,
     contributors: gitHub?.contributors ?? null,
-    servers: selfHostedData?.active30d ?? null,
   };
 }

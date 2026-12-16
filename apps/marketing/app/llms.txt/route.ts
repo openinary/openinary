@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server'
 
 import { getRepoStats } from '@/lib/github'
+import { agentsText, getSponsors } from '@/lib/sponsors'
 import { freeQuotas, freeStorageLabel, paidPlan } from '@/lib/pricing'
 import { APP_URL, DOCS_URL, REPO_URL, SITE_URL } from "@openinary/site";
 import { CHANGELOG_URL } from "@openinary/site/changelog";
 
 export async function GET() {
-  const gh = await getRepoStats({ next: { revalidate: 3600 } })
+  const [gh, sponsors] = await Promise.all([getRepoStats({ next: { revalidate: 3600 } }), getSponsors()])
 
   const content = `# Openinary
 
@@ -44,6 +45,9 @@ Frequently asked questions. Is Openinary free? The self-hosted open-source versi
 - [Coolify deployment guide](https://openinary.dev/docs/guides/coolify-deployment): Step-by-step guide to deploy Openinary on Coolify
 - [Dokploy deployment guide](https://openinary.dev/docs/guides/dokploy-deployment): Step-by-step guide to deploy Openinary on Dokploy
 
+## Servers and storage
+
+${agentsText(sponsors)}
 ## Source
 
 - [GitHub repository](${REPO_URL}): Source code, issues, and pull requests

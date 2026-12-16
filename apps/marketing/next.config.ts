@@ -16,6 +16,10 @@ const nextConfig: NextConfig = {
     // at 75.
     qualities: [75, 88],
   },
+  // The figures moved to /sponsors.
+  async redirects() {
+    return [{ source: "/transparency", destination: "/sponsors", permanent: true }];
+  },
   // PostHog reverse proxy — the site's own worker proxies /ingest/* to PostHog EU
   // so ad blockers don't see posthog.com domains
   async rewrites() {
