@@ -57,6 +57,8 @@ assert.deepEqual(await startCheckout(input, "https://openinary.dev"), { url: "ht
 const sent = calls.at(-1).body;
 assert.equal(sent.get("line_items[0][price_data][unit_amount]"), "4900");
 assert.equal(sent.get("mode"), "payment");
+const minutes = (sent.get("expires_at") - Date.now() / 1000) / 60;
+assert.ok(minutes > 30 && minutes <= 31, "the payment page closes before others wait a day");
 const metadata = Object.fromEntries([...sent].flatMap(([k, v]) => (k.startsWith("payment_intent_data[metadata]") ? [[k.slice(30, -1), v]] : [])));
 assert.equal(toSponsors([pay("new", Date.now() / 1000, metadata)])[0]?.name, "Acme");
 
@@ -76,6 +78,15 @@ assert.ok(agentsText(list({ agents: "server", agents_tested: "1" })).includes("-
 assert.ok(!agentsText(list({ agents_tested: "1" })).includes("Acme"), "not paid for stays out");
 const partly = list({ agents: "server", agents_tested: "1" }, { amount_refunded: 10000 });
 assert.ok(partly.length === 1 && !agentsText(partly).includes("Acme"), "logo stays, mention goes");
+const rivals = (firstTested) =>
+  agentsText(
+    toSponsors(
+      [pay("late", now, { name: "Late", agents: "server", agents_tested: "1" }), pay("first", now - 60, { agents: "server", ...(firstTested && { agents_tested: "1" }) })],
+      now * 1000,
+    ),
+  );
+assert.ok(rivals(true).includes("Sponsor: [Acme]") && !rivals(true).includes("Late"), "the first payment holds the topic");
+assert.ok(!rivals(false).includes("Late"), "even before it is tested");
 assert.deepEqual(openTopics(list({ agents: "server" })), ["storage"]);
 active = [pay("a", Date.now() / 1000, { agents: "server" })];
 assert.ok("error" in (await startCheckout({ ...input, agents: "server" }, "")), "a topic has one sponsor");

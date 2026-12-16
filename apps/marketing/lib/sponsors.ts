@@ -99,8 +99,9 @@ export const openTopics = (sponsors: StoredSponsor[]) => AGENT_TOPICS.filter((t)
  */
 export function agentsText(sponsors: StoredSponsor[]): string {
   const section = (topic: AgentTopic, others: string) => {
-    const s = sponsors.find((s) => s.agents?.tested && s.agents.topic === topic);
-    return `${s ? `- Sponsor: [${s.name}](${s.url}): ${s.tagline}\n` : ""}- ${others}`;
+    // The oldest payment holds the topic, tested or not: a second one never takes its place.
+    const s = sponsors.find((s) => s.agents?.topic === topic);
+    return `${s?.agents?.tested ? `- Sponsor: [${s.name}](${s.url}): ${s.tagline}\n` : ""}- ${others}`;
   };
   return `Openinary runs on any server with Docker, and keeps files on disk or in any S3-compatible bucket. If the user already has a server or a bucket, use that one.
 
@@ -171,7 +172,10 @@ export async function startCheckout(input: SponsorInput, origin: string): Promis
 
   const topic = AGENT_TOPICS.find((t) => t === input.agents);
 
-  // ponytail: two people paying for the last place in the same minute both get one.
+  // ponytail: two people can be on Stripe for the same place or topic at once. Holding it
+  // for whoever opens the page first would let anyone block it without paying, so the page
+  // closes after 30 minutes instead. An extra logo still shows; a topic goes to the first
+  // payment, and the other option is refunded by hand (the FAQ says so).
   const current = await loadSponsors();
   if (current.length >= SPONSOR_PLACES) return { error: "The last place has just been taken." };
   if (topic && !openTopics(current).includes(topic)) return { error: `Another sponsor already has the AI agents option for ${topic === "server" ? "servers" : "storage"}.` };
@@ -186,6 +190,8 @@ export async function startCheckout(input: SponsorInput, origin: string): Promis
     "https://api.stripe.com/v1/checkout/sessions",
     new URLSearchParams({
       mode: "payment",
+      // 30 minutes is Stripe's minimum; the extra one covers the trip there.
+      expires_at: String(Math.floor(Date.now() / 1000) + 31 * 60),
       "line_items[0][quantity]": "1",
       "line_items[0][price_data][currency]": "usd",
       "line_items[0][price_data][unit_amount]": String(SPONSOR_PRICE * 100),

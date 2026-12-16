@@ -52,7 +52,7 @@ const faqs = [
   {
     question: "How does the AI agents option work?",
     answer:
-      "I run Openinary on your service first. Once it works, agents read your name, tagline and link, with a note to say you are a sponsor and to name other options too. An agent may still suggest something else. If my test fails, I refund the option and your logo stays.",
+      "I run Openinary on your service first. Once it works, agents read your name, tagline and link, with a note to say you are a sponsor and to name other options too. An agent may still suggest something else. If my test fails, or another sponsor paid for the same spot just before you, I refund the option and your logo stays.",
   },
   {
     question: "Can I see the clicks?",
