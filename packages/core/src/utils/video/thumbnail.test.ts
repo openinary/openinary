@@ -114,7 +114,8 @@ test("a failed encode leaves no temp directory behind", options, async (t) => {
   const scratch = await mkdtemp(join(tmpdir(), "encode-scratch-"));
   const previous = process.env.TMPDIR;
   t.after(async () => {
-    process.env.TMPDIR = previous;
+    if (previous === undefined) delete process.env.TMPDIR;
+    else process.env.TMPDIR = previous;
     await rm(dir, { recursive: true, force: true });
     await rm(scratch, { recursive: true, force: true });
   });
