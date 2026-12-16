@@ -67,6 +67,18 @@ export async function saveToCache(cachePath: string, buffer: Buffer): Promise<vo
   }
 }
 
+export async function saveFileToCache(cachePath: string, sourcePath: string): Promise<void> {
+  try {
+    await fs.mkdir(dirname(cachePath), { recursive: true });
+    const tmpPath = `${cachePath}.tmp-${process.pid}-${Date.now()}`;
+    await fs.copyFile(sourcePath, tmpPath);
+    await fs.rename(tmpPath, cachePath);
+    logger.debug({ cachePath }, "Saved to cache");
+  } catch (error) {
+    logger.warn({ error: serializeError(error), cachePath }, "Failed to save to cache");
+  }
+}
+
 export async function readFromCache(cachePath: string): Promise<Buffer> {
   return fs.readFile(cachePath);
 }

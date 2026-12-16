@@ -9,6 +9,7 @@ import {
   CopyObjectCommand,
 } from "@aws-sdk/client-s3";
 import https from "https";
+import type { Readable } from "stream";
 import { StorageConfig, StorageClientOptions } from "../../types";
 
 /** What the wrapper needs of the SDK client; tests pass a fake. */
@@ -263,15 +264,17 @@ export class S3ClientWrapper {
 
   async uploadObject(
     key: string,
-    buffer: Buffer,
+    body: Buffer | Readable,
     contentType: string,
     metadata?: Record<string, string>,
+    contentLength?: number,
   ): Promise<void> {
     await this.s3Client.send(
       new PutObjectCommand({
         Bucket: this.config.bucketName,
         Key: key,
-        Body: buffer,
+        Body: body,
+        ContentLength: contentLength,
         ContentType: contentType,
         CacheControl: "public, max-age=31536000", // Cache 1 year
         Metadata: metadata,

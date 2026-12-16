@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { createReadStream, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { stat } from "node:fs/promises";
+import type { Readable } from "node:stream";
 import { dirname } from "node:path";
 import { StorageConfig, StorageClientOptions } from "../../types";
 import { StorageCache } from "./cache";
@@ -317,6 +319,26 @@ export class CloudStorage implements StatsBackend {
     buffer: Buffer,
     contentType: string,
   ): Promise<string> {
+    return this.putDerivative(originalPath, params, buffer, buffer.length, contentType);
+  }
+
+  async uploadFile(
+    originalPath: string,
+    params: object,
+    filePath: string,
+    contentType: string,
+  ): Promise<string> {
+    const { size } = await stat(filePath);
+    return this.putDerivative(originalPath, params, createReadStream(filePath), size, contentType);
+  }
+
+  private async putDerivative(
+    originalPath: string,
+    params: object,
+    body: Buffer | Readable,
+    size: number,
+    contentType: string,
+  ): Promise<string> {
     const key = this.keyFor(originalPath, params);
 
     // Encoded because x-amz-meta-* header values must be ASCII-safe;
@@ -325,9 +347,9 @@ export class CloudStorage implements StatsBackend {
       [ORIGINAL_PATH_METADATA]: encodeURIComponent(originalPath),
     };
 
-    await this.s3Client.uploadObject(key, buffer, contentType, metadata);
+    await this.s3Client.uploadObject(key, body, contentType, metadata, size);
 
-    adjustBucketStats(this, "cache", { size: buffer.length, fileCount: 1 });
+    adjustBucketStats(this, "cache", { size, fileCount: 1 });
 
     this.cache.set(this.derivativeEntry(originalPath, key), {
       exists: true,
