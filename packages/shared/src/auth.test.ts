@@ -440,6 +440,41 @@ for (const dialect of testDialects()) {
       assert.equal(res.status, 200);
     });
 
+    test("changing your password signs every other device out, even when not asked to", async () => {
+      const { auth } = await instanceOn(dialect);
+      await createUser(auth, "owner@acme.com");
+      const here = cookieOf(await signIn(auth, "owner@acme.com"));
+      const elsewhere = cookieOf(await signIn(auth, "owner@acme.com"));
+      const sessionOf = (cookie: string) => auth.api.getSession({ headers: new Headers({ Cookie: cookie }) });
+      assert.ok(await sessionOf(elsewhere));
+
+      const res = await http(
+        auth,
+        "/change-password",
+        { currentPassword: throwawayLogin, newPassword: "another-password-1", revokeOtherSessions: false },
+        here,
+      );
+      assert.equal(res.status, 200);
+      assert.equal(await sessionOf(elsewhere), null);
+      assert.equal(await sessionOf(here), null, "the old token goes too");
+      assert.ok(await sessionOf(cookieOf(res)), "the device that changed it stays signed in");
+    });
+
+    test("a password an admin sets signs the member out everywhere", async () => {
+      const { db, auth } = await instanceOn(dialect);
+      await createUser(auth, "owner@acme.com");
+      const { user: member } = await createUser(auth, "member@acme.com");
+      const ownerCookie = cookieOf(await signIn(auth, "owner@acme.com"));
+      await signIn(auth, "member@acme.com");
+      await signIn(auth, "member@acme.com");
+      assert.ok((await countSessions(db, member.id)) >= 2);
+
+      const res = await http(auth, "/admin/set-user-password", { userId: member.id, newPassword: "another-password-1" }, ownerCookie);
+      assert.equal(res.status, 200);
+      assert.equal(await countSessions(db, member.id), 0);
+      assert.ok(await auth.api.getSession({ headers: new Headers({ Cookie: ownerCookie }) }), "the admin stays signed in");
+    });
+
     test("sign-ups racing on a fresh instance: exactly one gets an account", async () => {
       const { db, auth } = await instanceOn(dialect);
       const results = await Promise.all(["a", "b", "c", "d"].map((n) => signUp(auth, `${n}@acme.com`)));
