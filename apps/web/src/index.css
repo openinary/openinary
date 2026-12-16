@@ -4,8 +4,8 @@
 @import "@openinary/dashboard/v31.css";
 @import "@openinary/dashboard/v31-lots.css";
 
-@source "../../../../packages/ui/src";
-@source "../../../../packages/dashboard/src";
+@source "../../../packages/ui/src";
+@source "../../../packages/dashboard/src";
 
 @custom-variant dark (&:is(.dark *));
 
