@@ -183,3 +183,20 @@ for (const [extension, muxer] of [["mp4", "mp4"], ["webm", "matroska"]] as const
     }
   });
 }
+
+for (const format of ["webp", "png", "avif", "gif"] as const) {
+  test(`a ${format} thumbnail encoded to a file is a ${format}, like one returned in memory`, options, async (t) => {
+    const dir = await mkdtemp(join(tmpdir(), "thumbnail-test-"));
+    t.after(() => rm(dir, { recursive: true, force: true }));
+    const source = join(dir, "source.mp4");
+    createVideo(source, true);
+
+    const { filePath, cleanup } = await transformVideoToFile(source, { format, width: 64 }, {
+      storage: null, paths: enginePathsIn(dir), settings,
+    });
+    t.after(cleanup);
+    const image = await sharp(filePath).metadata();
+    assert.equal(image.format, format === "avif" ? "heif" : format);
+    assert.equal(image.width, 64);
+  });
+}

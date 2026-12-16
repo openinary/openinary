@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "fs/promises";
 import { join } from "path";
 import { tmpdir } from "os";
 import { randomUUID } from "crypto";
@@ -54,6 +54,20 @@ async function convertWithSharp(
     default:
       return buffer;
   }
+}
+
+function convertThumbnail(
+  buffer: Buffer,
+  format: string,
+  params: VideoTransformParams,
+): Promise<Buffer> {
+  const qualityValue =
+    params.quality !== undefined
+      ? typeof params.quality === "string"
+        ? parseInt(params.quality, 10)
+        : params.quality
+      : 80;
+  return convertWithSharp(buffer, normalizeFormat(format), qualityValue);
 }
 
 type VideoRun = { storage: CloudStorage | null; paths: EnginePaths; settings: VideoSettings };
@@ -149,17 +163,7 @@ export const transformVideo = async (
 
     // Post-process with sharp if needed (e.g. JPEG → WebP/AVIF/PNG)
     if (needsSharpConversion) {
-      const qualityValue =
-        params.quality !== undefined
-          ? typeof params.quality === "string"
-            ? parseInt(params.quality, 10)
-            : params.quality
-          : 80;
-      buffer = await convertWithSharp(
-        buffer,
-        normalizeFormat(format),
-        qualityValue,
-      );
+      buffer = await convertThumbnail(buffer, format, params);
     }
 
     return buffer;
@@ -174,11 +178,22 @@ export const transformVideoToFile = async (
   run: VideoRun,
   onProgress?: (progress: EncodeProgress) => void,
 ): Promise<{ filePath: string; cleanup: () => Promise<void> }> => {
-  const { builder, tmpDir, overlay } = await prepareEncode(inputPath, params, run);
+  const { builder, tmpDir, overlay, format, needsSharpConversion } = await prepareEncode(inputPath, params, run);
+  const cleanup = () => rm(tmpDir, { recursive: true, force: true });
 
   try {
-    const filePath = await builder.executeToFile(onProgress);
-    return { filePath, cleanup: () => rm(tmpDir, { recursive: true, force: true }) };
+    let filePath = await builder.executeToFile(onProgress);
+
+    if (needsSharpConversion) {
+      const converted = join(tmpDir, `${randomUUID()}.${normalizeFormat(format)}`);
+      await writeFile(converted, await convertThumbnail(await readFile(filePath), format, params));
+      filePath = converted;
+    }
+
+    return { filePath, cleanup };
+  } catch (error) {
+    await cleanup();
+    throw error;
   } finally {
     await overlay?.cleanup();
   }
