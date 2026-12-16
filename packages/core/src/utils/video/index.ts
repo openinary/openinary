@@ -1,5 +1,5 @@
 import { mkdtemp, readFile, rm, writeFile } from "fs/promises";
-import { join } from "path";
+import { extname, join } from "path";
 import { tmpdir } from "os";
 import { randomUUID } from "crypto";
 import type { VideoTransformParams } from "../../types";
@@ -185,7 +185,7 @@ export const transformVideoToFile = async (
     let filePath = await builder.executeToFile(onProgress);
 
     if (needsSharpConversion) {
-      const converted = join(tmpDir, `${randomUUID()}.${normalizeFormat(format)}`);
+      const converted = `${filePath.slice(0, -extname(filePath).length)}.${normalizeFormat(format)}`;
       await writeFile(converted, await convertThumbnail(await readFile(filePath), format, params));
       filePath = converted;
     }
