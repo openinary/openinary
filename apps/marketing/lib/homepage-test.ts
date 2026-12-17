@@ -5,8 +5,9 @@
  *   next.config.ts         rewrites "/" to the version's page
  *   instrumentation-client puts the version on every PostHog event
  *
- * PostHog only measures. Its experiment counts a person from their first
- * $pageview of "/" that carries the version, and looks at what they do next.
+ * PostHog only measures. Its experiment counts a person from their
+ * $feature_flag_called, which the SDK never sends here (nothing asks it for the
+ * flag): instrumentation-client sends it itself on "/", see exposure().
  *
  * To look at one without being counted: /?home=precedente, marketing or developpeur,
  * with &utm_source=winkfold for what Winkfold's visitors get.
@@ -42,6 +43,15 @@ export function draw(headers: Headers, random = Math.random()): HomeVersion | nu
   const value = read(headers.get("cookie"));
   if (isVersion(value?.replace(PREVIEW, ""))) return null;
   return versions[Math.floor(random * versions.length)]!;
+}
+
+/**
+ * The experiment's exposure for a page, null when there is none: only "/",
+ * the page under test, and only for a drawn browser (not a preview).
+ */
+export function exposure(pathname: string, cookies: string | null) {
+  const version = pathname === "/" ? drawnVersion(cookies) : null;
+  return version && { $feature_flag: HOME_FLAG, $feature_flag_response: version };
 }
 
 export function homeCookie(value: string, hostname: string) {
