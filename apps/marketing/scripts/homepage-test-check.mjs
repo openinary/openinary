@@ -1,7 +1,7 @@
 // The homepage test's draw: who gets one, who keeps theirs, who isn't counted.
 import assert from "node:assert/strict";
 
-import { draw, drawnVersion, heatmapUrl, homeCookie, homeRewrites, previewCookie } from "../lib/homepage-test.ts";
+import { draw, drawnVersion, exposure, heatmapUrl, homeCookie, homeRewrites, previewCookie } from "../lib/homepage-test.ts";
 
 const page = (cookie) => new Headers({ "sec-fetch-dest": "document", ...(cookie ? { cookie } : {}) });
 
@@ -16,6 +16,11 @@ assert.ok(draw(page("x_openinary_home=marketing")), "another cookie's name doesn
 assert.equal(drawnVersion("a=1; openinary_home=marketing; b=2"), "marketing");
 assert.equal(drawnVersion("openinary_home=marketing.preview"), null, "a preview is not counted");
 assert.equal(drawnVersion(""), null);
+
+assert.deepEqual(exposure("/", "openinary_home=developpeur"), { $feature_flag: "homepage-test", $feature_flag_response: "developpeur" });
+assert.equal(exposure("/pricing", "openinary_home=developpeur"), null, "only the page under test");
+assert.equal(exposure("/", "openinary_home=marketing.preview"), null, "a preview is not exposed");
+assert.equal(exposure("/", ""), null);
 
 const at = (path) => new URL(path, "https://openinary.dev");
 assert.match(previewCookie(at("/?home=developpeur"), "openinary_home=precedente"), /^openinary_home=developpeur\.preview;/);

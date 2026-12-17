@@ -1,7 +1,7 @@
 import { POSTHOG } from "@openinary/site";
 import posthog from "posthog-js";
 
-import { drawnVersion, heatmapUrl, HOME_FLAG, previewCookie } from "@/lib/homepage-test";
+import { drawnVersion, exposure, heatmapUrl, HOME_FLAG, previewCookie } from "@/lib/homepage-test";
 
 const preview = previewCookie(new URL(location.href), document.cookie);
 if (preview) document.cookie = preview;
@@ -29,6 +29,12 @@ posthog.init(POSTHOG.key, {
   // Dev servers and previews stay out of the figures, as in cloud-web.
   opt_out_capturing_by_default: !/^(www\.)?openinary\.dev$/.test(location.hostname),
 });
+
+// The experiment's exposure. The site draws the version, so the SDK never
+// evaluates the flag and never sends $feature_flag_called: without it PostHog
+// counts almost nobody in the experiment.
+const exposed = exposure(location.pathname, document.cookie);
+if (exposed) posthog.capture("$feature_flag_called", exposed);
 
 // Forward data-track-event="name" (+ data-track-prop-*) clicks as named events
 document.addEventListener(
