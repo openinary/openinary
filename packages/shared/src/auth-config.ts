@@ -153,6 +153,15 @@ const list = (value: string | undefined, separator = /[\s,]+/) =>
     .map((v) => v.trim())
     .filter(Boolean);
 
+export function readClientIpConfig(env: Env = process.env) {
+  const headers = list(env.IP_ADDRESS_HEADERS, /,/);
+  const proxies = list(env.TRUSTED_PROXIES, /,/);
+  return {
+    ...(headers.length && { ipAddressHeaders: headers }),
+    ...(proxies.length && { trustedProxies: proxies }),
+  };
+}
+
 function bool(value: string | undefined, fallback: boolean, key: string): boolean {
   if (value === undefined || value.trim() === "") return fallback;
   const v = value.trim().toLowerCase();
