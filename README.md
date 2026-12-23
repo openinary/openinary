@@ -131,6 +131,17 @@ STORAGE_PUBLIC_URL=https://your-cdn-domain.com
 
 ## Sponsors
 
+Sponsored by
+
+<p>
+    <a href="https://neon.com" target="_blank" rel="noopener">
+        <picture>
+            <source media="(prefers-color-scheme: dark)" srcset=".github/sponsors/neon-logo-dark.svg" />
+            <img src=".github/sponsors/neon-logo-light.svg" alt="Sponsored by Neon" width="115" />
+        </picture>
+    </a>
+</p>
+
 [![Openinary sponsors](https://openinary.dev/api/sponsors/readme)](https://openinary.dev/sponsors)
 
 Sponsors pay for the time I spend maintaining Openinary. [Put your logo here](https://openinary.dev/sponsors).

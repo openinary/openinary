@@ -79,6 +79,47 @@ SSL comes from the URL's `sslmode`:
 
 For libpq's meaning of `require` (encrypt, don't verify), add `uselibpqcompat=true`: `?uselibpqcompat=true&sslmode=require`. For a provider with its own CA, `sslrootcert=/path/to/ca.pem` in the URL points the driver at it.
 
+### Use Neon as your Postgres
+
+[Neon](https://neon.com) is a managed serverless Postgres. Openinary talks to it like any other Postgres, with nothing extra to install.
+
+<Note>
+  Neon sponsors Openinary. Any other Postgres provider works the same way.
+</Note>
+
+<Steps>
+  <Step title="Create a project">
+    Create one in the [Neon console](https://console.neon.tech), in the region closest to your server. Keep its database for Openinary alone.
+  </Step>
+  <Step title="Copy the direct connection string">
+    Click **Connect** and turn **Connection pooling** off, so the host has no `-pooler` suffix. Openinary keeps its own small pool (`DATABASE_POOL_MAX`), so it doesn't need Neon's.
+  </Step>
+  <Step title="Set it in .env">
+    Replace the string's parameters with `sslmode=verify-full`:
+
+    ```bash title=".env"
+    DATABASE_URL=postgresql://USER:PASSWORD@ep-example-123456.eu-central-1.aws.neon.tech/neondb?sslmode=verify-full
+    BETTER_AUTH_SECRET=...the same value on every node...
+    ```
+
+    If this instance already has data in SQLite, [copy it first](#move-an-existing-instance-from-sqlite).
+  </Step>
+  <Step title="Start and check">
+    ```bash
+    docker compose --profile full up -d
+    docker compose --profile full logs openinary | grep "Database:"
+    ```
+
+    The log should name `postgres` and your Neon host.
+  </Step>
+</Steps>
+
+<Warning>
+  Don't count on Neon's scale to zero. Each node checks the video queue every
+  second, so the compute stays active for as long as Openinary runs, and uses
+  your plan's compute hours around the clock.
+</Warning>
+
 ### Try it with Docker Compose
 
 The repository has a Compose overlay that adds a Postgres container next to the `full` profile:
