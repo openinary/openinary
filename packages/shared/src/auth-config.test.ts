@@ -10,6 +10,7 @@ import {
   mayAccess,
   publicAuthOptions,
   readAuthPolicy,
+  readClientIpConfig,
   roleForNewUser,
 } from "./auth-config";
 
@@ -260,4 +261,16 @@ test("publicAuthOptions carries no secrets", () => {
   for (const secret of ["s3cret-value", "corp-secret", "corp-client-id", "boss@acme.com", "https://i.test"]) {
     assert.equal(json.includes(secret), false, secret);
   }
+});
+
+test("client IP options omit empty lists and keep header priority", () => {
+  assert.deepEqual(readClientIpConfig({}), {});
+  assert.deepEqual(readClientIpConfig({ IP_ADDRESS_HEADERS: " , " }), {});
+  assert.deepEqual(readClientIpConfig({
+    IP_ADDRESS_HEADERS: "cf-connecting-ip, x-forwarded-for,",
+    TRUSTED_PROXIES: " 192.0.2.1, , 192.0.2.2 ",
+  }), {
+    ipAddressHeaders: ["cf-connecting-ip", "x-forwarded-for"],
+    trustedProxies: ["192.0.2.1", "192.0.2.2"],
+  });
 });
