@@ -133,12 +133,14 @@ STORAGE_PUBLIC_URL=https://your-cdn-domain.com
 
 Sponsored by
 
-<a href="https://neon.com" target="_blank" rel="noopener">
-    <picture>
-        <source media="(prefers-color-scheme: dark)" srcset=".github/sponsors/neon-logo-dark.svg" />
-        <img src=".github/sponsors/neon-logo-light.svg" alt="Sponsored by Neon" width="160" />
-    </picture>
-</a>
+<p>
+    <a href="https://neon.com" target="_blank" rel="noopener">
+        <picture>
+            <source media="(prefers-color-scheme: dark)" srcset=".github/sponsors/neon-logo-dark.svg" />
+            <img src=".github/sponsors/neon-logo-light.svg" alt="Sponsored by Neon" width="115" />
+        </picture>
+    </a>
+</p>
 
 [![Openinary sponsors](https://openinary.dev/api/sponsors/readme)](https://openinary.dev/sponsors)
 
