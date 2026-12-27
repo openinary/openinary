@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { Lead, Title } from "@/components/home-2/kit";
 import { Home2Sections } from "@/components/home-2/sections";
+import { ProofStats } from "@/components/site/proof-stats";
 import { Container, StartButtons } from "@/components/site/ui";
 
 /** Indexed as the homepage, which it is for whoever the homepage test sends here. */
@@ -9,15 +10,6 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
   robots: { index: true, follow: true },
 };
-
-// From /sponsors on December 15, 2026.
-// ponytail: a snapshot for the length of the homepage test, read getTransparency() in the version that stays.
-const proof = [
-  ["1,094", "servers installed"],
-  ["449", "stars on GitHub"],
-  ["22", "contributors"],
-  ["45", "releases"],
-];
 
 export default function Home2() {
   return (
@@ -36,14 +28,7 @@ export default function Home2() {
         />
         <p className="mt-3 text-[13px] leading-5 text-soft">Free plan, no card required</p>
 
-        <dl className="mt-20 grid w-full max-w-[900px] grid-cols-2 gap-x-6 gap-y-10 md:mt-28 md:grid-cols-4">
-          {proof.map(([value, label]) => (
-            <div key={label} className="flex flex-col-reverse gap-2">
-              <dt className="text-[14px] text-ink-10">{label}</dt>
-              <dd className="text-[28px] leading-none font-medium tracking-[-0.035em] tabular-nums">{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <ProofStats className="mt-20 w-full max-w-[900px] md:mt-28" />
       </Container>
 
       <Home2Sections />

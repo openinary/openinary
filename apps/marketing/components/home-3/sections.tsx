@@ -10,19 +10,11 @@ import { PhotoDrop } from "./photo-drop";
 import { Problems } from "./problems";
 import { UrlConverter } from "@/components/home-2/url-converter";
 import { DashboardShot } from "@/components/site/dashboard-shot";
+import { ProofStats } from "@/components/site/proof-stats";
 import { FinalCta, SplitHeading } from "@/components/site/shell";
 import { StorageStrip } from "@/components/site/storage-strip";
 import { Body, Container, H3, TextLink } from "@/components/site/ui";
 import { DOCS_URL } from "@openinary/site";
-
-// From /sponsors on December 15, 2026.
-// ponytail: a snapshot for the length of the homepage test, read getTransparency() in the version that stays.
-const proof = [
-  ["1,094", "servers installed"],
-  ["449", "stars on GitHub"],
-  ["22", "contributors"],
-  ["45", "releases"],
-];
 
 const buckets = [
   ["Connect a bucket", "Paste the endpoint and a key. Amazon S3, Cloudflare R2, Wasabi, Backblaze, or anything that speaks S3."],
@@ -43,14 +35,7 @@ export function Home3Sections({ ctaLocation = "home3_footer" }: { ctaLocation?: 
       </div>
 
       <Container className="pt-24">
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4">
-          {proof.map(([value, label]) => (
-            <div key={label} className="flex flex-col-reverse gap-2 border-l border-hair pl-5">
-              <dt className="text-[14px] text-ink-10">{label}</dt>
-              <dd className="text-[28px] leading-none font-medium tracking-[-0.035em] tabular-nums">{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <ProofStats itemClassName="border-l border-hair pl-5" />
       </Container>
 
       <Block>

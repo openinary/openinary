@@ -416,9 +416,14 @@ export async function getTransparency(): Promise<Transparency> {
 
 /** The figures the homepage shows as proof, from the same hourly cache as /sponsors. */
 export async function getProof() {
-  const gitHub = await cached("github-v1", HOUR, () => settle("github", github));
+  const [gitHub, servers] = await Promise.all([
+    cached("github-v1", HOUR, () => settle("github", github)),
+    cached("selfhosted-v3", HOUR, () => settle("posthog self-hosted", selfHosted)),
+  ]);
   return {
+    installs: servers?.installs ?? null,
     stars: gitHub?.stars ?? null,
     contributors: gitHub?.contributors ?? null,
+    releases: gitHub?.releases ?? null,
   };
 }
