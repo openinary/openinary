@@ -90,7 +90,30 @@ export default async function SponsorsPage({ searchParams }: { searchParams: Pro
           </p>
         ) : null}
         <H2>Sponsors.</H2>
-        <ul className="mt-8 grid gap-3 md:grid-cols-3">
+        {/* Neon supports the project through its own program: it takes none of the paid places. */}
+        <a
+          href="https://neon.com/?utm_source=openinary"
+          target="_blank"
+          rel="sponsored noopener"
+          data-track-event="sponsor_visited"
+          data-track-prop-location="sponsors_page"
+          data-track-prop-sponsor="Neon"
+          className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg bg-tile p-5 text-[14px] leading-5 text-ink-11 transition-colors hover:text-ink-12"
+        >
+          {["light", "dark"].map((theme) => (
+            // eslint-disable-next-line @next/next/no-img-element -- a small SVG, nothing to optimize
+            <img
+              key={theme}
+              src={`/partners/neon-logo-${theme}.svg`}
+              alt="Neon"
+              width={105}
+              height={30}
+              className={theme === "light" ? "dark:hidden" : "hidden dark:block"}
+            />
+          ))}
+          Supports Openinary through its Open Source Program.
+        </a>
+        <ul className="mt-3 grid gap-3 md:grid-cols-3">
           {sponsors.map((s) => (
             <li key={s.id} className="rounded-lg bg-tile p-5">
               <SponsorLink sponsor={s} location="sponsors_page" />
