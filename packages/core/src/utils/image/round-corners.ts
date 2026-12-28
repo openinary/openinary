@@ -1,4 +1,4 @@
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 import { parseBackgroundColor } from "./background";
 
 /**
@@ -96,10 +96,10 @@ function buildMaskSvg(
  * becoming transparent, so any output format (including JPEG) works.
  */
 export const applyRoundCorners = async (
-  image: sharp.Sharp,
+  image: Sharp,
   radiusSpec: string,
   background?: string,
-): Promise<sharp.Sharp> => {
+): Promise<Sharp> => {
   // Materialize any pending operations (e.g. resize) so we get the actual
   // output dimensions. image.metadata() only returns the *input* dimensions
   // and would produce an oversized mask that Sharp refuses to composite.

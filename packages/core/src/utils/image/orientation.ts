@@ -1,4 +1,4 @@
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 
 /**
  * Turn the pixels upright according to the EXIF Orientation tag, as Cloudinary
@@ -16,8 +16,8 @@ import sharp from "sharp";
  * source, losslessly where the format allows it.
  */
 export const applyAutoOrient = async (
-  image: sharp.Sharp,
-): Promise<sharp.Sharp> => {
+  image: Sharp,
+): Promise<Sharp> => {
   const { orientation, format } = await image.metadata();
   if (!orientation || orientation === 1) return image;
 

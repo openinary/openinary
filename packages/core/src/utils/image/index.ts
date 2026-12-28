@@ -1,4 +1,4 @@
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 import { readFile } from "fs/promises";
 import Psd from "@webtoon/psd";
 import { applyAspectRatio } from "./aspect-ratio";
@@ -23,7 +23,7 @@ import { SHARP_INPUT_OPTIONS } from "./sharp-options";
  * Sharp cannot read PSD natively; @webtoon/psd composites all layers first.
  * The output is encoded as PNG so the temp-file step in processImage can read it.
  */
-async function decodePsd(inputPath: string): Promise<sharp.Sharp> {
+async function decodePsd(inputPath: string): Promise<Sharp> {
   const fileBuffer = await readFile(inputPath);
   const arrayBuffer = fileBuffer.buffer.slice(
     fileBuffer.byteOffset,

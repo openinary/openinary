@@ -1,4 +1,4 @@
-import sharp from "sharp";
+import sharp, { type ResizeOptions, type Sharp } from "sharp";
 import { CropMode, GravityMode } from "../../types";
 import { getSharpPosition } from "./gravity";
 import { parseBackgroundColor } from "./background";
@@ -14,12 +14,12 @@ const placement = (gravity: GravityMode, free: number, axis: "x" | "y"): number 
 
 /** Grow the canvas to width x height around the image, filled with background. */
 const padTo = async (
-  image: sharp.Sharp,
+  image: Sharp,
   gravity: GravityMode,
   background: string | undefined,
   width: number,
   height: number,
-): Promise<sharp.Sharp> => {
+): Promise<Sharp> => {
   const { data, info } = await image.raw().toBuffer({ resolveWithObject: true });
   const freeX = Math.max(0, width - info.width);
   const freeY = Math.max(0, height - info.height);
@@ -48,14 +48,14 @@ const padTo = async (
  * "up": never reduce).
  */
 const applyLimitedResize = async (
-  image: sharp.Sharp,
+  image: Sharp,
   cropMode: CropMode,
   limit: "down" | "up",
   gravity: GravityMode,
   background: string | undefined,
   width?: number,
   height?: number,
-): Promise<sharp.Sharp> => {
+): Promise<Sharp> => {
   const box = {
     ...(width !== undefined && { width }),
     ...(height !== undefined && { height }),
@@ -85,14 +85,14 @@ const applyLimitedResize = async (
 };
 
 export const applyResize = async (
-  image: sharp.Sharp,
+  image: Sharp,
   cropMode: CropMode = "fill",
   gravity: GravityMode = "center",
   background?: string,
   width?: number,
   height?: number,
   resizeLimit?: "down" | "up",
-): Promise<sharp.Sharp> => {
+): Promise<Sharp> => {
   // If neither width nor height is specified, return image unchanged
   if (width === undefined && height === undefined) {
     return image;
@@ -110,7 +110,7 @@ export const applyResize = async (
     );
   }
 
-  const resizeOptions: sharp.ResizeOptions = {
+  const resizeOptions: ResizeOptions = {
     ...(width !== undefined && { width }),
     ...(height !== undefined && { height }),
   };

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, writeFile, rm } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
-import sharp from "sharp";
+import sharp, { type Create } from "sharp";
 import { isTransformSegment, parseParams } from "../../url/grammar";
 import { parseEffect } from "../../url/effect-spec";
 import { transformImage } from "./index";
@@ -91,7 +91,7 @@ test("URLs without the new keys parse exactly as before", () => {
 // --- rendering --------------------------------------------------------------
 
 const withImage = async (
-  create: sharp.Create,
+  create: Create,
   run: (path: string) => Promise<void>,
   format: "png" | "jpeg" = "png",
 ) => {
@@ -110,7 +110,7 @@ const firstPixel = async (buffer: Buffer) => {
   return { px: [...data.subarray(0, info.channels)], info };
 };
 
-const gray = (v: number): sharp.Create => ({
+const gray = (v: number): Create => ({
   width: 8,
   height: 8,
   channels: 3,
@@ -148,7 +148,7 @@ test("tone effects move pixels the expected way", async () => {
 });
 
 test("color effects keep alpha and produce the expected hue", async () => {
-  const red: sharp.Create = {
+  const red: Create = {
     width: 8,
     height: 8,
     channels: 4,

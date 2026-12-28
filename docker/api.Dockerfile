@@ -69,14 +69,15 @@ RUN pnpm --filter api deploy --legacy --prod \
 
 # Stage 2: a minimal ffmpeg, see scripts/build-ffmpeg.sh. Its own stage so
 # the build cache keeps it across every code change.
-FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS ffmpeg
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS ffmpeg
 COPY scripts/build-ffmpeg.sh /tmp/
 RUN sh /tmp/build-ffmpeg.sh
 
 # Stage 3: runtime
-FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
-# Debian slim plus the node binary from the build stage (same Debian release):
+# Debian slim plus the node binary from the build stage (built on an older Debian,
+# so its glibc requirement is met):
 # the official node image's npm, yarn, corepack and C headers (~30 MB) have no
 # use at runtime.
 COPY --from=build /usr/local/bin/node /usr/local/bin/node
@@ -86,7 +87,7 @@ RUN groupadd --gid 1000 node && useradd --uid 1000 --gid node --shell /bin/bash 
 # backup and integrity commands the docs give, and jemalloc to avoid RSS bloat
 # from glibc arena fragmentation under sharp/libvips and ffmpeg workloads.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      libx264-164 libvpx7 libopus0 libdav1d6 sqlite3 libjemalloc2 && \
+      libx264-164 libvpx9 libopus0 libdav1d7 sqlite3 libjemalloc2 && \
     rm -rf /var/lib/apt/lists/* && \
     ln -sf "$(dpkg -L libjemalloc2 | grep 'libjemalloc\.so\.2$')" /usr/lib/libjemalloc.so.2
 

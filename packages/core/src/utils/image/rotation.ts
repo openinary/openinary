@@ -1,11 +1,11 @@
-import sharp from "sharp";
+import type { Sharp } from "sharp";
 import { parseBackgroundColor } from "./background";
 
 export const applyRotation = (
-  image: sharp.Sharp,
+  image: Sharp,
   rotateParam: number,
   background?: string,
-): sharp.Sharp => {
+): Sharp => {
   const backgroundColor = parseBackgroundColor(background);
 
   return image.rotate(rotateParam, { background: backgroundColor });

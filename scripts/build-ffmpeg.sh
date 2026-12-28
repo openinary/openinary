@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds the ffmpeg every Docker image ships, into /opt/ffmpeg. Run in a build
-# stage on the same pinned debian:bookworm-slim as the runtime stage, which
+# stage on the same pinned Debian image as the runtime stage, which
 # then copies /opt/ffmpeg and installs the runtime libraries listed below.
 #
 # Debian's ffmpeg package drags in ~400 MB (LLVM and Mesa through libavdevice
@@ -15,8 +15,9 @@
 # download ffmpeg-X.tar.xz and .asc from https://ffmpeg.org/releases/, verify
 # with that key, and update VERSION and SHA256.
 #
-# Runtime libraries the binaries link against (Debian bookworm names):
-#   libx264-164 libvpx7 libopus0 libdav1d6
+# Runtime libraries the binaries link against:
+#   Debian trixie (self-hosted images): libx264-164 libvpx9 libopus0 libdav1d7
+#   Debian bookworm (Cloud container):  libx264-164 libvpx7 libopus0 libdav1d6
 set -eu
 
 VERSION=5.1.11

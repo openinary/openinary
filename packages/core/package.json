@@ -61,10 +61,10 @@
     "@aws-sdk/client-s3": "^3.855.0",
     "@webtoon/psd": "^0.4.0",
     "fluent-ffmpeg": "^2.1.2",
-    "hono": "^4.12.30",
+    "hono": "^4.13.26",
     "pino": "^10.1.0",
     "pino-pretty": "^13.1.2",
-    "sharp": "^0.33.0"
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@types/fluent-ffmpeg": "^2.1.27",
