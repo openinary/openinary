@@ -1,4 +1,4 @@
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 import type { AutoBackgroundSpec } from "../../url/effect-spec";
 
 type Rgb = [number, number, number];
@@ -146,7 +146,7 @@ const nearest = (rgb: Rgb, palette: Rgb[]): Rgb =>
 const toHex = (rgb: Rgb) => `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 
 export const resolveAutoBackground = async (
-  image: sharp.Sharp,
+  image: Sharp,
   spec: AutoBackgroundSpec,
 ): Promise<ResolvedAutoBackground> => {
   const { data, info } = await image
@@ -195,7 +195,7 @@ export const gradientCanvas = (
   width: number,
   height: number,
   gradient: NonNullable<ResolvedAutoBackground["gradient"]>,
-): sharp.Sharp => {
+): Sharp => {
   const c = gradient.colors.map(hexToRgb);
   const out = Buffer.alloc(width * height * 3);
   const wx = width > 1 ? width - 1 : 1;

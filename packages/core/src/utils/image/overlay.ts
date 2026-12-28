@@ -1,4 +1,4 @@
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 import {
   FullGravityMode,
   ImageResizeTransformParams,
@@ -7,9 +7,9 @@ import {
 import logger from "../logger";
 
 export const applyOverlayImage = async (
-  image: sharp.Sharp,
+  image: Sharp,
   params: OverlayTransformParams & ImageResizeTransformParams,
-): Promise<sharp.Sharp> => {
+): Promise<Sharp> => {
   if (!params.overlayPath) return image;
 
   try {

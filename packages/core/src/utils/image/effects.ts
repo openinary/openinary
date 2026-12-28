@@ -1,4 +1,4 @@
-import sharp from "sharp";
+import sharp, { type Matrix3x3, type OutputInfo, type Sharp } from "sharp";
 import { parseBackgroundColor } from "./background";
 import {
   type ParsedEffect,
@@ -24,17 +24,17 @@ import {
  * between steps.
  */
 
-type RawImage = { data: Buffer; info: sharp.OutputInfo };
+type RawImage = { data: Buffer; info: OutputInfo };
 
 
-const toRaw = async (image: sharp.Sharp): Promise<RawImage> => {
+const toRaw = async (image: Sharp): Promise<RawImage> => {
   const { data, info } = await image
     .raw({ depth: "uchar" })
     .toBuffer({ resolveWithObject: true });
   return { data, info };
 };
 
-const fromRaw = (raw: RawImage): sharp.Sharp =>
+const fromRaw = (raw: RawImage): Sharp =>
   sharp(raw.data, {
     raw: {
       width: raw.info.width,
@@ -150,18 +150,18 @@ const sigmoidalContrastLut = (level: number): Uint8Array => {
 };
 
 const LUMA = [0.2126, 0.7152, 0.0722];
-const GRAYSCALE_MATRIX: sharp.Matrix3x3 = [LUMA, LUMA, LUMA] as sharp.Matrix3x3;
-const SEPIA_MATRIX: sharp.Matrix3x3 = [
+const GRAYSCALE_MATRIX: Matrix3x3 = [LUMA, LUMA, LUMA] as Matrix3x3;
+const SEPIA_MATRIX: Matrix3x3 = [
   [0.393, 0.769, 0.189],
   [0.349, 0.686, 0.168],
   [0.272, 0.534, 0.131],
 ];
 
 /** Mix a 3x3 color matrix with identity: amount 0 = unchanged, 1 = full. */
-const mixWithIdentity = (matrix: sharp.Matrix3x3, amount: number): sharp.Matrix3x3 =>
+const mixWithIdentity = (matrix: Matrix3x3, amount: number): Matrix3x3 =>
   matrix.map((row, r) =>
     row.map((v, c) => v * amount + (r === c ? 1 - amount : 0)),
-  ) as sharp.Matrix3x3;
+  ) as Matrix3x3;
 
 /**
  * Tint/colorize: blend every pixel toward a color picked by its luminance.
@@ -231,7 +231,7 @@ const ensureColor = (raw: RawImage): Promise<RawImage> =>
 
 const viaSharp = async (
   raw: RawImage,
-  op: (image: sharp.Sharp) => sharp.Sharp,
+  op: (image: Sharp) => Sharp,
 ): Promise<RawImage> => toRaw(op(fromRaw(raw)));
 
 const applyEffect = async (
@@ -393,9 +393,9 @@ export const hasEffects = (options: EffectOptions): boolean =>
  * channel survives into the compression step.
  */
 export const applyEffects = async (
-  image: sharp.Sharp,
+  image: Sharp,
   options: EffectOptions,
-): Promise<sharp.Sharp> => {
+): Promise<Sharp> => {
   if (!hasEffects(options)) return image;
   let raw = await toRaw(image);
   for (const value of options.effects ?? []) {

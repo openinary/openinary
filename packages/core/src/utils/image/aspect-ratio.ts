@@ -1,12 +1,12 @@
-import sharp from 'sharp';
+import type { Sharp } from 'sharp';
 import { GravityMode } from '../../types';
 import { getSharpPosition } from './gravity';
 
 export const applyAspectRatio = async (
-  image: sharp.Sharp,
+  image: Sharp,
   aspectParam: string,
   gravity: GravityMode = 'center'
-): Promise<sharp.Sharp> => {
+): Promise<Sharp> => {
   const aspectRatio = aspectParam.split(':');
   if (aspectRatio.length !== 2) {
     return image;

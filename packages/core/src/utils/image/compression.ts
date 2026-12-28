@@ -1,4 +1,4 @@
-import sharp from 'sharp';
+import sharp, { type Metadata, type Sharp } from 'sharp';
 import type { ImageFormat, ImageTransformParams, OptimizationResult } from '../../types';
 import { SHARP_INPUT_OPTIONS } from './sharp-options';
 import { parseBackgroundColor } from './background';
@@ -56,9 +56,9 @@ export class Compression {
 
   private preparePipeline(
     inputPath: string,
-    metadata: sharp.Metadata,
+    metadata: Metadata,
     originalSize: number
-  ): sharp.Sharp {
+  ): Sharp {
     let pipeline = sharp(inputPath, SHARP_INPUT_OPTIONS);
     
     // Resolution reduction only for extremely large files
@@ -79,11 +79,11 @@ export class Compression {
   }
   
   private applyFormat(
-    pipeline: sharp.Sharp,
+    pipeline: Sharp,
     format: ImageFormat,
     quality: number,
     background?: string
-  ): sharp.Sharp {
+  ): Sharp {
     switch (format) {
       case 'avif':
         return pipeline.avif({
