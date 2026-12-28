@@ -20,4 +20,5 @@ export const menu = [
   { href: links.cloudinary, label: "vs Cloudinary", description: "Compare the bill, line by line.", icon: "bolt" },
   { href: links.tools, label: "Free tools", description: "Convert your URLs, no account needed.", icon: "widget-2" },
   { href: links.pricing, label: "Pricing" },
+  { href: "/docs", label: "Docs" },
 ];
