@@ -3,7 +3,12 @@
  * Who sponsors Openinary, asked from the marketing site on each page view:
  * the docs are static, and a sponsor goes live when they pay
  * (apps/marketing/lib/sponsors.ts). Hidden until the list answers.
+ *
+ * Neon supports the project through its own program, so it is written here and
+ * takes none of the paid places.
  */
+import neonDark from "../../../../.github/sponsors/neon-logo-dark.svg";
+import neonLight from "../../../../.github/sponsors/neon-logo-light.svg";
 import { site } from "./site";
 
 const { class: className } = Astro.props;
@@ -12,6 +17,12 @@ const { class: className } = Astro.props;
 <site-sponsors hidden data-url={site("/api/sponsors")} class:list={["block [&[hidden]]:hidden", className]} data-pagefind-ignore>
   <p class="m-0 text-[12px] text-ink-10">Sponsors</p>
   <ul class="m-0 mt-3 flex list-none flex-col gap-3 p-0">
+    <li>
+      <a href="https://neon.com/?utm_source=openinary" target="_blank" rel="sponsored noopener" title="Supports Openinary through its Open Source Program" class="block w-fit">
+        <img src={neonLight.src} alt="Neon" width="77" height="22" class="m-0 dark:hidden" />
+        <img src={neonDark.src} alt="Neon" width="77" height="22" class="m-0 hidden dark:block" />
+      </a>
+    </li>
     <template>
       <li>
         <a target="_blank" rel="sponsored noopener" class="flex items-center gap-2.5 text-[13px] leading-5 text-ink-11 no-underline transition-colors hover:text-ink-12">
@@ -34,7 +45,7 @@ const { class: className } = Astro.props;
       const api = this.dataset.url!;
       const answer: Answer | null = await fetch(api).then((r) => (r.ok ? r.json() : null)).catch(() => null);
       const list = this.querySelector("ul")!;
-      if (!answer || list.querySelector("li")) return;
+      if (!answer || !this.hidden) return;
       for (const { id, name, url, tagline } of answer.sponsors) {
         const item = this.querySelector("template")!.content.cloneNode(true) as DocumentFragment;
         const link = item.querySelector("a")!;
