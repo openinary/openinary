@@ -3,6 +3,14 @@ title: "Changelog"
 description: "New features, improvements, and fixes shipped in Openinary"
 ---
 
+<Update label="December 28, 2026" description="v0.12.4" tags={["Fix", "Security"]}>
+  ## Security
+
+**Patched image processing and system packages**: `sharp`, the library that decodes and transforms your images, moves to 0.35 and fixes known vulnerabilities in the image decoders it bundles. `hono` and other npm packages are updated too, and both Docker images now run on Debian 13. Security scanners report far fewer known vulnerabilities: 86 instead of 229 on `openinary/openinary`. Most of those left are Debian packages that have no fix yet. Updating is recommended.
+
+New AVIF images can differ slightly in size and rendering, because `sharp` 0.35 encodes them differently. On x64 servers, the CPU must support SSE4.2. URLs, settings, data and environment variables carry over.
+</Update>
+
 <Update label="December 16, 2026" description="v0.12.3" tags={["Improvement"]}>
   ## Improvements
 
