@@ -9,8 +9,9 @@ import { cn } from "@/lib/utils";
 import { Brand, Header, type Nav } from "./header";
 import { links, menu as defaultMenu, quiet, sponsors } from "./links";
 
+/** Docs has its place under Resources, so the menu's own is left out. */
 const columns = (menu: Nav["menu"]) => [
-  { title: "Product", items: [...menu, { href: "/changelog", label: "Changelog" }] },
+  { title: "Product", items: [...menu.filter((l) => l.label !== "Docs"), { href: "/changelog", label: "Changelog" }] },
   {
     title: "Resources",
     items: [
