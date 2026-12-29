@@ -7,7 +7,7 @@ import { Check } from "lucide-react";
 import { ComparisonTable, Value, Who, type FeatureCategory } from "./comparison-table";
 import { compareCopy } from "./copy";
 import { FaqBlock, FinalCta, PageHero, SiteShell } from "@/components/site/shell";
-import { Container, H2, Lede } from "@/components/site/ui";
+import { Container, H2, Lede, TextLink } from "@/components/site/ui";
 import { DOCS_URL } from "@openinary/site";
 import { withPlanFigures } from "@/lib/pricing";
 
@@ -113,6 +113,11 @@ export default async function ComparePage({ params }: { params: Promise<Params> 
         <div>
           <H2>The difference.</H2>
           <Lede className="mt-4">{copy.difference}</Lede>
+          {slug === "cloudinary" ? (
+            <TextLink href="/cloudinary-url-converter" className="mt-4">
+              Try one of your URLs
+            </TextLink>
+          ) : null}
         </div>
         <div className="grid content-start gap-10 sm:grid-cols-2 md:pt-2">
           <Pick title={`Pick ${competitor.name} if`} items={copy.chooseThem} />

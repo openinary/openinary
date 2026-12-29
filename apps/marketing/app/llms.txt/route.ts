@@ -42,6 +42,9 @@ Frequently asked questions. Is Openinary free? The self-hosted open-source versi
 ## Docs
 
 - [Documentation](https://openinary.dev/docs): Full documentation including API reference, configuration, and guides
+- [Migrate from Cloudinary](https://openinary.dev/docs/migrate-from-cloudinary): Copy the files, switch uploads and update the URLs
+- [Cloudinary URL converter](https://openinary.dev/cloudinary-url-converter): Paste a Cloudinary URL, get the Openinary one and the list of what changes
+- [Cost calculator](https://openinary.dev/pricing#calculator): The same usage priced on Cloudinary, Openinary Cloud and a server of your own
 - [Coolify deployment guide](https://openinary.dev/docs/guides/coolify-deployment): Step-by-step guide to deploy Openinary on Coolify
 - [Dokploy deployment guide](https://openinary.dev/docs/guides/dokploy-deployment): Step-by-step guide to deploy Openinary on Dokploy
 
