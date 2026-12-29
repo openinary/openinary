@@ -9,6 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/",
     "/features",
     "/pricing",
+    "/cloudinary-url-converter",
     ...solutions.map((s) => `/solutions/${s.slug}`),
     "/changelog",
     "/security",

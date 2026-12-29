@@ -100,6 +100,7 @@ export const footerColumns: { title: string; links: NavLink[] }[] = [
     links: [
       { href: DOCS_URL, label: "Docs" },
       { href: `${DOCS_URL}/migrate-from-cloudinary`, label: "Migrate from Cloudinary" },
+      { href: "/cloudinary-url-converter", label: "Cloudinary URL converter" },
       { href: "/security", label: "Security" },
       { href: "/open-source", label: "Open source" },
       { href: "/status", label: "Status" },

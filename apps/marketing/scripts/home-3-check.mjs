@@ -17,6 +17,18 @@ assert.equal(quotes({ deliveredGb: 1000, storedGb: 100, newVersions: 10_000 })[0
 const churn = { deliveredGb: 25, storedGb: 2.5, newVersions: 250_000 };
 assert.ok(quotes(churn).find((q) => q.slug === "imagekit").usd < ourCost(churn));
 
+// The comparison table quotes the same entry prices as the bills above.
+const read = (file) => JSON.parse(readFileSync(new URL(`../data/${file}`, import.meta.url), "utf8"));
+const paidFrom = read("competitors.json").features.flatMap((c) => c.items).find((i) => i.name === "Paid plans from").competitors;
+const provider = read("provider-prices.json");
+const entry = {
+  cloudinary: read("pricing.json").cloudinary.plans.find((p) => p.monthlyUsd > 0).monthlyUsd,
+  imagekit: provider.imagekit.plans[0].usd,
+  uploadcare: provider.uploadcare.plans[0].usd,
+  imgix: Math.round(provider.imgix.plans[0].yearlyUsd / 12),
+};
+for (const [slug, price] of Object.entries(entry)) assert.ok(paidFrom[slug].startsWith(`$${price}/month`), `${slug}: ${paidFrom[slug]}, expected $${price}`);
+
 // Every guided request acts on files the demo workspace has, and nothing is deleted without a question.
 const workspace = readFileSync(new URL("../../cloud/web/src/demo/workspace.ts", import.meta.url), "utf8");
 for (const [id, r] of Object.entries(requests)) {
