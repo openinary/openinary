@@ -13,6 +13,7 @@ import {
   mayAccess,
   type ProviderConfig,
   readAuthPolicy,
+  readClientIpConfig,
   roleForNewUser,
 } from "./auth-config";
 import {
@@ -468,6 +469,7 @@ export function createAuth(db: Database, secret: string, policy: AuthPolicy = re
     trustHost: true,
     trustedOrigins: allowedOrigins(),
     advanced: {
+      ipAddress: readClientIpConfig(),
       defaultCookieAttributes: {
         // The internal URL is plain http even when the public one is https.
         secure: (publicAuthUrl || baseURL).startsWith("https://"),
