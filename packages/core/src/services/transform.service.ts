@@ -89,6 +89,8 @@ export type TransformResult = TransformMedia | TransformFailure;
 
 export class TransformService {
   private compression = new Compression();
+  /** Image renders under way, so requests for the same derivative share one. */
+  private renders = new Map<string, Promise<TransformMedia>>();
 
   /**
    * `urlPrefix` is where the app mounts this instance's routes ("" or
@@ -128,12 +130,19 @@ export class TransformService {
         return await this.streamOriginal(filePath, ext ?? "", sourceUrl, range);
       }
 
-      const cached =
-        (await checkCloudCache(this.storage, filePath, effectiveParams)) ??
-        (await checkLocalCache(cachePath));
-      const result = cached
-        ? this.cachedResult(cached, effectiveParams, ext)
-        : await this.processFile(ext, effectiveParams, cachePath, request);
+      const deliver = async () => {
+        const cached =
+          (await checkCloudCache(this.storage, filePath, effectiveParams)) ??
+          (await checkLocalCache(cachePath));
+        return cached
+          ? this.cachedResult(cached, effectiveParams, ext)
+          : await this.processFile(ext, effectiveParams, cachePath, request);
+      };
+      // Transcodes are deduplicated by the job queue.
+      const result =
+        isVideoExt(ext) && !effectiveParams.thumbnail
+          ? await deliver()
+          : await this.shareRender(`${cachePath}\0${sourceUrl ?? ""}`, deliver);
       // The format was picked from this client's Accept: shared caches in front
       // must not hand it to a client that cannot decode it.
       if (result.kind === "media" && effectiveParams.format !== params.format) {
@@ -176,6 +185,27 @@ export class TransformService {
       };
     }
     return result;
+  }
+
+  /**
+   * Runs `deliver`, or waits for the run already under way for the same key.
+   * The cache lookup is part of the run: a request arriving as a render ends
+   * either joins it or finds what it saved.
+   */
+  private async shareRender(
+    key: string,
+    deliver: () => Promise<TransformMedia>,
+  ): Promise<TransformMedia> {
+    const running = this.renders.get(key);
+    if (running) {
+      const shared = await running;
+      // A stream (the original, when a JPEG can't be decoded) is read once.
+      return shared.stream ? await deliver() : { ...shared, headers: { ...shared.headers } };
+    }
+    const run = deliver().finally(() => this.renders.delete(key));
+    this.renders.set(key, run);
+    const result = await run;
+    return { ...result, headers: { ...result.headers } };
   }
 
   /** Params with the negotiated format an image without f_ (or with f_auto) is encoded in. */
