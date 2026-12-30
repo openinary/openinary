@@ -80,3 +80,15 @@ test("respond() leaves the outcome where middleware after the route can read it"
   await app.request("/t/w_1/a.png");
   assert.equal(seen, "cache");
 });
+
+test("negotiated images preserve existing Vary fields", async () => {
+  const app = new Hono().get("/*", (c) => {
+    c.header("Vary", "Origin");
+    return respond(c, {
+      kind: "media", outcome: "transformed", buffer: Buffer.from("image"),
+      contentType: "image/webp", headers: { Vary: "Accept" },
+    }, "photo.png");
+  });
+  const response = await app.request("/t/photo.png");
+  assert.equal(response.headers.get("vary"), "Origin, Accept");
+});

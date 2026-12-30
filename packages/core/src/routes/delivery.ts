@@ -64,7 +64,7 @@ export function respond(c: Context, result: TransformResult, filePath: string): 
   // can be left awaiting one that never settles, with no status to report.
   for (const [key, value] of Object.entries(result.headers)) {
     if (key.toLowerCase() === "content-length" && !result.stream) continue;
-    c.header(key, value);
+    c.header(key, value, { append: key.toLowerCase() === "vary" });
   }
 
   const status = (result.status ?? 200) as 200;
