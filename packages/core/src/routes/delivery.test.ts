@@ -80,3 +80,42 @@ test("respond() leaves the outcome where middleware after the route can read it"
   await app.request("/t/w_1/a.png");
   assert.equal(seen, "cache");
 });
+
+// A <video> only seeks into what it has not buffered yet through byte ranges.
+test("a buffered body answers byte ranges", async () => {
+  const result: TransformResult = {
+    kind: "media",
+    outcome: "cache",
+    buffer: Buffer.from("0123456789"),
+    contentType: "video/mp4",
+    headers: { ETag: '"v1"', "Cache-Control": "public, max-age=31536000, immutable" },
+  };
+  const app = new Hono().get("/*", (c) => respond(c, result, "w_640/clip.mp4"));
+  const get = (headers: Record<string, string> = {}) => app.request("/t/w_640/clip.mp4", { headers });
+
+  const whole = await get();
+  assert.equal(whole.status, 200);
+  assert.equal(whole.headers.get("accept-ranges"), "bytes");
+  assert.equal(await whole.text(), "0123456789");
+
+  const part = await get({ Range: "bytes=2-5" });
+  assert.equal(part.status, 206);
+  assert.equal(part.headers.get("content-range"), "bytes 2-5/10");
+  assert.equal(await part.text(), "2345");
+
+  const tail = await get({ Range: "bytes=7-" });
+  assert.equal(tail.status, 206);
+  assert.equal(await tail.text(), "789");
+
+  const past = await get({ Range: "bytes=10-" });
+  assert.equal(past.status, 416);
+  assert.equal(past.headers.get("content-range"), "bytes */10");
+  assert.equal(past.headers.get("cache-control"), "no-store");
+
+  const stale = await get({ Range: "bytes=2-5", "If-Range": '"old"' });
+  assert.equal(stale.status, 200);
+  assert.equal(await stale.text(), "0123456789");
+
+  const fresh = await get({ Range: "bytes=2-5", "If-Range": '"v1"' });
+  assert.equal(fresh.status, 206);
+});

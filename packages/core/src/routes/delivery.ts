@@ -4,6 +4,7 @@ import { contentTypeForExt } from "../url/media-types";
 import { HTTPException } from "hono/http-exception";
 import { decodeRequestPath } from "../url/grammar";
 import { cleanStorageKey } from "../url/storage-layout";
+import { parseByteRange } from "../utils/delivery-headers";
 
 /**
  * The decoded request path below the route's wildcard, whatever the app
@@ -71,9 +72,29 @@ export function respond(c: Context, result: TransformResult, filePath: string): 
   // The shared media table, so an extension is never labelled differently
   // here from how it was labelled at upload.
   c.header("Content-Type", result.contentType || contentTypeForExt(filePath.split(".").pop()));
-  return result.stream
-    ? c.body(result.stream, status)
-    : c.body(new Uint8Array(result.buffer!), status);
+  if (result.stream) return c.body(result.stream, status);
+
+  const buffer = result.buffer!;
+  // A buffered body (a cached or freshly rendered derivative) is answered in
+  // byte ranges too. Without Accept-Ranges and a 206, a <video> marks the file
+  // unseekable: clicking its progress bar past what is buffered snaps back to 0.
+  if (status === 200) {
+    c.header("Accept-Ranges", "bytes");
+    const ifRange = c.req.header("If-Range");
+    const etag = result.headers.ETag ?? result.headers.etag;
+    // If-Range with a validator that no longer matches: send the whole file.
+    const span = ifRange && ifRange !== etag ? undefined : parseByteRange(c.req.header("Range"), buffer.length);
+    if (span === "unsatisfiable") {
+      c.header("Cache-Control", "no-store");
+      c.header("Content-Range", `bytes */${buffer.length}`);
+      return c.body(null, 416);
+    }
+    if (span) {
+      c.header("Content-Range", `bytes ${span.start}-${span.end}/${buffer.length}`);
+      return c.body(new Uint8Array(buffer.subarray(span.start, span.end + 1)), 206);
+    }
+  }
+  return c.body(new Uint8Array(buffer), status);
 }
 
 /**
